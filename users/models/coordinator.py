@@ -8,7 +8,7 @@ class Coordinator(BaseUser):
     Coordinator Model extends the BaseUser model and includes any additional attributes or methods specific to a Coordinator.
     """
 
-    designation = models.ForeignKey('Designation', on_delete=models.SET_NULL, null=True)
+    designation = models.ForeignKey("Designation", on_delete=models.SET_NULL, null=True)
     designation_history = models.JSONField(
         default=History.default_history, null=True, blank=True
     )

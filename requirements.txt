@@ -8,3 +8,6 @@ djangorestframework-simplejwt==5.3.1
 twilio==9.3.6
 pre-commit==4.0.1
 django-jazzmin==3.0.1
+black==24.10.0
+
+

@@ -8,7 +8,7 @@ class LoginSerializer(serializers.Serializer):
     user = None
 
     def validate(self, data):
-        phone_number = data.get('phone_number')
+        phone_number = data.get("phone_number")
         try:
             self.user = BaseUser.objects.get(phone_number=phone_number)
         except ObjectDoesNotExist:

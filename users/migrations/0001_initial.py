@@ -14,128 +14,128 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('auth', '0012_alter_user_first_name_max_length'),
+        ("auth", "0012_alter_user_first_name_max_length"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='BaseUser',
+            name="BaseUser",
             fields=[
                 (
-                    'id',
+                    "id",
                     models.BigAutoField(
                         auto_created=True,
                         primary_key=True,
                         serialize=False,
-                        verbose_name='ID',
+                        verbose_name="ID",
                     ),
                 ),
-                ('password', models.CharField(max_length=128, verbose_name='password')),
+                ("password", models.CharField(max_length=128, verbose_name="password")),
                 (
-                    'last_login',
+                    "last_login",
                     models.DateTimeField(
-                        blank=True, null=True, verbose_name='last login'
+                        blank=True, null=True, verbose_name="last login"
                     ),
                 ),
                 (
-                    'is_superuser',
+                    "is_superuser",
                     models.BooleanField(
                         default=False,
-                        help_text='Designates that this user has all permissions without explicitly assigning them.',
-                        verbose_name='superuser status',
+                        help_text="Designates that this user has all permissions without explicitly assigning them.",
+                        verbose_name="superuser status",
                     ),
                 ),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('email', models.EmailField(blank=True, max_length=255, null=True)),
-                ('first_name', models.CharField(max_length=150)),
-                ('last_name', models.CharField(max_length=150)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("email", models.EmailField(blank=True, max_length=255, null=True)),
+                ("first_name", models.CharField(max_length=150)),
+                ("last_name", models.CharField(max_length=150)),
                 (
-                    'phone_number',
+                    "phone_number",
                     phonenumber_field.modelfields.PhoneNumberField(
                         max_length=250, region=None, unique=True
                     ),
                 ),
-                ('address', models.CharField(max_length=250)),
-                ('date_of_birth', models.DateField(blank=True, null=True)),
-                ('is_logged_in', models.BooleanField(blank=True, default=False)),
-                ('is_active', models.BooleanField(default=True)),
+                ("address", models.CharField(max_length=250)),
+                ("date_of_birth", models.DateField(blank=True, null=True)),
+                ("is_logged_in", models.BooleanField(blank=True, default=False)),
+                ("is_active", models.BooleanField(default=True)),
                 (
-                    'gender',
+                    "gender",
                     models.CharField(
-                        choices=[('Male', 'Male'), ('Female', 'Female')], max_length=10
+                        choices=[("Male", "Male"), ("Female", "Female")], max_length=10
                     ),
                 ),
-                ('is_staff', models.BooleanField(default=False)),
-                ('otp', models.CharField(blank=True, max_length=6, null=True)),
-                ('otp_expiry', models.DateTimeField(blank=True, null=True)),
-                ('max_otp_try', models.IntegerField(default=3)),
-                ('otp_max_out', models.DateTimeField(blank=True, null=True)),
+                ("is_staff", models.BooleanField(default=False)),
+                ("otp", models.CharField(blank=True, max_length=6, null=True)),
+                ("otp_expiry", models.DateTimeField(blank=True, null=True)),
+                ("max_otp_try", models.IntegerField(default=3)),
+                ("otp_max_out", models.DateTimeField(blank=True, null=True)),
                 (
-                    'groups',
+                    "groups",
                     models.ManyToManyField(
                         blank=True,
-                        help_text='The groups this user belongs to. A user will get all permissions granted to each of their groups.',
-                        related_name='user_set',
-                        related_query_name='user',
-                        to='auth.group',
-                        verbose_name='groups',
+                        help_text="The groups this user belongs to. A user will get all permissions granted to each of their groups.",
+                        related_name="user_set",
+                        related_query_name="user",
+                        to="auth.group",
+                        verbose_name="groups",
                     ),
                 ),
                 (
-                    'user_permissions',
+                    "user_permissions",
                     models.ManyToManyField(
                         blank=True,
-                        help_text='Specific permissions for this user.',
-                        related_name='user_set',
-                        related_query_name='user',
-                        to='auth.permission',
-                        verbose_name='user permissions',
+                        help_text="Specific permissions for this user.",
+                        related_name="user_set",
+                        related_query_name="user",
+                        to="auth.permission",
+                        verbose_name="user permissions",
                     ),
                 ),
             ],
             options={
-                'ordering': ['-created_at'],
+                "ordering": ["-created_at"],
             },
         ),
         migrations.CreateModel(
-            name='Designation',
+            name="Designation",
             fields=[
                 (
-                    'id',
+                    "id",
                     models.BigAutoField(
                         auto_created=True,
                         primary_key=True,
                         serialize=False,
-                        verbose_name='ID',
+                        verbose_name="ID",
                     ),
                 ),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(max_length=50)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("name", models.CharField(max_length=50)),
             ],
             options={
-                'ordering': ['-created_at'],
-                'abstract': False,
+                "ordering": ["-created_at"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Skill',
+            name="Skill",
             fields=[
                 (
-                    'id',
+                    "id",
                     models.BigAutoField(
                         auto_created=True,
                         primary_key=True,
                         serialize=False,
-                        verbose_name='ID',
+                        verbose_name="ID",
                     ),
                 ),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(max_length=50)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("name", models.CharField(max_length=50)),
                 (
-                    'equipments',
+                    "equipments",
                     django.contrib.postgres.fields.ArrayField(
                         base_field=models.CharField(max_length=100),
                         blank=True,
@@ -145,15 +145,15 @@ class Migration(migrations.Migration):
                 ),
             ],
             options={
-                'ordering': ['-created_at'],
-                'abstract': False,
+                "ordering": ["-created_at"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Client',
+            name="Client",
             fields=[
                 (
-                    'baseuser_ptr',
+                    "baseuser_ptr",
                     models.OneToOneField(
                         auto_created=True,
                         on_delete=django.db.models.deletion.CASCADE,
@@ -165,15 +165,15 @@ class Migration(migrations.Migration):
                 ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
-            bases=('users.baseuser',),
+            bases=("users.baseuser",),
         ),
         migrations.CreateModel(
-            name='Coordinator',
+            name="Coordinator",
             fields=[
                 (
-                    'baseuser_ptr',
+                    "baseuser_ptr",
                     models.OneToOneField(
                         auto_created=True,
                         on_delete=django.db.models.deletion.CASCADE,
@@ -184,7 +184,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    'designation_history',
+                    "designation_history",
                     models.JSONField(
                         blank=True,
                         default=users.utils.history.History.default_history,
@@ -192,24 +192,24 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    'designation',
+                    "designation",
                     models.ForeignKey(
                         null=True,
                         on_delete=django.db.models.deletion.SET_NULL,
-                        to='users.designation',
+                        to="users.designation",
                     ),
                 ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
-            bases=('users.baseuser',),
+            bases=("users.baseuser",),
         ),
         migrations.CreateModel(
-            name='Employee',
+            name="Employee",
             fields=[
                 (
-                    'baseuser_ptr',
+                    "baseuser_ptr",
                     models.OneToOneField(
                         auto_created=True,
                         on_delete=django.db.models.deletion.CASCADE,
@@ -220,7 +220,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    'reporting_history',
+                    "reporting_history",
                     models.JSONField(
                         blank=True,
                         default=users.utils.history.History.default_history,
@@ -228,7 +228,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    'designation_history',
+                    "designation_history",
                     models.JSONField(
                         blank=True,
                         default=users.utils.history.History.default_history,
@@ -236,62 +236,62 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    'type',
+                    "type",
                     models.CharField(
                         choices=[
-                            ('Contracted', 'Contracted'),
-                            ('Full Time', 'Full Time'),
-                            ('Part Time', 'Part Time'),
+                            ("Contracted", "Contracted"),
+                            ("Full Time", "Full Time"),
+                            ("Part Time", "Part Time"),
                         ],
-                        default=users.enums.user_role.UserRole['FULL_TIME'],
+                        default=users.enums.user_role.UserRole["FULL_TIME"],
                         max_length=30,
                     ),
                 ),
-                ('base_salary', models.FloatField()),
-                ('per_job_pay', models.FloatField(blank=True, null=True)),
-                ('per_hour_pay', models.FloatField(blank=True, null=True)),
+                ("base_salary", models.FloatField()),
+                ("per_job_pay", models.FloatField(blank=True, null=True)),
+                ("per_hour_pay", models.FloatField(blank=True, null=True)),
                 (
-                    'designation',
+                    "designation",
                     models.ForeignKey(
                         null=True,
                         on_delete=django.db.models.deletion.SET_NULL,
-                        to='users.designation',
+                        to="users.designation",
                     ),
                 ),
                 (
-                    'primary_skill',
+                    "primary_skill",
                     models.ManyToManyField(
-                        related_name='primary_employees', to='users.skill'
+                        related_name="primary_employees", to="users.skill"
                     ),
                 ),
                 (
-                    'reporting_to',
+                    "reporting_to",
                     models.ForeignKey(
                         blank=True,
                         null=True,
                         on_delete=django.db.models.deletion.SET_NULL,
-                        related_name='reportees',
-                        to='users.employee',
+                        related_name="reportees",
+                        to="users.employee",
                     ),
                 ),
                 (
-                    'secondary_skill',
+                    "secondary_skill",
                     models.ManyToManyField(
-                        blank=True, related_name='secondary_employees', to='users.skill'
+                        blank=True, related_name="secondary_employees", to="users.skill"
                     ),
                 ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
-            bases=('users.baseuser',),
+            bases=("users.baseuser",),
         ),
         migrations.AddConstraint(
-            model_name='baseuser',
+            model_name="baseuser",
             constraint=models.UniqueConstraint(
-                condition=models.Q(('email', None), _negated=True),
-                fields=('email',),
-                name='unique_email_not_null',
+                condition=models.Q(("email", None), _negated=True),
+                fields=("email",),
+                name="unique_email_not_null",
             ),
         ),
     ]
