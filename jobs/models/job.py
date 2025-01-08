@@ -14,9 +14,8 @@ class Job(Timestamp):
     """
 
     client = models.ForeignKey(Client, on_delete=models.SET_NULL, null=True)
-    employees = models.ManyToManyField(Employee, blank=True, null=True)
+    employees = models.ManyToManyField(Employee, related_name="jobs", blank=True)
     # TODO: subscriber=models.ForeignKey(Subscriber, on_delete=models.SET_NULL, null=True,related_name="job_subscriber")
-    scheduled_at = models.DateTimeField(blank=True, null=True)
     schedule_medium = models.CharField(
         max_length=30, choices=JOB_TYPE_CHOICES, default=JobType.STAND_ALONE.value
     )
@@ -26,7 +25,7 @@ class Job(Timestamp):
     status_updated_at = models.DateTimeField(null=True, blank=True)
     job_category = models.ForeignKey(JobCategory, on_delete=models.SET_NULL, null=True)
     job_subcategory = models.ForeignKey(
-        JobSubcategory, on_delete=models.SET_NULL, null=True, blank=True
+        JobSubcategory, on_delete=models.SET_NULL, null=True
     )
     additional_notes = models.TextField(null=True, blank=True)
     prev_subscribed_job = models.OneToOneField(
@@ -62,15 +61,23 @@ class Job(Timestamp):
         """
         Ensure that the parent_job is not the current job itself or its parent.
         """
-        if self.parent_job and self.parent_job == self:
-            raise ValidationError("A job cannot be its own parent job.")
+        if self.prev_subscribed_job and self.prev_subscribed_job == self:
+            raise ValidationError("A job cannot be subsequent reccurence job of itself")
 
         if (
-            self.parent_job
-            and self.parent_job.parent_job
-            and self.parent_job.parent_job == self
+            self.prev_subscribed_job
+            and self.prev_subscribed_job.prev_subscribed_job
+            and self.prev_subscribed_job.prev_subscribed_job == self
         ):
-            raise ValidationError("A job cannot be the parent of its parent.")
+            raise ValidationError(
+                "A recurring job cannot be subsequent parent recurring job of its parent."
+            )
+
+        if self.prev_job and self.prev_job == self:
+            raise ValidationError("A job cannot be parent of itself")
+
+        if self.prev_job and self.prev_job.prev_job and self.prev_job.prev_job == self:
+            raise ValidationError("A job cannot be parent job of its parent.")
 
         if self.job_subcategory:
             if not self.job_category:
