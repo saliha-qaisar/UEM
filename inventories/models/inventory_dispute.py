@@ -27,7 +27,6 @@ class InventoryDispute(Timestamp):
         ordering = ["-created_at"]
 
     def clean(self):
-        super().clean()
 
         if (
             self.dispute_date
@@ -39,6 +38,8 @@ class InventoryDispute(Timestamp):
                     "resolution_date": "Resolution date must be after the dispute date.",
                 }
             )
+
+        super().clean()
 
     def save(self, *args, **kwargs):
         self.full_clean()

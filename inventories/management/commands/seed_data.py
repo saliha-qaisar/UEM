@@ -1,0 +1,167 @@
+import random
+from datetime import date, timedelta
+from django.core.management.base import BaseCommand
+from inventories.models import (
+    Vendor,
+    Inventory,
+    BillingCycle,
+    InventoryInvoice,
+    InventoryPayment,
+    Item,
+    ItemInstance,
+    InventoryDispute,
+    PurchaseOrder,
+    Procurement,
+    VendorBillingHistory,
+    OrderLineItem,
+    ItemAssignment,
+)
+from inventories.enums import (
+    CYCLE_TYPE_CHOICES,
+    PAYMENT_STATUS_CHOICES,
+    ITEM_TYPE_CHOICES,
+    PROCUREMENT_STATUS_CHOICES,
+    ORDER_STATUS_CHOICES,
+    DISPUTE_STATUS_CHOICES,
+    ACTION_TYPE_CHOICES,
+)
+from users.models import Employee
+
+
+class Command(BaseCommand):
+    help = "Seed data for the models"
+
+    def handle(self, *args, **kwargs):
+        vendors = []
+        for i in range(5):
+            vendor = Vendor.objects.create(
+                name=f"Vendor {i + 1}",
+                phone_number=f"+1234567890{i}",
+                email=f"vendor{i + 1}@example.com",
+                address=f"Address {i + 1}",
+            )
+            vendors.append(vendor)
+
+        inventories = []
+        for vendor in vendors:
+            inventory = Inventory.objects.create(vendor=vendor)
+            inventories.append(inventory)
+
+        billing_cycles = []
+        for vendor in vendors:
+            for _ in range(2):
+                billing_cycle = BillingCycle.objects.create(
+                    vendor=vendor,
+                    start_date=date.today() - timedelta(days=30),
+                    end_date=date.today(),
+                    type=random.choice(CYCLE_TYPE_CHOICES)[0],
+                )
+                billing_cycles.append(billing_cycle)
+
+        employees = []
+        for i in range(5):
+            employee = Employee.objects.create(
+                first_name=f"EmployeeFirstName{i + 1}",
+                last_name=f"EmployeeLastName{i + 1}",
+                email=f"employee{i + 1}@example.com",
+                phone_number=f"+9876543210{i}",
+                address=f"Employee Address {i + 1}",
+                date_of_birth=date.today()
+                - timedelta(days=365 * random.randint(25, 40)),
+                gender=random.choice(['Male', 'Female']),
+                is_staff=False,
+                base_salary=random.uniform(50000, 100000),
+                per_job_pay=random.uniform(500, 1000),
+                per_hour_pay=random.uniform(50, 100),
+            )
+            employees.append(employee)
+
+        for vendor in vendors:
+            for _ in range(2):
+                procurement = Procurement.objects.create(
+                    date=date.today(),
+                    department=f"Department {random.randint(1, 5)}",
+                    status=random.choice(PROCUREMENT_STATUS_CHOICES)[0],
+                )
+
+                purchase_order = PurchaseOrder.objects.create(
+                    vendor=vendor,
+                    procurement=procurement,
+                    order_date=date.today() - timedelta(days=random.randint(1, 30)),
+                    status=random.choice(ORDER_STATUS_CHOICES)[0],
+                    total_amount=random.uniform(500, 2000),
+                )
+
+                for _ in range(2):
+                    invoice = InventoryInvoice.objects.create(
+                        purchase_order=purchase_order,
+                        billing_cycle=random.choice(billing_cycles),
+                        invoice_date=date.today(),
+                        amount_due=random.uniform(100, 1000),
+                        payment_status=random.choice(PAYMENT_STATUS_CHOICES)[0],
+                    )
+
+                    for _ in range(2):
+                        InventoryPayment.objects.create(
+                            inventory_invoice=invoice,
+                            date=date.today(),
+                            amount=random.uniform(50, invoice.amount_due),
+                            mode="Cash",
+                            status=random.choice(PAYMENT_STATUS_CHOICES)[0],
+                        )
+
+                    InventoryDispute.objects.create(
+                        inventory_invoice=invoice,
+                        dispute_date=date.today() - timedelta(days=10),
+                        dispute_reason="Incorrect amount",
+                        dispute_status=random.choice(DISPUTE_STATUS_CHOICES)[0],
+                    )
+
+                    VendorBillingHistory.objects.create(
+                        vendor=vendor,
+                        inventory_invoice=invoice,
+                        action_date=date.today(),
+                        action_type=random.choice(ACTION_TYPE_CHOICES)[0],
+                    )
+
+        for inventory in inventories:
+            for i in range(5):
+                item = Item.objects.create(
+                    name=f"Item {inventory.id}-{i + 1}",
+                    description=f"Description of Item {inventory.id}-{i + 1}",
+                    type=random.choice(ITEM_TYPE_CHOICES)[0],
+                    quantity=random.randint(10, 50),
+                    manufacturer="Manufacturer Name",
+                    purchase_price=random.uniform(10, 100),
+                    selling_price=random.uniform(100, 200),
+                    inventory=inventory,
+                    measurement_unit="unit",
+                    is_consumable=False,
+                    barcode=f"BARCODE-{inventory.id}-{i + 1}",
+                )
+
+                for _ in range(3):
+                    ItemInstance.objects.create(
+                        serial_number=f"SN-{inventory.id}-{i + 1}-{random.randint(1000, 9999)}",
+                        item=item,
+                        status=random.choice(DISPUTE_STATUS_CHOICES)[0],
+                    )
+
+                for _ in range(2):
+                    OrderLineItem.objects.create(
+                        item=item,
+                        quantity=random.randint(1, 5),
+                        line_total=random.uniform(50, 500),
+                        purchase_order=purchase_order,
+                    )
+
+                for employee in employees[:3]:
+                    ItemAssignment.objects.create(
+                        item=item,
+                        employee=employee,
+                        assigned_on=date.today()
+                        - timedelta(days=random.randint(1, 10)),
+                        is_system=random.choice([True, False]),
+                    )
+
+        self.stdout.write(self.style.SUCCESS("Successfully seeded data"))

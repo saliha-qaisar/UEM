@@ -1,6 +1,7 @@
 from django.db import models
 from users.models.timestamp import Timestamp
 from inventories.enums import ORDER_STATUS_CHOICES
+from django.core.validators import MinValueValidator
 
 
 class PurchaseOrder(Timestamp):
@@ -19,7 +20,7 @@ class PurchaseOrder(Timestamp):
     )
     order_date = models.DateField()
     status = models.CharField(max_length=100, choices=ORDER_STATUS_CHOICES)
-    total_amount = models.FloatField()
+    total_amount = models.FloatField(validators=[MinValueValidator(0.0)])
 
     class Meta:
         ordering = ["-created_at"]

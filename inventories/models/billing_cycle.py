@@ -21,7 +21,6 @@ class BillingCycle(Timestamp):
         ordering = ["-created_at"]
 
     def clean(self):
-        super().clean()
 
         if self.start_date and self.end_date and self.start_date > self.end_date:
             raise ValidationError(
@@ -29,6 +28,8 @@ class BillingCycle(Timestamp):
                     "end_date": "End date must be after the start date.",
                 }
             )
+
+        super().clean()
 
     def save(self, *args, **kwargs):
         self.full_clean()

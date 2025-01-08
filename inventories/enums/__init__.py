@@ -1,4 +1,4 @@
-from .item_status import ITEM_STATUS_CHOICES
+from .item_status import ITEM_STATUS_CHOICES, ItemStatus
 from .measurement_unit_types import MEASUREMENT_UNIT_CHOICES
 from .item_type import ITEM_TYPE_CHOICES
 from .cycle_type import CYCLE_TYPE_CHOICES
