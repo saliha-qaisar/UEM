@@ -1,0 +1,34 @@
+from django.db import models
+from users.models.timestamp import Timestamp
+from inventories.models.item import Item
+from django.core.exceptions import ValidationError
+
+
+class ItemTurnover(Timestamp):
+    """
+    Model representing a item turnover.
+    """
+
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name='turnovers')
+    start_date = models.DateField()
+    end_date = models.DateField()
+    turnover_rate = models.FloatField(default=0)
+    average_inventory = models.FloatField(default=0)
+    total_sales = models.FloatField(default=0)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def clean(self):
+        super().clean()
+
+        if self.start_date and self.end_date and self.start_date > self.end_date:
+            raise ValidationError(
+                {
+                    "end_date": "End date must be after the start date.",
+                }
+            )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
