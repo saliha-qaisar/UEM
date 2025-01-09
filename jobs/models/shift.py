@@ -26,7 +26,7 @@ class Shift(Timestamp):
     """
 
     calendar = models.ForeignKey(
-        Calendar, on_delete=models.CASCADE, max_length=250, related_name="calendar"
+        Calendar, on_delete=models.CASCADE, max_length=250, related_name="Shift"
     )
     monday = ArrayField(models.CharField(max_length=50), default=list, blank=True)
     tuesday = ArrayField(models.CharField(max_length=50), default=list, blank=True)

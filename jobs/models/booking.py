@@ -14,7 +14,7 @@ class Booking(Timestamp):
     Model to represent booking of a job
     """
 
-    job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="slots")
+    job = models.OneToOneField(Job, on_delete=models.CASCADE, related_name="bookings")
     start_time = models.TimeField()
     end_time = models.TimeField()
     date = models.DateField(validators=[MinValueValidator(limit_value=date.today)])

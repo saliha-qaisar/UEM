@@ -5,3 +5,8 @@ from .shift import Shift
 from .slot import Slot
 from .job import Job
 from .booking import Booking
+from .service import Service
+from .package import Package
+from .package_history import PackageHistory
+from .subscription import Subscription
+from .subscriber import Subscriber
