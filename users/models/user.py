@@ -35,7 +35,9 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
 
         constraints = [
             models.UniqueConstraint(
-                fields=["email"], condition=~Q(email=None), name="unique_email_not_null"
+                fields=["email"], 
+                condition=~Q(email__in=[None, '']), 
+                name="unique_email_not_null_or_empty"
             ),
         ]
 
