@@ -2,7 +2,7 @@ from enum import StrEnum
 
 
 class JobType(StrEnum):
-    STAND_ALONE = "Stand Alone"
+    ONE_TIME = "One Time"
     RECURRING = "Recurring"
 
 

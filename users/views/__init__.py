@@ -1,8 +1,4 @@
-from .client_signup_api_view import ClientSignupAPIView
 from .healthcheck_api_view import HealthCheckAPIView
-from .logout_api_view import LogoutAPIView
-from .mobile_login_client_api_view import MobileLoginClientAPIView
-from .mobile_login_employee_api_view import MobileLoginEmployeeAPIView
-from .verify_web_otp_api_view import VerifyWebOTPAPIView
-from .web_login_api_view import WebLoginAPIView
-from .verify_mobile_otp_api_view import VerifyMobileOTPAPIView
+from .client_view import ClientRegistrationView, ClientLoginView
+from .employee_view import EmployeeRegistrationView, EmployeeOTPLoginView, EmployeeOTPVerifyView
+from .coordinator_view import CoordinatorRegistrationView, CoordinatorLoginView

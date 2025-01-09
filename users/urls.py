@@ -2,33 +2,22 @@ from django.urls import path, re_path
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from users.views import (
-    WebLoginAPIView,
-    MobileLoginClientAPIView,
-    MobileLoginEmployeeAPIView,
-    LogoutAPIView,
-    ClientSignupAPIView,
-    VerifyWebOTPAPIView,
-    VerifyMobileOTPAPIView,
+    EmployeeRegistrationView,
+    EmployeeOTPLoginView,
+    EmployeeOTPVerifyView,
+    ClientRegistrationView,
+    ClientLoginView,
+    CoordinatorRegistrationView,
+    CoordinatorLoginView
 )
 
 
 urlpatterns = [
-    path("login/web/", WebLoginAPIView.as_view(), name="login-web"),
-    path(
-        "login/mobile/client/",
-        MobileLoginClientAPIView.as_view(),
-        name="login-mobile-client",
-    ),
-    path(
-        "login/mobile/employee/",
-        MobileLoginEmployeeAPIView.as_view(),
-        name="login-mobile-client",
-    ),
-    path("login/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
-    path("verify/web/otp/", VerifyWebOTPAPIView.as_view(), name="verify-web-otp"),
-    path(
-        "verify/mobile/otp/", VerifyMobileOTPAPIView.as_view(), name="verify-mobile-otp"
-    ),
-    path("logout/", LogoutAPIView.as_view(), name="logout"),
-    path("clients/signup/", ClientSignupAPIView.as_view(), name="client-signup"),
+    path('register/employee/', EmployeeRegistrationView.as_view(), name='register-employee'),
+    path('register/client/', ClientRegistrationView.as_view(), name='register-client'),
+    path('login/employee/', EmployeeOTPLoginView.as_view(), name='employee-login'),
+    path('verify/employee/', EmployeeOTPVerifyView.as_view(), name='employee-verify'),
+    path('login/client/', ClientLoginView.as_view(), name='client-login'),
+    path('login/coordinator/', CoordinatorLoginView.as_view(), name='coordinator-login'),
+    path('register/coordinator/', CoordinatorRegistrationView.as_view(), name='register-coordinator'),
 ]

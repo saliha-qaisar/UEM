@@ -9,4 +9,4 @@ class BaseUserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BaseUser
-        fields = ["id", "email", "first_name", "last_name", "phone_number", "address"]
+        fields = ["id", "email", "first_name", "last_name", "phone_number", "gender"]

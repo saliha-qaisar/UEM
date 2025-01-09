@@ -34,25 +34,7 @@ INSTALLED_APPS = [
     "users",
     "jobs",
     "rest_framework",
-    "rest_framework_simplejwt",
 ]
-
-REST_FRAMEWORK = {
-    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.AllowAny",),
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-        "rest_framework.authentication.SessionAuthentication",
-        "rest_framework.authentication.BasicAuthentication",
-    ),
-}
-
-SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(os.getenv("ACCESS_TOKEN_LIFETIME"))),
-    "SLIDING_TOKEN_REFRESH_LIFETIME": timedelta(
-        days=int(os.getenv("SLIDING_TOKEN_REFRESH_LIFETIME"))
-    ),
-    "SLIDING_TOKEN_LIFETIME": timedelta(days=int(os.getenv("SLIDING_TOKEN_LIFETIME"))),
-}
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

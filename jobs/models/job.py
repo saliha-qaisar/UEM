@@ -19,7 +19,7 @@ class Job(Timestamp):
         "Subscriber", on_delete=models.SET_NULL, null=True, related_name="jobs"
     )
     schedule_medium = models.CharField(
-        max_length=30, choices=JOB_TYPE_CHOICES, default=JobType.STAND_ALONE.value
+        max_length=30, choices=JOB_TYPE_CHOICES, default=JobType.ONE_TIME.value
     )
     status = models.CharField(
         max_length=30, choices=JOB_STATUS_CHOICES, default="Pending Scheduling"

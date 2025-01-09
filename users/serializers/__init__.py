@@ -1,7 +1,5 @@
-from .base_user_serializer import BaseUserSerializer
-from .client_serializer import ClientSerializer
-from .coordinator_serializer import CoordinatorSerializer
+from .client_serializer import ClientRegistrationSerializer, ClientTokenObtainPairSerializer
+from .coordinator_serializer import CoordinatorRegistrationSerializer, CoordinatorTokenObtainPairSerializer
 from .designation_serializer import DesignationSerializer
 from .history_serializer import HistorySerializer
-from .login_serializer import LoginSerializer
-from .verify_otp_serializer import VerifyOTPSerializer
+from .employee_serializer import EmployeeRegistrationSerializer
