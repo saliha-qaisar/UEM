@@ -19,7 +19,9 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
     phone_number = PhoneNumberField(max_length=250, unique=True)
-    profile_pic = models.ImageField(upload_to="assets/profile_pic", null=True, blank=True)
+    profile_pic = models.ImageField(
+        upload_to="assets/profile_pic", null=True, blank=True
+    )
     date_of_birth = models.DateField(null=True, blank=True)
     is_logged_in = models.BooleanField(default=False, blank=True)
     is_active = models.BooleanField(default=True)
@@ -35,9 +37,9 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
 
         constraints = [
             models.UniqueConstraint(
-                fields=["email"], 
-                condition=~Q(email__in=[None, '']), 
-                name="unique_email_not_null_or_empty"
+                fields=["email"],
+                condition=~Q(email__in=[None, ""]),
+                name="unique_email_not_null_or_empty",
             ),
         ]
 

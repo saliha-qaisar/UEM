@@ -14,7 +14,7 @@ class Booking(Timestamp):
     Model to represent booking of a job
     """
 
-    job = models.OneToOneField(Job, on_delete=models.CASCADE, related_name="bookings")
+    job = models.OneToOneField(Job, on_delete=models.CASCADE, related_name="booking")
     start_time = models.TimeField()
     end_time = models.TimeField()
     date = models.DateField(validators=[MinValueValidator(limit_value=date.today)])

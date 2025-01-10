@@ -105,12 +105,13 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
         fields = ["phone_number"]
 
     def validate(self, attrs):
-        if not attrs.get('phone_number'):
-            raise serializers.ValidationError({'phone_number': 'Phone number is required for employees.'})
+        if not attrs.get("phone_number"):
+            raise serializers.ValidationError(
+                {"phone_number": "Phone number is required for employees."}
+            )
         return super().validate(attrs)
 
-
     def create(self, validated_data):
-        validated_data['username'] = validated_data['phone_number']
+        validated_data["username"] = validated_data["phone_number"]
 
         return Employee.objects.create_employee(**validated_data)

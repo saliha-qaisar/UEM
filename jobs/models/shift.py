@@ -22,7 +22,8 @@ day_mapping = {
 
 class Shift(Timestamp):
     """
-    Model to represent a workers calendar of one week.
+    Shift model to represent the one week schedule of employee
+
     """
 
     calendar = models.ForeignKey(

@@ -1,6 +1,9 @@
 from rest_framework import generics
 from users.models import Coordinator
-from users.serializers import CoordinatorRegistrationSerializer, CoordinatorTokenObtainPairSerializer
+from users.serializers import (
+    CoordinatorRegistrationSerializer,
+    CoordinatorTokenObtainPairSerializer,
+)
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 
