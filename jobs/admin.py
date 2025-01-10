@@ -13,6 +13,7 @@ from .models import (
     Plan,
     Subscription,
     Discount,
+    Attachment,
 )
 
 admin.site.register(Calendar)
@@ -28,4 +29,4 @@ admin.site.register(Plan)
 admin.site.register(PackageJobHistory)
 admin.site.register(Subscription)
 admin.site.register(Discount)
-# Register your models here.
+admin.site.register(Attachment)

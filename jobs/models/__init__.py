@@ -11,3 +11,4 @@ from .package_job_history import PackageJobHistory
 from .plan import Plan
 from .subscription import Subscription
 from .discount import Discount
+from .attachment import Attachment
