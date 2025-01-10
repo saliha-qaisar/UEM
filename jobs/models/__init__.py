@@ -10,3 +10,6 @@ from .package import Package
 from .package_history import PackageHistory
 from .subscription import Subscription
 from .subscriber import Subscriber
+from .location_entity_type import LocationEntityType, AllowedParentType
+from .region import Region
+from .location_entity import LocationEntity

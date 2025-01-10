@@ -12,7 +12,31 @@ from .models import (
     PackageHistory,
     Subscriber,
     Subscription,
+    LocationEntityType,
+    AllowedParentType,
+    Region,
+    LocationEntity,
+    AllowedParentType,
 )
+
+
+class AllowedParentTypeInline(admin.TabularInline):
+    """
+    Inline admin for managing AllowedParentType relationships.
+    """
+
+    model = AllowedParentType
+    fk_name = "parent_entity_type"
+    extra = 0
+
+
+class LocationEntityTypeAdmin(admin.ModelAdmin):
+    """
+    Admin for LocationEntityType with inline management of allowed_types.
+    """
+
+    inlines = [AllowedParentTypeInline]
+
 
 admin.site.register(Calendar)
 admin.site.register(Shift)
@@ -26,5 +50,8 @@ admin.site.register(Package)
 admin.site.register(PackageHistory)
 admin.site.register(Subscriber)
 admin.site.register(Subscription)
+admin.site.register(Region)
+admin.site.register(LocationEntity)
+admin.site.register(LocationEntityType, LocationEntityTypeAdmin)
 
 # Register your models here.
