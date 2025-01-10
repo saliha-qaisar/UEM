@@ -131,4 +131,5 @@ class Shift(Timestamp):
             shifts = getattr(self, day, [])
             setattr(self, day, self.clean_day_shifts(shifts))
         self.validate_shifts_against_calendar()
+
         super().save(*args, **kwargs)
