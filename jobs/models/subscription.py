@@ -1,14 +1,10 @@
 from django.db import models
 from django.core.validators import MinValueValidator
-from rest_framework.exceptions import ValidationError
+from datetime import date
 
-from users.models import Timestamp
-from jobs.models import Package
-from jobs.enums import (
-    SUBSCRIPTION_TYPE_CHOICES,
-    PAYMENT_METHOD_CHOICES,
-    RECURRANCE_PATTERN_CHOICES,
-)
+from django.forms import ValidationError
+from users.models import Timestamp, Client
+from .plan import Plan
 
 
 class Subscription(Timestamp):
@@ -17,37 +13,36 @@ class Subscription(Timestamp):
 
     """
 
-    name = models.CharField(max_length=100)
-    package = models.ForeignKey(
-        Package, on_delete=models.CASCADE, related_name="subscriptions", null=True
+    plan = models.ForeignKey(
+        Plan, on_delete=models.CASCADE, related_name="subscription"
     )
-    type = models.CharField(
-        max_length=100, choices=SUBSCRIPTION_TYPE_CHOICES, default="Fixed"
+    client = models.ForeignKey(
+        Client, on_delete=models.CASCADE, related_name="subscription"
     )
-    payment_method = models.CharField(
-        max_length=100, choices=PAYMENT_METHOD_CHOICES, default="Prepaid"
+    # TODO: Add API Partners and Partners
+    subscribing_date = models.DateField(auto_now_add=True)
+    ending_date = models.DateField(
+        validators=[MinValueValidator(limit_value=date.today)]
     )
-    validity = models.IntegerField(
-        default=0, validators=[MinValueValidator(0)], null=True, blank=True
-    )
-    price = models.FloatField(
-        default=0.0, validators=[MinValueValidator(0.0)], null=True, blank=True
-    )
-    discount = models.FloatField(
-        default=0.0, validators=[MinValueValidator(0.0)], null=True, blank=True
-    )
-    coupon_code = models.CharField(max_length=100, null=True, blank=True)
-    recurrance_pattern = models.CharField(
-        max_length=100, choices=RECURRANCE_PATTERN_CHOICES, default="Monthly"
+    is_active = models.BooleanField(default=True)
+    execution_date = models.DateField(
+        validators=[MinValueValidator(limit_value=date.today)]
     )
 
     def __str__(self):
-        return self.name
+        return (
+            f"Subscription  Plan {self.plan.name} of client {self.client.first_name}."
+        )
 
     def clean(self):
-        if self.type == "Fixed" and self.validity == 0:
-            raise ValidationError("Fixed subscriptions must have a validity period.")
-        if self.type == "Fixed" and self.price == 0.0:
-            raise ValidationError("Fixed subscriptions must have a price.")
-        if self.type == "On-Demand" and self.discount == 0.0:
-            raise ValidationError("On-Demand subscriptions must have a discount.")
+        if self.ending_date < (self.subscribing_date or date.today()):
+            raise ValidationError("Ending date must be after subscribing date.")
+        if (
+            self.ending_date < self.execution_date
+            or self.execution_date < self.subscribing_date
+        ):
+            raise ValidationError(
+                "Execution date must be between subscribing and ending date."
+            )
+
+        return super().clean()

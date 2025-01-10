@@ -36,7 +36,7 @@ class Employee(BaseUser):
     base_salary = models.FloatField()
     per_job_pay = models.FloatField(null=True, blank=True)
     per_hour_pay = models.FloatField(null=True, blank=True)
-    
+
     class Meta:
         verbose_name = "Employee"
         verbose_name_plural = "Employees"

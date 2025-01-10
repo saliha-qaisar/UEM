@@ -7,16 +7,16 @@ from .models import (
     Slot,
     Job,
     Booking,
-    Service,
+    PackageJob,
+    PackageJobHistory,
     Package,
-    PackageHistory,
-    Subscriber,
+    Plan,
     Subscription,
     LocationEntityType,
     AllowedParentType,
     Region,
     LocationEntity,
-    AllowedParentType,
+    Discount,
 )
 
 
@@ -45,13 +45,14 @@ admin.site.register(JobSubcategory)
 admin.site.register(Slot)
 admin.site.register(Job)
 admin.site.register(Booking)
-admin.site.register(Service)
+admin.site.register(PackageJob)
 admin.site.register(Package)
-admin.site.register(PackageHistory)
-admin.site.register(Subscriber)
+admin.site.register(Plan)
+admin.site.register(PackageJobHistory)
 admin.site.register(Subscription)
 admin.site.register(Region)
 admin.site.register(LocationEntity)
 admin.site.register(LocationEntityType, LocationEntityTypeAdmin)
 
+admin.site.register(Discount)
 # Register your models here.

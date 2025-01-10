@@ -21,7 +21,7 @@ class Coordinator(BaseUser):
         """
 
         return f"{self.first_name} {self.last_name} ({self.email})"
-    
+
     def update_history(self, history, new_id):
         """
         Updates the history dictionary with the new_id as the new current history and the previous current history as the previous history.
@@ -45,7 +45,7 @@ class Coordinator(BaseUser):
         ).to_dict()
 
         return history
-    
+
     def clean(self) -> None:
         """
         Performs custom validations on the client's data.
@@ -56,7 +56,7 @@ class Coordinator(BaseUser):
 
         if not self.email:
             raise ValidationError("Email is required for coordinator.")
-        
+
         if self.pk:
             previous_instance = Coordinator.objects.get(pk=self.pk)
 
@@ -70,7 +70,6 @@ class Coordinator(BaseUser):
                 self.designation_history = self.update_history(
                     self.designation_history, self.designation.id
                 )
- 
 
     def save(self, *args, **kwargs) -> None:
         """
@@ -84,8 +83,7 @@ class Coordinator(BaseUser):
 
         self.clean()
         super(Coordinator, self).save(*args, **kwargs)
-            
-    
+
     class Meta:
         verbose_name = "Coordinator"
         verbose_name_plural = "Coordinators"
