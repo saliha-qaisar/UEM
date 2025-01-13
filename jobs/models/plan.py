@@ -38,7 +38,7 @@ class Plan(Timestamp):
     price = models.FloatField(
         default=0.0, validators=[MinValueValidator(0.0)], null=True, blank=True
     )
-    discount = models.OneToOneField(
+    discount = models.ForeignKey(
         "Discount", on_delete=models.SET_NULL, null=True, blank=True
     )
     recurrance_pattern = models.CharField(

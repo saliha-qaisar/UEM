@@ -1,0 +1,214 @@
+import calendar
+import random
+from datetime import date, datetime, timedelta, time
+from django.core.management.base import BaseCommand
+from jobs.models import JobCategory, JobSubcategory, Calendar, Shift, Slot, Booking, Job
+from users.models import Employee, Client
+from django.utils.timezone import now
+
+
+def get_valid_days(year, month, week):
+    # Get the first weekday and number of days in the month
+    first_weekday, days_in_month = calendar.monthrange(year, month)
+
+    # Generate all dates for the month
+    dates = [date(year, month, day) for day in range(1, days_in_month + 1)]
+
+    # Group dates into weeks (starting on Monday)
+    weeks = []
+    current_week = []
+
+    for day in dates:
+        if day.weekday() == 0 and current_week:  # Monday starts a new week
+            weeks.append(current_week)
+            current_week = []
+        current_week.append(day)
+
+    if current_week:  # Append the last week
+        weeks.append(current_week)
+
+    # Get the valid dates for the specified week (1-based index)
+    if week > len(weeks):
+        raise ValueError(
+            f"Week {week} is out of range for {calendar.month_name[month]} {year}."
+        )
+
+    valid_dates = weeks[week - 1]
+    valid_days = [
+        day.weekday() for day in valid_dates
+    ]  # Weekdays as integers (0=Monday, 6=Sunday)
+
+    return valid_days, valid_dates
+
+
+class Command(BaseCommand):
+    help = "Seed database with sample data for jobs-related models."
+
+    def handle(self, *args, **kwargs):
+        self.seed_job_categories()
+        self.seed_job_subcategories()
+        self.seed_job()
+        self.seed_calendars()
+        self.seed_shifts()
+        self.seed_slots()
+        self.seed_bookings()
+        self.stdout.write(self.style.SUCCESS("Successfully seeded database!"))
+
+    def seed_job_categories(self):
+        categories = ["Plumbing", "Electrical", "Cleaning", "Carpentry"]
+        for name in categories:
+            JobCategory.objects.get_or_create(name=name)
+
+    def seed_job_subcategories(self):
+        categories = JobCategory.objects.all()
+        subcategories = [
+            {"name": "Fix Leaks", "price": 50.0, "duration": 1.0},
+            {"name": "Install Lights", "price": 100.0, "duration": 2.0},
+            {"name": "Deep Cleaning", "price": 150.0, "duration": 3.0},
+            {"name": "Furniture Assembly", "price": 80.0, "duration": 1.5},
+        ]
+
+        for subcat in subcategories:
+            subcategory, created = JobSubcategory.objects.get_or_create(
+                name=subcat["name"],
+                defaults={
+                    "price": subcat["price"],
+                    "duration": subcat["duration"],
+                },
+            )
+            subcategory.parent_categories.set(random.sample(list(categories), k=2))
+
+    def seed_job(self):
+        client = Client.objects.first()
+        job_category = JobCategory.objects.first()
+        job_subcategory = JobSubcategory.objects.filter(
+            parent_categories=job_category
+        ).first()
+
+        if not client or not job_category or not job_subcategory:
+            print(
+                "Missing related data: Please ensure clients, job categories, and subcategories are seeded."
+            )
+            return
+
+        employee = Employee.objects.first()
+        jobs_data = [
+            {
+                "client": client,
+                "job_category": job_category,
+                "job_subcategory": job_subcategory,
+                "schedule_medium": "One Time",
+                "status": "Pending Scheduling",
+                "additional_notes": "This is a recurring job.",
+                "rating": 4.5,
+                "feedback": "Great service!",
+            },
+            {
+                "client": client,
+                "job_category": job_category,
+                "job_subcategory": job_subcategory,
+                "schedule_medium": "One Time",
+                "status": "Completed",
+                "additional_notes": "This job was completed successfully.",
+                "rating": 5.0,
+                "feedback": "Excellent job!",
+            },
+        ]
+
+        for data in jobs_data:
+            job = Job.objects.create(**data)
+
+            if employee:
+                job.employees.add(employee)
+
+    def seed_calendars(self):
+        employees = Employee.objects.all()
+        current_year = now().year
+
+        for employee in employees:
+            for month in range(1, 13):
+                for week in range(1, 5):
+                    Calendar.objects.get_or_create(
+                        employee=employee,
+                        year=current_year,
+                        month=month,
+                        week=week,
+                    )
+
+    def seed_shifts(self):
+        calendars = Calendar.objects.all()
+
+        for calendar in calendars:
+            # Get valid days and dates for the calendar's week
+            valid_days, _ = get_valid_days(calendar.year, calendar.month, calendar.week)
+
+            # Map weekday integers to their names
+            day_mapping = {
+                0: "monday",
+                1: "tuesday",
+                2: "wednesday",
+                3: "thursday",
+                4: "friday",
+                5: "saturday",
+                6: "sunday",
+            }
+
+            # Initialize shift data
+            shifts_data = {
+                day_mapping[day]: ["09:00 - 13:00", "14:00 - 19:00"]
+                for day in valid_days
+            }
+
+            # Prepare data for the Shift model
+            shift_fields = {
+                "calendar": calendar,
+            }
+
+            for day_name in day_mapping.values():
+                shift_fields[day_name] = shifts_data.get(
+                    day_name, []
+                )  # Empty for invalid days
+
+            # Create or update the shift object
+            shift, created = Shift.objects.get_or_create(
+                calendar=calendar, defaults=shift_fields
+            )
+
+            if not created:
+                # If the shift object already exists, update its fields
+                for day_name, shifts in shift_fields.items():
+                    setattr(shift, day_name, shifts)
+                shift.save()
+
+    def seed_slots(self):
+        subcategories = JobSubcategory.objects.all()
+        employees = Employee.objects.all()
+
+        for subcategory in subcategories:
+            for i in range(5):  # Create 5 slots per subcategory
+                start_time = time(9 + i, 0)
+                end_time = time(10 + i, 0)
+                date_slot = date.today() + timedelta(days=i)
+
+                slot, created = Slot.objects.get_or_create(
+                    sub_category=subcategory,
+                    start_time=start_time,
+                    end_time=end_time,
+                    date=date_slot,
+                )
+
+                if created:
+                    slot.employees.set(random.sample(list(employees), k=2))
+
+    def seed_bookings(self):
+        slot = Slot.objects.first()
+        job = Job.objects.first()
+        import pdb
+
+        pdb.set_trace()
+        Booking.objects.get_or_create(
+            job=job,
+            start_time=slot.start_time,
+            end_time=slot.end_time,
+            date=slot.date,
+        )

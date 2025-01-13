@@ -1,0 +1,110 @@
+from django.core.management.base import BaseCommand
+from users.models.user import BaseUser
+from users.models.client import Client
+from users.models.employee import Employee
+from users.models.designation import Designation
+from users.models.skill import Skill
+from users.enums.gender_type import GENDER_TYPE_CHOICES
+from users.enums.user_role import UserRole
+from phonenumber_field.phonenumber import PhoneNumber
+
+import random
+from datetime import date, timedelta
+
+
+class Command(BaseCommand):
+    help = "Seed the database with sample data"
+
+    def handle(self, *args, **kwargs):
+        self.stdout.write("Seeding database...")
+        self.create_designations()
+        self.create_skills()
+        self.create_clients()
+        self.create_employees()
+        self.stdout.write("Seeding complete.")
+
+    def create_designations(self):
+        """Create sample designations."""
+        designations = [
+            {
+                "name": "Software Engineer",
+                "description": "Responsible for software development.",
+            },
+            {"name": "Team Lead", "description": "Leads a team of developers."},
+            {
+                "name": "Project Manager",
+                "description": "Manages projects and deadlines.",
+            },
+        ]
+        for designation in designations:
+            Designation.objects.get_or_create(**designation)
+
+    def create_skills(self):
+        """Create sample skills."""
+        skills = [
+            {"name": "Python", "equipments": ["Laptop", "IDE"]},
+            {"name": "Django", "equipments": ["Laptop", "Documentation"]},
+            {"name": "React", "equipments": ["Laptop", "Browser"]},
+        ]
+        for skill in skills:
+            Skill.objects.get_or_create(**skill)
+
+    def create_clients(self):
+        """Create sample clients."""
+        clients = [
+            {
+                "username": "client1",
+                "email": "client1@example.com",
+                "first_name": "Alice",
+                "last_name": "Smith",
+                "phone_number": PhoneNumber.from_string("+1234567890"),
+                "gender": random.choice(GENDER_TYPE_CHOICES)[0],
+            },
+            {
+                "username": "client2",
+                "email": "client2@example.com",
+                "first_name": "Bob",
+                "last_name": "Jones",
+                "phone_number": PhoneNumber.from_string("+1234567891"),
+                "gender": random.choice(GENDER_TYPE_CHOICES)[0],
+            },
+        ]
+        for client_data in clients:
+            Client.objects.get_or_create(**client_data)
+
+    def create_employees(self):
+        """Create sample employees."""
+        designations = list(Designation.objects.all())
+        skills = list(Skill.objects.all())
+
+        employees = [
+            {
+                "username": "employee1",
+                "email": "employee1@example.com",
+                "first_name": "Charlie",
+                "last_name": "Brown",
+                "phone_number": PhoneNumber.from_string("+1234567892"),
+                "gender": random.choice(GENDER_TYPE_CHOICES)[0],
+                "designation": random.choice(designations),
+                "base_salary": 50000,
+                "type": UserRole.FULL_TIME,
+            },
+            {
+                "username": "employee2",
+                "email": "employee2@example.com",
+                "first_name": "Diana",
+                "last_name": "Prince",
+                "phone_number": PhoneNumber.from_string("+1234567893"),
+                "gender": random.choice(GENDER_TYPE_CHOICES)[0],
+                "designation": random.choice(designations),
+                "base_salary": 60000,
+                "type": UserRole.PART_TIME,
+            },
+        ]
+
+        for emp_data in employees:
+            employee, created = Employee.objects.get_or_create(**emp_data)
+            if created:
+                employee.primary_skill.set(random.sample(skills, min(2, len(skills))))
+                employee.secondary_skill.set(random.sample(skills, min(1, len(skills))))
+                employee.save()

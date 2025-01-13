@@ -14,3 +14,4 @@ from .location_entity_type import LocationEntityType, AllowedParentType
 from .region import Region
 from .location_entity import LocationEntity
 from .discount import Discount
+from .attachment import Attachment

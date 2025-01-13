@@ -13,10 +13,14 @@ class Job(Timestamp):
     Model representing a Job.
     """
 
-    client = models.ForeignKey(Client, on_delete=models.SET_NULL, null=True)
+    client = models.ForeignKey(Client, on_delete=models.SET_NULL, null=True, blank=True)
     employees = models.ManyToManyField(Employee, related_name="employees", blank=True)
     subscription = models.ForeignKey(
-        "Subscription", on_delete=models.SET_NULL, null=True, related_name="jobs"
+        "Subscription",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="jobs",
+        blank=True,
     )
     schedule_medium = models.CharField(
         max_length=30, choices=JOB_TYPE_CHOICES, default=JobType.ONE_TIME.value
@@ -63,8 +67,12 @@ class Job(Timestamp):
         """
         Ensure that the parent_job is not the current job itself or its parent.
         """
-        if self.schedule_medium == "recurring" and self.subscription is None:
+        if (self.schedule_medium == JobType.RECURRING.value) and (
+            not self.subscription
+        ):
             raise ValidationError("subscription is required for recurring jobs")
+        if (self.schedule_medium == JobType.ONE_TIME.value) and (not self.client):
+            raise ValidationError("Client is required for One Time jobs")
 
         if self.prev_subscribed_job and self.prev_subscribed_job == self:
             raise ValidationError("A job cannot be subsequent reccurence job of itself")

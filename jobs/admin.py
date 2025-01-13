@@ -17,6 +17,7 @@ from .models import (
     Region,
     LocationEntity,
     Discount,
+    Attachment,
 )
 
 
@@ -55,4 +56,4 @@ admin.site.register(LocationEntity)
 admin.site.register(LocationEntityType, LocationEntityTypeAdmin)
 
 admin.site.register(Discount)
-# Register your models here.
+admin.site.register(Attachment)

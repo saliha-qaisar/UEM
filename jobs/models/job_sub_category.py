@@ -42,10 +42,9 @@ class JobSubcategory(Timestamp):
         verbose_name = "Job Subcategory"
         verbose_name_plural = "Job Subcategories"
 
-    #    // unique_together = ("name", "parent_categories")
-
     def clean(self):
         super().clean()
+
         if self.sub_job_type == JobSubType.FIXED.value and (
             self.duration is None or self.duration == 0.0
         ):
