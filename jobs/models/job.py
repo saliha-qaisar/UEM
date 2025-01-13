@@ -67,6 +67,21 @@ class Job(Timestamp):
         """
         Ensure that the parent_job is not the current job itself or its parent.
         """
+        print("Client and SUbscriptiopn", self.client, self.subscription)
+
+        if not self.client and not self.subscription:
+            raise ValidationError(
+                "Client or Subscription is required for jobs. "
+                "Set Client for ONE TIME job and Subscription for RECURRING job."
+            )
+        if self.client and self.subscription:
+            raise ValidationError(
+                "Set Client for ONE TIME job and Subscription for RECURRING job. "
+                "Client and Subscription cannot be set togather."
+            )
+        if self.subscription and self.schedule_medium == JobType.ONE_TIME.value:
+            raise ValidationError("Job Type for subscription job should be recurring.")
+
         if (self.schedule_medium == JobType.RECURRING.value) and (
             not self.subscription
         ):
@@ -91,6 +106,13 @@ class Job(Timestamp):
 
         if self.prev_job and self.prev_job.prev_job and self.prev_job.prev_job == self:
             raise ValidationError("A job cannot be parent job of its parent.")
+        if (
+            self.prev_subscribed_job
+            and self.prev_subscribed_job.subscription != self.subscription
+        ):
+            raise ValidationError(
+                "A job cannot be parent job of some other subscription job or ONE TIME Job."
+            )
 
         if self.job_subcategory:
             if not self.job_category:
@@ -139,3 +161,29 @@ class Job(Timestamp):
         )
 
         return f"Job for {client_name} ({job_category}) ({job_subcategory}) - Status: {self.status}"
+
+    def get_parent_chain(self):
+        """
+        Get all parent jobs in the chain starting from this job.
+        """
+        chain = []
+        current_job = self
+
+        while current_job.prev_job is not None:
+            chain.append(current_job.prev_job)
+            current_job = current_job.prev_job
+
+        return chain
+
+    def get_subscription_chain(self):
+        """
+        Get all  jobs of one subscription in the chain starting from this job.
+        """
+        chain = []
+        current_job = self
+
+        while current_job.prev_subscribed_job is not None:
+            chain.append(current_job.prev_subscribed_job)
+            current_job = current_job.prev_subscribed_job
+
+        return chain
