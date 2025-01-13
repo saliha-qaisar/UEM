@@ -5,18 +5,7 @@ from django.forms import ValidationError
 from jobs.models.job import Job
 from users.models import Timestamp
 
-
-def validate_media_type(value):
-    """
-    Validates the uploaded file type for allowed image and video formats.
-    """
-    allowed_image_types = ["image/jpeg", "image/png"]
-    allowed_video_types = ["video/mp4"]
-
-    if value.content_type not in allowed_image_types + allowed_video_types:
-        raise ValidationError(
-            "Unsupported file type. Only images and videos are allowed."
-        )
+\
 
 
 class Attachment(Timestamp):
@@ -25,10 +14,16 @@ class Attachment(Timestamp):
     """
 
     job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="attachments")
-    media = models.FileField(upload_to="attachments/", validators=[validate_media_type])
+    media = models.FileField(upload_to="attachments/")
     upload_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         """
         String representation of the Attachment object.
         """
+        return os.path.basename(self.media.name)
+    def clean_media(self):
+        media = self.cleaned_data.get('media')
+        if media.content_type not in ["image/jpeg", "image/png", "video/mp4"]:
+            raise ValidationError("Unsupported file type.")
+        return media
