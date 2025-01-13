@@ -6,8 +6,7 @@ class ActionType(StrEnum):
     Enum for action types in VendorBillingHistory.
     """
 
-    CREATED = "Created"
-    UPDATED = "Updated"
+    OPEN = "Open"
     APPROVED = "Approved"
     REJECTED = "Rejected"
     CANCELLED = "Cancelled"
