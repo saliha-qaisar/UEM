@@ -5,7 +5,7 @@ from datetime import time
 from django.db import models
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
-
+from datetime import datetime
 from users.models import Timestamp
 from .calendar import Calendar
 

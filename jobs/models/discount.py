@@ -14,13 +14,6 @@ class Discount(Timestamp):
     amount_percent = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
     start_date = models.DateField(default=date.today)
     end_date = models.DateField(default=date.today)
-    job = models.ForeignKey(
-        "jobs.Job",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="discount",
-    )
 
     def __str__(self):
         """

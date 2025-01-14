@@ -29,6 +29,9 @@ class Subscription(Timestamp):
         validators=[MinValueValidator(limit_value=date.today)]
     )
 
+    class Meta:
+        unique_together = ("plan", "client")
+
     def __str__(self):
         return (
             f"Subscription  Plan {self.plan.name} of client {self.client.first_name}."
@@ -37,9 +40,8 @@ class Subscription(Timestamp):
     def clean(self):
         if self.ending_date < (self.subscribing_date or date.today()):
             raise ValidationError("Ending date must be after subscribing date.")
-        if (
-            self.ending_date < self.execution_date
-            or self.execution_date < self.subscribing_date
+        if self.ending_date < self.execution_date or self.execution_date < (
+            self.subscribing_date or date.today()
         ):
             raise ValidationError(
                 "Execution date must be between subscribing and ending date."

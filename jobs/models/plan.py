@@ -5,10 +5,10 @@ from rest_framework.exceptions import ValidationError
 from users.models import Timestamp
 from jobs.models import Package
 from jobs.enums import (
-    PlanType,
-    PLAN_TYPE_CHOICES,
-    PaymentMethod,
-    PAYMENT_METHOD_CHOICES,
+    SUBSCRIPTION_PLAN_TYPE_CHOICES,
+    SubscriptionPlanType,
+    SUBSCRIPTION_PAYMENT_METHOD_CHOICES,
+    SubscriptionPaymentMethod,
     ReccurancePattern,
     RECURRANCE_PATTERN_CHOICES,
 )
@@ -25,12 +25,14 @@ class Plan(Timestamp):
         Package, on_delete=models.CASCADE, related_name="plan", null=True
     )
     type = models.CharField(
-        max_length=100, choices=PLAN_TYPE_CHOICES, default=PlanType.FIXED.value
+        max_length=100,
+        choices=SUBSCRIPTION_PLAN_TYPE_CHOICES,
+        default=SubscriptionPlanType.FIXED.value,
     )
     payment_method = models.CharField(
         max_length=100,
-        choices=PAYMENT_METHOD_CHOICES,
-        default=PaymentMethod.PRE_PAID.value,
+        choices=SUBSCRIPTION_PAYMENT_METHOD_CHOICES,
+        default=SubscriptionPaymentMethod.PRE_PAID.value,
     )
     validity = models.IntegerField(
         default=0, validators=[MinValueValidator(0)], null=True, blank=True

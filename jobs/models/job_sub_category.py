@@ -2,7 +2,7 @@ from django.db import models
 
 from users.models import Timestamp
 from jobs.models import JobCategory
-from jobs.enums import JOB_SUB_TYPE_CHOICES, JobSubType
+from jobs.enums import JobType, JOB_TYPE_CHOICES
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 
@@ -24,7 +24,7 @@ class JobSubcategory(Timestamp):
     price = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
     duration = models.FloatField(null=True, blank=True, validators=[validate_duration])
     sub_job_type = models.CharField(
-        max_length=30, choices=JOB_SUB_TYPE_CHOICES, default=JobSubType.FIXED.value
+        max_length=30, choices=JOB_TYPE_CHOICES, default=JobType.FIXED.value
     )
     discount = models.ForeignKey(
         "Discount", on_delete=models.SET_NULL, null=True, blank=True
