@@ -2,7 +2,7 @@ from rest_framework.exceptions import ValidationError
 from django.db import models
 from django.utils.timezone import now
 
-from jobs.enums import JOB_STATUS_CHOICES, JobType, JOB_TYPE_CHOICES
+from jobs.enums import JOB_STATUS_CHOICES, JobOccuranceType, JOB_OCCURANCE_TYPE_CHOICES
 from users.models import Client, Timestamp, Employee
 from jobs.models import JobSubcategory, JobCategory
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -23,7 +23,9 @@ class Job(Timestamp):
         blank=True,
     )
     schedule_medium = models.CharField(
-        max_length=30, choices=JOB_TYPE_CHOICES, default=JobType.ONE_TIME.value
+        max_length=30,
+        choices=JOB_OCCURANCE_TYPE_CHOICES,
+        default=JobOccuranceType.ONE_TIME.value,
     )
     status = models.CharField(
         max_length=30, choices=JOB_STATUS_CHOICES, default="Pending Scheduling"
