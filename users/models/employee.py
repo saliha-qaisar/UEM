@@ -37,6 +37,10 @@ class Employee(BaseUser):
     per_job_pay = models.FloatField(null=True, blank=True)
     per_hour_pay = models.FloatField(null=True, blank=True)
 
+    class Meta:
+        verbose_name = "Employee"
+        verbose_name_plural = "Employees"
+
     def update_history(self, history, new_id):
         """
         Updates the history dictionary with the new_id as the new current history and the previous current history as the previous history.

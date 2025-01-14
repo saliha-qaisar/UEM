@@ -22,12 +22,10 @@ class EmployeeSerializer(serializers.ModelSerializer):
         model = Employee
         fields = [
             "id",
-            "user_type",
             "email",
             "first_name",
             "last_name",
             "phone_number",
-            "address",
             "designation",
             "reporting_to",
             "current_designation",
@@ -99,3 +97,21 @@ class EmployeeSerializer(serializers.ModelSerializer):
                 except Employee.DoesNotExist:
                     serialized_data.append(None)
         return serialized_data
+
+
+class EmployeeRegistrationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Employee
+        fields = ["phone_number"]
+
+    def validate(self, attrs):
+        if not attrs.get("phone_number"):
+            raise serializers.ValidationError(
+                {"phone_number": "Phone number is required for employees."}
+            )
+        return super().validate(attrs)
+
+    def create(self, validated_data):
+        validated_data["username"] = validated_data["phone_number"]
+
+        return Employee.objects.create_employee(**validated_data)

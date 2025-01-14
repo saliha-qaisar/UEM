@@ -2,64 +2,39 @@ from django.contrib.auth.models import BaseUserManager
 
 
 class UserManager(BaseUserManager):
-    """
-    Custom user manager for handling the creation of regular users and superusers.
+    def create_user(
+        self, username, email=None, phone_number=None, password=None, **extra_fields
+    ):
+        if not username:
+            raise ValueError("The username must be set")
 
-    Methods:
-        create_user(email, password, **extra_fields):
-            Creates and saves a regular user with the provided email, password, and any extra fields.
-            Raises a ValueError if email is not provided.
+        email = self.normalize_email(email)
 
-        create_superuser(email, password, **extra_fields):
-            Creates and saves a superuser with the provided email, password, and any extra fields.
-            Ensures that is_superuser and is_staff are set to True.
-    """
+        user = self.model(
+            username=username, email=email, phone_number=phone_number, **extra_fields
+        )
+        user.set_password(password)
 
-    def create_user(self, phone_number, password, **extra_fields):
-        """
-        Creates and saves a regular user with the provided email, password, and any extra fields.
+        user.save(using=self._db)
+        return user
 
-        Args:
-            email (str): The user's email address (required).
-            password (str): The user's password (required).
-            **extra_fields: Additional fields to set for the user.
-
-        Raises:
-            ValueError: If the email is not provided.
-            Exception: If any other error occurs during user creation.
-
-        Returns:
-            user: The created user instance.
-        """
+    def create_employee(self, phone_number, **extra_fields):
         if not phone_number:
-            raise ValueError("The user must have phone_number.")
+            raise ValueError("Phone number must be set for Employee")
 
-        try:
-            user = self.model(phone_number=phone_number, **extra_fields)
+        user = self.model(phone_number=phone_number, **extra_fields)
+        user.set_password(None)
+        user.save(using=self._db)
+        return user
 
-            if password:
-                user.set_password(password)
-            user.save(using=self._db)
-
-            return user
-        except Exception as exp:
-            raise exp
-
-    def create_superuser(self, phone_number, password, **extra_fields):
-        """
-        Creates and saves a superuser with the provided email, password, and any extra fields.
-
-        Ensures that the superuser has is_superuser and is_staff fields set to True.
-
-        Args:
-            email (str): The superuser's email address (required).
-            password (str): The superuser's password (required).
-            **extra_fields: Additional fields to set for the superuser.
-
-        Returns:
-            user: The created superuser instance.
-        """
-        extra_fields.setdefault("is_superuser", True)
+    def create_superuser(
+        self, email=None, phone_number=None, password=None, **extra_fields
+    ):
+        """Create and return a superuser with an email or phone number and password."""
         extra_fields.setdefault("is_staff", True)
+        extra_fields.setdefault("is_superuser", True)
+        extra_fields.setdefault("is_active", True)
 
-        return self.create_user(phone_number, password=password, **extra_fields)
+        return self.create_user(
+            email=email, phone_number=phone_number, password=password, **extra_fields
+        )

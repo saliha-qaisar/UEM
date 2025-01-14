@@ -18,7 +18,7 @@ def generate_otp(length=6):
         str: The one-time password.
     """
 
-    return ''.join(random.choices('0123456789', k=length))
+    return "".join(random.choices("0123456789", k=length))
 
 
 def send_otp(phone_number, otp):

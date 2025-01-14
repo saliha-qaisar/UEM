@@ -1,41 +1,45 @@
 from rest_framework import serializers
 from users.models import Client
+from django.db import models
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 
-class ClientSerializer(serializers.ModelSerializer):
-    """
-    Serializer for the client model.
-    """
-
-    password = serializers.CharField(write_only=True)
-
+class ClientRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
-        """
-        Meta class for the ClientSerializer.
-        """
-
         model = Client
-        fields = "__all__"
+        fields = ["email", "phone_number", "password"]
 
-    def get_user_type(self, obj):
-        """
-        Returns the user type of the coordinator.
-        """
-        return obj._get_user_type()
+    def validate(self, attrs):
+        if not attrs.get("email"):
+            raise serializers.ValidationError(
+                {"email": "Email is required for clients."}
+            )
+        if not attrs.get("phone_number"):
+            raise serializers.ValidationError(
+                {"phone_number": "Phone number is required for clients."}
+            )
+        return super().validate(attrs)
 
     def create(self, validated_data):
-        """
-        Create a new client based on the validated data.
+        validated_data["username"] = validated_data["email"]
+        return Client.objects.create_user(**validated_data)
 
-        Args:
-            validated_data (dict): Validated data from the serializer.
 
-        Returns:
-            Client: The newly created client.
-        """
-        password = validated_data.pop("password")
-        client = Client(**validated_data)
-        client.set_password(password)
-        client.save()
+class ClientTokenObtainPairSerializer(TokenObtainPairSerializer):
+    class Meta:
+        model = Client
+        fields = ["username", "password"]
 
-        return client
+    def validate(self, attrs):
+        username_or_phone = attrs.get("username")
+        password = attrs.get("password")
+        user = Client.objects.filter(
+            models.Q(email=username_or_phone)
+            | models.Q(phone_number=username_or_phone),
+        ).first()
+
+        if user and user.check_password(password):
+            data = super().validate({"username": user.email, "password": password})
+            return data
+
+        raise serializers.ValidationError("Invalid credentials")

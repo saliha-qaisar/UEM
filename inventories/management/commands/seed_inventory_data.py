@@ -65,7 +65,7 @@ class Command(BaseCommand):
                 last_name=f"EmployeeLastName{i + 1}",
                 email=f"employee{i + 1}@example.com",
                 phone_number=f"+9876543210{i}",
-                address=f"Employee Address {i + 1}",
+                username=f"username{i + 1}",
                 date_of_birth=date.today()
                 - timedelta(days=365 * random.randint(25, 40)),
                 gender=random.choice(['Male', 'Female']),

@@ -7,6 +7,10 @@ class Client(BaseUser):
     Model inherited from timestamp to represent a client's basic personal information.
     """
 
+    class Meta:
+        verbose_name = "Client"
+        verbose_name_plural = "Clients"
+
     def clean(self) -> None:
         """
         Performs custom validations on the client's data.
