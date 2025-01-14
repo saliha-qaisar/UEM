@@ -1,4 +1,5 @@
 from django.contrib.auth.models import BaseUserManager
+from django.contrib.auth.password_validation import validate_password
 
 
 class UserManager(BaseUserManager):
@@ -14,7 +15,7 @@ class UserManager(BaseUserManager):
             username=username, email=email, phone_number=phone_number, **extra_fields
         )
         user.set_password(password)
-
+        validate_password(password, user)
         user.save(using=self._db)
         return user
 

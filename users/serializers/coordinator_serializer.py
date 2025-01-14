@@ -4,6 +4,14 @@ from django.db import models
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 
+class CoordinatorSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = Coordinator
+        fields = "__all__"
+
+
 class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Coordinator
@@ -33,10 +41,9 @@ class CoordinatorTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
         username_or_phone = attrs.get("username")
         password = attrs.get("password")
-        user = Coordinator.objects.filter(
-            models.Q(email=username_or_phone)
-            | models.Q(phone_number=username_or_phone),
-        ).first()
+        user = Coordinator.objects.get(
+            models.Q(email=username_or_phone) | models.Q(phone_number=username_or_phone),
+        )
 
         if user and user.check_password(password):
             data = super().validate({"username": user.email, "password": password})

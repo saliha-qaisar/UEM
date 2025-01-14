@@ -3,7 +3,7 @@ from datetime import date
 from django.core.exceptions import ValidationError
 from users.models.user import BaseUser
 from users.models.designation import Designation
-from users.enums.user_role import UserRole, USER_ROLE_CHOICES
+from users.enums.employee_type import EmployeeType, EMPLOYEE_TYPE_CHOICES
 from users.utils import History
 
 
@@ -26,12 +26,12 @@ class Employee(BaseUser):
     designation_history = models.JSONField(
         default=History.default_history, null=True, blank=True
     )
-    primary_skill = models.ManyToManyField("Skill", related_name="primary_employees")
+    primary_skill = models.ManyToManyField("Skill", related_name="primary_skills")
     secondary_skill = models.ManyToManyField(
-        "Skill", blank=True, related_name="secondary_employees"
+        "Skill", blank=True, related_name="secondary_skills"
     )
     type = models.CharField(
-        max_length=30, choices=USER_ROLE_CHOICES, default=UserRole.FULL_TIME
+        max_length=30, choices=EMPLOYEE_TYPE_CHOICES, default=EmployeeType.FULL_TIME
     )
     base_salary = models.FloatField()
     per_job_pay = models.FloatField(null=True, blank=True)

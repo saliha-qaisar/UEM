@@ -19,7 +19,7 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
     phone_number = PhoneNumberField(max_length=250, unique=True)
-    profile_pic = models.ImageField(
+    profile_picture = models.ImageField(
         upload_to="assets/profile_pic", null=True, blank=True
     )
     date_of_birth = models.DateField(null=True, blank=True)
