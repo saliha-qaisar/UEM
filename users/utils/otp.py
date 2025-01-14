@@ -50,7 +50,7 @@ def send_otp(phone_number, otp):
 
         client = Client(account_sid, auth_token)
         message = client.messages.create(
-            body=f"Your OTP is {otp}. It is valid for 5 minutes.",
+            body=f"Your OTP is {otp}. It is valid for 90 seconds.",
             from_=from_number,
             to=str(phone_number),
         )
