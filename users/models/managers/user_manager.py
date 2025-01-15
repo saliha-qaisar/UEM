@@ -19,14 +19,6 @@ class UserManager(BaseUserManager):
         user.save(using=self._db)
         return user
 
-    def create_employee(self, phone_number, **extra_fields):
-        if not phone_number:
-            raise ValueError("Phone number must be set for Employee")
-
-        user = self.model(phone_number=phone_number, **extra_fields)
-        user.set_password(None)
-        user.save(using=self._db)
-        return user
 
     def create_superuser(
         self, email=None, phone_number=None, password=None, **extra_fields

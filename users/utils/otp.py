@@ -1,8 +1,9 @@
-import random
 import os
-from datetime import datetime
-from twilio.rest import Client
+
+import pyotp
+from django.core.cache import cache
 from dotenv import load_dotenv
+from twilio.rest import Client
 
 load_dotenv()
 
@@ -57,3 +58,9 @@ def send_otp(phone_number, otp):
         return message.sid
     except Exception as e:
         raise ValueError(f"Failed to send OTP: {e}")
+
+
+def generate_and_cached_otp(phone_number):
+    otp = pyotp.TOTP('base32secret3232').now()
+    cache.set(f'otp_{phone_number}', otp, timeout=int(os.getenv("OTP_TIMEOUT", 90)))
+    return otp

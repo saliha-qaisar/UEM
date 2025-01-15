@@ -1,8 +1,11 @@
-from rest_framework import viewsets, status
-from rest_framework.response import Response
-from users.models import Coordinator
-from users.serializers import CoordinatorSerializer, CoordinatorRegistrationSerializer, CoordinatorTokenObtainPairSerializer
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from users.models import Coordinator
+from users.serializers import (CoordinatorRegistrationSerializer,
+                               CoordinatorSerializer,
+                               CoordinatorTokenObtainPairSerializer)
 
 
 class CoordinatorViewSet(viewsets.ModelViewSet):

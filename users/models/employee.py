@@ -1,9 +1,12 @@
-from django.db import models
 from datetime import date
+
 from django.core.exceptions import ValidationError
-from users.models.user import BaseUser
+from django.db import models
+
+from users.enums.employee_type import EMPLOYEE_TYPE_CHOICES, EmployeeType
 from users.models.designation import Designation
-from users.enums.employee_type import EmployeeType, EMPLOYEE_TYPE_CHOICES
+from users.models.managers import EmployeeManager
+from users.models.user import BaseUser
 from users.utils import History
 
 
@@ -26,7 +29,7 @@ class Employee(BaseUser):
     designation_history = models.JSONField(
         default=History.default_history, null=True, blank=True
     )
-    primary_skill = models.ManyToManyField("Skill", related_name="primary_skills")
+    primary_skill = models.ManyToManyField("Skill", related_name="primary_skill")
     secondary_skill = models.ManyToManyField(
         "Skill", blank=True, related_name="secondary_skills"
     )
@@ -36,6 +39,8 @@ class Employee(BaseUser):
     base_salary = models.FloatField()
     per_job_pay = models.FloatField(null=True, blank=True)
     per_hour_pay = models.FloatField(null=True, blank=True)
+
+    objects = EmployeeManager()
 
     class Meta:
         verbose_name = "Employee"
@@ -99,7 +104,7 @@ class Employee(BaseUser):
             ValidationError: If any validation check fails.
         """
         if self.pk:
-            previous_instance = Employee.objects.get(pk=self.pk)
+            previous_instance = Employee.objects.get_employee_by_id(self.pk)
 
             if previous_instance.designation != self.designation:
                 self.designation_history = self.update_history(

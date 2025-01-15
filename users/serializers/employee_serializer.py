@@ -1,14 +1,11 @@
+from django.core.cache import cache
+from dotenv import load_dotenv
 from rest_framework import serializers
+
+from users.enums import HistoryType
 from users.models import Employee
 from users.serializers.history_serializer import HistorySerializer
-from users.utils import History
-from users.enums import HistoryType
-from django.core.cache import cache
-from users.utils import send_otp
-import pyotp
-import os
-from dotenv import load_dotenv
-
+from users.utils import History, generate_and_cached_otp, send_otp
 
 load_dotenv()
 
@@ -72,7 +69,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
         if current_reporting_to:
             employee_id = current_reporting_to.get("id", None)
             if employee_id:
-                employee = Employee.objects.get(pk=employee_id)
+                employee = Employee.objects.get_employee_by_id(employee_id)
                 return HistorySerializer(
                     History.get_object_from_dict(current_reporting_to),
                     context={
@@ -90,7 +87,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
             employee_id = item.get("id")
             if employee_id:
                 try:
-                    employee = Employee.objects.get(pk=employee_id)
+                    employee = Employee.objects.get_employee_by_id(employee_id)
                     serialized_data.append(
                         HistorySerializer(
                             History.get_object_from_dict(item),
@@ -128,12 +125,13 @@ class EmployeeLoginSerializer(serializers.Serializer):
     
     def validate(self, attrs):
         phone_number = attrs.get('phone_number')
-        employee = Employee.objects.filter(phone_number=phone_number)
 
         if not attrs.get('phone_number'):
             raise serializers.ValidationError({'phone_number': 'Phone number is required for employees.'})
 
-        if employee.exists():
+        employee = Employee.objects.get_employee_by_phone_number(phone_number)
+
+        if employee:
             cached_otp = cache.get(f'otp_{phone_number}')
 
             if cached_otp:
@@ -142,8 +140,7 @@ class EmployeeLoginSerializer(serializers.Serializer):
                     "message": "OTP is still valid. Please use the existing OTP."
                 }
             
-            otp = pyotp.TOTP('base32secret3232').now()
-            cache.set(f'otp_{phone_number}', otp, timeout=int(os.getenv("OTP_TIMEOUT", 90)))
+            otp = generate_and_cached_otp(phone_number)
             send_otp(phone_number, otp)
             return {
                 "phone_number": phone_number,

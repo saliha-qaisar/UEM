@@ -1,8 +1,11 @@
-from rest_framework import viewsets, status
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+
 from users.models import Client
-from users.serializers import ClientSerializer, ClientRegistrationSerializer, ClientTokenObtainPairSerializer
+from users.serializers import (ClientRegistrationSerializer, ClientSerializer,
+                               ClientTokenObtainPairSerializer)
+
 
 class ClientViewSet(viewsets.ModelViewSet):
     queryset = Client.objects.all()
