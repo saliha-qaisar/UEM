@@ -36,6 +36,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "current_reporting_to",
             "previous_reporting_to",
             "password",
+            "user_type",
         ]
 
     def get_user_type(self, obj):
