@@ -10,8 +10,5 @@ from .package import Package
 from .package_job_history import PackageJobHistory
 from .plan import Plan
 from .subscription import Subscription
-from .location_entity_type import LocationEntityType, AllowedParentType
-from .region import Region
-from .location_entity import LocationEntity
 from .discount import Discount
 from .attachment import Attachment

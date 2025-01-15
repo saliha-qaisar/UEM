@@ -102,6 +102,7 @@ class Command(BaseCommand):
                 "additional_notes": "This is a recurring job.",
                 "rating": 4.5,
                 "feedback": "Great service!",
+                "location": "location 1",
             },
             {
                 "client": client,
@@ -112,6 +113,7 @@ class Command(BaseCommand):
                 "additional_notes": "This job was completed successfully.",
                 "rating": 5.0,
                 "feedback": "Excellent job!",
+                "location": "location 2",
             },
         ]
 
@@ -203,9 +205,6 @@ class Command(BaseCommand):
     def seed_bookings(self):
         slot = Slot.objects.first()
         job = Job.objects.first()
-        import pdb
-
-        pdb.set_trace()
         Booking.objects.get_or_create(
             job=job,
             start_time=slot.start_time,
