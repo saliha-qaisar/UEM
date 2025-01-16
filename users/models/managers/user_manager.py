@@ -1,4 +1,5 @@
 from django.contrib.auth.models import BaseUserManager
+from django.contrib.auth.password_validation import validate_password
 
 
 class UserManager(BaseUserManager):
@@ -14,18 +15,10 @@ class UserManager(BaseUserManager):
             username=username, email=email, phone_number=phone_number, **extra_fields
         )
         user.set_password(password)
-
+        validate_password(password, user)
         user.save(using=self._db)
         return user
 
-    def create_employee(self, phone_number, **extra_fields):
-        if not phone_number:
-            raise ValueError("Phone number must be set for Employee")
-
-        user = self.model(phone_number=phone_number, **extra_fields)
-        user.set_password(None)
-        user.save(using=self._db)
-        return user
 
     def create_superuser(
         self, email=None, phone_number=None, password=None, **extra_fields
