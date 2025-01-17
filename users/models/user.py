@@ -1,11 +1,12 @@
 from django.contrib.auth.models import AbstractUser, PermissionsMixin
 from django.db import models
 from django.db.models import Q
-from users.enums import UserTypes
-from users.models.managers.user_manager import UserManager
-from users.enums.gender_type import GENDER_TYPE_CHOICES
-from users.models.timestamp import Timestamp
 from phonenumber_field.modelfields import PhoneNumberField
+
+from users.enums import UserTypes
+from users.enums.gender_type import GENDER_TYPE_CHOICES
+from users.models.managers import UserManager
+from users.models.timestamp import Timestamp
 
 
 class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
@@ -19,7 +20,7 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
     phone_number = PhoneNumberField(max_length=250, unique=True)
-    profile_pic = models.ImageField(
+    profile_picture = models.ImageField(
         upload_to="assets/profile_pic", null=True, blank=True
     )
     date_of_birth = models.DateField(null=True, blank=True)
@@ -69,12 +70,9 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         Returns the serializer class for the user.
         """
 
-        from users.serializers import (
-            BaseUserSerializer,
-            CoordinatorSerializer,
-            EmployeeSerializer,
-            ClientSerializer,
-        )
+        from users.serializers import (BaseUserSerializer, ClientSerializer,
+                                       CoordinatorSerializer,
+                                       EmployeeSerializer)
 
         user_type = self._get_user_type()
 

@@ -1,8 +1,11 @@
+from datetime import date
+
 from django.db import models
+from django.forms import ValidationError
+
+from users.models.managers import CoordinatorManager
 from users.models.user import BaseUser
 from users.utils import History
-from django.forms import ValidationError
-from datetime import date
 
 
 class Coordinator(BaseUser):
@@ -14,6 +17,8 @@ class Coordinator(BaseUser):
     designation_history = models.JSONField(
         default=History.default_history, null=True, blank=True
     )
+    
+    objects = CoordinatorManager()
 
     def __str__(self) -> str:
         """
@@ -58,7 +63,7 @@ class Coordinator(BaseUser):
             raise ValidationError("Email is required for coordinator.")
 
         if self.pk:
-            previous_instance = Coordinator.objects.get(pk=self.pk)
+            previous_instance = Coordinator.objects.get_coordinator_by_id(self.pk)
 
             if previous_instance.designation != self.designation:
                 self.designation_history = self.update_history(

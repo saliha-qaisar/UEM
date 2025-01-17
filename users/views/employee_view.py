@@ -1,51 +1,63 @@
-from rest_framework import generics
-from users.models import Employee
-from users.serializers import EmployeeRegistrationSerializer
 from django.core.cache import cache
-import pyotp
+from django.urls import reverse
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework import status
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
+
+from users.models import Employee
+from users.serializers import (EmployeeLoginSerializer,
+                               EmployeeRegistrationSerializer,
+                               EmployeeSerializer)
+from users.utils import generate_and_cached_otp, send_auth_link, send_otp
 
 
-class EmployeeRegistrationView(generics.CreateAPIView):
+class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.all()
-    serializer_class = EmployeeRegistrationSerializer
+    serializer_class = EmployeeSerializer
 
 
-class EmployeeOTPLoginView(generics.GenericAPIView):
-    def post(self, request, *args, **kwargs):
-        phone_number = request.data.get("phone_number")
-        employee = Employee.objects.filter(phone_number=phone_number).first()
+    def create(self, request, *args, **kwargs):
+        serializer = EmployeeRegistrationSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            auth_link = request.build_absolute_uri(reverse('employee-otp-verify'))
+            otp = generate_and_cached_otp(serializer.data['phone_number'])
+            send_otp(serializer.data['phone_number'], otp)
+            send_auth_link(serializer.data['phone_number'], auth_link)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        if employee:
-            otp = pyotp.TOTP("base32secret3232").now()
-            cache.set(f"otp_{phone_number}", otp, timeout=300)
-            print(f"OTP for {phone_number}: {otp}")
+
+    @action(detail=False, methods=['post'], url_path='login', url_name='login')
+    def login(self, request, *args, **kwargs):
+        serializer = EmployeeLoginSerializer(data=request.data)
+        if serializer.is_valid(raise_exception=True):
+            return Response(serializer.validated_data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+    @action(detail=False, methods=['post'], url_path='otpVerify', url_name='otp-verify')
+    def otp_verify(self, request, *args, **kwargs):
+        phone_number = request.data.get('phone_number')
+        otp = request.data.get('otp')
+        cached_otp = cache.get(f'otp_{phone_number}')
+
+        try:
+            if cached_otp and cached_otp == otp:
+                employee = Employee.objects.get_employee_by_phone_number(phone_number)
+                refresh = RefreshToken.for_user(employee)
+                return Response(
+                    {
+                        "refresh_token": str(refresh),
+                        "access_token": str(refresh.access_token),
+                    },
+                    status=status.HTTP_200_OK,
+                )
+
+            return Response({"error": "Invalid OTP"}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
             return Response(
-                {"message": "OTP sent successfully"}, status=status.HTTP_200_OK
+                {"error": "Invalid or expired token.", "details": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-
-        return Response(
-            {"error": "Employee not found"}, status=status.HTTP_404_NOT_FOUND
-        )
-
-
-class EmployeeOTPVerifyView(generics.GenericAPIView):
-    def post(self, request, *args, **kwargs):
-        phone_number = request.data.get("phone_number")
-        otp = request.data.get("otp")
-        cached_otp = cache.get(f"otp_{phone_number}")
-
-        if cached_otp and cached_otp == otp:
-            employee = Employee.objects.filter(phone_number=phone_number).first()
-            refresh = RefreshToken.for_user(employee)
-            return Response(
-                {
-                    "refresh": str(refresh),
-                    "access": str(refresh.access_token),
-                },
-                status=status.HTTP_200_OK,
-            )
-
-        return Response({"error": "Invalid OTP"}, status=status.HTTP_400_BAD_REQUEST)
