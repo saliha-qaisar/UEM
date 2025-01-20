@@ -61,6 +61,6 @@ def send_otp(phone_number, otp):
 
 
 def generate_and_cached_otp(phone_number):
-    otp = pyotp.TOTP('base32secret3232').now()
-    cache.set(f'otp_{phone_number}', otp, timeout=int(os.getenv("OTP_TIMEOUT", 90)))
+    otp = pyotp.TOTP("base32secret3232").now()
+    cache.set(f"otp_{phone_number}", otp, timeout=int(os.getenv("OTP_TIMEOUT", 90)))
     return otp

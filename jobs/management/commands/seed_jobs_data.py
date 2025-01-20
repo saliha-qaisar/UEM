@@ -203,9 +203,6 @@ class Command(BaseCommand):
     def seed_bookings(self):
         slot = Slot.objects.first()
         job = Job.objects.first()
-        import pdb
-
-        pdb.set_trace()
         Booking.objects.get_or_create(
             job=job,
             start_time=slot.start_time,

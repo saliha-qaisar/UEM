@@ -1,16 +1,19 @@
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-
+from rest_framework.permissions import AllowAny
 from users.models import Client
-from users.serializers import (ClientRegistrationSerializer, ClientSerializer,
-                               ClientTokenObtainPairSerializer)
+from users.serializers import (
+    ClientRegistrationSerializer,
+    ClientSerializer,
+    ClientTokenObtainPairSerializer,
+)
 
 
 class ClientViewSet(viewsets.ModelViewSet):
+    permission_classes = [AllowAny]
     queryset = Client.objects.all()
     serializer_class = ClientSerializer
-
 
     def create(self, request, *args, **kwargs):
         serializer = ClientRegistrationSerializer(data=request.data)
@@ -19,8 +22,7 @@ class ClientViewSet(viewsets.ModelViewSet):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-
-    @action(detail=False, methods=['post'], url_path='login', url_name='login')
+    @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
         serializer = ClientTokenObtainPairSerializer(data=request.data)
         if serializer.is_valid(raise_exception=True):

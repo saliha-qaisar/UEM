@@ -3,8 +3,12 @@ from django.db import models
 from django.utils.timezone import now
 from rest_framework.exceptions import ValidationError
 
-from jobs.enums import (JOB_OCCURANCE_TYPE_CHOICES, JOB_STATUS_CHOICES,
-                        JobOccuranceType, JobType)
+from jobs.enums import (
+    JOB_OCCURANCE_TYPE_CHOICES,
+    JOB_STATUS_CHOICES,
+    JobOccuranceType,
+    JobType,
+)
 from jobs.models import JobCategory, JobSubcategory
 from users.models import Client, Employee, Timestamp
 
@@ -82,14 +86,19 @@ class Job(Timestamp):
                 "Set Client for ONE TIME job and Subscription for RECURRING job. "
                 "Client and Subscription cannot be set togather."
             )
-        if self.subscription and self.schedule_medium == JobType.ONE_TIME.value:
+        if (
+            self.subscription
+            and self.schedule_medium == JobOccuranceType.ONE_TIME.value
+        ):
             raise ValidationError("Job Type for subscription job should be recurring.")
 
-        if (self.schedule_medium == JobType.RECURRING.value) and (
+        if (self.schedule_medium == JobOccuranceType.RECURRING.value) and (
             not self.subscription
         ):
             raise ValidationError("subscription is required for recurring jobs")
-        if (self.schedule_medium == JobType.ONE_TIME.value) and (not self.client):
+        if (self.schedule_medium == JobOccuranceType.ONE_TIME.value) and (
+            not self.client
+        ):
             raise ValidationError("Client is required for One Time jobs")
 
         if self.prev_subscribed_job and self.prev_subscribed_job == self:

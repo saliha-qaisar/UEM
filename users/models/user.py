@@ -70,9 +70,12 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         Returns the serializer class for the user.
         """
 
-        from users.serializers import (BaseUserSerializer, ClientSerializer,
-                                       CoordinatorSerializer,
-                                       EmployeeSerializer)
+        from users.serializers import (
+            BaseUserSerializer,
+            ClientSerializer,
+            CoordinatorSerializer,
+            EmployeeSerializer,
+        )
 
         user_type = self._get_user_type()
 

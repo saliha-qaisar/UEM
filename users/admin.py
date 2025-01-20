@@ -7,18 +7,18 @@ from users.models import Client, Employee, Coordinator
 class ClientCreationForm(forms.ModelForm):
     class Meta:
         model = Client
-        exclude = ('username',)
+        exclude = ("username",)
 
     def clean_password(self):
-        password = self.cleaned_data.get('password')
+        password = self.cleaned_data.get("password")
         validate_password(password, self.instance)
         return password
 
     def save(self, commit=True):
         instance = super().save(commit=False)
         instance.username = instance.email
-        if self.cleaned_data.get('password'):
-            instance.set_password(self.cleaned_data['password'])
+        if self.cleaned_data.get("password"):
+            instance.set_password(self.cleaned_data["password"])
         if commit:
             instance.save()
         return instance
@@ -27,18 +27,18 @@ class ClientCreationForm(forms.ModelForm):
 class CoordinatorCreationForm(forms.ModelForm):
     class Meta:
         model = Coordinator
-        exclude = ('username',)
+        exclude = ("username",)
 
     def clean_password(self):
-        password = self.cleaned_data.get('password')
+        password = self.cleaned_data.get("password")
         validate_password(password, self.instance)
         return password
 
     def save(self, commit=True):
         instance = super().save(commit=False)
         instance.username = instance.email
-        if self.cleaned_data.get('password'):
-            instance.set_password(self.cleaned_data['password'])
+        if self.cleaned_data.get("password"):
+            instance.set_password(self.cleaned_data["password"])
         if commit:
             instance.save()
         return instance
@@ -47,7 +47,7 @@ class CoordinatorCreationForm(forms.ModelForm):
 class EmployeeCreationForm(forms.ModelForm):
     class Meta:
         model = Employee
-        exclude = ('password',)
+        exclude = ("password",)
 
     def save(self, commit=True):
         instance = super().save(commit=False)
@@ -63,7 +63,7 @@ class ClientAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         if not change:
-            validate_password(form.cleaned_data['password'], obj)
+            validate_password(form.cleaned_data["password"], obj)
         super().save_model(request, obj, form, change)
 
 
@@ -72,7 +72,7 @@ class CoordinatorAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         if not change:
-            validate_password(form.cleaned_data['password'], obj)
+            validate_password(form.cleaned_data["password"], obj)
         super().save_model(request, obj, form, change)
 
 

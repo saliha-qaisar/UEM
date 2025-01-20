@@ -10,7 +10,6 @@ class CoordinatorManager(UserManager, models.Manager):
         """
         return self.get(pk=coordinator_id)
 
-
     def get_coordinator_by_email_or_phone(self, email_or_phone):
         """
         Retrieve an coordinator by Email or Phone Number.

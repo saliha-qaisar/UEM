@@ -3,15 +3,16 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from users.models import Coordinator
-from users.serializers import (CoordinatorRegistrationSerializer,
-                               CoordinatorSerializer,
-                               CoordinatorTokenObtainPairSerializer)
+from users.serializers import (
+    CoordinatorRegistrationSerializer,
+    CoordinatorSerializer,
+    CoordinatorTokenObtainPairSerializer,
+)
 
 
 class CoordinatorViewSet(viewsets.ModelViewSet):
     queryset = Coordinator.objects.all()
     serializer_class = CoordinatorSerializer
-
 
     def create(self, request, *args, **kwargs):
         serializer = CoordinatorRegistrationSerializer(data=request.data)
@@ -20,8 +21,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-
-    @action(detail=False, methods=['post'], url_path='login', url_name='login')
+    @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
         serializer = CoordinatorTokenObtainPairSerializer(data=request.data)
         if serializer.is_valid(raise_exception=True):
