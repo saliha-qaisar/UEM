@@ -5,17 +5,34 @@ from users.models import Client
 
 
 class ClientSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True)
-
     class Meta:
         model = Client
-        fields = "__all__"
+        fields = [
+            "id",
+            "email",
+            "first_name",
+            "last_name",
+            "phone_number",
+            "profile_picture",
+            "date_of_birth",
+            "gender"
+        ]
+
 
 
 class ClientRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client
-        fields = ["email", "phone_number", "password"]
+        fields = [
+            "email",
+            "first_name",
+            "last_name",
+            "phone_number",
+            "password",
+            "profile_picture",
+            "date_of_birth",
+            "gender"
+        ]
 
     def validate(self, attrs):
         if not attrs.get("email"):

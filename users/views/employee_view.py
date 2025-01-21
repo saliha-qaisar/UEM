@@ -18,23 +18,33 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
 
     def create(self, request, *args, **kwargs):
-        serializer = EmployeeRegistrationSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            auth_link = request.build_absolute_uri(reverse('employee-otp-verify'))
-            otp = generate_and_cached_otp(serializer.data['phone_number'])
-            send_otp(serializer.data['phone_number'], otp)
-            send_auth_link(serializer.data['phone_number'], auth_link)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            serializer = EmployeeRegistrationSerializer(data=request.data)
+            if serializer.is_valid():
+                serializer.save()
+                auth_link = request.build_absolute_uri(reverse('employee-otp-verify'))
+                otp = generate_and_cached_otp(serializer.data['phone_number'])
+                send_otp(serializer.data['phone_number'], otp)
+                send_auth_link(serializer.data['phone_number'], auth_link)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response(
+                {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST,
+            )
 
 
     @action(detail=False, methods=['post'], url_path='login', url_name='login')
     def login(self, request, *args, **kwargs):
-        serializer = EmployeeLoginSerializer(data=request.data)
-        if serializer.is_valid(raise_exception=True):
-            return Response(serializer.validated_data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            serializer = EmployeeLoginSerializer(data=request.data)
+            if serializer.is_valid(raise_exception=True):
+                return Response(serializer.validated_data, status=status.HTTP_201_CREATED)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response(
+                {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST,
+            )
 
 
     @action(detail=False, methods=['post'], url_path='otpVerify', url_name='otp-verify')

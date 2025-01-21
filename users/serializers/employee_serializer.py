@@ -14,12 +14,10 @@ class EmployeeSerializer(serializers.ModelSerializer):
     Serializer for the employee model.
     """
 
-    user_type = serializers.SerializerMethodField()
     current_designation = serializers.SerializerMethodField()
     previous_designations = serializers.SerializerMethodField()
     current_reporting_to = serializers.SerializerMethodField()
     previous_reporting_to = serializers.SerializerMethodField()
-    password = serializers.CharField(write_only=True)
 
     class Meta:
         model = Employee
@@ -29,20 +27,17 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "phone_number",
+            "profile_picture",
+            "date_of_birth",
+            "gender",
+            "base_salary",
             "designation",
             "reporting_to",
             "current_designation",
             "previous_designations",
             "current_reporting_to",
-            "previous_reporting_to",
-            "password",
+            "previous_reporting_to"
         ]
-
-    def get_user_type(self, obj):
-        """
-        Returns the user type of the employee.
-        """
-        return obj._get_user_type()
 
     def get_current_designation(self, obj):
         """Returns the current designation history as a nested serialized field."""
@@ -105,7 +100,18 @@ class EmployeeSerializer(serializers.ModelSerializer):
 class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Employee
-        fields = ["phone_number", "base_salary"]
+        fields = [
+            "email",
+            "first_name",
+            "last_name",
+            "phone_number",
+            "profile_picture",
+            "date_of_birth",
+            "gender",
+            "base_salary",
+            "designation",
+            "reporting_to"
+        ]
 
     def validate(self, attrs):
         if not attrs.get("phone_number"):
