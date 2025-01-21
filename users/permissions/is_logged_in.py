@@ -7,4 +7,4 @@ class IsLoggedIn(BasePermission):
     """
 
     def has_permission(self, request, view):
-        return bool(request.user and request.user.is_logged_in)
+        return bool(request.user and request.user.is_authenticated)

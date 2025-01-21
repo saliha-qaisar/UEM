@@ -15,7 +15,6 @@ class EmployeeSerializer(serializers.ModelSerializer):
     Serializer for the employee model.
     """
 
-    user_type = serializers.SerializerMethodField()
     current_designation = serializers.SerializerMethodField()
     previous_designations = serializers.SerializerMethodField()
     current_reporting_to = serializers.SerializerMethodField()
@@ -38,12 +37,6 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "previous_reporting_to",
             "password",
         ]
-
-    def get_user_type(self, obj):
-        """
-        Returns the user type of the employee.
-        """
-        return obj._get_user_type()
 
     def get_current_designation(self, obj):
         """Returns the current designation history as a nested serialized field."""

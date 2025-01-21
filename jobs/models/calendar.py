@@ -13,7 +13,6 @@ class Calendar(Timestamp):
     employee = models.ForeignKey(
         Employee,
         on_delete=models.CASCADE,
-        max_length=250,
         related_name="employee_calendar",
     )
     year = models.PositiveSmallIntegerField(
