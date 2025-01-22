@@ -5,7 +5,7 @@ from users.models.employee import Employee
 from users.models.designation import Designation
 from users.models.skill import Skill
 from users.enums.gender_type import GENDER_TYPE_CHOICES
-from users.enums.user_role import UserRole
+from users.enums.employee_type import EmployeeType
 from phonenumber_field.phonenumber import PhoneNumber
 from users.models.address import Address
 
@@ -88,7 +88,7 @@ class Command(BaseCommand):
                 "gender": random.choice(GENDER_TYPE_CHOICES)[0],
                 "designation": random.choice(designations),
                 "base_salary": 50000,
-                "type": UserRole.FULL_TIME,
+                "type": EmployeeType.FULL_TIME,
             },
             {
                 "username": "employee2",
@@ -99,7 +99,7 @@ class Command(BaseCommand):
                 "gender": random.choice(GENDER_TYPE_CHOICES)[0],
                 "designation": random.choice(designations),
                 "base_salary": 60000,
-                "type": UserRole.PART_TIME,
+                "type": EmployeeType.PART_TIME,
             },
         ]
 

@@ -2,5 +2,5 @@ from .client_status_code import ClientStatusCodes
 from .gender_type import GENDER_TYPE_CHOICES, GenderType
 from .history_type import HistoryType
 from .user_types import UserTypes
-from .user_role import USER_ROLE_CHOICES
+from .employee_type import EMPLOYEE_TYPE_CHOICES
 from .user_status_codes import UserStatusCodes

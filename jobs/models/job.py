@@ -1,11 +1,16 @@
-from rest_framework.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.timezone import now
+from rest_framework.exceptions import ValidationError
 
-from jobs.enums import JOB_STATUS_CHOICES, JobOccuranceType, JOB_OCCURANCE_TYPE_CHOICES
-from users.models import Client, Timestamp, Employee
-from jobs.models import JobSubcategory, JobCategory
-from django.core.validators import MinValueValidator, MaxValueValidator
+from jobs.enums import (
+    JOB_OCCURANCE_TYPE_CHOICES,
+    JOB_STATUS_CHOICES,
+    JobOccuranceType,
+    JobType,
+)
+from jobs.models import JobCategory, JobSubcategory
+from users.models import Client, Employee, Timestamp
 
 
 class Job(Timestamp):

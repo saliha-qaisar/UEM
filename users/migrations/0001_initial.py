@@ -5,7 +5,7 @@ import django.contrib.postgres.fields
 import django.db.models.deletion
 import django.utils.timezone
 import phonenumber_field.modelfields
-import users.enums.user_role
+import users.enums.employee_type
 import users.utils.history
 from django.conf import settings
 from django.db import migrations, models
@@ -80,7 +80,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    "profile_pic",
+                    "profile_picture",
                     models.ImageField(
                         blank=True, null=True, upload_to="assets/profile_pic"
                     ),
@@ -91,7 +91,12 @@ class Migration(migrations.Migration):
                 (
                     "gender",
                     models.CharField(
-                        choices=[("Male", "Male"), ("Female", "Female")], max_length=10
+                        choices=[
+                            ("Male", "Male"),
+                            ("Female", "Female"),
+                            ("Other", "Other"),
+                        ],
+                        max_length=10,
                     ),
                 ),
                 ("is_staff", models.BooleanField(default=False)),
@@ -317,11 +322,11 @@ class Migration(migrations.Migration):
                     "type",
                     models.CharField(
                         choices=[
-                            ("Contracted", "Contracted"),
+                            ("Contractor", "Contractor"),
                             ("Full Time", "Full Time"),
                             ("Part Time", "Part Time"),
                         ],
-                        default=users.enums.user_role.UserRole["FULL_TIME"],
+                        default=users.enums.employee_type.EmployeeType["FULL_TIME"],
                         max_length=30,
                     ),
                 ),
@@ -339,7 +344,7 @@ class Migration(migrations.Migration):
                 (
                     "primary_skill",
                     models.ManyToManyField(
-                        related_name="primary_employees", to="users.skill"
+                        related_name="primary_skill", to="users.skill"
                     ),
                 ),
                 (
@@ -355,7 +360,7 @@ class Migration(migrations.Migration):
                 (
                     "secondary_skill",
                     models.ManyToManyField(
-                        blank=True, related_name="secondary_employees", to="users.skill"
+                        blank=True, related_name="secondary_skills", to="users.skill"
                     ),
                 ),
             ],
