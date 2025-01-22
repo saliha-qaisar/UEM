@@ -9,4 +9,4 @@ class JobSubCategorySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = JobSubcategory
-        fields = "__all__"
+        exclude = ["parent_categories"]
