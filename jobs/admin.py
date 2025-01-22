@@ -16,6 +16,7 @@ from .models import (
     Attachment,
 )
 
+
 admin.site.register(Calendar)
 admin.site.register(Shift)
 admin.site.register(JobCategory)
