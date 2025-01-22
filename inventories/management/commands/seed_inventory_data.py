@@ -141,11 +141,19 @@ class Command(BaseCommand):
                 )
 
                 for _ in range(3):
-                    ItemInstance.objects.create(
+                    item_instance = ItemInstance.objects.create(
                         serial_number=f"SN-{inventory.id}-{i + 1}-{random.randint(1000, 9999)}",
                         item=item,
                         status=random.choice(DISPUTE_STATUS_CHOICES)[0],
                     )
+
+                    for employee in employees[:3]:
+                        ItemAssignment.objects.create(
+                            item_instance=item_instance,
+                            employee=employee,
+                            assigned_on=date.today()
+                            - timedelta(days=random.randint(1, 10)),
+                        )
 
                 for _ in range(2):
                     OrderLineItem.objects.create(
@@ -153,15 +161,6 @@ class Command(BaseCommand):
                         quantity=random.randint(1, 5),
                         line_total=random.uniform(50, 500),
                         purchase_order=purchase_order,
-                    )
-
-                for employee in employees[:3]:
-                    ItemAssignment.objects.create(
-                        item=item,
-                        employee=employee,
-                        assigned_on=date.today()
-                        - timedelta(days=random.randint(1, 10)),
-                        is_system=random.choice([True, False]),
                     )
 
         self.stdout.write(self.style.SUCCESS("Successfully seeded data"))

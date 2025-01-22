@@ -8,5 +8,5 @@ class OrderLineItemSerializer(serializers.ModelSerializer):
     """
 
     class Meta:
-        model = OrderLineItemrde
+        model = OrderLineItem
         fields = "__all__"

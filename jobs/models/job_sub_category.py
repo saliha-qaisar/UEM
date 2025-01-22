@@ -45,7 +45,7 @@ class JobSubcategory(Timestamp):
     def clean(self):
         super().clean()
 
-        if self.sub_job_type == JobSubType.FIXED.value and (
+        if self.sub_job_type == JobType.FIXED.value and (
             self.duration is None or self.duration == 0.0
         ):
             raise ValidationError(
