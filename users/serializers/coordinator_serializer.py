@@ -1,10 +1,10 @@
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from users.models import Coordinator
 from users.enums import HistoryType
+from users.models import Coordinator
 from users.serializers.history_serializer import HistorySerializer
-from users.utils import History
+from users.utils import CommonUserFieldsMixin, History
 
 
 class CoordinatorSerializer(serializers.ModelSerializer):
@@ -15,17 +15,10 @@ class CoordinatorSerializer(serializers.ModelSerializer):
         model = Coordinator
         fields = [
             "id",
-            "email",
-            "first_name",
-            "last_name",
-            "phone_number",
-            "profile_picture",
-            "date_of_birth",
-            "gender",
             "designation",
             "current_designation",
             "previous_designations",
-        ]
+        ] + CommonUserFieldsMixin.common_fields
 
 
     def get_current_designation(self, obj):
@@ -53,16 +46,9 @@ class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Coordinator
         fields = [
-            "email",
-            "first_name",
-            "last_name",
-            "phone_number",
             "password",
-            "profile_picture",
-            "date_of_birth",
-            "gender",
-            "designation"
-        ]
+            "designation",
+        ] + CommonUserFieldsMixin.common_fields
 
     def validate(self, attrs):
         if not attrs.get("email"):
