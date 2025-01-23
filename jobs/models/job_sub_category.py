@@ -21,6 +21,7 @@ class JobSubcategory(Timestamp):
     parent_categories = models.ManyToManyField(
         JobCategory, related_name="child_categories"
     )
+
     price = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
     duration = models.FloatField(null=True, blank=True, validators=[validate_duration])
     sub_job_type = models.CharField(
