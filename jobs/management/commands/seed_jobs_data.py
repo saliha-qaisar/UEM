@@ -102,6 +102,7 @@ class Command(BaseCommand):
                 "additional_notes": "This is a recurring job.",
                 "rating": 4.5,
                 "feedback": "Great service!",
+                "location": "location 1",
             },
             {
                 "client": client,
@@ -111,6 +112,7 @@ class Command(BaseCommand):
                 "additional_notes": "This job was completed successfully.",
                 "rating": 5.0,
                 "feedback": "Excellent job!",
+                "location": "location 2",
             },
         ]
 

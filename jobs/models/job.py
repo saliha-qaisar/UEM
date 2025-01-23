@@ -68,13 +68,12 @@ class Job(Timestamp):
         default=0.0,
     )
     feedback = models.TextField(null=True, blank=True)
+    location = models.CharField(max_length=255)
 
     def clean(self):
         """
         Ensure that the parent_job is not the current job itself or its parent.
         """
-        print("Client and SUbscriptiopn", self.client, self.subscription)
-
         if not self.client and not self.subscription:
             raise ValidationError(
                 "Client or Subscription is required for jobs. "
