@@ -29,9 +29,6 @@ class JobSerializer(ModelSerializer):
             if instance.employees
             else None
         )
-        representation["job_category"] = JobCategorySerializer(
-            instance.job_category
-        ).data
         representation["job_subcategory"] = JobSubCategorySerializer(
             instance.job_subcategory
         ).data

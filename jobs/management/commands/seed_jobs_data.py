@@ -96,7 +96,6 @@ class Command(BaseCommand):
         jobs_data = [
             {
                 "client": client,
-                "job_category": job_category,
                 "job_subcategory": job_subcategory,
                 "schedule_medium": "One Time",
                 "status": "Pending Scheduling",
@@ -106,7 +105,6 @@ class Command(BaseCommand):
             },
             {
                 "client": client,
-                "job_category": job_category,
                 "job_subcategory": job_subcategory,
                 "schedule_medium": "One Time",
                 "status": "Completed",
