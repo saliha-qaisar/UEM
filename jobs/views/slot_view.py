@@ -1,11 +1,11 @@
-from datetime import date
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
-from jobs.models import Slot
-from jobs.serializers import SlotSerializer
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.authentication import JWTAuthentication
+
+from jobs.models import Slot
+from jobs.serializers import SlotSerializer
 
 
 class SlotViewSet(ModelViewSet):

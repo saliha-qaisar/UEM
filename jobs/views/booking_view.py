@@ -2,13 +2,11 @@ from datetime import date
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
-from rest_framework import status
-from django.shortcuts import get_object_or_404
-from jobs.models import Booking
-from jobs.serializers import BookingSerializer
-from users.permissions import IsLoggedIn
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.authentication import JWTAuthentication
+
+from jobs.models import Booking
+from jobs.serializers import BookingSerializer
 
 
 class BookingViewSet(ModelViewSet):

@@ -6,6 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import status
+
 from users.models import Employee
 
 from jobs.models import Shift, Calendar
