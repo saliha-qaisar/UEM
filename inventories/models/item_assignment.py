@@ -44,7 +44,6 @@ class ItemAssignment(Timestamp):
 
         assignment_fields = [self.employee, self.job, self.is_system]
         assigned_count = sum(bool(field) for field in assignment_fields)
-        print("assignment--->", assigned_count)
         if assigned_count != 1:
             raise ValidationError(
                 "An ItemAssignment must be assigned to only one of system, job, or employee."

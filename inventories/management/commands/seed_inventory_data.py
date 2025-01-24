@@ -156,11 +156,18 @@ class Command(BaseCommand):
                         )
 
                 for _ in range(2):
+                    quantity = random.randint(1, 5)
+                    serial_numbers = [
+                        f"SN-{item.id}-{random.randint(1000, 9999)}"
+                        for _ in range(quantity)
+                    ]
+
                     OrderLineItem.objects.create(
                         item=item,
-                        quantity=random.randint(1, 5),
+                        quantity=quantity,
                         line_total=random.uniform(50, 500),
                         purchase_order=purchase_order,
+                        serial_numbers=serial_numbers,
                     )
 
         self.stdout.write(self.style.SUCCESS("Successfully seeded data"))
