@@ -31,41 +31,52 @@ class ShiftViewSet(ModelViewSet):
         """
         Create a shift against a specific date and employee.
         """
-        employee_id = request.data.get("employee_id")
-        given_date = request.data.get("date")
-        shift_data = request.data.get("shifts")
-
-        if not employee_id:
-            return Response({"error": "employee_id is required"}, status=400)
-        if not given_date:
-            return Response({"error": "date is required"}, status=400)
-        if not shift_data:
-            return Response({"error": "shifts data is required"}, status=400)
-
         try:
-            given_date = datetime.strptime(given_date, "%Y-%m-%d").date()
-        except ValueError:
-            return Response(
-                {"error": "Invalid date format. Use YYYY-MM-DD."}, status=400
+            employee_id = request.data.get("employee_id")
+            given_date = request.data.get("date")
+            shift_data = request.data.get("shifts")
+
+            if not employee_id:
+                raise Exception("Employee Id is required.")
+            if not given_date:
+                raise Exception("Date is required.")
+            if not shift_data:
+                raise Exception("Shift data is required.")
+
+            try:
+                given_date = datetime.strptime(given_date, "%Y-%m-%d").date()
+            except ValueError:
+                return Response(
+                    {"error": "Invalid date format. Use YYYY-MM-DD."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            employee = Employee.objects.filter(id=employee_id).first()
+            if not employee:
+                raise ObjectDoesNotExist("Employee not found")
+            week = map_date_to_week(given_date.year, given_date.month, given_date.day)
+
+            calendar, _ = Calendar.objects.get_or_create(
+                employee=employee,
+                year=given_date.year,
+                month=given_date.month,
+                week=week,
             )
 
-        employee = Employee.objects.filter(id=employee_id).first()
-        if not employee:
-            return Response({"error": "Employee not found"}, status=404)
-        week = map_date_to_week(given_date.year, given_date.month, given_date.day)
+            shift, created = Shift.objects.update_or_create(
+                calendar=calendar,
+                defaults={day_mapping[given_date.weekday()]: shift_data},
+            )
 
-        calendar, _ = Calendar.objects.get_or_create(
-            employee=employee, year=given_date.year, month=given_date.month, week=week
-        )
+            serializer = ShiftSerializer(shift)
+            status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
 
-        shift, created = Shift.objects.update_or_create(
-            calendar=calendar,
-            defaults={day_mapping[given_date.weekday()]: shift_data},
-        )
+            return Response(serializer.data, status=status_code)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-        serializer = ShiftSerializer(shift)
-        status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
-        return Response(serializer.data, status=status_code)
+        except ObjectDoesNotExist as e:
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
 
     @action(detail=False, methods=["get"], url_path="filter")
     def filter(self, request):
@@ -73,14 +84,17 @@ class ShiftViewSet(ModelViewSet):
         Custom endpoint to filter shifts by any field.
         Pass query parameters in the request to filter the data.
         """
-        queryset = Shift.objects.all()
+        try:
+            queryset = Shift.objects.all()
 
-        for field, value in request.query_params.items():
-            if hasattr(Shift, field):
-                queryset = queryset.filter(**{field: value})
+            for field, value in request.query_params.items():
+                if hasattr(Shift, field):
+                    queryset = queryset.filter(**{field: value})
 
-        serializer = ShiftSerializer(queryset, many=True)
-        return Response(serializer.data)
+            serializer = ShiftSerializer(queryset, many=True)
+            return Response(serializer.data)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(
         detail=False,
@@ -97,13 +111,16 @@ class ShiftViewSet(ModelViewSet):
 
 
         """
-        given_date = request.query_params.get("date")
-        if given_date:
-            given_date = datetime.strptime(given_date, "%Y-%m-%d").date()
-        else:
-            given_date = date.today()
-        shifts = get_shift_for_employee_on_date(given_date=given_date)
-        return Response(shifts)
+        try:
+            given_date = request.query_params.get("date")
+            if given_date:
+                given_date = datetime.strptime(given_date, "%Y-%m-%d").date()
+            else:
+                given_date = date.today()
+            shifts = get_shift_for_employee_on_date(given_date=given_date)
+            return Response(shifts)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(
         detail=False,
@@ -119,29 +136,29 @@ class ShiftViewSet(ModelViewSet):
          employee_id: id of employee of which shifts are to be fetched
          date: date of which shifts are to be fetched
         """
-        employee_id = request.query_params.get("employee_id")
-        given_date = request.query_params.get("date")
-
-        if not employee_id:
-            return Response({"error": "employee_id is required"}, status=400)
-
-        if not given_date:
-            return Response({"error": "given_date is required"}, status=400)
-
         try:
+            employee_id = request.query_params.get("employee_id")
+            given_date = request.query_params.get("date")
 
-            given_date = datetime.strptime(given_date, "%Y-%m-%d").date()
+            if not employee_id:
+                raise Exception("Employee Id  is required.")
 
-        except ValueError:
-            return Response(
-                {"error": "Invalid date format. Use YYYY-MM-DD."}, status=400
-            )
+            if not given_date:
+                raise Exception("Date is required.")
 
-        employee = Employee.objects.filter(id=employee_id).first()
-        if not employee:
-            raise ObjectDoesNotExist({"error": "Employee not found"})
+            try:
 
-        try:
+                given_date = datetime.strptime(given_date, "%Y-%m-%d").date()
+
+            except ValueError:
+                return Response(
+                    {"error": "Invalid date format. Use YYYY-MM-DD."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            employee = Employee.objects.filter(id=employee_id).first()
+            if not employee:
+                raise ObjectDoesNotExist("Employee not found")
 
             shifts = get_shift_for_employee_on_date(
                 employee=employee, given_date=given_date
@@ -149,7 +166,9 @@ class ShiftViewSet(ModelViewSet):
 
             return Response(shifts)
         except Exception as e:
-            return Response({"error": str(e)}, status=400)
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except ObjectDoesNotExist as e:
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
 
     @action(
         detail=False,
@@ -164,19 +183,21 @@ class ShiftViewSet(ModelViewSet):
         params:
          employee_id: id of employee of which shifts are to be fetched
         """
-        employee_id = request.query_params.get("employee_id")
-        if not employee_id:
-            return Response({"error": "employee_id is required"}, status=400)
-
-        employee = Employee.objects.filter(id=employee_id).first()
-        if not employee:
-            raise ObjectDoesNotExist({"error": "Employee not found"})
-
         try:
+            employee_id = request.query_params.get("employee_id")
+            if not employee_id:
+                raise Exception("Employee Id  is required.")
+
+            employee = Employee.objects.filter(id=employee_id).first()
+            if not employee:
+                raise ObjectDoesNotExist("Employee Doesn't exist")
+
             shifts = get_shift_for_employee_on_date(employee=employee)
             return Response(shifts)
         except Exception as e:
-            return Response({"error": str(e)}, status=400)
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except ObjectDoesNotExist as e:
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
 
     @action(
         detail=False,
@@ -199,22 +220,27 @@ class ShiftViewSet(ModelViewSet):
         employee_id = request.query_params.get("employee_id")
         month = request.query_params.get("month")
         year = request.query_params.get("year")
-
-        if not employee_id:
-            return Response({"error": "employee_id is required"}, status=400)
-        if not year:
-            return Response({"error": "year is required"}, status=400)
-
-        employee = Employee.objects.filter(id=employee_id).first()
-        if not employee:
-            raise ObjectDoesNotExist({"error": "Employee not found"})
-
-        # Prepare parameters for the function
-        params = {"employee": employee, "year": year}
-        if month:
-            params["month"] = month
         try:
-            shifts = get_shift_for_employee_on_date(**params)
-            return Response(shifts)
+
+            if not employee_id:
+                raise Exception(
+                    "Employee Id  is required to fetch shifts by month or year."
+                )
+            if not year:
+                raise Exception("Year is required")
+
+            employee = Employee.objects.filter(id=employee_id).first()
+            if not employee:
+                raise ObjectDoesNotExist("Employee Doesn't exist")
+
+            # Prepare parameters for the function
+            params = {"employee": employee, "year": year}
+            if month:
+                params["month"] = month
+
+                shifts = get_shift_for_employee_on_date(**params)
+                return Response(shifts)
         except Exception as e:
-            return Response({"error": str(e)}, status=400)
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except ObjectDoesNotExist as e:
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
