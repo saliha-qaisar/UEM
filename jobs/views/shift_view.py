@@ -91,9 +91,13 @@ class ShiftViewSet(ModelViewSet):
     def get_shift_by_date(self, request):
         """
         Get All the shifts on Specific Date
+
+        params :
+         date: date of which shifts are to be fetched
+
+
         """
         given_date = request.query_params.get("date")
-        employee = Employee.objects.filter(id=10).first()
         if given_date:
             given_date = datetime.strptime(given_date, "%Y-%m-%d").date()
         else:
@@ -110,6 +114,10 @@ class ShiftViewSet(ModelViewSet):
     def get_shift_of_employee_by_date(self, request):
         """
         Get shift of employee by Date
+
+        params:
+         employee_id: id of employee of which shifts are to be fetched
+         date: date of which shifts are to be fetched
         """
         employee_id = request.query_params.get("employee_id")
         given_date = request.query_params.get("date")
@@ -151,7 +159,10 @@ class ShiftViewSet(ModelViewSet):
     )
     def get_shift_of_employee(self, request):
         """
-        Get all shifts of employees
+        Get all shifts of employees regardless of date.
+
+        params:
+         employee_id: id of employee of which shifts are to be fetched
         """
         employee_id = request.query_params.get("employee_id")
         if not employee_id:
@@ -176,6 +187,14 @@ class ShiftViewSet(ModelViewSet):
     def get_shift_of_employee(self, request):
         """
         Get Shifts of employee of an year or month
+
+        params:
+         employee_id: id of employee of which shifts are to be fetched
+         month (Optional): month of which shifts are to be fetched.
+         year: year of which shifts are to be fetched
+
+
+
         """
         employee_id = request.query_params.get("employee_id")
         month = request.query_params.get("month")
