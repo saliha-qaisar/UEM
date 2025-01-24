@@ -68,7 +68,6 @@ class Job(Timestamp):
         default=0.0,
     )
     feedback = models.TextField(null=True, blank=True)
-    location = models.CharField(max_length=255)
 
     def clean(self):
         """
