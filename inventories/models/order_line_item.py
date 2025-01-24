@@ -27,7 +27,12 @@ class OrderLineItem(Timestamp):
         ordering = ["-created_at"]
 
     def clean(self):
+        """
+        Validates that the quantity matches the number of serial numbers and that all serial numbers are unique.
 
+        Raises:
+            ValidationError: If the quantity does not match the number of serial numbers, or if the serial numbers are not unique.
+        """
         if self.quantity != len(self.serial_numbers):
             raise ValidationError(
                 "The number of serial numbers must match the quantity.",
@@ -39,5 +44,13 @@ class OrderLineItem(Timestamp):
         super().clean()
 
     def save(self, *args, **kwargs):
+
+        if self.item:
+            purchase_price = self.item.purchase_price
+            self.line_total = purchase_price * self.quantity
+
         self.full_clean()
         super().save(*args, **kwargs)
+
+        if self.purchase_order:
+            self.purchase_order.update_total_amount()

@@ -7,6 +7,8 @@ class OrderLineItemSerializer(serializers.ModelSerializer):
     Serializer for the Order Line Item model.
     """
 
+    line_total = serializers.ReadOnlyField()
+
     class Meta:
         model = OrderLineItem
         fields = "__all__"

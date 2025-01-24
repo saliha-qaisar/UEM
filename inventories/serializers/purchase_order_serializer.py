@@ -10,6 +10,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
     """
 
     line_items = OrderLineItemSerializer(many=True, required=False)
+    total_amount = serializers.ReadOnlyField()
 
     class Meta:
         model = PurchaseOrder

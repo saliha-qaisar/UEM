@@ -15,12 +15,18 @@ class ItemTurnover(Timestamp):
     end_date = models.DateField()
     turnover_rate = models.FloatField(default=0)
     average_inventory = models.FloatField(default=0)
-    total_sales = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
+    total_sales = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
 
     class Meta:
         ordering = ["-created_at"]
 
     def clean(self):
+        """
+        Validates that the start_date is not after the end_date.
+
+        Raises:
+            ValidationError: If the start_date is after the end_date.
+        """
 
         if self.start_date and self.end_date and self.start_date > self.end_date:
             raise ValidationError(
@@ -32,5 +38,16 @@ class ItemTurnover(Timestamp):
         super().clean()
 
     def save(self, *args, **kwargs):
+        """
+        Saves the ItemTurnover instance to the database, first performing full validation checks.
+
+        Args:
+            *args: Variable length argument list.
+            **kwargs: Arbitrary keyword arguments.
+
+        Raises:
+            ValidationError: If any validation check fails.
+        """
+
         self.full_clean()
         super().save(*args, **kwargs)

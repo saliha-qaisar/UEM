@@ -2,6 +2,18 @@ from inventories.models import Item, ItemAssignment, ItemTurnover
 
 
 def calculate_turnover_rate(start_date, end_date):
+    """
+    Calculates and saves the turnover rate for items assigned to jobs within a specified date range.
+
+    Args:
+        start_date (datetime.date): The start date for the turnover calculation period.
+        end_date (datetime.date): The end date for the turnover calculation period.
+
+    Returns:
+        ItemTurnover: The saved ItemTurnover instance containing the calculated turnover rate, average inventory,
+        and total cost of goods sold (COGS).
+    """
+
     assigned_items = ItemAssignment.objects.filter(
         assigned_on__gte=start_date, assigned_on__lte=end_date, job__isnull=False
     ).select_related('item_instance__item')

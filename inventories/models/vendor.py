@@ -17,4 +17,7 @@ class Vendor(Timestamp):
         ordering = ["-created_at"]
 
     def __str__(self):
+        """
+        String representation of the Vendor object.
+        """
         return f"{self.name} ({self.email} - {self.phone_number})"

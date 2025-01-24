@@ -27,7 +27,12 @@ class InventoryDispute(Timestamp):
         ordering = ["-created_at"]
 
     def clean(self):
+        """
+        Validate the dispute dates.
 
+        Raises a ValidationError if the resolution date is not after the dispute date.
+
+        """
         if (
             self.dispute_date
             and self.resolution_date
@@ -42,5 +47,15 @@ class InventoryDispute(Timestamp):
         super().clean()
 
     def save(self, *args, **kwargs):
+        """
+        Saves the inventory dispute instance to the database, first performing custom validation checks.
+
+        Args:
+            *args: Variable length argument list.
+            **kwargs: Arbitrary keyword arguments.
+
+        Raises:
+            ValidationError: If any validation check fails.
+        """
         self.full_clean()
         super().save(*args, **kwargs)
