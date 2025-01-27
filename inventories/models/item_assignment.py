@@ -48,6 +48,10 @@ class ItemAssignment(Timestamp):
             raise ValidationError(
                 "An ItemAssignment must be assigned to only one of system, job, or employee."
             )
+        if self.item_instance.is_soft_deleted():
+            raise ValidationError(
+                "Cannot assign an item instance that has been soft deleted."
+            )
 
         super().clean()
 
