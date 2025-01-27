@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.forms import ValidationError
 from .models import (
     Shift,
     Calendar,
@@ -14,6 +15,8 @@ from .models import (
     Subscription,
     Discount,
     Attachment,
+    CategoryType,
+    AllowedParentType,
 )
 
 
@@ -31,3 +34,5 @@ admin.site.register(PackageJobHistory)
 admin.site.register(Subscription)
 admin.site.register(Discount)
 admin.site.register(Attachment)
+admin.site.register(AllowedParentType)
+admin.site.register(CategoryType)

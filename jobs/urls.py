@@ -8,6 +8,7 @@ from jobs.views import (
     JobViewSet,
     JobSubCategoryViewSet,
     AttachmentViewSet,
+    CategoryTypeViewSet,
 )
 
 router = DefaultRouter()
@@ -19,5 +20,6 @@ router.register(r"jobcategory", JobCategoryViewSet, basename="jobcategory")
 router.register(r"jobsubcategory", JobSubCategoryViewSet, basename="jobsubcategory")
 router.register(r"jobs", JobViewSet, basename="job")
 router.register(r"attachments", AttachmentViewSet, basename="attachment")
+router.register(r"categorytype", CategoryTypeViewSet, basename="categorytype")
 
 urlpatterns = router.urls

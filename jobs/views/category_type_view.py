@@ -1,0 +1,90 @@
+from rest_framework.response import Response
+from rest_framework.viewsets import ModelViewSet
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework.decorators import action
+from jobs.models import CategoryType
+from jobs.serializers import CategoryTypeSerializer
+from rest_framework import status
+
+
+class CategoryTypeViewSet(ModelViewSet):
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = CategoryType.objects.all()
+    serializer_class = CategoryTypeSerializer
+
+    @action(detail=False, methods=["get"], url_path="filter")
+    def filter(self, request):
+        """
+        Custom endpoint to filter  by any field.
+        Pass query parameters in the request to filter the data.
+        """
+        queryset = CategoryType.objects.all()
+
+        for field, value in request.query_params.items():
+            if hasattr(CategoryType, field):
+                queryset = queryset.filter(**{field: value})
+
+        serializer = CategoryTypeSerializer(queryset, many=True)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=["patch"], url_path="add_parent_of_a_category")
+    def add_parent_of_a_category(self, request, pk=None):
+        """
+        Custom endpoint to add parent of a category.
+        Pass query parameters in the request to filter the data.
+        """
+        category = self.get_object()
+        parent_id = request.query_params.get("parent_id")
+
+        if not parent_id:
+            return Response(
+                {"error": "parent_id is required"}, status=status.HTTP_400_BAD_REQUEST
+            )
+        parent = CategoryType.objects.filter(id=parent_id).first()
+
+        if not parent:
+            return Response(
+                {"error": "Parent Category not found"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        category.add_parent(parent)
+        serializer = CategoryTypeSerializer(category)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=["patch"], url_path="add_child_of_a_category")
+    def add_child_of_a_category(self, request, pk=None):
+        """
+        Custom endpoint to add parent of a category.
+        Pass query parameters in the request to filter the data.
+        """
+        category = self.get_object()
+        parent_id = request.query_params.get("child_id")
+
+        if not parent_id:
+            return Response(
+                {"error": "child_id is required"}, status=status.HTTP_400_BAD_REQUEST
+            )
+        parent = CategoryType.objects.filter(id=parent_id).first()
+
+        if not parent:
+            return Response(
+                {"error": "child Category not found"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        category.add_child(parent)
+        serializer = CategoryTypeSerializer(category)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=["get"], url_path="get_all_herarchy")
+    def get_all_herarchy(self, request):
+        """
+        Custom endpoint to get all herarchy.
+        Pass query parameters in the request to filter the data.
+        """
+        categories = CategoryType.get_full_hierarchy()
+        serializer = CategoryTypeSerializer(categories, many=True)
+        return Response(serializer.data)
