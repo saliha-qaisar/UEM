@@ -24,6 +24,16 @@ class ClientViewSet(viewsets.ModelViewSet):
     serializer_class = ClientSerializer
 
     def create(self, request, *args, **kwargs):
+        """
+        Creates a new client account with the provided data.
+
+        Args:
+            request: The request data containing the client's information.
+
+        Returns:
+            Response: A response containing a success message if the client account is created
+                successfully, otherwise a 400 error response with the error message.
+        """
         try:
             serializer = ClientRegistrationSerializer(data=request.data)
             if serializer.is_valid():
@@ -41,6 +51,16 @@ class ClientViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['post'], url_path='login', url_name='login')
     def login(self, request, *args, **kwargs):
+        """
+        Authenticates a client account and returns an access token.
+
+        Args:
+            request: The request data containing the client's username and password.
+
+        Returns:
+            Response: A response containing the access token if the authentication is successful,
+                otherwise a 400 error response with the error message.
+        """
         try:
             serializer = ClientTokenObtainPairSerializer(data=request.data)
             if serializer.is_valid(raise_exception=True):
@@ -150,19 +170,19 @@ class ClientViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=['post'],
-        url_path='forget-password-reset',
-        url_name='forget-password-reset',
+        url_path='password-reset',
+        url_name='password-reset',
         permission_classes=[IsAuthenticated],
     )
     def forget_password_reset(self, request, *args, **kwargs):
         """
-        Resets the password for the authenticated user using the access token.
+        Resets the password for the currently logged in user.
 
         Args:
-            request: The request data containing 'new_password' and 'confirm_new_password'.
+            request: The request data containing the new password and confirm new password.
 
         Returns:
-            Response: A success message if the password is updated successfully, otherwise a 400 error response.
+            Response: A response containing a success message if the password is reset successfully, otherwise a 400 error response.
         """
         try:
             user = request.user
