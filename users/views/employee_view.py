@@ -7,15 +7,13 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from users.models import Employee
-from users.serializers import (EmployeeRegistrationSerializer,
-                               EmployeeSerializer)
-from users.utils import generate_and_cached_otp, send_auth_link, send_otp
+from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
+from users.utils import generate_and_cached_otp, send_auth_link, send_phone_otp
 
 
 class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.all()
     serializer_class = EmployeeSerializer
-
 
     def create(self, request, *args, **kwargs):
         try:
@@ -24,15 +22,15 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 serializer.save()
                 auth_link = request.build_absolute_uri(reverse('employee-otp-verify'))
                 otp = generate_and_cached_otp(serializer.data['phone_number'])
-                send_otp(serializer.data['phone_number'], otp)
+                send_phone_otp(serializer.data['phone_number'], otp)
                 send_auth_link(serializer.data['phone_number'], auth_link)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response(
-                {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST,
+                {"error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-
 
     @action(detail=False, methods=['post'], url_path='login', url_name='login')
     def login(self, request, *args, **kwargs):
@@ -49,27 +47,24 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                 if cached_otp:
                     return Response(
-                    {
-                        "phone_number": phone_number,
-                        "message": "OTP is still valid. Please use the existing OTP."
-                    },
-                    status=status.HTTP_200_OK,
+                        {
+                            "phone_number": phone_number,
+                            "message": "OTP is still valid. Please use the existing OTP.",
+                        },
+                        status=status.HTTP_200_OK,
                     )
-                
+
                 otp = generate_and_cached_otp(phone_number)
-                send_otp(phone_number, otp)
+                send_phone_otp(phone_number, otp)
                 return Response(
-                {
-                    "phone_number": phone_number,
-                    "message": "OTP send successfully"
-                },
-                status=status.HTTP_200_OK,
+                    {"phone_number": phone_number, "message": "OTP send successfully"},
+                    status=status.HTTP_200_OK,
                 )
         except Exception as e:
             return Response(
-                {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST,
+                {"error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-
 
     @action(detail=False, methods=['post'], url_path='otpVerify', url_name='otp-verify')
     def otp_verify(self, request, *args, **kwargs):
@@ -89,7 +84,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_200_OK,
                 )
 
-            return Response({"error": "Invalid OTP"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Invalid OTP"}, status=status.HTTP_400_BAD_REQUEST
+            )
         except Exception as e:
             return Response(
                 {"error": "Invalid or expired token.", "details": str(e)},
