@@ -2,20 +2,24 @@ from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from users.models import Client
+from users.utils import CommonUserFieldsMixin
 
 
 class ClientSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True)
-
     class Meta:
         model = Client
-        fields = "__all__"
+        fields = [
+            "id",
+        ] + CommonUserFieldsMixin.common_fields
+
 
 
 class ClientRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client
-        fields = ["email", "phone_number", "password"]
+        fields = [
+            "password",
+        ] + CommonUserFieldsMixin.common_fields
 
     def validate(self, attrs):
         if not attrs.get("email"):
