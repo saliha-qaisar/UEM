@@ -1,3 +1,4 @@
+import os
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -17,6 +18,9 @@ from users.utils import (
     check_email_or_phone,
     send_email_otp,
 )
+
+RESET_PASSWORD_LIMIT = int(os.getenv("RESET_PASSWORD_LIMIT"))
+RESET_PASSWORD_TIMEOUT = int(os.getenv("RESET_PASSWORD_TIMEOUT"))
 
 
 class ClientViewSet(viewsets.ModelViewSet):
@@ -94,6 +98,19 @@ class ClientViewSet(viewsets.ModelViewSet):
         """
         try:
             email_or_phone = request.data.get('username')
+            reset_attempts_key = f"reset_attempts_{email_or_phone}"
+
+            attempts = cache.get(reset_attempts_key, 0)
+
+            if attempts >= RESET_PASSWORD_LIMIT:
+                return Response(
+                    {
+                        "error": "Too many reset attempts. Please try again after 15 minutes."
+                    },
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+
+            cache.set(reset_attempts_key, attempts + 1, RESET_PASSWORD_TIMEOUT)
 
             try:
                 client = Client.objects.get_client_by_email_or_phone(email_or_phone)
