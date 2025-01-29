@@ -1,0 +1,71 @@
+
+# MEEM FACILITY API
+
+## Project Overview
+
+This is a Django-based application designed for creating and scheduling maintenance work, accumulating feedback and gathering insights. The project includes essential endpoints for creating and scheduling maintenance work, accumulating feedback and gathering insights, and it uses Postman Collection for API testing.
+
+## Prerequisite
+
+### 1. Python Version
+
+```
+Python v3.11+
+```
+
+## Setup Instructions
+
+### 1. Clone the Repository
+
+```bash
+git clone git@github.com:devsinc-llc/meem-facility-api.git
+cd meem-facility-api
+```
+
+### 2. Create a Virtual Environment
+
+It is recommended to use a virtual environment to manage your project dependencies.
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+Make sure you have all the required dependencies listed in the `requirements.txt`.
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Set Up the Environment Variables
+
+Before running the application, create a `.env` file from the provided `.env.example` and update it with the necessary information.
+
+
+### 5. Run Migrations
+
+Run the following commands to set up your PostgreSQL database:
+
+```bash
+python3 manage.py migrate
+```
+
+### 6. Install Pre-commit Hooks
+
+To maintain code quality, pre-commit hooks have been configured. Make sure to install them before committing any changes:
+
+```bash
+pre-commit install
+```
+
+### 7. Run the Application
+
+Start the Django server using the following command:
+
+```bash
+python3 manage.py runserver
+```
+
+---

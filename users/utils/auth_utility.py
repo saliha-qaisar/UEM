@@ -6,6 +6,9 @@ from dotenv import load_dotenv
 from twilio.rest import Client
 from django.core.mail import EmailMessage
 from django.template.loader import render_to_string
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework_simplejwt.tokens import AccessToken, TokenError
 
 load_dotenv()
 
@@ -146,3 +149,65 @@ def send_password_reset_email(email, reset_url):
     email_message = EmailMessage(subject, message, to=[email])
     email_message.content_subtype = 'html'
     email_message.send()
+
+
+def reset_password_utility(token, new_password, confirm_password, model):
+    """
+    Utility function to reset a user's password.
+
+    Args:
+        token (str): The password reset token.
+        new_password (str): The new password.
+        confirm_password (str): The confirmation of the new password.
+
+    Returns:
+        Response: A response object with a JSON payload containing a success or error message.
+
+    Raises:
+        Response: If any validation fails or an error occurs.
+    """
+    if not token:
+        return Response(
+            {"error": "Token is required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if new_password != confirm_password:
+        return Response(
+            {"error": "Passwords do not match."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    try:
+        decoded_token = AccessToken(token)
+
+        if decoded_token["type"] != "password_reset":
+            return Response(
+                {"error": "Invalid token type."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user_id = decoded_token["user_id"]
+        user = model.objects.get(pk=user_id)
+
+    except TokenError:
+        return Response(
+            {"error": "Invalid or expired reset link."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    except BaseUser.DoesNotExist:
+        return Response(
+            {"error": "User not found."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    user.set_password(new_password)
+    user.save()
+
+    return Response(
+        {
+            "message": "Password reset successfully. You can now log in with the new password."
+        },
+        status=status.HTTP_200_OK,
+    )

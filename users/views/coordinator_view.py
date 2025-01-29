@@ -11,7 +11,7 @@ from users.serializers import (
     CoordinatorSerializer,
     CoordinatorTokenObtainPairSerializer,
 )
-from users.utils import send_password_reset_email
+from users.utils import send_password_reset_email, reset_password_utility
 
 RESET_PASSWORD_LINK_EXPIRY = int(os.getenv('RESET_PASSWORD_LINK_EXPIRY'))
 
@@ -108,53 +108,9 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                 confirm password do not match, or the user is not found.
         """
         token = request.data.get("token")
-
-        if not token:
-            return Response(
-                {"error": "Token is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         new_password = request.data.get("new_password")
         confirm_password = request.data.get("confirm_password")
 
-        if new_password != confirm_password:
-            return Response(
-                {"error": "Passwords do not match."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            decoded_token = AccessToken(token)
-
-            if decoded_token["type"] != "password_reset":
-                return Response(
-                    {"error": "Invalid token type."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            user_id = decoded_token["user_id"]
-
-            user = BaseUser.objects.get(pk=user_id)
-
-        except TokenError:
-            return Response(
-                {"error": "Invalid or expired reset link."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        except Coordinator.DoesNotExist:
-            return Response(
-                {"error": "User not found."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        user.set_password(new_password)
-        user.save()
-
-        return Response(
-            {
-                "message": "Password reset successfully. You can now log in with the new password."
-            },
-            status=status.HTTP_200_OK,
+        return reset_password_utility(
+            token, new_password, confirm_password, Coordinator
         )
