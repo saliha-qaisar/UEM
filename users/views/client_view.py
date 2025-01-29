@@ -234,7 +234,6 @@ class ClientViewSet(viewsets.ModelViewSet):
                 )
 
             user_id = decoded_token["user_id"]
-
             user = BaseUser.objects.get(pk=user_id)
 
         except TokenError:
