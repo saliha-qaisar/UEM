@@ -108,14 +108,15 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                 confirm password do not match, or the user is not found.
         """
         token = request.data.get("token")
-        new_password = request.data.get("new_password")
-        confirm_password = request.data.get("confirm_password")
 
         if not token:
             return Response(
                 {"error": "Token is required."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        new_password = request.data.get("new_password")
+        confirm_password = request.data.get("confirm_password")
 
         if new_password != confirm_password:
             return Response(
