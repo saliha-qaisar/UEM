@@ -2,9 +2,10 @@ import os
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework.exceptions import NotFound
-from rest_framework.permissions import IsAuthenticated
-from users.models import Client
+from users.models import BaseUser, Client
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.core.cache import cache
 from users.serializers import (
@@ -148,7 +149,10 @@ class ClientViewSet(viewsets.ModelViewSet):
             )
 
     @action(
-        detail=False, methods=['post'], url_path='otp-verify', url_name='otp-verify'
+        detail=False,
+        methods=['post'],
+        url_path='forget-password-otp-verify',
+        url_name='forget-password-otp-verify',
     )
     def otp_verify(self, request, *args, **kwargs):
         """
@@ -167,11 +171,14 @@ class ClientViewSet(viewsets.ModelViewSet):
 
             if cached_otp and cached_otp == otp:
                 client = Client.objects.get_client_by_email_or_phone(email_or_phone)
+                reset_token = RefreshToken.for_user(client)
+                reset_token["type"] = "password_reset"
+
+                token_str = str(reset_token.access_token)
                 refresh = RefreshToken.for_user(client)
                 return Response(
                     {
-                        "refresh_token": str(refresh),
-                        "access_token": str(refresh.access_token),
+                        "reset_token": token_str,
                     },
                     status=status.HTTP_200_OK,
                 )
@@ -184,51 +191,70 @@ class ClientViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(
-        detail=False,
-        methods=['post'],
-        url_path='password-reset',
-        url_name='password-reset',
-        permission_classes=[IsAuthenticated],
-    )
-    def forget_password_reset(self, request, *args, **kwargs):
+    @action(detail=False, methods=['post'], url_path='reset-password')
+    def reset_password(self, request, *args, **kwargs):
         """
-        Resets the password for the currently logged in user.
+        Resets a coordinator's password.
 
         Args:
-            request: The request data containing the new password and confirm new password.
+            request: The request object.
 
         Returns:
-            Response: A response containing a success message if the password is reset successfully, otherwise a 400 error response.
+            Response: A response object with a JSON payload containing a message
+                about the password reset.
+
+        Raises:
+            Response: A response object with a JSON payload containing an error
+                message if the token is invalid or expired, the password and
+                confirm password do not match, or the user is not found.
         """
-        try:
-            user = request.user
-            new_password = request.data.get('new_password')
-            confirm_new_password = request.data.get('confirm_new_password')
+        token = request.data.get("token")
+        new_password = request.data.get("new_password")
+        confirm_password = request.data.get("confirm_password")
 
-            if not new_password or not confirm_new_password:
-                return Response(
-                    {
-                        "error": "Both 'new_password' and 'confirm_new_password' fields are required."
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            if new_password != confirm_new_password:
-                return Response(
-                    {"error": "New password and confirm new password do not match."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            user.set_password(new_password)
-            user.save()
-
+        if not token:
             return Response(
-                {"message": "Password reset successfully."},
-                status=status.HTTP_200_OK,
-            )
-        except Exception as e:
-            return Response(
-                {"error": str(e)},
+                {"error": "Token is required."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        if new_password != confirm_password:
+            return Response(
+                {"error": "Passwords do not match."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            decoded_token = AccessToken(token)
+
+            if decoded_token["type"] != "password_reset":
+                return Response(
+                    {"error": "Invalid token type."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            user_id = decoded_token["user_id"]
+
+            user = BaseUser.objects.get(pk=user_id)
+
+        except TokenError:
+            return Response(
+                {"error": "Invalid or expired reset link."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        except BaseUser.DoesNotExist:
+            return Response(
+                {"error": "User not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        user.set_password(new_password)
+        user.save()
+
+        return Response(
+            {
+                "message": "Password reset successfully. You can now log in with the new password."
+            },
+            status=status.HTTP_200_OK,
+        )
