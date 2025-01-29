@@ -4,6 +4,7 @@ from .auth_utility import (
     send_phone_otp,
     check_email_or_phone,
     send_email_otp,
+    send_password_reset_email,
 )
 from .history import History
 from .mixins_utility import CommonUserFieldsMixin

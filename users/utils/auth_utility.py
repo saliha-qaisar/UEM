@@ -126,3 +126,23 @@ def check_email_or_phone(email_or_phone):
         return "phone"
     else:
         return "unknown"
+
+
+def send_password_reset_email(email, reset_url):
+    """
+    Sends a password reset link to the specified email address using an HTML email template.
+    Args:
+        email (str): The recipient's email address.
+        reset_url (str): The URL to the password reset page.
+    The email is rendered from a template, and the reset URL is embedded within the message.
+    """
+    subject = "Password Reset Request"
+    message = render_to_string(
+        'email/reset_password_link.html',
+        {
+            'reset_url': reset_url,
+        },
+    )
+    email_message = EmailMessage(subject, message, to=[email])
+    email_message.content_subtype = 'html'
+    email_message.send()
