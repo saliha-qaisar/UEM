@@ -4,9 +4,8 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.core.mail import send_mail
 from django.conf import settings
-from users.models import Coordinator
+from users.models import Coordinator, BaseUser
 from users.serializers import (
     CoordinatorRegistrationSerializer,
     CoordinatorSerializer,
@@ -135,7 +134,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
 
             user_id = decoded_token["user_id"]
 
-            user = Coordinator.objects.get(pk=user_id)
+            user = BaseUser.objects.get(pk=user_id)
 
         except TokenError:
             return Response(
