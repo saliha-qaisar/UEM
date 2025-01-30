@@ -130,14 +130,14 @@ class ClientViewSet(viewsets.ModelViewSet):
                         status=status.HTTP_200_OK,
                     )
 
-                otp = generate_and_cached_otp(email_or_phone)
                 input_type = check_email_or_phone(email_or_phone)
 
                 if input_type == "email":
+                    otp = generate_and_cached_otp(email_or_phone)
                     send_email_otp(email_or_phone, otp)
 
                 elif input_type == "phone":
-                    send_phone_otp(email_or_phone, otp)
+                    send_phone_otp(email_or_phone)
 
                 return Response(
                     {"username": email_or_phone, "message": "OTP send successfully"},

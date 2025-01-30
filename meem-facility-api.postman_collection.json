@@ -182,7 +182,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"email\": \"coordinator@example.com\",\n    \"phone_number\": \"+923014398736\",\n    \"password\": \"Abcdefgh@\",\n    \"first_name\": \"Usama\",\n    \"last_name\": \"Usama\",\n    \"gender\": \"Male\"\n}",
+									"raw": "{\n    \"email\": \"coordinator3@example.com\",\n    \"phone_number\": \"+923014398735\",\n    \"password\": \"Abcdefgh1#\",\n    \"first_name\": \"Usama\",\n    \"last_name\": \"Usama\",\n    \"gender\": \"Male\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -228,14 +228,14 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n           \"phone_number\": \"1234567890\"\n         }",
+									"raw": "{\n    \"phone_number\": \"+923029840566\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "http://localhost:8000/login/worker/",
+								"url": "http://localhost:8000/api/users/employee/login/",
 								"description": "Generated from cURL: curl -X POST http://localhost:8000/login/worker/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"phone_number\": \"1234567890\"\n         }'\n"
 							},
 							"response": []
@@ -252,7 +252,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n           \"phone_number\": \"+923014398712\",\n           \"otp\": \"231792\"\n         }",
+									"raw": "{\n           \"phone_number\": \"+923029840566\",\n           \"otp\": \"466238\"\n         }",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -276,7 +276,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398712\",\n    \"base_salary\": 222,\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\",\n    \"gender\": \"Male\"\n}\n",
+									"raw": "{\n    \"phone_number\": \"+923164686642\",\n    \"base_salary\": 222,\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\",\n    \"gender\": \"Male\"\n}\n",
 									"options": {
 										"raw": {
 											"language": "json"

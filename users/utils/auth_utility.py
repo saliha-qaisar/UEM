@@ -2,6 +2,7 @@ import os
 import re
 import pyotp
 from django.core.cache import cache
+from celery import shared_task
 from dotenv import load_dotenv
 from twilio.rest import Client
 from django.core.mail import EmailMessage
@@ -9,8 +10,10 @@ from django.template.loader import render_to_string
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework_simplejwt.tokens import AccessToken, TokenError
+import time
+from twilio.base.exceptions import TwilioRestException
 
-load_dotenv()
+load_dotenv(override=True)
 
 TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID")
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
@@ -34,35 +37,59 @@ def send_auth_link(phone_number, auth_link):
         raise ValueError(f"Failed to send OTP: {e}")
 
 
-def send_phone_otp(phone_number, otp):
+@shared_task(bind=True, max_retries=3)
+def send_phone_otp(self, phone_number):
     """
-    Sends an OTP to the specified phone number via Twilio.
+    Background task to send OTP via Twilio with automatic retries in case of failure.
+
+    - Generates a **new OTP** every time it resends the message.
+    - Retries up to **3 times** if the SMS status is 'failed'.
+    - Waits **1 minute (60 seconds) before retrying**.
+    - Stops retrying if status is **'sent'** or **'delivered'**.
 
     Args:
         phone_number (str): The recipient's phone number.
-        otp (str): The one-time password to be sent.
 
     Returns:
-        str: The SID of the sent message.
-
-    Raises:
-        ValueError: If there is an error sending the OTP.
+        dict: {'message_sid': <SID>, 'status': <Final_Status>}
     """
-
     try:
-        account_sid = TWILIO_ACCOUNT_SID
-        auth_token = TWILIO_AUTH_TOKEN
-        from_number = TWILIO_NUMBER
 
-        client = Client(account_sid, auth_token)
-        message = client.messages.create(
-            body=f"Your OTP is {otp}. It is valid for 90 seconds.",
-            from_=from_number,
-            to=str(phone_number),
-        )
-        return message.sid
+        client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+        retry_count = 0
+        retry_delay = 60
+
+        while retry_count < 3:
+            otp = generate_and_cached_otp(phone_number)
+            message = client.messages.create(
+                body=f"Your OTP is {otp}. It is valid for 90 seconds.",
+                from_=TWILIO_NUMBER,
+                to=str(phone_number),
+            )
+            message_sid = message.sid
+            time.sleep(3)
+            try:
+                message_followup = client.messages(message_sid).fetch()
+                message_status = message_followup.status
+
+                if message_status in ["sent", "delivered"]:
+                    return {"message_sid": message_sid, "status": message_status}
+
+                if message_status == "failed":
+                    retry_count += 1
+
+                    if retry_count < 3:
+                        time.sleep(retry_delay)
+                    else:
+                        return {"message_sid": message_sid, "status": "failed"}
+
+            except TwilioRestException as e:
+                print(f"Failed to fetch message status, retrying... Error: {e}")
+
+        return {"message_sid": message_sid, "status": "failed"}
+
     except Exception as e:
-        raise ValueError(f"Failed to send OTP: {e}")
+        raise self.retry(exc=e, countdown=60)
 
 
 def send_email_otp(email, otp):
@@ -90,19 +117,18 @@ def send_email_otp(email, otp):
 
 def generate_and_cached_otp(phone_number):
     """
-    Generates a one-time password (OTP) and caches it for a given phone number.
-
+    Generates an OTP and caches it for the specified phone number for a specified timeout period.
+    The OTP is generated using the pyotp library with a secret key of 'base32secret3232'.
+    The OTP is then cached using Django's built-in cache framework with a key of 'otp_<phone_number>'.
+    The default timeout period is 90 seconds, but this can be overridden by setting the OTP_TIMEOUT environment variable.
     Args:
-        phone_number (str): The phone number for which the OTP is generated.
-
+        phone_number (str): The phone number to which the OTP should be sent.
     Returns:
         str: The generated OTP.
-
-    The OTP is cached with a key based on the phone number and has a timeout set by the OTP_TIMEOUT environment variable, defaulting to 90 seconds.
     """
     otp = pyotp.TOTP('base32secret3232').now()
     cache.set(f'otp_{phone_number}', otp, timeout=int(os.getenv("OTP_TIMEOUT", 300)))
-    cached_otp = cache.get(f"otp_{phone_number}")
+
     return otp
 
 

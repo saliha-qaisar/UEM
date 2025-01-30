@@ -67,5 +67,38 @@ Start the Django server using the following command:
 ```bash
 python3 manage.py runserver
 ```
+### 8. Install Redis
 
+To handle background tasks efficiently, the project uses Redis as the message broker for Celery.
+#### i. For Ubuntu/Debian:
+```bash
+sudo apt update
+sudo apt install redis-server
+```
+Start and enable Redis:
+```bash
+sudo systemctl start redis
+sudo systemctl enable redis
+```
+
+Verify Redis installation:
+```bash
+redis-cli ping
+```
+
+It should return `PONG`.
+#### ii. For macOS (using Homebrew):
+```bash
+brew install redis
+brew services start redis
+```
+#### iii. For Windows:
+
+Download Redis from [Memurai](https://www.memurai.com/) or [MSOpenTech Redis](https://github.com/microsoftarchive/redis) (since official Redis is not available for Windows).
+
+### 8. Start Celery Worker
+After installing Redis, start the Celery worker using:
+```bash
+celery -A meem_facility_api worker --loglevel=info
+```
 ---
