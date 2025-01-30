@@ -5,7 +5,12 @@ from rest_framework import serializers
 from users.enums import HistoryType
 from users.models import Employee
 from users.serializers.history_serializer import HistorySerializer
-from users.utils import History, generate_and_cached_otp, send_otp
+from users.utils import (
+    CommonUserFieldsMixin,
+    History,
+    generate_and_cached_otp,
+    send_otp,
+)
 
 load_dotenv()
 
@@ -19,24 +24,19 @@ class EmployeeSerializer(serializers.ModelSerializer):
     previous_designations = serializers.SerializerMethodField()
     current_reporting_to = serializers.SerializerMethodField()
     previous_reporting_to = serializers.SerializerMethodField()
-    password = serializers.CharField(write_only=True)
 
     class Meta:
         model = Employee
         fields = [
             "id",
-            "email",
-            "first_name",
-            "last_name",
-            "phone_number",
+            "base_salary",
             "designation",
             "reporting_to",
             "current_designation",
             "previous_designations",
             "current_reporting_to",
             "previous_reporting_to",
-            "password",
-        ]
+        ] + CommonUserFieldsMixin.common_fields
 
     def get_current_designation(self, obj):
         """Returns the current designation history as a nested serialized field."""
@@ -99,7 +99,11 @@ class EmployeeSerializer(serializers.ModelSerializer):
 class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Employee
-        fields = ["phone_number", "base_salary"]
+        fields = [
+            "base_salary",
+            "designation",
+            "reporting_to",
+        ] + CommonUserFieldsMixin.common_fields
 
     def validate(self, attrs):
         if not attrs.get("phone_number"):
@@ -112,32 +116,3 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
         validated_data["username"] = validated_data["phone_number"]
 
         return Employee.objects.create_employee(**validated_data)
-
-
-class EmployeeLoginSerializer(serializers.Serializer):
-    phone_number = serializers.CharField()
-
-    def validate(self, attrs):
-        phone_number = attrs.get("phone_number")
-
-        if not attrs.get("phone_number"):
-            raise serializers.ValidationError(
-                {"phone_number": "Phone number is required for employees."}
-            )
-
-        employee = Employee.objects.get_employee_by_phone_number(phone_number)
-
-        if employee:
-            cached_otp = cache.get(f"otp_{phone_number}")
-
-            if cached_otp:
-                return {
-                    "phone_number": phone_number,
-                    "message": "OTP is still valid. Please use the existing OTP.",
-                }
-
-            otp = generate_and_cached_otp(phone_number)
-            send_otp(phone_number, otp)
-            return {"phone_number": phone_number, "message": "OTP send successfully"}
-
-        raise serializers.ValidationError("Employee not found")
