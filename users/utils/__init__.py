@@ -1,2 +1,8 @@
+from .auth_utility import (
+    generate_and_cached_otp,
+    send_auth_link,
+    send_otp,
+    send_password_reset_email,
+)
 from .history import History
-from .otp import send_auth_link, send_otp, generate_and_cached_otp
+from .mixins_utility import CommonUserFieldsMixin

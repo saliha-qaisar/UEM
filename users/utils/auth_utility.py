@@ -4,6 +4,8 @@ import pyotp
 from django.core.cache import cache
 from dotenv import load_dotenv
 from twilio.rest import Client
+from django.core.mail import EmailMessage
+from django.template.loader import render_to_string
 
 load_dotenv()
 
@@ -64,3 +66,23 @@ def generate_and_cached_otp(phone_number):
     otp = pyotp.TOTP("base32secret3232").now()
     cache.set(f"otp_{phone_number}", otp, timeout=int(os.getenv("OTP_TIMEOUT", 90)))
     return otp
+
+
+def send_password_reset_email(email, reset_url):
+    """
+    Sends a password reset link to the specified email address using an HTML email template.
+    Args:
+        email (str): The recipient's email address.
+        reset_url (str): The URL to the password reset page.
+    The email is rendered from a template, and the reset URL is embedded within the message.
+    """
+    subject = "Password Reset Request"
+    message = render_to_string(
+        'email/reset_password_link.html',
+        {
+            'reset_url': reset_url,
+        },
+    )
+    email_message = EmailMessage(subject, message, to=[email])
+    email_message.content_subtype = 'html'
+    email_message.send()

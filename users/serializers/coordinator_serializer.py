@@ -1,21 +1,54 @@
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from users.enums import HistoryType
 from users.models import Coordinator
+from users.serializers.history_serializer import HistorySerializer
+from users.utils import CommonUserFieldsMixin, History
 
 
 class CoordinatorSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True)
+    current_designation = serializers.SerializerMethodField()
+    previous_designations = serializers.SerializerMethodField()
 
     class Meta:
         model = Coordinator
-        fields = "__all__"
+        fields = [
+            "id",
+            "designation",
+            "current_designation",
+            "previous_designations",
+        ] + CommonUserFieldsMixin.common_fields
+
+
+    def get_current_designation(self, obj):
+        """Returns the current designation history as a nested serialized field."""
+        current_designation = obj.designation_history.get("current")
+        if current_designation:
+            return HistorySerializer(
+                History.get_object_from_dict(current_designation),
+                context={"data_type": HistoryType.DESIGNATION},
+            ).data
+        return None
+
+    def get_previous_designations(self, obj):
+        """Returns the previous designations as a nested serialized field."""
+        previous_designation = obj.designation_history.get("previous", [])
+        return HistorySerializer(
+            [History.get_object_from_dict(item) for item in previous_designation],
+            context={"data_type": HistoryType.DESIGNATION},
+            many=True,
+        ).data
+
 
 
 class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Coordinator
-        fields = ["email", "phone_number", "password"]
+        fields = [
+            "password",
+            "designation",
+        ] + CommonUserFieldsMixin.common_fields
 
     def validate(self, attrs):
         if not attrs.get("email"):
