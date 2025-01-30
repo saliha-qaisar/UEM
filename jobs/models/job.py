@@ -1,15 +1,13 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.timezone import now
-from rest_framework.exceptions import ValidationError
+from django.core.exceptions import ValidationError
 
 from jobs.enums import (
     JOB_OCCURANCE_TYPE_CHOICES,
     JOB_STATUS_CHOICES,
     JobOccuranceType,
-    JobType,
 )
-from jobs.models import JobCategory, JobSubcategory
 from users.models import Client, Employee, Timestamp
 
 
@@ -36,9 +34,7 @@ class Job(Timestamp):
         max_length=30, choices=JOB_STATUS_CHOICES, default="Pending Scheduling"
     )
     status_updated_at = models.DateTimeField(null=True, blank=True)
-    job_subcategory = models.ForeignKey(
-        JobSubcategory, on_delete=models.SET_NULL, null=True
-    )
+    job_category = models.ForeignKey("Category", on_delete=models.SET_NULL, null=True)
     additional_notes = models.TextField(null=True, blank=True)
     prev_subscribed_job = models.OneToOneField(
         "self",
@@ -149,13 +145,11 @@ class Job(Timestamp):
             else "Unknown Client"
         )
 
-        job_subcategory = (
-            self.job_subcategory.name
-            if self.job_subcategory
-            else "Unknown Job Subcategory"
+        job_category = (
+            self.job_category.name if self.job_category else "Unknown Job Subcategory"
         )
 
-        return f"Job for {client_name}  ({job_subcategory}) - Status: {self.status}"
+        return f"Job for {client_name}  ({job_category}) - Status: {self.status}"
 
     def get_parent_chain(self):
         """

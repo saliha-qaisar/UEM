@@ -61,6 +61,12 @@ class CategoryType(Timestamp):
 
         return hierarchy
 
+    def has_children(self):
+        """
+        Check if this CategoryType has any children.
+        """
+        return self.allowed_types_as_parent.exists()
+
     @classmethod
     def get_full_hierarchy(cls):
         """
@@ -78,6 +84,35 @@ class CategoryType(Timestamp):
             )  # Fetch hierarchy for each top-level parent
 
         return hierarchy
+
+    def _get_last_nodes(self):
+        """
+        Recursively fetch the last nodes (nodes with no children) starting from this node.
+        Returns a list of CategoryType objects that are last nodes.
+        """
+        last_nodes = []
+        if not self.has_children():
+            # If this node has no children, it's a last node
+            last_nodes.append(self)
+        else:
+            # Recursively check children
+            for child in self.allowed_types_as_parent.all():
+                last_nodes.extend(child.child_entity_type._get_last_nodes())
+        return last_nodes
+
+    @classmethod
+    def get_all_last_nodes(cls):
+        """
+        Fetch all last nodes (nodes with no children) in the hierarchy.
+        Returns a list of CategoryType objects that are last nodes.
+        """
+        top_level_parents = cls.objects.filter(allowed_types_as_child__isnull=True)
+        last_nodes = []
+
+        for parent in top_level_parents:
+            last_nodes.extend(parent._get_last_nodes())
+
+        return last_nodes
 
 
 class AllowedParentType(models.Model):

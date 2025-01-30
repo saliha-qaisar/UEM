@@ -17,6 +17,9 @@ from .models import (
     Attachment,
     CategoryType,
     AllowedParentType,
+    CategoryUnitPrice,
+    Category,
+    SegregationType,
 )
 
 
@@ -36,3 +39,6 @@ admin.site.register(Discount)
 admin.site.register(Attachment)
 admin.site.register(AllowedParentType)
 admin.site.register(CategoryType)
+admin.site.register(CategoryUnitPrice)
+admin.site.register(Category)
+admin.site.register(SegregationType)

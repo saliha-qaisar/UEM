@@ -13,3 +13,6 @@ from .subscription import Subscription
 from .discount import Discount
 from .attachment import Attachment
 from .category_type import CategoryType, AllowedParentType
+from .segregation_type import SegregationType
+from .category import Category
+from .category_unit_price import CategoryUnitPrice
