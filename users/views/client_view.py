@@ -1,8 +1,11 @@
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from users.authentications import UserLoggedInAuthentication
 from users.models import Client
+from users.permissions import CustomUserPermission
 from users.serializers import (ClientRegistrationSerializer, ClientSerializer,
                                ClientTokenObtainPairSerializer)
 
@@ -10,6 +13,14 @@ from users.serializers import (ClientRegistrationSerializer, ClientSerializer,
 class ClientViewSet(viewsets.ModelViewSet):
     queryset = Client.objects.all()
     serializer_class = ClientSerializer
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated, CustomUserPermission]
+
+
+    def get_permissions(self):
+        if self.action in ["create", "login"]:
+            return []
+        return super().get_permissions()
 
 
     def create(self, request, *args, **kwargs):
@@ -21,7 +32,8 @@ class ClientViewSet(viewsets.ModelViewSet):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response(
-                {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST,
+                {"error": "Error occurred while creating client.", "details": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
 
@@ -34,5 +46,6 @@ class ClientViewSet(viewsets.ModelViewSet):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response(
-                {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST,
+                {"error": "Error occurred while login.", "details": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
             )

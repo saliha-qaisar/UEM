@@ -6,3 +6,4 @@ from .auth_utility import (
 )
 from .history import History
 from .mixins_utility import CommonUserFieldsMixin
+from .jwt_utility import encode_token, decode_token

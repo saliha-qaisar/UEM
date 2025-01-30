@@ -1,9 +1,15 @@
+import os
+from datetime import datetime, timedelta, timezone
+
+from dotenv import load_dotenv
 from rest_framework import serializers
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from users.models import Client
-from users.utils import CommonUserFieldsMixin
+from users.utils import CommonUserFieldsMixin, encode_token
 
+load_dotenv()
+
+TOKEN_TIMEOUT = os.getenv("TOKEN_TIMEOUT")
 
 class ClientSerializer(serializers.ModelSerializer):
     class Meta:
@@ -37,18 +43,28 @@ class ClientRegistrationSerializer(serializers.ModelSerializer):
         return Client.objects.create_user(**validated_data)
 
 
-class ClientTokenObtainPairSerializer(TokenObtainPairSerializer):
-    class Meta:
-        model = Client
-        fields = ["username", "password"]
+class ClientTokenObtainPairSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    password = serializers.CharField()
 
     def validate(self, attrs):
         email_or_phone = attrs.get("username")
         password = attrs.get("password")
-        user = Client.objects.get_client_by_email_or_phone(email_or_phone)
+        client = Client.objects.get_client_by_email_or_phone(email_or_phone)
+        now = datetime.now(tz=timezone.utc)
 
-        if user and user.check_password(password):
-            data = super().validate({"username": user.email, "password": password})
-            return data
+        if client and client.check_password(password):
+            payload = {
+                "id": client.id,
+                "email": client.email,
+                "exp": now + timedelta(hours=int(TOKEN_TIMEOUT))
+            }
+            access_token = encode_token(payload)
+
+            client.authenticated_at = now
+            client.last_activity = now
+            client.is_logged_in = True
+            client.save(update_fields=["authenticated_at", "last_activity", "is_logged_in"])
+            return {"access_token": access_token} 
 
         raise serializers.ValidationError("Invalid credentials")

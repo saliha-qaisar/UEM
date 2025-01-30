@@ -1,17 +1,23 @@
 import os
-from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
-from rest_framework_simplejwt.exceptions import TokenError
+
+from django.conf import settings
+from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from django.conf import settings
-from users.models import Coordinator, BaseUser
-from users.serializers import (
-    CoordinatorRegistrationSerializer,
-    CoordinatorSerializer,
-    CoordinatorTokenObtainPairSerializer,
-)
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
+
+from users.authentications import UserLoggedInAuthentication
+from users.models import BaseUser, Coordinator
+from users.permissions import CustomUserPermission
+from users.serializers import (CoordinatorRegistrationSerializer,
+                               CoordinatorSerializer,
+                               CoordinatorTokenObtainPairSerializer)
 from users.utils import send_password_reset_email
+
+load_dotenv()
 
 RESET_PASSWORD_LINK_EXPIRY = int(os.getenv('RESET_PASSWORD_LINK_EXPIRY'))
 
@@ -19,6 +25,14 @@ RESET_PASSWORD_LINK_EXPIRY = int(os.getenv('RESET_PASSWORD_LINK_EXPIRY'))
 class CoordinatorViewSet(viewsets.ModelViewSet):
     queryset = Coordinator.objects.all()
     serializer_class = CoordinatorSerializer
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated, CustomUserPermission]
+
+
+    def get_permissions(self):
+        if self.action in ["create", "login"]:
+            return []
+        return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         try:
@@ -32,7 +46,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response(
-                {"error": str(e)},
+                {"error": "Error occurred while creating coordinator.", "details": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -45,7 +59,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response(
-                {"error": str(e)},
+                {"error": "Error occurred while login.", "details": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
