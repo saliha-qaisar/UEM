@@ -196,7 +196,7 @@ def reset_password_utility(token, new_password, confirm_password, model):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    except BaseUser.DoesNotExist:
+    except model.DoesNotExist:
         return Response(
             {"error": "User not found."},
             status=status.HTTP_404_NOT_FOUND,
