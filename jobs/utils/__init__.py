@@ -1,1 +1,1 @@
-from .shift_utils import get_shift_for_employee_on_date, map_date_to_week
+from .shift_utility import get_shift_for_employee_on_date, map_date_to_week
