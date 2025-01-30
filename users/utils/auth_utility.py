@@ -78,11 +78,11 @@ def send_password_reset_email(email, reset_url):
     """
     subject = "Password Reset Request"
     message = render_to_string(
-        'email/reset_password_link.html',
+        "email/reset_password_link.html",
         {
-            'reset_url': reset_url,
+            "reset_url": reset_url,
         },
     )
     email_message = EmailMessage(subject, message, to=[email])
-    email_message.content_subtype = 'html'
+    email_message.content_subtype = "html"
     email_message.send()

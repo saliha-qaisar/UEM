@@ -13,7 +13,6 @@ class ClientSerializer(serializers.ModelSerializer):
         ] + CommonUserFieldsMixin.common_fields
 
 
-
 class ClientRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client

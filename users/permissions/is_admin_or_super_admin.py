@@ -9,9 +9,6 @@ class IsAdminOrSuperAdmin(BasePermission):
 
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
-            import pdb
-
-            pdb.set_trace()
             # Allow access if the user is staff (admin) or superuser
             return (
                 request.user._get_user_type() == UserTypes.ADMIN

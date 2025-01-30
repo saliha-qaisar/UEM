@@ -8,10 +8,10 @@ from users.views import (
 )
 
 router = DefaultRouter()
-router.register('client', ClientViewSet, basename='client')
-router.register('coordinator', CoordinatorViewSet, basename='coordinator')
-router.register('employee', EmployeeViewSet, basename='employee')
-router.register('vendor', VendorViewSet, basename='vendor')
+router.register("client", ClientViewSet, basename="client")
+router.register("coordinator", CoordinatorViewSet, basename="coordinator")
+router.register("employee", EmployeeViewSet, basename="employee")
+router.register("vendor", VendorViewSet, basename="vendor")
 
 urlpatterns = [
     path("", include(router.urls)),

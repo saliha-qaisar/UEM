@@ -9,7 +9,6 @@ class VendorViewSet(viewsets.ModelViewSet):
     queryset = Vendor.objects.all()
     serializer_class = VendorSerializer
 
-
     def create(self, request, *args, **kwargs):
         try:
             serializer = VendorRegistrationSerializer(data=request.data)
@@ -19,5 +18,6 @@ class VendorViewSet(viewsets.ModelViewSet):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response(
-                {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST,
+                {"error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
             )
