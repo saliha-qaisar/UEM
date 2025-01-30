@@ -10,7 +10,7 @@ This is a Django-based application designed for creating and scheduling maintena
 ### 1. Python Version
 
 ```
-Python v3.11+
+Python v3.12+
 ```
 
 ## Setup Instructions
