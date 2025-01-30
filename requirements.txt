@@ -12,3 +12,4 @@ black==24.10.0
 pyotp==2.9.0
 StrEnum==0.4.15
 pillow==11.1.0
+django-cors-headers==4.6.0
