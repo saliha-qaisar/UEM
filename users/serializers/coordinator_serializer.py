@@ -1,5 +1,4 @@
 import os
-from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
 from rest_framework import serializers
@@ -7,7 +6,8 @@ from rest_framework import serializers
 from users.enums import HistoryType
 from users.models import Coordinator
 from users.serializers.history_serializer import HistorySerializer
-from users.utils import CommonUserFieldsMixin, History, encode_token
+from users.utils import (CommonUserFieldsMixin, History,
+                         authenticate_and_generate_token)
 
 load_dotenv()
 
@@ -80,20 +80,9 @@ class CoordinatorTokenObtainPairSerializer(serializers.Serializer):
         email_or_phone = attrs.get("username")
         password = attrs.get("password")
         coordinator = Coordinator.objects.get_coordinator_by_email_or_phone(email_or_phone)
-        now = datetime.now(tz=timezone.utc)
 
         if coordinator and coordinator.check_password(password):
-            payload = {
-                "id": coordinator.id,
-                "email": coordinator.email,
-                "exp": now + timedelta(hours=int(TOKEN_TIMEOUT))
-            }
-            access_token = encode_token(payload)
-
-            coordinator.authenticated_at = now
-            coordinator.last_activity = now
-            coordinator.is_logged_in = True
-            coordinator.save(update_fields=["authenticated_at", "last_activity", "is_logged_in"])
+            access_token = authenticate_and_generate_token(coordinator)
             return {"access_token": access_token} 
 
         raise serializers.ValidationError("Invalid credentials")

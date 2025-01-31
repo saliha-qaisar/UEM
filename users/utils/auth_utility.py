@@ -2,10 +2,10 @@ import os
 
 import pyotp
 from django.core.cache import cache
-from dotenv import load_dotenv
-from twilio.rest import Client
 from django.core.mail import EmailMessage
 from django.template.loader import render_to_string
+from dotenv import load_dotenv
+from twilio.rest import Client
 
 load_dotenv()
 

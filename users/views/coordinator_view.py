@@ -10,6 +10,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from users.authentications import UserLoggedInAuthentication
+from users.constants import PUBLIC_ACTIONS_COORDINATOR
 from users.models import BaseUser, Coordinator
 from users.permissions import CustomUserPermission
 from users.serializers import (CoordinatorRegistrationSerializer,
@@ -30,7 +31,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
 
 
     def get_permissions(self):
-        if self.action in ["create", "login"]:
+        if self.action in PUBLIC_ACTIONS_COORDINATOR:
             return []
         return super().get_permissions()
 

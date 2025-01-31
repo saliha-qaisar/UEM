@@ -10,12 +10,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
+from users.constants import PUBLIC_ACTIONS_EMPLOYEE
 from users.models import Employee
 from users.permissions import CustomUserPermission
 from users.serializers import (EmployeeRegistrationSerializer,
                                EmployeeSerializer)
 from users.utils import (decode_token, encode_token, generate_and_cached_otp,
-                         send_auth_link, send_otp)
+                         send_auth_link, send_otp, authenticate_and_generate_token)
 
 load_dotenv()
 
@@ -33,7 +34,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
 
     def get_permissions(self):
-        if self.action in ["create", "login", "otp_verify", "authenticate_link"]:
+        if self.action in PUBLIC_ACTIONS_EMPLOYEE:
             return []
         return super().get_permissions()
 
@@ -88,7 +89,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 return Response(
                     {
                         "phone_number": phone_number,
-                        "message": "OTP send successfully"
+                        "message": "OTP sent successfully"
                     },
                     status=status.HTTP_200_OK,
                 )
@@ -105,21 +106,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             phone_number = request.data.get('phone_number')
             otp = request.data.get('otp')
             cached_otp = cache.get(f'otp_{phone_number}')
-            now = datetime.now(tz=timezone.utc)
 
             if cached_otp and cached_otp == otp:
                 employee = Employee.objects.get_employee_by_phone_number(phone_number)
-                payload = {
-                    "id": employee.id,
-                    "phone_number": str(employee.phone_number),
-                    "exp": now + timedelta(hours=int(TOKEN_TIMEOUT))
-                }
-                access_token = encode_token(payload)
-
-                employee.authenticated_at = now
-                employee.last_activity = now
-                employee.is_logged_in = True
-                employee.save(update_fields=["authenticated_at", "last_activity", "is_logged_in"])
+                access_token = authenticate_and_generate_token(employee)
                 return Response(
                     {
                         "access_token": str(access_token),
@@ -158,7 +148,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             return Response(
                 {
                     "phone_number": phone_number,
-                    "message": "OTP send successfully"
+                    "message": "OTP sent successfully"
                 },
                 status=status.HTTP_200_OK,
             )

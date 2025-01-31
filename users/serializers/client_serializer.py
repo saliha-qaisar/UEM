@@ -1,11 +1,10 @@
 import os
-from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
 from rest_framework import serializers
 
 from users.models import Client
-from users.utils import CommonUserFieldsMixin, encode_token
+from users.utils import CommonUserFieldsMixin, authenticate_and_generate_token
 
 load_dotenv()
 
@@ -51,20 +50,9 @@ class ClientTokenObtainPairSerializer(serializers.Serializer):
         email_or_phone = attrs.get("username")
         password = attrs.get("password")
         client = Client.objects.get_client_by_email_or_phone(email_or_phone)
-        now = datetime.now(tz=timezone.utc)
 
         if client and client.check_password(password):
-            payload = {
-                "id": client.id,
-                "email": client.email,
-                "exp": now + timedelta(hours=int(TOKEN_TIMEOUT))
-            }
-            access_token = encode_token(payload)
-
-            client.authenticated_at = now
-            client.last_activity = now
-            client.is_logged_in = True
-            client.save(update_fields=["authenticated_at", "last_activity", "is_logged_in"])
+            access_token = authenticate_and_generate_token(client)
             return {"access_token": access_token} 
 
         raise serializers.ValidationError("Invalid credentials")

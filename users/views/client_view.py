@@ -4,6 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
+from users.constants import PUBLIC_ACTIONS_CLIENT
 from users.models import Client
 from users.permissions import CustomUserPermission
 from users.serializers import (ClientRegistrationSerializer, ClientSerializer,
@@ -18,7 +19,7 @@ class ClientViewSet(viewsets.ModelViewSet):
 
 
     def get_permissions(self):
-        if self.action in ["create", "login"]:
+        if self.action in PUBLIC_ACTIONS_CLIENT:
             return []
         return super().get_permissions()
 
