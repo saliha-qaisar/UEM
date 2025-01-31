@@ -50,7 +50,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {"error": "An unexpected error occurred while creating the coordinator account.", "details": str(e)},
+                {"error": "An error occurred while creating the coordinator account.", "details": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

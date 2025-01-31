@@ -31,6 +31,7 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
     is_blocked = models.BooleanField(default=False)
     gender = models.CharField(max_length=10, choices=GENDER_TYPE_CHOICES)
     is_staff = models.BooleanField(default=False)
+    token = models.CharField(max_length=256, blank=True, null=True)
 
     objects = UserManager()
     USERNAME_FIELD = "username"

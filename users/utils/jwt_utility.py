@@ -50,6 +50,7 @@ def authenticate_and_generate_token(user):
     user.authenticated_at = now
     user.last_activity = now
     user.is_logged_in = True
-    user.save(update_fields=["authenticated_at", "last_activity", "is_logged_in"])
+    user.token = access_token
+    user.save(update_fields=["authenticated_at", "last_activity", "is_logged_in", "token"])
 
     return access_token

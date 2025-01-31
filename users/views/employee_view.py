@@ -63,7 +63,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {"error": "An unexpected error occurred while creating the employee account.", "details": str(e)},
+                {"error": "An error occurred while creating the employee account.", "details": str(e)},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -78,10 +78,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             except Employee.DoesNotExist:
                 return Response({"error": "No employee found with this phone number."}, status=status.HTTP_404_NOT_FOUND)
 
-            if employee:
-                cached_otp = cache.get(f'otp_{phone_number}')
 
-                if cached_otp:
+            if employee.is_blocked:
+                return Response({"error": "You are blocked."}, status=status.HTTP_400_BAD_REQUEST)
+
+            if employee:
+                resend_otp = cache.get(f'resend_otp_{phone_number}')
+
+                if resend_otp:
                     return Response(
                         {
                             "phone_number": phone_number,
@@ -95,7 +99,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 return Response(
                     {
                         "phone_number": phone_number,
-                        "details": "An OTP is still valid. Please use the existing OTP to proceed."
+                        "details": "OTP sent successfully."
                     },
                     status=status.HTTP_200_OK,
                 )
@@ -114,7 +118,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             cached_otp = cache.get(f'otp_{phone_number}')
 
             if cached_otp and cached_otp == otp:
-                employee = Employee.objects.get_employee_by_phone_number(phone_number)
+                cache.delete(f'otp_{phone_number}')
+                cache.delete(f'resend_otp_{phone_number}')
+
+                try:
+                    employee = Employee.objects.get_employee_by_phone_number(phone_number)
+                except Employee.DoesNotExist:
+                    return Response({"error": "No employee found with this phone number."}, status=status.HTTP_404_NOT_FOUND)
+
                 access_token = authenticate_and_generate_token(employee)
                 return Response(
                     {

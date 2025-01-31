@@ -25,7 +25,11 @@ class UserLoggedInAuthentication(BaseAuthentication):
         try:
             payload = decode_token(token)
             user_id = payload.get("id")
-            user = BaseUser.objects.filter(id=user_id).first()
+            user = BaseUser.objects.get(id=user_id)
+
+            if token != user.token:
+                raise AuthenticationFailed("Invalid token")
+
         except Exception:
             raise AuthenticationFailed("Invalid token")
 

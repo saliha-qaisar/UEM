@@ -12,6 +12,8 @@ load_dotenv()
 TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID")
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
 TWILIO_NUMBER = os.getenv("TWILIO_NUMBER")
+OTP_TIMEOUT = os.getenv("OTP_TIMEOUT")
+RESEND_OTP_TIMEOUT = os.getenv("RESEND_OTP_TIMEOUT")
 
 
 def send_auth_link(phone_number, auth_link):
@@ -64,7 +66,8 @@ def send_otp(phone_number, otp):
 
 def generate_and_cached_otp(phone_number):
     otp = pyotp.TOTP('base32secret3232').now()
-    cache.set(f'otp_{phone_number}', otp, timeout=int(os.getenv("OTP_TIMEOUT", 90)))
+    cache.set(f'otp_{phone_number}', otp, timeout=int(os.getenv("OTP_TIMEOUT", 300)))
+    cache.set(f'resend_otp_{phone_number}', otp, timeout=int(os.getenv("RESEND_OTP_TIMEOUT", 30)))
     return otp
 
 

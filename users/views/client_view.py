@@ -4,7 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
-from users.constants import PUBLIC_ACTIONS_CLIENT
+from users.constants import PUBLIC_ACTIONS
 from users.models import Client
 from users.permissions import CustomUserPermission
 from users.serializers import (ClientRegistrationSerializer, ClientSerializer,
@@ -19,7 +19,7 @@ class ClientViewSet(viewsets.ModelViewSet):
 
 
     def get_permissions(self):
-        if self.action in PUBLIC_ACTIONS_CLIENT:
+        if self.action in PUBLIC_ACTIONS:
             return []
         return super().get_permissions()
 
@@ -39,7 +39,7 @@ class ClientViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {"error": "An unexpected error occurred while creating the client account.", "details": str(e)},
+                {"error": "An error occurred while creating the client account.", "details": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
