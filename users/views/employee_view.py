@@ -105,10 +105,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
 
             attempts += 1
-            cache.set(f'otp_attempts_{phone_number}', attempts, timeout=300)
+            cache.set(f'otp_attempts_{phone_number}', attempts, timeout=OTP_BLOCK_TIME)
 
             if attempts > OTP_ATTEMPT_LIMIT:
-                cache.set(f'otp_blocked_{phone_number}', True, timeout=300)
+                cache.set(f'otp_blocked_{phone_number}', True, timeout=OTP_BLOCK_TIME)
                 return Response(
                     {
                         "error": "Too many failed attempts. Please try again later or contact support."
