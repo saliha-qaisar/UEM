@@ -22,7 +22,7 @@ from users.utils import (
     send_phone_otp,
 )
 from users.authentications import UserLoggedInAuthentication
-from users.constants import OWNER_ACTIONS
+from users.constants import CLIENT_PUBLIC_ACTIONS
 from users.models import Client
 from users.permissions import CustomUserPermission
 
@@ -34,11 +34,11 @@ RESET_PASSWORD_TIMEOUT = int(os.getenv("RESET_PASSWORD_TIMEOUT"))
 class ClientViewSet(viewsets.ModelViewSet):
     queryset = Client.objects.all()
     serializer_class = ClientSerializer
-    # authentication_classes = [UserLoggedInAuthentication]
-    # permission_classes = [IsAuthenticated, CustomUserPermission]
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated, CustomUserPermission]
 
     def get_permissions(self):
-        if self.action in OWNER_ACTIONS:
+        if self.action in CLIENT_PUBLIC_ACTIONS:
             return []
         return super().get_permissions()
 
@@ -180,7 +180,7 @@ class ClientViewSet(viewsets.ModelViewSet):
         url_path='forget-password-otp-verify',
         url_name='forget-password-otp-verify',
     )
-    def otp_verify(self, request, *args, **kwargs):
+    def forget_password_otp_verify(self, request, *args, **kwargs):
         """
         Verifies the OTP for the given client and returns an access token.
 

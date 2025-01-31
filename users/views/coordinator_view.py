@@ -9,7 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
-from users.constants import OWNER_ACTIONS
+from users.constants import COORDINATOR_PUBLIC_ACTIONS
 from users.models import Coordinator
 from users.permissions import CustomUserPermission
 from users.serializers import (
@@ -31,7 +31,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, CustomUserPermission]
 
     def get_permissions(self):
-        if self.action in OWNER_ACTIONS:
+        if self.action in COORDINATOR_PUBLIC_ACTIONS:
             return []
         return super().get_permissions()
 
@@ -137,12 +137,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                 message if the token is invalid or expired, the password and
                 confirm password do not match, or the user is not found.
         """
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return None
-
-        token = auth_header.split(" ")[1]
-
+        token = request.headers.get("Reset-Password-Token")
         new_password = request.data.get("new_password")
         confirm_password = request.data.get("confirm_password")
 
