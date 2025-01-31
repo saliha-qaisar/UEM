@@ -1,25 +1,31 @@
 import os
+from datetime import datetime, timedelta, timezone
+
+from django.core.cache import cache
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
-from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework.exceptions import NotFound
-from users.models import BaseUser, Client
-from rest_framework_simplejwt.tokens import RefreshToken
-from django.core.cache import cache
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
 from users.serializers import (
     ClientRegistrationSerializer,
     ClientSerializer,
     ClientTokenObtainPairSerializer,
 )
 from users.utils import (
-    generate_and_cached_otp,
-    send_phone_otp,
     check_email_or_phone,
-    send_email_otp,
+    encode_token,
+    generate_and_cached_otp,
     reset_password_utility,
+    send_email_otp,
+    send_phone_otp,
 )
+from users.authentications import UserLoggedInAuthentication
+from users.constants import OWNER_ACTIONS
+from users.models import Client
+from users.permissions import CustomUserPermission
+
 
 RESET_PASSWORD_LIMIT = int(os.getenv("RESET_PASSWORD_LIMIT"))
 RESET_PASSWORD_TIMEOUT = int(os.getenv("RESET_PASSWORD_TIMEOUT"))
@@ -28,6 +34,13 @@ RESET_PASSWORD_TIMEOUT = int(os.getenv("RESET_PASSWORD_TIMEOUT"))
 class ClientViewSet(viewsets.ModelViewSet):
     queryset = Client.objects.all()
     serializer_class = ClientSerializer
+    # authentication_classes = [UserLoggedInAuthentication]
+    # permission_classes = [IsAuthenticated, CustomUserPermission]
+
+    def get_permissions(self):
+        if self.action in OWNER_ACTIONS:
+            return []
+        return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         """
@@ -45,13 +58,19 @@ class ClientViewSet(viewsets.ModelViewSet):
             if serializer.is_valid():
                 serializer.save()
                 return Response(
-                    {"message": "Client account created."},
+                    {"details": "Client account has been successfully created."},
                     status=status.HTTP_201_CREATED,
                 )
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Validation failed.", "details": serializer.errors},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except Exception as e:
             return Response(
-                {"error": str(e)},
+                {
+                    "error": "An error occurred while creating the client account.",
+                    "details": str(e),
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -70,11 +89,17 @@ class ClientViewSet(viewsets.ModelViewSet):
         try:
             serializer = ClientTokenObtainPairSerializer(data=request.data)
             if serializer.is_valid(raise_exception=True):
-                return Response(serializer.validated_data, status=status.HTTP_200_OK)
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"details": "Login successful.", "data": serializer.validated_data},
+                    status=status.HTTP_200_OK,
+                )
+            return Response(
+                {"error": "Invalid credentials. Please check your email and password."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except Exception as e:
             return Response(
-                {"error": str(e)},
+                {"error": "An error occurred during login.", "details": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -137,7 +162,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                     send_email_otp(email_or_phone, otp)
 
                 elif input_type == "phone":
-                    send_phone_otp(email_or_phone)
+                    send_phone_otp.apply_async((email_or_phone,))
 
                 return Response(
                     {"username": email_or_phone, "message": "OTP send successfully"},
@@ -172,14 +197,21 @@ class ClientViewSet(viewsets.ModelViewSet):
 
             if cached_otp and cached_otp == otp:
                 client = Client.objects.get_client_by_email_or_phone(email_or_phone)
-                reset_token = RefreshToken.for_user(client)
-                reset_token["type"] = "password_reset"
 
-                token_str = str(reset_token.access_token)
-                refresh = RefreshToken.for_user(client)
+                payload = {
+                    "id": client.id,
+                    "user": email_or_phone,
+                    "type": "password_reset",
+                    "exp": datetime.now(tz=timezone.utc) + timedelta(hours=1),
+                }
+                reset_token = encode_token(payload)
+
+                cache_key = f"reset_token_{reset_token}"
+                cache.set(cache_key, reset_token, timeout=3600)
+
                 return Response(
                     {
-                        "reset_token": token_str,
+                        "reset_token": reset_token,
                     },
                     status=status.HTTP_200_OK,
                 )
@@ -209,7 +241,12 @@ class ClientViewSet(viewsets.ModelViewSet):
                 message if the token is invalid or expired, the password and
                 confirm password do not match, or the user is not found.
         """
-        token = request.data.get("token")
+        auth_header = request.headers.get("Authorization")
+        if not auth_header or not auth_header.startswith("Bearer "):
+            return None
+
+        token = auth_header.split(" ")[1]
+
         new_password = request.data.get("new_password")
         confirm_password = request.data.get("confirm_password")
 

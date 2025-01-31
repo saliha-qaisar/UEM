@@ -1,23 +1,28 @@
 import os
 import re
+import time
+
 import pyotp
-from django.core.cache import cache
 from celery import shared_task
-from dotenv import load_dotenv
-from twilio.rest import Client
+from django.core.cache import cache
 from django.core.mail import EmailMessage
 from django.template.loader import render_to_string
-from rest_framework.response import Response
+from dotenv import load_dotenv
 from rest_framework import status
+from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken, TokenError
-import time
 from twilio.base.exceptions import TwilioRestException
+from twilio.rest import Client
+
+from .jwt_utility import decode_token
 
 load_dotenv(override=True)
 
 TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID")
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
 TWILIO_NUMBER = os.getenv("TWILIO_NUMBER")
+OTP_TIMEOUT = os.getenv("OTP_TIMEOUT")
+RESEND_OTP_TIMEOUT = os.getenv("RESEND_OTP_TIMEOUT")
 
 
 def send_auth_link(phone_number, auth_link):
@@ -128,6 +133,11 @@ def generate_and_cached_otp(phone_number):
     """
     otp = pyotp.TOTP('base32secret3232').now()
     cache.set(f'otp_{phone_number}', otp, timeout=int(os.getenv("OTP_TIMEOUT", 300)))
+    cache.set(
+        f'resend_otp_{phone_number}',
+        otp,
+        timeout=int(os.getenv("RESEND_OTP_TIMEOUT", 30)),
+    )
 
     return otp
 
@@ -197,6 +207,15 @@ def reset_password_utility(token, new_password, confirm_password, model):
             {"error": "Token is required."},
             status=status.HTTP_400_BAD_REQUEST,
         )
+    cache_key = f"reset_token_{token}"
+
+    cached_token = cache.get(cache_key)
+
+    if not cached_token:
+        return Response(
+            {"error": "Invalid Token"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     if new_password != confirm_password:
         return Response(
@@ -205,7 +224,7 @@ def reset_password_utility(token, new_password, confirm_password, model):
         )
 
     try:
-        decoded_token = AccessToken(token)
+        decoded_token = decode_token(token)
 
         if decoded_token["type"] != "password_reset":
             return Response(
@@ -213,7 +232,7 @@ def reset_password_utility(token, new_password, confirm_password, model):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        user_id = decoded_token["user_id"]
+        user_id = decoded_token["id"]
         user = model.objects.get(pk=user_id)
 
     except TokenError:
@@ -231,9 +250,11 @@ def reset_password_utility(token, new_password, confirm_password, model):
     user.set_password(new_password)
     user.save()
 
+    cache.delete(cache_key)
+
     return Response(
         {
-            "message": "Password reset successfully. You can now log in with the new password."
+            "details": "Password reset successfully. You can now log in with the new password."
         },
         status=status.HTTP_200_OK,
     )
