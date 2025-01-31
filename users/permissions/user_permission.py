@@ -1,6 +1,6 @@
 from rest_framework.permissions import BasePermission
 
-from users.constants import PUBLIC_ACTIONS_USER
+from users.constants import OWNER_ACTIONS
 
 
 class CustomUserPermission(BasePermission):
@@ -8,7 +8,7 @@ class CustomUserPermission(BasePermission):
         if request.user and request.user.is_superuser:
             return True
 
-        if view.action in PUBLIC_ACTIONS_USER:
+        if view.action in OWNER_ACTIONS:
             return True
 
         if view.action == "list":

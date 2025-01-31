@@ -10,7 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
-from users.constants import PUBLIC_ACTIONS_EMPLOYEE
+from users.constants import PUBLIC_ACTIONS
 from users.models import Employee
 from users.permissions import CustomUserPermission
 from users.serializers import (EmployeeRegistrationSerializer,
@@ -34,7 +34,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
 
     def get_permissions(self):
-        if self.action in PUBLIC_ACTIONS_EMPLOYEE:
+        if self.action in PUBLIC_ACTIONS:
             return []
         return super().get_permissions()
 
