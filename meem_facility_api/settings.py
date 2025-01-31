@@ -34,7 +34,6 @@ INSTALLED_APPS = [
     "users",
     "jobs",
     "rest_framework",
-    'rest_framework_simplejwt',
 ]
 
 MIDDLEWARE = [
@@ -80,18 +79,6 @@ DATABASES = {
         "HOST": os.getenv("POSTGRES_HOST"),
         "PORT": os.getenv("POSTGRES_PORT"),
     }
-}
-
-REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
-    )
-}
-
-SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(os.getenv("ACCESS_TOKEN_LIFETIME"))),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=int(os.getenv("REFRESH_TOKEN_LIFETIME"))),
-    "ROTATE_REFRESH_TOKENS": False,
 }
 
 # Password validation
