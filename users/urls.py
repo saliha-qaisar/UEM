@@ -5,7 +5,7 @@ from users.views import (
     CoordinatorViewSet,
     EmployeeViewSet,
     VendorViewSet,
-    LogoutViewSet
+    LogoutViewSet,
 )
 
 router = DefaultRouter()
@@ -13,7 +13,7 @@ router.register('client', ClientViewSet, basename='client')
 router.register('coordinator', CoordinatorViewSet, basename='coordinator')
 router.register('employee', EmployeeViewSet, basename='employee')
 router.register('vendor', VendorViewSet, basename='vendor')
-router.register('logout', LogoutViewSet, basename="logout")
+router.register('', LogoutViewSet, basename="logout")
 
 urlpatterns = [
     path('', include(router.urls)),

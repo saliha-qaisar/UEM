@@ -1,0 +1,372 @@
+{
+	"info": {
+		"_postman_id": "240420e7-61f0-40d4-a1ff-4f9a5c53cc37",
+		"name": "meem-facility-api",
+		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
+		"_exporter_id": "28483590"
+	},
+	"item": [
+		{
+			"name": "Users",
+			"item": [
+				{
+					"name": "Client",
+					"item": [
+						{
+							"name": "Forget Password",
+							"item": [
+								{
+									"name": "Forget Password Request",
+									"request": {
+										"method": "POST",
+										"header": [],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n    \"username\":\"mateehullah89@gmail.com\"\n    // Can be email too.\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": "http://localhost:8000/api/users/client/forget-password-request/"
+									},
+									"response": []
+								},
+								{
+									"name": "Forget Password OTP verify",
+									"request": {
+										"method": "POST",
+										"header": [],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n    \"username\":\"mateehullah89@gmail.com\",\n    \"otp\":\"010127\"\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": "http://localhost:8000/api/users/client/forget-password-otp-verify/"
+									},
+									"response": []
+								},
+								{
+									"name": "Reset Password",
+									"request": {
+										"auth": {
+											"type": "noauth"
+										},
+										"method": "POST",
+										"header": [
+											{
+												"key": "Reset-Password-Token",
+												"value": "<token>",
+												"type": "text"
+											}
+										],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwidXNlciI6Im1hdGVlaHVsbGFoODlAZ21haWwuY29tIiwidHlwZSI6InBhc3N3b3JkX3Jlc2V0IiwiZXhwIjoxNzM4MzQzODkyfQ.CVUZdIucNCAvux_JZxkycazt1S0AsPD4sG28asCAwEY\",\n    \"new_password\":\"asdffda123!@#$!#!\",\n    \"confirm_password\":\"asdffda123!@#$!#!\"\n\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": "http://localhost:8000/api/users/client/reset-password/"
+									},
+									"response": []
+								}
+							]
+						},
+						{
+							"name": "Client Login",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n           \"username\": \"client@example.com\",\n           \"password\": \"password123\"\n         }",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "http://localhost:8000/login/client/",
+								"description": "Generated from cURL: curl -X POST http://localhost:8000/login/client/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"username\": \"client@example.com\",\n           \"password\": \"password123\"\n         }'\n"
+							},
+							"response": []
+						},
+						{
+							"name": "Client Signup",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer yJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzM3NDc0NTc5LCJpYXQiOjE3Mzc0NzQ1MTksImp0aSI6IjIxZTc1NmE1OWIxNjQwMWI4MTU4NmE2MTgwZDQ2MDAwIiwidXNlcl9pZCI6M30.YyjWhPTHCDoyMGeg27xD0QBdMouHAogabz175FrME34",
+										"type": "text",
+										"disabled": true
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"mateehullah89@gmail.com\",\n    \"phone_number\": \"+923029840566\",\n    \"password\": \"Abcd1234@\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\",\n    \"gender\": \"Male\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "http://localhost:8000/api/users/client/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Client By ID",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": {
+										"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTIsImV4cCI6MjUzMDM1MDU2OSwicGhvbmVfbnVtYmVyIjoiKzkyMzE2NDY4NjY0MSJ9.Zg1er20TlPey_Yqm38GCnl6htF7F9jQ9t3ytpoFiYKM"
+									}
+								},
+								"method": "GET",
+								"header": [],
+								"url": "http://localhost:8000/api/users/client/7/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Coordinator",
+					"item": [
+						{
+							"name": "Forget Password",
+							"item": [
+								{
+									"name": "Forget Password Link",
+									"request": {
+										"method": "POST",
+										"header": [],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n    \"username\":\"mateehullah89@gmail.com\"\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": "http://localhost:8000/api/users/coordinator/forgot-password-link/"
+									},
+									"response": []
+								},
+								{
+									"name": "Reset Password",
+									"request": {
+										"auth": {
+											"type": "noauth"
+										},
+										"method": "POST",
+										"header": [
+											{
+												"key": "Content-Type",
+												"value": "application/json"
+											},
+											{
+												"key": "Reset-Password-Token",
+												"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NSwidXNlciI6Im1hdGVlaHVsbGFoODlAZ21haWwuY29tIiwidHlwZSI6InBhc3N3b3JkX3Jlc2V0IiwiZXhwIjoxNzM4MzUzMjY0fQ.Hhve2H5ktm0GUGDM5C_eITC5dnVe6srbUoON1cnOEMw",
+												"type": "text"
+											}
+										],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n    \"new_password\":\"asdffda123!@#$!#!\",\n    \"confirm_password\":\"asdffda123!@#$!#!\"\n\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": "http://localhost:8000/api/users/coordinator/reset-password/"
+									},
+									"response": []
+								}
+							]
+						},
+						{
+							"name": "Coordinator Signup",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"mateehullah89@gmail.com\",\n    \"phone_number\":\"+923164686642\",\n    \"password\": \"Abcdde123$\",\n    \"first_name\": \"Usama\",\n    \"last_name\": \"Usama\",\n    \"gender\": \"Male\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "http://localhost:8000/api/users/coordinator/"
+							},
+							"response": []
+						},
+						{
+							"name": "Coordinator Login",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"mateehullah11@gmail.com\",\n    \"password\": \"Abcdde123$\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "http://localhost:8000/api/users/coordinator/login/"
+							},
+							"response": []
+						},
+						{
+							"name": "New Request",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": {
+										"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTIsImV4cCI6MjUzMDM1MDU2OSwicGhvbmVfbnVtYmVyIjoiKzkyMzE2NDY4NjY0MSJ9.Zg1er20TlPey_Yqm38GCnl6htF7F9jQ9t3ytpoFiYKM"
+									}
+								},
+								"method": "GET",
+								"header": [],
+								"url": "http://localhost:8000/api/users/coordinator/5/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Employee",
+					"item": [
+						{
+							"name": "Employee Login",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923029840566\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "http://localhost:8000/api/users/employee/login/",
+								"description": "Generated from cURL: curl -X POST http://localhost:8000/login/worker/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"phone_number\": \"1234567890\"\n         }'\n"
+							},
+							"response": []
+						},
+						{
+							"name": "OTP Verify Employee",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923029840566\",\n    \"otp\": \"367884\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "http://localhost:8000/api/users/employee/otpVerify/",
+								"description": "Generated from cURL: curl -X POST http://localhost:8000/verify/worker/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"phone_number\": \"1234567890\",\n           \"otp\": \"123456\"\n         }'\n"
+							},
+							"response": []
+						},
+						{
+							"name": "Employee Signup",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923029840566\",\n    \"base_salary\": 222,\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\",\n    \"gender\": \"Male\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "http://localhost:8000/api/users/employee/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Employee By ID",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": {
+										"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwiZXhwIjoyNTMwMzQ5MzEzLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY2In0.qHxxppNwPMBjr4AhyswnmDIlQGvUBjTH5dKGh7QvIzU"
+									}
+								},
+								"method": "GET",
+								"header": [],
+								"url": "http://localhost:8000/api/users/employee/4/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Logout User",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTIsImV4cCI6MjUzMDM1MDU2OSwicGhvbmVfbnVtYmVyIjoiKzkyMzE2NDY4NjY0MSJ9.Zg1er20TlPey_Yqm38GCnl6htF7F9jQ9t3ytpoFiYKM"
+							}
+						},
+						"method": "POST",
+						"header": [],
+						"url": "http://localhost:8000/api/users/logout/"
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

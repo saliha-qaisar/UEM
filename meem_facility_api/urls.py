@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.urls import include, path
+
 from users.views.healthcheck_api_view import HealthCheckAPIView
 
 urlpatterns = [

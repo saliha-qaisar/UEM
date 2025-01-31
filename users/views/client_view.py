@@ -1,14 +1,34 @@
+import os
+from datetime import datetime, timedelta, timezone
+
+from django.core.cache import cache
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from users.serializers import (
+    ClientRegistrationSerializer,
+    ClientSerializer,
+    ClientTokenObtainPairSerializer,
+)
+from users.utils import (
+    check_email_or_phone,
+    encode_token,
+    generate_and_cached_otp,
+    reset_password_utility,
+    send_email_otp,
+    send_phone_otp,
+)
 from users.authentications import UserLoggedInAuthentication
-from users.constants import PUBLIC_ACTIONS
+from users.constants import CLIENT_PUBLIC_ACTIONS
 from users.models import Client
 from users.permissions import CustomUserPermission
-from users.serializers import (ClientRegistrationSerializer, ClientSerializer,
-                               ClientTokenObtainPairSerializer)
+
+
+RESET_PASSWORD_LIMIT = int(os.getenv("RESET_PASSWORD_LIMIT"))
+RESET_PASSWORD_TIMEOUT = int(os.getenv("RESET_PASSWORD_TIMEOUT"))
 
 
 class ClientViewSet(viewsets.ModelViewSet):
@@ -17,14 +37,22 @@ class ClientViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
 
-
     def get_permissions(self):
-        if self.action in PUBLIC_ACTIONS:
+        if self.action in CLIENT_PUBLIC_ACTIONS:
             return []
         return super().get_permissions()
 
-
     def create(self, request, *args, **kwargs):
+        """
+        Creates a new client account with the provided data.
+
+        Args:
+            request: The request data containing the client's information.
+
+        Returns:
+            Response: A response containing a success message if the client account is created
+                successfully, otherwise a 400 error response with the error message.
+        """
         try:
             serializer = ClientRegistrationSerializer(data=request.data)
             if serializer.is_valid():
@@ -35,30 +63,191 @@ class ClientViewSet(viewsets.ModelViewSet):
                 )
             return Response(
                 {"error": "Validation failed.", "details": serializer.errors},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
-                {"error": "An error occurred while creating the client account.", "details": str(e)},
+                {
+                    "error": "An error occurred while creating the client account.",
+                    "details": str(e),
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-
     @action(detail=False, methods=['post'], url_path='login', url_name='login')
     def login(self, request, *args, **kwargs):
+        """
+        Authenticates a client account and returns an access token.
+
+        Args:
+            request: The request data containing the client's username and password.
+
+        Returns:
+            Response: A response containing the access token if the authentication is successful,
+                otherwise a 400 error response with the error message.
+        """
         try:
             serializer = ClientTokenObtainPairSerializer(data=request.data)
             if serializer.is_valid(raise_exception=True):
                 return Response(
                     {"details": "Login successful.", "data": serializer.validated_data},
-                    status=status.HTTP_200_OK
+                    status=status.HTTP_200_OK,
                 )
             return Response(
                 {"error": "Invalid credentials. Please check your email and password."},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
                 {"error": "An error occurred during login.", "details": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    @action(
+        detail=False,
+        methods=['post'],
+        url_path='forget-password-request',
+        url_name='forget-password-request',
+    )
+    def forget_password_request(self, request, *args, **kwargs):
+        """
+        Handles the forget password request by sending an OTP to the user's email or phone number.
+
+        Args:
+            request: The request object containing the 'username' field, which can be an email or phone number.
+
+        Returns:
+            Response: A response indicating whether the OTP was sent successfully or if it is still valid.
+                    Returns a 400 error response in case of an exception.
+
+        Raises:
+            NotFound: If the client with the given email or phone number is not found.
+        """
+        try:
+            email_or_phone = request.data.get('username')
+            reset_attempts_key = f"reset_attempts_{email_or_phone}"
+
+            attempts = cache.get(reset_attempts_key, 0)
+
+            if attempts >= RESET_PASSWORD_LIMIT:
+                return Response(
+                    {
+                        "error": "Too many reset attempts. Please try again after 15 minutes."
+                    },
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+
+            cache.set(reset_attempts_key, attempts + 1, RESET_PASSWORD_TIMEOUT)
+
+            try:
+                client = Client.objects.get_client_by_email_or_phone(email_or_phone)
+            except Client.DoesNotExist:
+                raise NotFound("Client not found")
+
+            if client:
+                cached_otp = cache.get(f'otp_{email_or_phone}')
+                if cached_otp:
+                    return Response(
+                        {
+                            "username": email_or_phone,
+                            "message": "OTP is still valid. Please use the existing OTP.",
+                        },
+                        status=status.HTTP_200_OK,
+                    )
+
+                input_type = check_email_or_phone(email_or_phone)
+
+                if input_type == "email":
+                    otp = generate_and_cached_otp(email_or_phone)
+                    send_email_otp(email_or_phone, otp)
+
+                elif input_type == "phone":
+                    send_phone_otp.apply_async((email_or_phone,))
+
+                return Response(
+                    {"username": email_or_phone, "message": "OTP send successfully"},
+                    status=status.HTTP_200_OK,
+                )
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=False,
+        methods=['post'],
+        url_path='forget-password-otp-verify',
+        url_name='forget-password-otp-verify',
+    )
+    def forget_password_otp_verify(self, request, *args, **kwargs):
+        """
+        Verifies the OTP for the given client and returns an access token.
+
+        Args:
+            request: The request data containing the username and OTP.
+
+        Returns:
+            Response: A response containing the access token if the OTP is valid, otherwise a 400 error response.
+        """
+        try:
+            email_or_phone = request.data.get('username')
+            otp = request.data.get('otp')
+            cached_otp = cache.get(f'otp_{email_or_phone}')
+
+            if cached_otp and cached_otp == otp:
+                client = Client.objects.get_client_by_email_or_phone(email_or_phone)
+
+                payload = {
+                    "id": client.id,
+                    "user": email_or_phone,
+                    "type": "password_reset",
+                    "exp": datetime.now(tz=timezone.utc) + timedelta(hours=1),
+                }
+                reset_token = encode_token(payload)
+
+                cache_key = f"reset_token_{reset_token}"
+                cache.set(cache_key, reset_token, timeout=3600)
+
+                return Response(
+                    {
+                        "reset_token": reset_token,
+                    },
+                    status=status.HTTP_200_OK,
+                )
+            return Response(
+                {"error": "Invalid OTP"}, status=status.HTTP_400_BAD_REQUEST
+            )
+        except Exception as e:
+            return Response(
+                {"error": "Invalid or expired token.", "details": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(detail=False, methods=['post'], url_path='reset-password')
+    def reset_password(self, request, *args, **kwargs):
+        """
+        Resets a coordinator's password.
+
+        Args:
+            request: The request object.
+
+        Returns:
+            Response: A response object with a JSON payload containing a message
+                about the password reset.
+
+        Raises:
+            Response: A response object with a JSON payload containing an error
+                message if the token is invalid or expired, the password and
+                confirm password do not match, or the user is not found.
+        """
+        auth_header = request.headers.get("Authorization")
+        if not auth_header or not auth_header.startswith("Bearer "):
+            return None
+
+        token = auth_header.split(" ")[1]
+
+        new_password = request.data.get("new_password")
+        confirm_password = request.data.get("confirm_password")
+
+        return reset_password_utility(token, new_password, confirm_password, Client)
