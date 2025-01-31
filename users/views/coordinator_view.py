@@ -41,13 +41,16 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             if serializer.is_valid():
                 serializer.save()
                 return Response(
-                    {"message": "Coordinator account created."},
+                    {"details": "Coordinator account has been successfully created."},
                     status=status.HTTP_201_CREATED,
                 )
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Validation failed.", "details": serializer.errors},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         except Exception as e:
             return Response(
-                {"error": "Error occurred while creating coordinator.", "details": str(e)},
+                {"error": "An unexpected error occurred while creating the coordinator account.", "details": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -56,11 +59,17 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
         try:
             serializer = CoordinatorTokenObtainPairSerializer(data=request.data)
             if serializer.is_valid(raise_exception=True):
-                return Response(serializer.validated_data, status=status.HTTP_200_OK)
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"details": "Login successful.", "data": serializer.validated_data},
+                    status=status.HTTP_200_OK
+                )
+            return Response(
+                {"error": "Invalid credentials. Please check your email and password."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         except Exception as e:
             return Response(
-                {"error": "Error occurred while login.", "details": str(e)},
+                {"error": "An error occurred during login.", "details": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -100,7 +109,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
 
         return Response(
             {
-                "message": "Password reset link sent successfully. Please check your email."
+                "details": "Password reset link sent successfully. Please check your email."
             },
             status=status.HTTP_200_OK,
         )
@@ -169,7 +178,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
 
         return Response(
             {
-                "message": "Password reset successfully. You can now log in with the new password."
+                "details": "Password reset successfully. You can now log in with the new password."
             },
             status=status.HTTP_200_OK,
         )

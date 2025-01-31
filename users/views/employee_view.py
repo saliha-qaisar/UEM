@@ -53,12 +53,18 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 cache.set(f"auth_token_{employee.id}", str(token), timeout=int(EMPLOYEE_AUTH_URL_TIMEOUT))
                 auth_link = f"{EMPLOYEE_AUTH_URL}?token={str(token)}"
                 send_auth_link(serializer.data['phone_number'], auth_link)
-                return Response({"message": "Worker account created. Auth link sent."}, status=status.HTTP_201_CREATED)
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"details": "Employee account created successfully. Authentication link has been sent."},
+                    status=status.HTTP_201_CREATED
+                )
+            return Response(
+                {"error": "Validation failed.", "details": serializer.errors},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         except Exception as e:
             return Response(
-                {"error": "Error occurred while creating employee.", "details": str(e)},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"error": "An unexpected error occurred while creating the employee account.", "details": str(e)},
+                status=status.HTTP_400_BAD_REQUEST
             )
 
 
@@ -70,18 +76,18 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             try:
                 employee = Employee.objects.get_employee_by_phone_number(phone_number)
             except Employee.DoesNotExist:
-                raise NotFound("Employee not found")
+                return Response({"error": "No employee found with this phone number."}, status=status.HTTP_404_NOT_FOUND)
 
             if employee:
                 cached_otp = cache.get(f'otp_{phone_number}')
 
                 if cached_otp:
                     return Response(
-                    {
-                        "phone_number": phone_number,
-                        "message": "OTP is still valid. Please use the existing OTP."
-                    },
-                    status=status.HTTP_200_OK,
+                        {
+                            "phone_number": phone_number,
+                            "details": "OTP is still valid. Please use the existing OTP."
+                        },
+                        status=status.HTTP_200_OK,
                     )
                 
                 otp = generate_and_cached_otp(phone_number)
@@ -89,13 +95,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 return Response(
                     {
                         "phone_number": phone_number,
-                        "message": "OTP sent successfully"
+                        "details": "An OTP is still valid. Please use the existing OTP to proceed."
                     },
                     status=status.HTTP_200_OK,
                 )
         except Exception as e:
             return Response(
-                {"error": "Error occurred while login.", "details": str(e)},
+                {"error": "An error occurred during login.", "details": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -113,15 +119,16 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 return Response(
                     {
                         "access_token": str(access_token),
+                        "details": "OTP verified successfully. You are now logged in."
                     },
                     status=status.HTTP_200_OK,
                 )
 
-            return Response({"error": "Invalid OTP"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Invalid OTP. Please try again."}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response(
-                {"error": "Invalid or expired token.", "details": str(e)},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"error": "An error occurred while verifying the OTP.", "details": str(e)},
+                status=status.HTTP_400_BAD_REQUEST
             )
 
 
@@ -148,7 +155,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             return Response(
                 {
                     "phone_number": phone_number,
-                    "message": "OTP sent successfully"
+                    "details": "OTP sent successfully"
                 },
                 status=status.HTTP_200_OK,
             )
