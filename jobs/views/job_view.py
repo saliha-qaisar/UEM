@@ -20,7 +20,6 @@ def process_job_data(request):
         )
 
         for i in range(max_index + 1):
-            print("here is the indec", i)
             media = request.data.getlist(f"attachments[{i}][media]")
             upload_by = request.data.getlist(f"attachments[{i}][upload_by]")
             if media and upload_by:

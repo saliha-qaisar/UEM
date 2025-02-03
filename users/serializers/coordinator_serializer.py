@@ -20,7 +20,6 @@ class CoordinatorSerializer(serializers.ModelSerializer):
             "previous_designations",
         ] + CommonUserFieldsMixin.common_fields
 
-
     def get_current_designation(self, obj):
         """Returns the current designation history as a nested serialized field."""
         current_designation = obj.designation_history.get("current")
@@ -39,7 +38,6 @@ class CoordinatorSerializer(serializers.ModelSerializer):
             context={"data_type": HistoryType.DESIGNATION},
             many=True,
         ).data
-
 
 
 class CoordinatorRegistrationSerializer(serializers.ModelSerializer):

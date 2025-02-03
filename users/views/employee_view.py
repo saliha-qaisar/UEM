@@ -20,10 +20,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             serializer = EmployeeRegistrationSerializer(data=request.data)
             if serializer.is_valid():
                 serializer.save()
-                auth_link = request.build_absolute_uri(reverse('employee-otp-verify'))
-                otp = generate_and_cached_otp(serializer.data['phone_number'])
-                send_otp(serializer.data['phone_number'], otp)
-                send_auth_link(serializer.data['phone_number'], auth_link)
+                auth_link = request.build_absolute_uri(reverse("employee-otp-verify"))
+                otp = generate_and_cached_otp(serializer.data["phone_number"])
+                send_otp(serializer.data["phone_number"], otp)
+                send_auth_link(serializer.data["phone_number"], auth_link)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
@@ -35,7 +35,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
         try:
-            phone_number = request.data.get('phone_number')
+            phone_number = request.data.get("phone_number")
 
             try:
                 employee = Employee.objects.get_employee_by_phone_number(phone_number)
@@ -43,7 +43,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 raise NotFound("Employee not found")
 
             if employee:
-                cached_otp = cache.get(f'otp_{phone_number}')
+                cached_otp = cache.get(f"otp_{phone_number}")
 
                 if cached_otp:
                     return Response(
@@ -66,12 +66,12 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=['post'], url_path='otpVerify', url_name='otp-verify')
+    @action(detail=False, methods=["post"], url_path="otpVerify", url_name="otp-verify")
     def otp_verify(self, request, *args, **kwargs):
         try:
-            phone_number = request.data.get('phone_number')
-            otp = request.data.get('otp')
-            cached_otp = cache.get(f'otp_{phone_number}')
+            phone_number = request.data.get("phone_number")
+            otp = request.data.get("otp")
+            cached_otp = cache.get(f"otp_{phone_number}")
 
             if cached_otp and cached_otp == otp:
                 employee = Employee.objects.get_employee_by_phone_number(phone_number)

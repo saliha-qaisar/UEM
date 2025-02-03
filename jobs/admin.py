@@ -22,6 +22,16 @@ from .models import (
     SegregationType,
 )
 
+from .forms.category_form import CatgeoryForm
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    form = CatgeoryForm
+    list_display = ("name", "category_type", "is_active")
+    search_fields = ("category_type", "description")
+    list_filter = ("category_type", "is_active")
+
 
 admin.site.register(Calendar)
 admin.site.register(Shift)
@@ -40,5 +50,4 @@ admin.site.register(Attachment)
 admin.site.register(AllowedParentType)
 admin.site.register(CategoryType)
 admin.site.register(CategoryUnitPrice)
-admin.site.register(Category)
 admin.site.register(SegregationType)
