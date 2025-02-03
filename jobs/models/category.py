@@ -1,4 +1,4 @@
-from django.db import models, transaction
+from django.db import models
 from django.forms import ValidationError
 from django.core.validators import MinValueValidator
 
@@ -6,9 +6,7 @@ from jobs.models import SegregationType, CategoryType
 from jobs.enums import JobType, JOB_TYPE_CHOICES
 from users.models import Timestamp, Skill
 
-from django.db.models.signals import pre_save, pre_delete
 from django.core.exceptions import ValidationError
-from django.dispatch import receiver
 
 
 def validate_duration(value):
@@ -41,7 +39,6 @@ class Category(Timestamp):
     job_type = models.CharField(
         max_length=30,
         choices=JOB_TYPE_CHOICES,
-        default=JobType.FIXED.value,
         null=True,
         blank=True,
     )
@@ -51,7 +48,7 @@ class Category(Timestamp):
     no_of_employees = models.IntegerField(default=1, validators=[MinValueValidator(1)])
     is_active = models.BooleanField(default=True)
     price_per_unit = models.ManyToManyField(
-        "CategoryUnitPrice", related_name="price_per_units", blank=True
+        "CategoryUnitPrice", related_name="Category", blank=True
     )
     skills = models.ManyToManyField(Skill, related_name="Category", blank=True)
 
