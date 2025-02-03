@@ -5,14 +5,9 @@ from rest_framework import serializers
 from users.enums import HistoryType
 from users.models import Employee
 from users.serializers.history_serializer import HistorySerializer
-from users.utils import (
-    CommonUserFieldsMixin,
-    History,
-    generate_and_cached_otp,
-    send_otp,
-)
+from users.utils import CommonUserFieldsMixin, History
 
-load_dotenv()
+load_dotenv(override=True)
 
 
 class EmployeeSerializer(serializers.ModelSerializer):

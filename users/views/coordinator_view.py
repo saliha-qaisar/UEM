@@ -1,17 +1,25 @@
 import os
-from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
-from rest_framework_simplejwt.exceptions import TokenError
+from datetime import datetime, timedelta, timezone
+from django.conf import settings
+from django.core.cache import cache
+from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from django.conf import settings
-from users.models import Coordinator, BaseUser
+
+from users.authentications import UserLoggedInAuthentication
+from users.constants import COORDINATOR_PUBLIC_ACTIONS
+from users.models import Coordinator
+from users.permissions import CustomUserPermission
 from users.serializers import (
     CoordinatorRegistrationSerializer,
     CoordinatorSerializer,
     CoordinatorTokenObtainPairSerializer,
 )
-from users.utils import send_password_reset_email
+from users.utils import encode_token, reset_password_utility, send_password_reset_email
+
+load_dotenv()
 
 RESET_PASSWORD_LINK_EXPIRY = int(os.getenv("RESET_PASSWORD_LINK_EXPIRY"))
 
@@ -19,6 +27,13 @@ RESET_PASSWORD_LINK_EXPIRY = int(os.getenv("RESET_PASSWORD_LINK_EXPIRY"))
 class CoordinatorViewSet(viewsets.ModelViewSet):
     queryset = Coordinator.objects.all()
     serializer_class = CoordinatorSerializer
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated, CustomUserPermission]
+
+    def get_permissions(self):
+        if self.action in COORDINATOR_PUBLIC_ACTIONS:
+            return []
+        return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         try:
@@ -26,13 +41,19 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             if serializer.is_valid():
                 serializer.save()
                 return Response(
-                    {"message": "Coordinator account created."},
+                    {"details": "Coordinator account has been successfully created."},
                     status=status.HTTP_201_CREATED,
                 )
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Validation failed.", "details": serializer.errors},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except Exception as e:
             return Response(
-                {"error": str(e)},
+                {
+                    "error": "An error occurred while creating the coordinator account.",
+                    "details": str(e),
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -41,11 +62,17 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
         try:
             serializer = CoordinatorTokenObtainPairSerializer(data=request.data)
             if serializer.is_valid(raise_exception=True):
-                return Response(serializer.validated_data, status=status.HTTP_200_OK)
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"details": "Login successful.", "data": serializer.validated_data},
+                    status=status.HTTP_200_OK,
+                )
+            return Response(
+                {"error": "Invalid credentials. Please check your email and password."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except Exception as e:
             return Response(
-                {"error": str(e)},
+                {"error": "An error occurred during login.", "details": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -73,19 +100,22 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                 {"error": "No account found with this email."},
                 status=status.HTTP_404_NOT_FOUND,
             )
+        payload = {
+            "id": coordinator.id,
+            "user": email,
+            "type": "password_reset",
+            "exp": datetime.now(tz=timezone.utc) + timedelta(hours=1),
+        }
+        token_str = encode_token(payload)
 
-        reset_token = RefreshToken.for_user(coordinator)
-        reset_token["type"] = "password_reset"
-
-        token_str = str(reset_token.access_token)
-
-        reset_url = f"{settings.FRONTEND_URL}/reset-password/{token_str}/"
+        reset_url = f"{settings.FRONTEND_URL}/reset-password?token={token_str}/"
 
         send_password_reset_email(email, reset_url)
-
+        cache_key = f"reset_token_{token_str}"
+        cache.set(cache_key, token_str, timeout=3600)
         return Response(
             {
-                "message": "Password reset link sent successfully. Please check your email."
+                "details": "Password reset link sent successfully. Please check your email."
             },
             status=status.HTTP_200_OK,
         )
@@ -107,54 +137,10 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                 message if the token is invalid or expired, the password and
                 confirm password do not match, or the user is not found.
         """
-        token = request.data.get("token")
-
-        if not token:
-            return Response(
-                {"error": "Token is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
+        token = request.headers.get("Reset-Password-Token")
         new_password = request.data.get("new_password")
         confirm_password = request.data.get("confirm_password")
 
-        if new_password != confirm_password:
-            return Response(
-                {"error": "Passwords do not match."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            decoded_token = AccessToken(token)
-
-            if decoded_token["type"] != "password_reset":
-                return Response(
-                    {"error": "Invalid token type."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            user_id = decoded_token["user_id"]
-
-            user = BaseUser.objects.get(pk=user_id)
-
-        except TokenError:
-            return Response(
-                {"error": "Invalid or expired reset link."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        except Coordinator.DoesNotExist:
-            return Response(
-                {"error": "User not found."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        user.set_password(new_password)
-        user.save()
-
-        return Response(
-            {
-                "message": "Password reset successfully. You can now log in with the new password."
-            },
-            status=status.HTTP_200_OK,
+        return reset_password_utility(
+            token, new_password, confirm_password, Coordinator
         )
