@@ -3,7 +3,7 @@ from django.db import models
 from django.db.models import Q
 from phonenumber_field.modelfields import PhoneNumberField
 
-from users.enums import UserTypes
+from users.enums import UserTypes, UserStatus, USER_STATUS_CHOICES
 from users.enums.gender_type import GENDER_TYPE_CHOICES
 from users.models.managers import UserManager
 from users.models.timestamp import Timestamp
@@ -32,6 +32,9 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
     gender = models.CharField(max_length=10, choices=GENDER_TYPE_CHOICES)
     is_staff = models.BooleanField(default=False)
     token = models.CharField(max_length=256, blank=True, null=True)
+    status = models.CharField(
+        max_length=50, choices=USER_STATUS_CHOICES, default=UserStatus.ON_BOARDED
+    )
 
     objects = UserManager()
     USERNAME_FIELD = "username"

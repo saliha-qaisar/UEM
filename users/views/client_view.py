@@ -55,6 +55,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                 successfully, otherwise a 400 error response with the error message.
         """
         try:
+            request.data["status"] = "active"
             serializer = ClientRegistrationSerializer(data=request.data)
             if serializer.is_valid():
                 serializer.save()
