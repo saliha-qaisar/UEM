@@ -9,6 +9,7 @@ from jobs.serializers import JobCategorySerializer
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.permissions import IsAdminOrSuperAdmin
+from jobs.enums import JobActions
 
 
 class JobCategoryViewSet(ModelViewSet):
@@ -21,7 +22,12 @@ class JobCategoryViewSet(ModelViewSet):
         """
         Instantiates and returns the list of permissions that this view requires.
         """
-        if self.action in ["create", "update", "partial_update", "destroy"]:
+        if self.action in [
+            JobActions.CREATE,
+            JobActions.UPDATE,
+            JobActions.PARTIAL_UPDATE,
+            JobActions.DESTROY,
+        ]:
             permission_classes = [IsAdminOrSuperAdmin]
         else:
             permission_classes = [IsAuthenticated]
