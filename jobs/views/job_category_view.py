@@ -7,11 +7,12 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from jobs.models import JobCategory
 from jobs.serializers import JobCategorySerializer
 
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.permissions import IsAdminOrSuperAdmin
 
 
 class JobCategoryViewSet(ModelViewSet):
-    authentication_classes = [JWTAuthentication]
+    authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = JobCategory.objects.all()
     serializer_class = JobCategorySerializer

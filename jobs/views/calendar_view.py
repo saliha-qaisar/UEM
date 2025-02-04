@@ -2,14 +2,14 @@ from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
-from rest_framework_simplejwt.authentication import JWTAuthentication
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 
 from jobs.models import Calendar
 from jobs.serializers import CalendarSerializer
 
 
 class CalendarViewSet(ModelViewSet):
-    authentication_classes = [JWTAuthentication]
+    authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Calendar.objects.all()
     serializer_class = CalendarSerializer

@@ -67,6 +67,7 @@ class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data["username"] = validated_data["email"]
+        validated_data["is_staff"] = True
         return Coordinator.objects.create_user(**validated_data)
 
 
