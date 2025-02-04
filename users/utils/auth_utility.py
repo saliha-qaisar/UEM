@@ -10,7 +10,6 @@ from django.template.loader import render_to_string
 from dotenv import load_dotenv
 from rest_framework import status
 from rest_framework.response import Response
-from rest_framework_simplejwt.tokens import AccessToken, TokenError
 from twilio.base.exceptions import TwilioRestException
 from twilio.rest import Client
 
@@ -235,16 +234,16 @@ def reset_password_utility(token, new_password, confirm_password, model):
         user_id = decoded_token["id"]
         user = model.objects.get(pk=user_id)
 
-    except TokenError:
-        return Response(
-            {"error": "Invalid or expired reset link."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
     except model.DoesNotExist:
         return Response(
             {"error": "User not found."},
             status=status.HTTP_404_NOT_FOUND,
+        )
+
+    except:
+        return Response(
+            {"error": "Invalid or expired reset link."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
 
     user.set_password(new_password)

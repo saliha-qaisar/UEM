@@ -69,14 +69,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_201_CREATED,
                 )
             return Response(
-                {"error": "Validation failed.", "details": serializer.errors},
+                {"error": "Validation failed."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
                 {
                     "error": "An error occurred while creating the employee account.",
-                    "details": str(e),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -105,7 +104,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 if resend_otp:
                     return Response(
                         {
-                            "phone_number": phone_number,
+                            "data": {"phone_number": phone_number},
                             "details": "OTP is still valid. Please use the existing OTP.",
                         },
                         status=status.HTTP_200_OK,
@@ -114,12 +113,17 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 send_phone_otp.apply_async((phone_number,))
 
                 return Response(
-                    {"phone_number": phone_number, "details": "OTP sent successfully."},
+                    {
+                        "data": {"phone_number": phone_number},
+                        "details": "OTP sent successfully.",
+                    },
                     status=status.HTTP_200_OK,
                 )
         except Exception as e:
             return Response(
-                {"error": "An error occurred during login.", "details": str(e)},
+                {
+                    "error": "An error occurred during login.",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -159,7 +163,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 access_token = authenticate_and_generate_token(employee)
                 return Response(
                     {
-                        "access_token": str(access_token),
+                        "data": {"access_token": str(access_token)},
                         "details": "OTP verified successfully. You are now logged in.",
                     },
                     status=status.HTTP_200_OK,
@@ -184,7 +188,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             return Response(
                 {
                     "error": "An error occurred while verifying the OTP.",
-                    "details": str(e),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -214,14 +217,16 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             send_phone_otp.apply_async((phone_number,))
 
             return Response(
-                {"phone_number": phone_number, "details": "OTP sent successfully"},
+                {
+                    "data": {"phone_number": phone_number},
+                    "details": "OTP sent successfully",
+                },
                 status=status.HTTP_200_OK,
             )
         except Exception as e:
             return Response(
                 {
                     "error": "Error occurred while verifying the authentication link.",
-                    "details": str(e),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
