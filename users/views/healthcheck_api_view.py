@@ -28,4 +28,4 @@ class HealthCheckAPIView(APIView):
         Args:
             request: The HTTP request object containing metadata about the request.
         """
-        return Response({"status": "OK"}, status=status.HTTP_200_OK)
+        return Response({"details": "OK"}, status=status.HTTP_200_OK)

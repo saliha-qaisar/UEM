@@ -62,15 +62,11 @@ class ClientViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_201_CREATED,
                 )
             return Response(
-                {"error": "Validation failed.", "details": serializer.errors},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"error": "Validation Failed."}, status=status.HTTP_400_BAD_REQUEST
             )
         except Exception as e:
             return Response(
-                {
-                    "error": "An error occurred while creating the client account.",
-                    "details": str(e),
-                },
+                {"error": "An error occurred while creating the client account."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -99,7 +95,7 @@ class ClientViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {"error": "An error occurred during login.", "details": str(e)},
+                {"error": "An error occurred during login."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -149,8 +145,8 @@ class ClientViewSet(viewsets.ModelViewSet):
                 if cached_otp:
                     return Response(
                         {
-                            "username": email_or_phone,
-                            "message": "OTP is still valid. Please use the existing OTP.",
+                            "details": "OTP is still valid. Please use the existing OTP.",
+                            "data": client,
                         },
                         status=status.HTTP_200_OK,
                     )
@@ -165,9 +161,10 @@ class ClientViewSet(viewsets.ModelViewSet):
                     send_phone_otp.apply_async((email_or_phone,))
 
                 return Response(
-                    {"username": email_or_phone, "message": "OTP send successfully"},
+                    {"details": "OTP send successfully.", "data": client},
                     status=status.HTTP_200_OK,
                 )
+
         except Exception as e:
             return Response(
                 {"error": str(e)},
@@ -211,7 +208,10 @@ class ClientViewSet(viewsets.ModelViewSet):
 
                 return Response(
                     {
-                        "reset_token": reset_token,
+                        "data": {
+                            "reset_token": reset_token,
+                        },
+                        "details": "OTP verified successfully.",
                     },
                     status=status.HTTP_200_OK,
                 )
@@ -220,7 +220,7 @@ class ClientViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {"error": "Invalid or expired token.", "details": str(e)},
+                {"error": "Invalid or expired token."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
