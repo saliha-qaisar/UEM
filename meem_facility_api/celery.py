@@ -3,10 +3,10 @@ import os
 from celery import Celery
 from django.conf import settings
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'meem_facility_api.settings')
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "meem_facility_api.settings")
 
-app = Celery('meem_facility_api')
+app = Celery("meem_facility_api")
 
-app.config_from_object('django.conf:settings', namespace='CELERY')
+app.config_from_object("django.conf:settings", namespace="CELERY")
 
 app.autodiscover_tasks(lambda: settings.INSTALLED_APPS)

@@ -1,6 +1,7 @@
 from django.db import models
 
 from users.models import Timestamp
+from users.models import Skill
 
 
 class JobCategory(Timestamp):
@@ -9,6 +10,7 @@ class JobCategory(Timestamp):
     """
 
     name = models.CharField(max_length=250)
+    skills = models.ManyToManyField(Skill, related_name="JobCategory")
 
     def __str__(self):
         """

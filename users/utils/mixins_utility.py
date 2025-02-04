@@ -1,5 +1,6 @@
 class CommonUserFieldsMixin:
     """Mixin containing common fields for User serializers."""
+
     common_fields = [
         "email",
         "first_name",

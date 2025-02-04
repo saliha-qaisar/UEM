@@ -21,7 +21,7 @@ from users.utils import encode_token, reset_password_utility, send_password_rese
 
 load_dotenv()
 
-RESET_PASSWORD_LINK_EXPIRY = int(os.getenv('RESET_PASSWORD_LINK_EXPIRY'))
+RESET_PASSWORD_LINK_EXPIRY = int(os.getenv("RESET_PASSWORD_LINK_EXPIRY"))
 
 
 class CoordinatorViewSet(viewsets.ModelViewSet):
@@ -57,7 +57,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=['post'], url_path='login', url_name='login')
+    @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
         try:
             serializer = CoordinatorTokenObtainPairSerializer(data=request.data)
@@ -76,7 +76,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=['post'], url_path='forgot-password-link')
+    @action(detail=False, methods=["post"], url_path="forgot-password-link")
     def forgot_password_link(self, request, *args, **kwargs):
         """
         Sends a password reset link to the coordinator's email.
@@ -120,7 +120,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK,
         )
 
-    @action(detail=False, methods=['post'], url_path='reset-password')
+    @action(detail=False, methods=["post"], url_path="reset-password")
     def reset_password(self, request, *args, **kwargs):
         """
         Resets a coordinator's password.

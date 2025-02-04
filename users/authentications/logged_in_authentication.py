@@ -1,4 +1,3 @@
-
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -13,6 +12,7 @@ load_dotenv()
 
 TOKEN_TIMEOUT = os.getenv("TOKEN_TIMEOUT")
 SESSION_TIMEOUT = os.getenv("SESSION_TIMEOUT")
+
 
 class UserLoggedInAuthentication(BaseAuthentication):
     def authenticate(self, request):
@@ -41,10 +41,14 @@ class UserLoggedInAuthentication(BaseAuthentication):
 
         now = datetime.now(tz=timezone.utc)
 
-        if user.authenticated_at and ((now - user.authenticated_at) > timedelta(hours=int(TOKEN_TIMEOUT))):
+        if user.authenticated_at and (
+            (now - user.authenticated_at) > timedelta(hours=int(TOKEN_TIMEOUT))
+        ):
             raise AuthenticationFailed("Authentication expired. Please log in again.")
 
-        if user.last_activity and ((now - user.last_activity) > timedelta(hours=int(SESSION_TIMEOUT))):
+        if user.last_activity and (
+            (now - user.last_activity) > timedelta(hours=int(SESSION_TIMEOUT))
+        ):
             raise AuthenticationFailed("Session expired due to inactivity.")
 
         if not user.is_active:

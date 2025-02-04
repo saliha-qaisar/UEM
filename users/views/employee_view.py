@@ -61,7 +61,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     timeout=int(EMPLOYEE_AUTH_URL_TIMEOUT),
                 )
                 auth_link = f"{EMPLOYEE_AUTH_URL}?token={str(token)}"
-                send_auth_link(serializer.data['phone_number'], auth_link)
+                send_auth_link(serializer.data["phone_number"], auth_link)
                 return Response(
                     {
                         "details": "Employee account created successfully. Authentication link has been sent."
@@ -81,10 +81,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=['post'], url_path='login', url_name='login')
+    @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
         try:
-            phone_number = request.data.get('phone_number')
+            phone_number = request.data.get("phone_number")
 
             try:
                 employee = Employee.objects.get_employee_by_phone_number(phone_number)
@@ -100,7 +100,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
 
             if employee:
-                resend_otp = cache.get(f'resend_otp_{phone_number}')
+                resend_otp = cache.get(f"resend_otp_{phone_number}")
 
                 if resend_otp:
                     return Response(
@@ -123,13 +123,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=['post'], url_path='otpVerify', url_name='otp-verify')
+    @action(detail=False, methods=["post"], url_path="otpVerify", url_name="otp-verify")
     def otp_verify(self, request, *args, **kwargs):
         try:
-            phone_number = request.data.get('phone_number')
-            otp = request.data.get('otp')
+            phone_number = request.data.get("phone_number")
+            otp = request.data.get("otp")
 
-            if cache.get(f'otp_blocked_{phone_number}'):
+            if cache.get(f"otp_blocked_{phone_number}"):
                 return Response(
                     {
                         "error": "Too many failed attempts. Please try again later or contact support."
@@ -137,14 +137,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
-            cached_otp = cache.get(f'otp_{phone_number}')
-            attempts = cache.get(f'otp_attempts_{phone_number}', 0)
+            cached_otp = cache.get(f"otp_{phone_number}")
+            attempts = cache.get(f"otp_attempts_{phone_number}", 0)
 
             if cached_otp and cached_otp == otp:
-                cache.delete(f'otp_attempts_{phone_number}')
-                cache.delete(f'otp_blocked_{phone_number}')
-                cache.delete(f'otp_{phone_number}')
-                cache.delete(f'resend_otp_{phone_number}')
+                cache.delete(f"otp_attempts_{phone_number}")
+                cache.delete(f"otp_blocked_{phone_number}")
+                cache.delete(f"otp_{phone_number}")
+                cache.delete(f"resend_otp_{phone_number}")
 
                 try:
                     employee = Employee.objects.get_employee_by_phone_number(
@@ -166,10 +166,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
 
             attempts += 1
-            cache.set(f'otp_attempts_{phone_number}', attempts, timeout=OTP_BLOCK_TIME)
+            cache.set(f"otp_attempts_{phone_number}", attempts, timeout=OTP_BLOCK_TIME)
 
             if attempts > OTP_ATTEMPT_LIMIT:
-                cache.set(f'otp_blocked_{phone_number}', True, timeout=OTP_BLOCK_TIME)
+                cache.set(f"otp_blocked_{phone_number}", True, timeout=OTP_BLOCK_TIME)
                 return Response(
                     {
                         "error": "Too many failed attempts. Please try again later or contact support."
@@ -189,9 +189,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=['get'], url_path='auth', url_name='auth')
+    @action(detail=False, methods=["get"], url_path="auth", url_name="auth")
     def authenticate_link(self, request, *args, **kwargs):
-        token = request.query_params.get('token')
+        token = request.query_params.get("token")
         if not token:
             return Response(
                 {"error": "Token is required."}, status=status.HTTP_400_BAD_REQUEST

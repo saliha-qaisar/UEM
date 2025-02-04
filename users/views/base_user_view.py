@@ -14,6 +14,7 @@ load_dotenv()
 
 TOKEN_TIMEOUT = int(os.getenv("TOKEN_TIMEOUT"))
 
+
 class LogoutViewSet(viewsets.ViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
@@ -30,7 +31,9 @@ class LogoutViewSet(viewsets.ViewSet):
         user.save(update_fields=["authenticated_at", "is_logged_in"])
 
         if hasattr(user, "phone_number"):
-            cache.delete(f'otp_{user.phone_number}')
-            cache.delete(f'resend_otp_{user.phone_number}')
+            cache.delete(f"otp_{user.phone_number}")
+            cache.delete(f"resend_otp_{user.phone_number}")
 
-        return Response({"message": "Successfully logged out"}, status=status.HTTP_200_OK)
+        return Response(
+            {"message": "Successfully logged out"}, status=status.HTTP_200_OK
+        )

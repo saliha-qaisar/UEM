@@ -13,13 +13,11 @@ class EmployeeManager(UserManager, models.Manager):
         user.save(using=self._db)
         return user
 
-
     def get_employee_by_phone_number(self, phone_number):
         """
         Retrieve an employee by phone number.
         """
         return self.get(phone_number=phone_number)
-
 
     def get_employee_by_id(self, employee_id):
         """

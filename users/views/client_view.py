@@ -1,6 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
-
+from rest_framework.permissions import AllowAny
 from django.core.cache import cache
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -32,6 +32,7 @@ RESET_PASSWORD_TIMEOUT = int(os.getenv("RESET_PASSWORD_TIMEOUT"))
 
 
 class ClientViewSet(viewsets.ModelViewSet):
+    permission_classes = [AllowAny]
     queryset = Client.objects.all()
     serializer_class = ClientSerializer
     authentication_classes = [UserLoggedInAuthentication]
@@ -74,7 +75,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=['post'], url_path='login', url_name='login')
+    @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
         """
         Authenticates a client account and returns an access token.
@@ -105,9 +106,9 @@ class ClientViewSet(viewsets.ModelViewSet):
 
     @action(
         detail=False,
-        methods=['post'],
-        url_path='forget-password-request',
-        url_name='forget-password-request',
+        methods=["post"],
+        url_path="forget-password-request",
+        url_name="forget-password-request",
     )
     def forget_password_request(self, request, *args, **kwargs):
         """
@@ -124,7 +125,7 @@ class ClientViewSet(viewsets.ModelViewSet):
             NotFound: If the client with the given email or phone number is not found.
         """
         try:
-            email_or_phone = request.data.get('username')
+            email_or_phone = request.data.get("username")
             reset_attempts_key = f"reset_attempts_{email_or_phone}"
 
             attempts = cache.get(reset_attempts_key, 0)
@@ -145,7 +146,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                 raise NotFound("Client not found")
 
             if client:
-                cached_otp = cache.get(f'otp_{email_or_phone}')
+                cached_otp = cache.get(f"otp_{email_or_phone}")
                 if cached_otp:
                     return Response(
                         {
@@ -176,9 +177,9 @@ class ClientViewSet(viewsets.ModelViewSet):
 
     @action(
         detail=False,
-        methods=['post'],
-        url_path='forget-password-otp-verify',
-        url_name='forget-password-otp-verify',
+        methods=["post"],
+        url_path="forget-password-otp-verify",
+        url_name="forget-password-otp-verify",
     )
     def forget_password_otp_verify(self, request, *args, **kwargs):
         """
@@ -191,9 +192,9 @@ class ClientViewSet(viewsets.ModelViewSet):
             Response: A response containing the access token if the OTP is valid, otherwise a 400 error response.
         """
         try:
-            email_or_phone = request.data.get('username')
-            otp = request.data.get('otp')
-            cached_otp = cache.get(f'otp_{email_or_phone}')
+            email_or_phone = request.data.get("username")
+            otp = request.data.get("otp")
+            cached_otp = cache.get(f"otp_{email_or_phone}")
 
             if cached_otp and cached_otp == otp:
                 client = Client.objects.get_client_by_email_or_phone(email_or_phone)
@@ -224,7 +225,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=['post'], url_path='reset-password')
+    @action(detail=False, methods=["post"], url_path="reset-password")
     def reset_password(self, request, *args, **kwargs):
         """
         Resets a coordinator's password.

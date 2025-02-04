@@ -7,4 +7,5 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/healthcheck/", HealthCheckAPIView.as_view(), name="healthcheck"),
     path("api/users/", include("users.urls")),
+    path("api/jobs/", include("jobs.urls")),
 ]

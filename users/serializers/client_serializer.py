@@ -10,13 +10,13 @@ load_dotenv()
 
 TOKEN_TIMEOUT = os.getenv("TOKEN_TIMEOUT")
 
+
 class ClientSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client
         fields = [
             "id",
         ] + CommonUserFieldsMixin.common_fields
-
 
 
 class ClientRegistrationSerializer(serializers.ModelSerializer):
@@ -53,6 +53,6 @@ class ClientTokenObtainPairSerializer(serializers.Serializer):
 
         if client and client.check_password(password):
             access_token = authenticate_and_generate_token(client)
-            return {"access_token": access_token} 
+            return {"access_token": access_token}
 
         raise serializers.ValidationError("Invalid credentials")

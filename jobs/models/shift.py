@@ -5,19 +5,9 @@ from datetime import time
 from django.db import models
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
-from datetime import datetime
 from users.models import Timestamp
 from .calendar import Calendar
-
-day_mapping = {
-    0: "monday",
-    1: "tuesday",
-    2: "wednesday",
-    3: "thursday",
-    4: "friday",
-    5: "saturday",
-    6: "sunday",
-}
+from jobs.constants import day_mapping
 
 
 class Shift(Timestamp):
@@ -26,7 +16,7 @@ class Shift(Timestamp):
 
     """
 
-    calendar = models.ForeignKey(
+    calendar = models.OneToOneField(
         Calendar, on_delete=models.CASCADE, max_length=250, related_name="Shift"
     )
     monday = ArrayField(models.CharField(max_length=50), default=list, blank=True)
@@ -38,7 +28,7 @@ class Shift(Timestamp):
     sunday = ArrayField(models.CharField(max_length=50), default=list, blank=True)
 
     def __str__(self):
-        return f"Shift of {self.calendar}"
+        return f"Shifts of  {self.calendar.employee.first_name}.  "
 
     def clean(self):
         pass

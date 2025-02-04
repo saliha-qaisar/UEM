@@ -10,7 +10,6 @@ class ClientManager(UserManager, models.Manager):
         """
         return self.get(pk=client_id)
 
-
     def get_client_by_email_or_phone(self, email_or_phone):
         """
         Retrieve an client by Email or Phone Number.

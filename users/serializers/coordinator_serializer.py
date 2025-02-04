@@ -6,12 +6,12 @@ from rest_framework import serializers
 from users.enums import HistoryType
 from users.models import Coordinator
 from users.serializers.history_serializer import HistorySerializer
-from users.utils import (CommonUserFieldsMixin, History,
-                         authenticate_and_generate_token)
+from users.utils import CommonUserFieldsMixin, History, authenticate_and_generate_token
 
 load_dotenv()
 
 TOKEN_TIMEOUT = os.getenv("TOKEN_TIMEOUT")
+
 
 class CoordinatorSerializer(serializers.ModelSerializer):
     current_designation = serializers.SerializerMethodField()
@@ -25,7 +25,6 @@ class CoordinatorSerializer(serializers.ModelSerializer):
             "current_designation",
             "previous_designations",
         ] + CommonUserFieldsMixin.common_fields
-
 
     def get_current_designation(self, obj):
         """Returns the current designation history as a nested serialized field."""
@@ -45,7 +44,6 @@ class CoordinatorSerializer(serializers.ModelSerializer):
             context={"data_type": HistoryType.DESIGNATION},
             many=True,
         ).data
-
 
 
 class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
@@ -69,6 +67,7 @@ class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data["username"] = validated_data["email"]
+        validated_data["is_staff"] = True
         return Coordinator.objects.create_user(**validated_data)
 
 
@@ -79,10 +78,12 @@ class CoordinatorTokenObtainPairSerializer(serializers.Serializer):
     def validate(self, attrs):
         email_or_phone = attrs.get("username")
         password = attrs.get("password")
-        coordinator = Coordinator.objects.get_coordinator_by_email_or_phone(email_or_phone)
+        coordinator = Coordinator.objects.get_coordinator_by_email_or_phone(
+            email_or_phone
+        )
 
         if coordinator and coordinator.check_password(password):
             access_token = authenticate_and_generate_token(coordinator)
-            return {"access_token": access_token} 
+            return {"access_token": access_token}
 
         raise serializers.ValidationError("Invalid credentials")
