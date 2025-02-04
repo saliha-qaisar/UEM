@@ -14,7 +14,7 @@ class VendorSerializer(serializers.ModelSerializer):
             "phone_number",
             "profile_picture",
             "date_of_birth",
-            "gender"
+            "gender",
         ]
 
 
@@ -29,7 +29,7 @@ class VendorRegistrationSerializer(serializers.ModelSerializer):
             "password",
             "profile_picture",
             "date_of_birth",
-            "gender"
+            "gender",
         ]
 
     def validate(self, attrs):

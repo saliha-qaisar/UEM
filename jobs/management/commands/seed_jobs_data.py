@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand
 from jobs.models import JobCategory, JobSubcategory, Calendar, Shift, Slot, Booking, Job
 from users.models import Employee, Client
 from django.utils.timezone import now
+from jobs.constants import day_mapping
 
 
 def get_valid_days(year, month, week):
@@ -95,7 +96,6 @@ class Command(BaseCommand):
         jobs_data = [
             {
                 "client": client,
-                "job_category": job_category,
                 "job_subcategory": job_subcategory,
                 "schedule_medium": "One Time",
                 "status": "Pending Scheduling",
@@ -106,7 +106,6 @@ class Command(BaseCommand):
             },
             {
                 "client": client,
-                "job_category": job_category,
                 "job_subcategory": job_subcategory,
                 "schedule_medium": "One Time",
                 "status": "Completed",
@@ -145,15 +144,6 @@ class Command(BaseCommand):
             valid_days, _ = get_valid_days(calendar.year, calendar.month, calendar.week)
 
             # Map weekday integers to their names
-            day_mapping = {
-                0: "monday",
-                1: "tuesday",
-                2: "wednesday",
-                3: "thursday",
-                4: "friday",
-                5: "saturday",
-                6: "sunday",
-            }
 
             # Initialize shift data
             shifts_data = {

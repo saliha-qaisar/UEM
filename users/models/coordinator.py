@@ -17,7 +17,7 @@ class Coordinator(BaseUser):
     designation_history = models.JSONField(
         default=History.default_history, null=True, blank=True
     )
-    
+
     objects = CoordinatorManager()
 
     def __str__(self) -> str:

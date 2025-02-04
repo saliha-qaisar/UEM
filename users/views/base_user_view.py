@@ -31,8 +31,8 @@ class LogoutViewSet(viewsets.ViewSet):
         user.save(update_fields=["authenticated_at", "is_logged_in"])
 
         if hasattr(user, "phone_number"):
-            cache.delete(f'otp_{user.phone_number}')
-            cache.delete(f'resend_otp_{user.phone_number}')
+            cache.delete(f"otp_{user.phone_number}")
+            cache.delete(f"resend_otp_{user.phone_number}")
 
         return Response(
             {"details": "Successfully logged out"}, status=status.HTTP_200_OK

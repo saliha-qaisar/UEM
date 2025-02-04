@@ -107,15 +107,15 @@ def send_email_otp(email, otp):
     The email is rendered from a template, and the OTP is embedded within the message.
     """
 
-    subject = 'Your OTP Verification Code for Reset Password'
+    subject = "Your OTP Verification Code for Reset Password"
     message = render_to_string(
-        'email/reset_password_otp.html',
+        "email/reset_password_otp.html",
         {
-            'otp': otp,
+            "otp": otp,
         },
     )
     email = EmailMessage(subject, message, to=[email])
-    email.content_subtype = 'html'
+    email.content_subtype = "html"
     email.send()
 
 
@@ -130,10 +130,10 @@ def generate_and_cached_otp(phone_number):
     Returns:
         str: The generated OTP.
     """
-    otp = pyotp.TOTP('base32secret3232').now()
-    cache.set(f'otp_{phone_number}', otp, timeout=int(os.getenv("OTP_TIMEOUT", 300)))
+    otp = pyotp.TOTP("base32secret3232").now()
+    cache.set(f"otp_{phone_number}", otp, timeout=int(os.getenv("OTP_TIMEOUT", 300)))
     cache.set(
-        f'resend_otp_{phone_number}',
+        f"resend_otp_{phone_number}",
         otp,
         timeout=int(os.getenv("RESEND_OTP_TIMEOUT", 30)),
     )
@@ -154,9 +154,9 @@ def check_email_or_phone(email_or_phone):
     The email address is validated using a regular expression that allows for a reasonable range of characters.
     The phone number is validated using a regular expression that allows for a phone number with an optional plus sign and a reasonable range of digits.
     """
-    email_pattern = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
+    email_pattern = r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$"
 
-    phone_pattern = r'^\+?[0-9]{8,15}$'
+    phone_pattern = r"^\+?[0-9]{8,15}$"
 
     if re.match(email_pattern, email_or_phone):
         return "email"
@@ -176,13 +176,13 @@ def send_password_reset_email(email, reset_url):
     """
     subject = "Password Reset Request"
     message = render_to_string(
-        'email/reset_password_link.html',
+        "email/reset_password_link.html",
         {
-            'reset_url': reset_url,
+            "reset_url": reset_url,
         },
     )
     email_message = EmailMessage(subject, message, to=[email])
-    email_message.content_subtype = 'html'
+    email_message.content_subtype = "html"
     email_message.send()
 
 

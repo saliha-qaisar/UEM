@@ -1,10 +1,14 @@
-from .client_serializer import (ClientRegistrationSerializer, ClientSerializer,
-                                ClientTokenObtainPairSerializer)
-from .coordinator_serializer import (CoordinatorRegistrationSerializer,
-                                     CoordinatorSerializer,
-                                     CoordinatorTokenObtainPairSerializer)
+from .client_serializer import (
+    ClientRegistrationSerializer,
+    ClientSerializer,
+    ClientTokenObtainPairSerializer,
+)
+from .coordinator_serializer import (
+    CoordinatorRegistrationSerializer,
+    CoordinatorSerializer,
+    CoordinatorTokenObtainPairSerializer,
+)
 from .designation_serializer import DesignationSerializer
-from .employee_serializer import (EmployeeRegistrationSerializer,
-                                  EmployeeSerializer)
+from .employee_serializer import EmployeeRegistrationSerializer, EmployeeSerializer
 from .history_serializer import HistorySerializer
 from .vendor_serializer import VendorRegistrationSerializer, VendorSerializer

@@ -7,6 +7,7 @@ class Vendor(BaseUser):
     """
     Model representing a vendor.
     """
+
     class Meta:
         verbose_name = "Vendor"
         verbose_name_plural = "Vendors"

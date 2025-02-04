@@ -36,7 +36,6 @@ class Job(Timestamp):
         max_length=30, choices=JOB_STATUS_CHOICES, default="Pending Scheduling"
     )
     status_updated_at = models.DateTimeField(null=True, blank=True)
-    job_category = models.ForeignKey(JobCategory, on_delete=models.SET_NULL, null=True)
     job_subcategory = models.ForeignKey(
         JobSubcategory, on_delete=models.SET_NULL, null=True
     )
@@ -69,7 +68,6 @@ class Job(Timestamp):
         default=0.0,
     )
     feedback = models.TextField(null=True, blank=True)
-    location = models.CharField(max_length=255)
 
     def clean(self):
         """
@@ -125,18 +123,6 @@ class Job(Timestamp):
                 "A job cannot be parent job of some other subscription job or ONE TIME Job."
             )
 
-        if self.job_subcategory:
-            if not self.job_category:
-                raise ValidationError(
-                    "A category must be selected if a subcategory is chosen."
-                )
-            elif not self.job_subcategory.parent_categories.filter(
-                id=self.job_category.id
-            ).exists():
-                raise ValidationError(
-                    "Subcategory must belong to the selected category."
-                )
-
         super().clean()
 
     def save(self, *args, **kwargs):
@@ -162,16 +148,14 @@ class Job(Timestamp):
             if self.client
             else "Unknown Client"
         )
-        job_category = (
-            self.job_category.name if self.job_category else "Unknown Job Category"
-        )
+
         job_subcategory = (
             self.job_subcategory.name
             if self.job_subcategory
             else "Unknown Job Subcategory"
         )
 
-        return f"Job for {client_name} ({job_category}) ({job_subcategory}) - Status: {self.status}"
+        return f"Job for {client_name}  ({job_subcategory}) - Status: {self.status}"
 
     def get_parent_chain(self):
         """

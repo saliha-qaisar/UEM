@@ -19,7 +19,6 @@ class UserManager(BaseUserManager):
         user.save(using=self._db)
         return user
 
-
     def create_superuser(
         self, email=None, phone_number=None, password=None, **extra_fields
     ):
