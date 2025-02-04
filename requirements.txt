@@ -14,3 +14,5 @@ pillow==11.1.0
 django-cors-headers==4.6.0
 celery==5.4.0
 redis==5.2.1
+python-magic==0.4.27
+moviepy==2.1.2

@@ -41,29 +41,45 @@ def process_job_data(request):
     return job_data, attachments_data
 
 
+def save_attachments(attachments_data, job):
+    """
+    Function to save attachments for a job.
+    This can be reused across create, update, and partial_update methods.
+    """
+
+    for attachment_data in attachments_data:
+        attachment_data["job"] = job.id
+        attachment_serializer = AttachmentSerializer(data=attachment_data)
+        if attachment_serializer.is_valid():
+            attachment_serializer.save()
+        else:
+            return Response(
+                attachment_serializer.errors, status=status.HTTP_400_BAD_REQUEST
+            )
+    return None
+
+
 class JobViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Job.objects.all()
     serializer_class = JobSerializer
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    parser_classes = (
+        MultiPartParser,
+        FormParser,
+    )
 
     def create(self, request, *args, **kwargs):
         job_data, attachments_data = process_job_data(request=request)
         job_serializer = self.get_serializer(data=job_data)
         if job_serializer.is_valid():
             job = job_serializer.save()
-            for attachment_data in attachments_data:
-                attachment_data["job"] = job.id
-                attachment_serializer = AttachmentSerializer(data=attachment_data)
-                if attachment_serializer.is_valid():
-                    attachment_serializer.save()
-                else:
-                    return Response(
-                        attachment_serializer.errors, status=status.HTTP_400_BAD_REQUEST
-                    )
 
-            return Response(job_serializer.data, status=status.HTTP_200_OK)
+            response = save_attachments(attachments_data, job)
+            if response:
+                return response
+
+            return Response(job_serializer.data, status=status.HTTP_201_CREATED)
 
         else:
             return Response(job_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -75,16 +91,9 @@ class JobViewSet(ModelViewSet):
         if job_serializer.is_valid():
 
             job = job_serializer.save()
-            for attachment_data in attachments_data:
-                attachment_data["job"] = job.id
-                attachment_serializer = AttachmentSerializer(data=attachment_data)
-                if attachment_serializer.is_valid():
-                    attachment_serializer.save()
-                else:
-                    return Response(
-                        attachment_serializer.errors, status=status.HTTP_400_BAD_REQUEST
-                    )
-
+            response = save_attachments(job, attachments_data)
+            if response:
+                return response
             return Response(job_serializer.data, status=status.HTTP_200_OK)
 
         else:
@@ -97,15 +106,9 @@ class JobViewSet(ModelViewSet):
         if job_serializer.is_valid():
 
             job = job_serializer.save()
-            for attachment_data in attachments_data:
-                attachment_data["job"] = job.id
-                attachment_serializer = AttachmentSerializer(data=attachment_data)
-                if attachment_serializer.is_valid():
-                    attachment_serializer.save()
-                else:
-                    return Response(
-                        attachment_serializer.errors, status=status.HTTP_400_BAD_REQUEST
-                    )
+            response = save_attachments(job, attachments_data)
+            if response:
+                return response
 
             return Response(job_serializer.data, status=status.HTTP_200_OK)
 
