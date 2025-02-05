@@ -63,18 +63,20 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             if serializer.is_valid():
                 serializer.save()
                 return Response(
-                    {"details": "Coordinator account has been successfully created."},
+                    {
+                        "details": "Coordinator account has been successfully created.",
+                        "data": serializer.data,
+                    },
                     status=status.HTTP_201_CREATED,
                 )
             return Response(
-                {"error": "Validation failed.", "details": serializer.errors},
+                {"error": "Validation failed."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
                 {
                     "error": "An error occurred while creating the coordinator account.",
-                    "details": str(e),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -94,7 +96,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {"error": "An error occurred during login.", "details": str(e)},
+                {"error": "An error occurred during login."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
