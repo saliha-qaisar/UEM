@@ -9,15 +9,16 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
-from users.constants import COORDINATOR_PUBLIC_ACTIONS, GeneralActions
+from users.constants import COORDINATOR_PUBLIC_ACTIONS
 from users.models import Coordinator
 from users.permissions import (
     CustomUserPermission,
     CanViewOffboardedCoordinator,
-    CanCreateorViewAllCoordinator,
+    CanCreateOrViewAllCoordinator,
     CanUpdateOrDeleteCoordinator,
     IsCoordinatorActive,
 )
+from users.enums import GeneralActions
 from users.serializers import (
     CoordinatorRegistrationSerializer,
     CoordinatorSerializer,
@@ -46,7 +47,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             GeneralActions.List,
             GeneralActions.CREATE,
         ]:
-            return [CanCreateorViewAllCoordinator()]
+            return [CanCreateOrViewAllCoordinator()]
         elif self.action in [
             GeneralActions.PARTIAL_UPDATE,
             GeneralActions.UPDATE,

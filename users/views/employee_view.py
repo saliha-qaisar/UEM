@@ -9,14 +9,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
-from users.constants import EMPLOYEE_PUBLIC_ACTIONS, GeneralActions
+from users.constants import EMPLOYEE_PUBLIC_ACTIONS
+from users.enums import GeneralActions
 from users.models import Employee
 from users.permissions import (
     CustomUserPermission,
     IsEmployeeActive,
     CanViewOffboardedEmployee,
     CanUpdateOrDeleteEmployee,
-    CanCreateorViewAllEmployee,
+    CanCreateOrViewAllEmployee,
 )
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 from users.utils import (
@@ -54,7 +55,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             GeneralActions.List,
             GeneralActions.CREATE,
         ]:
-            return [CanCreateorViewAllEmployee()]
+            return [CanCreateOrViewAllEmployee()]
         elif self.action in [
             GeneralActions.PARTIAL_UPDATE,
             GeneralActions.UPDATE,

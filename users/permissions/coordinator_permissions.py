@@ -19,7 +19,9 @@ class IsCoordinatorActive(BasePermission):
                 email_or_phone
             )
         except Coordinator.DoesNotExist:
-            raise PermissionDenied("No Coordinator found with this phone number.")
+            raise PermissionDenied(
+                "No Coordinator found with this username. Enter valid email or phoneNumber"
+            )
 
         if coordinator.status == UserStatus.INACTIVE.value:
             raise PermissionDenied("Your account is inactive, Please contact Admin!.")
@@ -54,7 +56,7 @@ class CanUpdateOrDeleteCoordinator(BasePermission):
         return False
 
 
-class CanCreateorViewAllCoordinator(BasePermission):
+class CanCreateOrViewAllCoordinator(BasePermission):
     def has_permission(self, request, view):
         if request.method in ["GET"]:
             if "pk" in view.kwargs:
