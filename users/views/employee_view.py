@@ -20,6 +20,8 @@ from users.utils import (
     send_auth_link,
     send_phone_otp,
 )
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter
 
 load_dotenv(override=True)
 
@@ -37,6 +39,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     serializer_class = EmployeeSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    search_fields = ["first_name", "last_name", "phone_number"]
+    filterset_fields = ["is_active", "is_blocked", "status"]
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
