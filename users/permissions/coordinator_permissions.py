@@ -45,20 +45,12 @@ class CanViewOffboardedCoordinator(BasePermission):
 
 class CanUpdateOrDeleteCoordinator(BasePermission):
     def has_object_permission(self, request, view, obj):
-        if obj.status == UserStatus.OFF_BOARDED:
+        if obj.status == UserStatus.OFF_BOARDED.value:
             if request.method in ["PUT", "PATCH", "DELETE"]:
-                return request.user._get_user_type() in [
-                    UserTypes.ADMIN,
-                ]
+                return request.user.is_superuser
 
         else:
-            return (
-                request.user._get_user_type()
-                in [
-                    UserTypes.ADMIN,
-                ]
-                or obj.id == request.user.id
-            )
+            return request.user.is_superuser or obj.id == request.user.id
         return False
 
 
@@ -67,25 +59,17 @@ class CanCreateorViewAllCoordinator(BasePermission):
         if request.method in ["GET"]:
             if "pk" in view.kwargs:
 
-                return request.user._get_user_type() in [
-                    UserTypes.ADMIN,
+                return request.user.is_superuser or request.user._get_user_type() in [
                     UserTypes.COORDINATOR,
                 ]
             else:
-                return request.user._get_user_type() in [
-                    UserTypes.ADMIN,
-                ]
+                return request.user.is_superuser
 
         if request.method == "POST":
-            return request.user._get_user_type() in [
-                UserTypes.ADMIN,
-            ]
+            return request.user.is_superuser
         return False
 
     def has_object_permission(self, request, view, obj):
         if request.method in ["GET"]:
-            return (
-                request.user._get_user_type() in [UserTypes.ADMIN]
-                or obj.id == request.user.id
-            )
+            return request.user.is_superuser or obj.id == request.user.id
         return False

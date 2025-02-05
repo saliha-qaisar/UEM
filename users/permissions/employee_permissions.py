@@ -37,8 +37,8 @@ class CanViewOffboardedEmployee(BasePermission):
     def has_object_permission(self, request, view, obj):
         # Allow superusers and coordinators to view offboarded employees
         if obj.status == "offboarded":
-            return request.user._get_user_type() in [
-                UserTypes.ADMIN,
+
+            return request.user.is_superuser or request.user._get_user_type() in [
                 UserTypes.COORDINATOR,
             ]
 
@@ -50,13 +50,10 @@ class CanUpdateOrDeleteEmployee(BasePermission):
         # Allow only super admins to update or delete employees
         if obj.status == UserStatus.OFF_BOARDED:
             if request.method in ["PUT", "PATCH", "DELETE"]:
-                return request.user._get_user_type() in [
-                    UserTypes.ADMIN,
-                ]
+                return request.user.is_superuser
 
         else:
-            return request.user._get_user_type() in [
-                UserTypes.ADMIN,
+            return request.user.is_superuser or request.user._get_user_type() in [
                 UserTypes.COORDINATOR,
             ]
 
@@ -68,20 +65,17 @@ class CanCreateorViewAllEmployee(BasePermission):
         if request.method in ["GET"]:
             if "pk" in view.kwargs:
 
-                return request.user._get_user_type() in [
-                    UserTypes.ADMIN,
+                return request.user.is_superuser or request.user._get_user_type() in [
                     UserTypes.COORDINATOR,
                     UserTypes.EMPLOYEE,
                 ]
             else:
-                return request.user._get_user_type() in [
-                    UserTypes.ADMIN,
+                return request.user.is_superuser or request.user._get_user_type() in [
                     UserTypes.COORDINATOR,
                 ]
 
         if request.method == "POST":
-            return request.user._get_user_type() in [
-                UserTypes.ADMIN,
+            return request.user.is_superuser or request.user._get_user_type() in [
                 UserTypes.COORDINATOR,
             ]
         return False
@@ -89,8 +83,8 @@ class CanCreateorViewAllEmployee(BasePermission):
     def has_object_permission(self, request, view, obj):
         if request.method in ["GET"]:
             return (
-                request.user._get_user_type()
-                in [UserTypes.ADMIN, UserTypes.COORDINATOR]
+                request.user.is_superuser
+                or request.user._get_user_type() in [UserTypes.COORDINATOR]
                 or obj.id == request.user.id
             )
         return False
