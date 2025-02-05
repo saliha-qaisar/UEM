@@ -9,9 +9,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
-from users.constants import COORDINATOR_PUBLIC_ACTIONS
+from users.constants import COORDINATOR_PUBLIC_ACTIONS, GeneralActions
 from users.models import Coordinator
-from users.permissions import CustomUserPermission
+from users.permissions import (
+    CustomUserPermission,
+    CanViewOffboardedCoordinator,
+    CanCreateorViewAllCoordinator,
+    CanUpdateOrDeleteCoordinator,
+    IsCoordinatorActive,
+)
 from users.serializers import (
     CoordinatorRegistrationSerializer,
     CoordinatorSerializer,
@@ -33,6 +39,21 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in COORDINATOR_PUBLIC_ACTIONS:
             return []
+        if self.action in [GeneralActions.Login]:
+            return [IsCoordinatorActive()]
+        if self.action in [
+            GeneralActions.Retrieve,
+            GeneralActions.List,
+            GeneralActions.CREATE,
+        ]:
+            return [CanCreateorViewAllCoordinator()]
+        elif self.action in [
+            GeneralActions.PARTIAL_UPDATE,
+            GeneralActions.UPDATE,
+            GeneralActions.DESTROY,
+        ]:
+            return [CanUpdateOrDeleteCoordinator()]
+
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):

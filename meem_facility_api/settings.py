@@ -37,6 +37,9 @@ INSTALLED_APPS = [
     "jobs",
     "rest_framework",
 ]
+REST_FRAMEWORK = {
+    "EXCEPTION_HANDLER": "users.exceptions.custom_exception_handler",
+}
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",

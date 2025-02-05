@@ -9,9 +9,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
-from users.constants import EMPLOYEE_PUBLIC_ACTIONS
+from users.constants import EMPLOYEE_PUBLIC_ACTIONS, GeneralActions
 from users.models import Employee
-from users.permissions import CustomUserPermission
+from users.permissions import (
+    CustomUserPermission,
+    IsEmployeeActive,
+    CanViewOffboardedEmployee,
+    CanUpdateOrDeleteEmployee,
+    CanCreateorViewAllEmployee,
+)
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 from users.utils import (
     authenticate_and_generate_token,
@@ -41,6 +47,21 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
             return []
+        if self.action in [GeneralActions.Login]:
+            return [IsEmployeeActive()]
+        if self.action in [
+            GeneralActions.Retrieve,
+            GeneralActions.List,
+            GeneralActions.CREATE,
+        ]:
+            return [CanCreateorViewAllEmployee()]
+        elif self.action in [
+            GeneralActions.PARTIAL_UPDATE,
+            GeneralActions.UPDATE,
+            GeneralActions.DESTROY,
+        ]:
+            return [CanUpdateOrDeleteEmployee()]
+
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
@@ -81,7 +102,12 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=["post"], url_path="login", url_name="login")
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="login",
+        url_name="login",
+    )
     def login(self, request, *args, **kwargs):
         try:
             phone_number = request.data.get("phone_number")

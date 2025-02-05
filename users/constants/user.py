@@ -1,6 +1,7 @@
+from enum import StrEnum
+
+
 EMPLOYEE_PUBLIC_ACTIONS = [
-    "create",
-    "login",
     "otp_verify",
     "authenticate_link",
 ]
@@ -14,8 +15,16 @@ CLIENT_PUBLIC_ACTIONS = [
 ]
 
 COORDINATOR_PUBLIC_ACTIONS = [
-    "create",
-    "login",
     "forgot_password_link",
     "reset_password",
 ]
+
+
+class GeneralActions(StrEnum):
+    CREATE = "create"
+    UPDATE = "update"
+    PARTIAL_UPDATE = "partial_update"
+    DESTROY = "destroy"
+    List = "list"
+    Retrieve = "retrieve"
+    Login = "login"
