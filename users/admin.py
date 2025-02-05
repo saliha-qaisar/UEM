@@ -11,8 +11,8 @@ class CustomUserAdmin(UserAdmin):
     and defines the list display, search fields, and fieldsets for managing user-related models.
     """
 
-    list_display = ["email", "first_name", "last_name", "phone_number"]
-    search_fields = ["email", "first_name", "last_name", "phone_number"]
+    list_display = ["email", "first_name", "last_name", "phone_number", "status"]
+    search_fields = ["email", "first_name", "last_name", "phone_number", "status"]
     ordering = ["email"]
 
     fieldsets = (
@@ -27,6 +27,7 @@ class CustomUserAdmin(UserAdmin):
                     "profile_picture",
                     "date_of_birth",
                     "gender",
+                    "status",
                     "is_logged_in",
                 )
             },
@@ -62,6 +63,7 @@ class CustomUserAdmin(UserAdmin):
                     "profile_picture",
                     "date_of_birth",
                     "gender",
+                    "status",
                     "is_logged_in",
                     "is_staff",
                     "is_superuser",
