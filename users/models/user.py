@@ -3,7 +3,7 @@ from django.db import models
 from django.db.models import Q
 from phonenumber_field.modelfields import PhoneNumberField
 
-from users.enums import UserTypes
+from users.enums import UserTypes, UserStatus, USER_STATUS_CHOICES
 from users.enums.gender_type import GENDER_TYPE_CHOICES
 from users.models.managers import UserManager
 from users.models.timestamp import Timestamp
@@ -27,11 +27,14 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
     authenticated_at = models.DateTimeField(null=True, blank=True)
     last_activity = models.DateTimeField(null=True, blank=True)
     is_logged_in = models.BooleanField(default=False, blank=True)
-    is_active = models.BooleanField(default=True)
     is_blocked = models.BooleanField(default=False)
     gender = models.CharField(max_length=10, choices=GENDER_TYPE_CHOICES)
     is_staff = models.BooleanField(default=False)
     token = models.CharField(max_length=256, blank=True, null=True)
+    status = models.CharField(
+        max_length=50, choices=USER_STATUS_CHOICES, default=UserStatus.ON_BOARDED
+    )
+    is_active = models.BooleanField(default=True)
 
     objects = UserManager()
     USERNAME_FIELD = "username"
@@ -54,11 +57,17 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         """
         return f"{self.phone_number} - {self.first_name} {self.last_name}"
 
+    def save(self, *args, **kwargs):
+        self.is_active = self.status.lower() == "active"
+        if self.is_superuser:
+            self.is_active = True
+        super().save(*args, **kwargs)
+
     def _get_user_type(self):
         """
         Returns user type of created user.
         """
-        if self.is_staff or self.is_superuser:
+        if self.is_superuser:
             return UserTypes.ADMIN
         elif hasattr(self, UserTypes.EMPLOYEE):
             return UserTypes.EMPLOYEE
