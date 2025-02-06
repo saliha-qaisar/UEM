@@ -270,8 +270,18 @@
 						{
 							"name": "Update Coordinator",
 							"request": {
-								"method": "GET",
-								"header": []
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n   \n    \"first_name\": \"Usama\",\n    \"last_name\": \"Usama_test\",\n    \"status\":\"Offboarded\"\n    \n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "http://localhost:8000/api/users/coordinator/14/"
 							},
 							"response": []
 						}
@@ -283,6 +293,9 @@
 						{
 							"name": "Employee Login",
 							"request": {
+								"auth": {
+									"type": "noauth"
+								},
 								"method": "POST",
 								"header": [
 									{
@@ -292,7 +305,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923029840566\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923098685028\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -316,7 +329,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923029840566\",\n    \"otp\": \"367884\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923098685028\",\n    \"otp\": \"337915\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -335,17 +348,93 @@
 								"header": [
 									{
 										"key": "Content-Type",
-										"value": "application/json"
+										"value": "multipart/form-data; boundary=<calculated when request is sent>"
 									}
 								],
 								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"shifts\": {\n        \"monday\": [\n            \"9:00AM - 1:00PM\",\n            \"12:00PM - 4:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    },\n    \"phone_number\": \"+923000883988\",\n    \"base_salary\": 222,\n    \"first_name\": \"teste_for_month_shift\",\n    \"last_name\": \"employee\",\n    \"gender\": \"Male\",\n    \"effective_date\": \"2025-02-07\",\n    \"designation\":1,\n    \"reporting_to\": null,\n    \"primary_skill\": 2,\n    \"secondary_skill\": [3, 4],\n    \"type\": \"Contractor\",\n    \"per_job_pay\": 900,\n    \"per_hour_pay\": 80\n}",
-									"options": {
-										"raw": {
-											"language": "json"
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "shifts",
+											"value": "{\n        \"monday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+											"type": "text"
+										},
+										{
+											"key": "phone_number",
+											"value": "+923011002241",
+											"type": "text"
+										},
+										{
+											"key": "base_salary",
+											"value": "222",
+											"type": "text"
+										},
+										{
+											"key": "first_name",
+											"value": "Hammad",
+											"type": "text"
+										},
+										{
+											"key": "last_name",
+											"value": "Baig",
+											"type": "text"
+										},
+										{
+											"key": "gender",
+											"value": "Male",
+											"type": "text"
+										},
+										{
+											"key": "effective_date",
+											"value": "2025-08-01",
+											"type": "text"
+										},
+										{
+											"key": "designation",
+											"value": "1",
+											"type": "text"
+										},
+										{
+											"key": "reporting_to",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "skills",
+											"value": "2",
+											"type": "text"
+										},
+										{
+											"key": "type",
+											"value": "Contractor",
+											"type": "text"
+										},
+										{
+											"key": "per_job_pay",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "per_hour_pay",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "iqama_number",
+											"value": "1072106091",
+											"type": "text"
+										},
+										{
+											"key": "iqama_expiry_date",
+											"value": "2025-10-09",
+											"type": "text"
+										},
+										{
+											"key": "profile_picture",
+											"type": "file",
+											"src": "/Users/dev/Downloads/BMW.jpg"
 										}
-									}
+									]
 								},
 								"url": "http://localhost:8000/api/users/employee/"
 							},
@@ -375,13 +464,19 @@
 								"method": "PATCH",
 								"header": [],
 								"body": {
-									"mode": "raw",
-									"raw": " {\n        \"base_salary\": 889.0,\n        \"status\": \"active\"\n}\n    ",
-									"options": {
-										"raw": {
-											"language": "json"
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "status",
+											"value": "Offboarded",
+											"type": "text"
+										},
+										{
+											"key": "profile_picture",
+											"type": "file",
+											"src": "/Users/dev/Downloads/image (1).png"
 										}
-									}
+									]
 								},
 								"url": "{{base_user}}/api/users/employee/5/"
 							},
@@ -393,15 +488,96 @@
 								"method": "PUT",
 								"header": [],
 								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"shifts\": {\n        \"monday\": [\n            \"12:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\",\n            \"9:00PM - 11:59PM\"\n            \n        ],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n        ],\n        \"thursday\": [\n        ],\n        \"friday\": [\n        ],\n        \"saturday\": [],\n        \"sunday\": []\n    },\n    \"phone_number\": \"+923081883114\",\n    \"base_salary\": 222,\n    \"first_name\": \"teste_for_month_shift_updated\",\n    \"last_name\": \"employee\",\n    \"gender\": \"Male\",\n    \"effective_date\": \"2025-02-07\",\n    \"designation\":1,\n    \"reporting_to\": null,\n    \"skills\": [2],\n    \"type\": \"Contractor\",\n    \"per_job_pay\": 800,\n    \"per_hour_pay\": 80,\n    \"iqama_number\":\"0115556700\",\n    \"iqama_expiry_date\":\"2025-09-07\"\n    \"status\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "shifts",
+											"value": "{\n        \"monday\": [\n            \"12:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\",\n            \"9:00PM - 11:59PM\"\n            \n        ],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n        ],\n        \"thursday\": [\n        ],\n        \"friday\": [\n        ],\n        \"saturday\": [],\n        \"sunday\": []\n    }",
+											"type": "text"
+										},
+										{
+											"key": "phone_number",
+											"value": "+923098685012",
+											"type": "text"
+										},
+										{
+											"key": "base_salary",
+											"value": "999",
+											"type": "text"
+										},
+										{
+											"key": "first_name",
+											"value": "Tester",
+											"type": "text"
+										},
+										{
+											"key": "last_name",
+											"value": "Update",
+											"type": "text"
+										},
+										{
+											"key": "gender",
+											"value": "Male",
+											"type": "text"
+										},
+										{
+											"key": "effective_date",
+											"value": "2025-08-01",
+											"type": "text"
+										},
+										{
+											"key": "designation",
+											"value": "1",
+											"type": "text"
+										},
+										{
+											"key": "reporting_to",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "skills",
+											"value": "2",
+											"type": "text"
+										},
+										{
+											"key": "type",
+											"value": "Contractor",
+											"type": "text"
+										},
+										{
+											"key": "per_job_pay",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "per_hour_pay",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "iqama_number",
+											"value": "8920871892",
+											"type": "text"
+										},
+										{
+											"key": "iqama_expiry_date",
+											"value": "2026-09-01",
+											"type": "text"
+										},
+										{
+											"key": "status",
+											"value": "Inactive",
+											"type": "text"
+										},
+										{
+											"key": "profile_picture",
+											"type": "file",
+											"src": "/Users/dev/Downloads/cats.jpg"
 										}
-									}
+									]
 								},
-								"url": "http://localhost:8000/api/users/employee/15/"
+								"url": "http://localhost:8000/api/users/employee/35/"
 							},
 							"response": []
 						}
