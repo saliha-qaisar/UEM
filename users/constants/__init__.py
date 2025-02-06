@@ -2,5 +2,4 @@ from .user import (
     EMPLOYEE_PUBLIC_ACTIONS,
     COORDINATOR_PUBLIC_ACTIONS,
     CLIENT_PUBLIC_ACTIONS,
-    GeneralActions,
 )

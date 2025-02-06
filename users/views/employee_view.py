@@ -1,7 +1,10 @@
+from datetime import datetime
+import json
 import os
-from datetime import datetime, timedelta, timezone
+import urllib.parse
 
 from django.core.cache import cache
+from django.shortcuts import redirect, render
 from django.forms import ValidationError
 from dotenv import load_dotenv
 from rest_framework import status, viewsets
@@ -17,22 +20,23 @@ from jobs.utils.shift_utility import (
     update_shifts_for_effective_date,
 )
 from users.authentications import UserLoggedInAuthentication
-from users.constants import EMPLOYEE_PUBLIC_ACTIONS, GeneralActions
+from users.constants import EMPLOYEE_PUBLIC_ACTIONS
+from users.enums import GeneralActions
 from users.models import Employee
 from users.permissions import (
     CustomUserPermission,
     IsEmployeeActive,
     CanViewOffboardedEmployee,
     CanUpdateOrDeleteEmployee,
-    CanCreateorViewAllEmployee,
+    CanCreateOrViewAllEmployee,
 )
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 from users.utils import (
     authenticate_and_generate_token,
     decode_token,
-    encode_token,
-    send_auth_link,
+    generate_auth_link,
     send_phone_otp,
+    activate_user,
 )
 
 load_dotenv(override=True)
@@ -40,10 +44,28 @@ load_dotenv(override=True)
 
 OTP_ATTEMPT_LIMIT = int(os.getenv("OTP_ATTEMPT_LIMIT"))
 OTP_BLOCK_TIME = int(os.getenv("OTP_BLOCK_TIME"))
-TOKEN_TIMEOUT = os.getenv("TOKEN_TIMEOUT")
-EMPLOYEE_AUTH_URL = os.getenv("EMPLOYEE_AUTH_URL")
-EMPLOYEE_AUTH_TOKEN_TIMEOUT = os.getenv("EMPLOYEE_AUTH_TOKEN_TIMEOUT")
-EMPLOYEE_AUTH_URL_TIMEOUT = os.getenv("EMPLOYEE_AUTH_URL_TIMEOUT")
+
+
+def validate_employee_request(request):
+    if request.data.get("skills", []) == []:
+        raise ValidationError("Please select atleast one skill.")
+    if request.data.get("effective_date", None) == None:
+        raise ValidationError("Effective date is required.")
+    effective_date = request.data["effective_date"]
+
+    if request.data.get("shifts", []) == []:
+        raise ValidationError("Please Add atleast one shift.")
+    else:
+        shifts = request.data["shifts"]
+        try:
+            check_overlap_shifts(shifts)
+
+        except ValidationError as e:
+            raise e
+
+    effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+    if effective_date <= datetime.now():
+        raise ValidationError("Effective date cannot be in the past.")
 
 
 def validate_employee_request(request):
@@ -84,7 +106,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             GeneralActions.List,
             GeneralActions.CREATE,
         ]:
-            return [IsAuthenticated(), CanCreateorViewAllEmployee()]
+            return [IsAuthenticated(), CanCreateOrViewAllEmployee()]
         elif self.action in [
             GeneralActions.PARTIAL_UPDATE,
             GeneralActions.UPDATE,
@@ -108,20 +130,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts)
                 add_shifts_for_effective_date(employee, effective_date, shifts_con)
 
-                payload = {
-                    "id": employee.id,
-                    "phone_number": str(employee.phone_number),
-                    "exp": datetime.now(tz=timezone.utc)
-                    + timedelta(hours=int(EMPLOYEE_AUTH_TOKEN_TIMEOUT)),
-                }
-                token = encode_token(payload)
-                cache.set(
-                    f"auth_token_{employee.id}",
-                    str(token),
-                    timeout=int(EMPLOYEE_AUTH_URL_TIMEOUT),
-                )
-                auth_link = f"{EMPLOYEE_AUTH_URL}?token={str(token)}"
-                send_auth_link(serializer.data["phone_number"], auth_link)
+                generate_auth_link(employee)
                 return Response(
                     {
                         "details": "Employee account created successfully. Authentication link has been sent.",
@@ -346,7 +355,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         {"error": "No employee found with this phone number."},
                         status=status.HTTP_404_NOT_FOUND,
                     )
-
+                activate_user(employee)
                 access_token = authenticate_and_generate_token(employee)
                 return Response(
                     {
@@ -379,9 +388,43 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+    @action(detail=False, methods=["post"], url_path="sendAuth", url_name="send-auth")
+    def send_auth(self, request, *args, **kwargs):
+        try:
+            phone_number = request.data.get("phone_number")
+
+            if not phone_number:
+                return Response(
+                    {"error": "phone_number is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            try:
+                employee = Employee.objects.get_employee_by_phone_number(phone_number)
+            except Employee.DoesNotExist:
+                return Response(
+                    {"error": "No employee found with this phone number."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            generate_auth_link(employee)
+            return Response(
+                {"details": "Authentication link has been sent."},
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            return Response(
+                {
+                    "error": "An error occurred while sending auth link.",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
     @action(detail=False, methods=["get"], url_path="auth", url_name="auth")
     def authenticate_link(self, request, *args, **kwargs):
         token = request.query_params.get("token")
+        user_agent = request.headers.get('User-Agent', '').lower()
+
         if not token:
             return Response(
                 {"error": "Token is required."}, status=status.HTTP_400_BAD_REQUEST
@@ -391,6 +434,12 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             payload = decode_token(token)
             employee_id = payload.get("id")
             phone_number = payload.get("phone_number")
+
+            if not phone_number:
+                return Response(
+                    {"error": "phone_number is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
             cached_token = cache.get(f"auth_token_{employee_id}")
             if not cached_token or cached_token != token:
@@ -402,13 +451,22 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             cache.delete(f"auth_token_{employee_id}")
 
             send_phone_otp.apply_async((phone_number,))
+            data = {"screen_name": "otp-varify", "phone_number": phone_number}
+
+            encoded_data = urllib.parse.quote(json.dumps(data))
+
+            if 'iphone' in user_agent or 'ipad' in user_agent:
+                return redirect(
+                    'https://apps.apple.com/us/app/meem-client-app/idYOUR_APP_ID'
+                )
+
+            elif 'android' in user_agent:
+                return render(
+                    request, "auth_redirect.html", {"encoded_data": encoded_data}
+                )
 
             return Response(
-                {
-                    "data": {"phone_number": phone_number},
-                    "details": "OTP sent successfully",
-                },
-                status=status.HTTP_200_OK,
+                {"message": "Unsupported device."}, status=status.HTTP_400_BAD_REQUEST
             )
         except Exception as e:
             return Response(

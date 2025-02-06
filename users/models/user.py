@@ -67,7 +67,7 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         """
         Returns user type of created user.
         """
-        if self.is_staff or self.is_superuser:
+        if self.is_superuser:
             return UserTypes.ADMIN
         elif hasattr(self, UserTypes.EMPLOYEE):
             return UserTypes.EMPLOYEE

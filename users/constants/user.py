@@ -18,13 +18,3 @@ COORDINATOR_PUBLIC_ACTIONS = [
     "forgot_password_link",
     "reset_password",
 ]
-
-
-class GeneralActions(StrEnum):
-    CREATE = "create"
-    UPDATE = "update"
-    PARTIAL_UPDATE = "partial_update"
-    DESTROY = "destroy"
-    List = "list"
-    Retrieve = "retrieve"
-    Login = "login"
