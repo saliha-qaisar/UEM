@@ -1,7 +1,6 @@
 from .client_serializer import (
     ClientRegistrationSerializer,
     ClientSerializer,
-    ClientTokenObtainPairSerializer,
 )
 from .coordinator_serializer import (
     CoordinatorRegistrationSerializer,
