@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from users.models import Client, Employee, Coordinator, Designation, Skill
 
@@ -21,6 +22,7 @@ class CustomUserAdmin(UserAdmin):
             "Personal Info",
             {
                 "fields": (
+                    "username",
                     "first_name",
                     "last_name",
                     "phone_number",
@@ -54,6 +56,7 @@ class CustomUserAdmin(UserAdmin):
             {
                 "classes": ("wide",),
                 "fields": (
+                    "username",
                     "email",
                     "password1",
                     "password2",
@@ -98,6 +101,18 @@ class CoordinatorAdmin(CustomUserAdmin):
     )
 
 
+class EmployeeForm(forms.ModelForm):
+    class Meta:
+        model = Employee
+        fields = ["skills"]
+
+    def clean_skills(self):
+        skills = self.cleaned_data.get("skills")
+        if not skills:  # If no skills selected
+            raise forms.ValidationError("At least one skill must be selected.")
+        return skills
+
+
 class EmployeeAdmin(CustomUserAdmin):
     """
     Admin configuration for the Employee model, extending CustomUserAdmin.
@@ -105,6 +120,7 @@ class EmployeeAdmin(CustomUserAdmin):
     """
 
     model = Employee
+    form = EmployeeForm
     fieldsets = CustomUserAdmin.fieldsets + (
         (
             "Employee Info",
@@ -114,12 +130,15 @@ class EmployeeAdmin(CustomUserAdmin):
                     "reporting_to",
                     "reporting_history",
                     "designation_history",
-                    "primary_skill",
-                    "secondary_skill",
+                    "skills",
                     "type",
                     "base_salary",
                     "per_job_pay",
                     "per_hour_pay",
+                    "effective_date",
+                    "effective_date_history",
+                    "iqama_number",
+                    "iqama_expiry_date",
                 )
             },
         ),
@@ -133,12 +152,15 @@ class EmployeeAdmin(CustomUserAdmin):
                     "reporting_to",
                     "reporting_history",
                     "designation_history",
-                    "primary_skill",
-                    "secondary_skill",
+                    "skills",
                     "type",
                     "base_salary",
                     "per_job_pay",
                     "per_hour_pay",
+                    "effective_date",
+                    "effective_date_history",
+                    "iqama_number",
+                    "iqama_expiry_date",
                 )
             },
         ),

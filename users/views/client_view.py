@@ -25,6 +25,7 @@ from users.authentications import UserLoggedInAuthentication
 from users.constants import CLIENT_PUBLIC_ACTIONS
 from users.models import Client
 from users.permissions import CustomUserPermission
+from users.enums import UserStatus
 
 
 RESET_PASSWORD_LIMIT = int(os.getenv("RESET_PASSWORD_LIMIT"))
@@ -55,7 +56,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                 successfully, otherwise a 400 error response with the error message.
         """
         try:
-            request.data["status"] = "active"
+            request.data["status"] = UserStatus.ACTIVE.value
             serializer = ClientRegistrationSerializer(data=request.data)
             if serializer.is_valid():
                 serializer.save()

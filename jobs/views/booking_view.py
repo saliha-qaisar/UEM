@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timezone
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
