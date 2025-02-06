@@ -19,22 +19,29 @@ def check_overlap_shifts(shifts):
     bool: True if the shifts are valid, False otherwise.
     """
     for day, shift_list in shifts.items():
-        for i in range(len(shift_list)):
-            for j in range(i + 1, len(shift_list)):
-                shift1 = shift_list[i].split(" - ")
-                shift2 = shift_list[j].split(" - ")
-                time1_start = datetime.strptime(shift1[0], "%I:%M%p")
-                time1_end = datetime.strptime(shift1[1], "%I:%M%p")
-                time2_start = datetime.strptime(shift2[0], "%I:%M%p")
-                time2_end = datetime.strptime(shift2[1], "%I:%M%p")
+        # Convert each shift time range into a tuple of (start_time, end_time) as datetime objects
+        converted_shifts = []
 
-                if time1_end > time2_start and time1_start < time2_end:
+        for shift in shift_list:
+            start, end = shift.split(" - ")
+            start_time = datetime.strptime(start, "%I:%M%p")
+            end_time = datetime.strptime(end, "%I:%M%p")
+
+            if end_time < start_time:
+                # If the end time is less than the start time, it means it crosses midnight
+                end_time = end_time.replace(day=start_time.day + 1)
+
+            converted_shifts.append((start_time, end_time))
+
+        # Check for overlaps
+        for i in range(len(converted_shifts)):
+            for j in range(i + 1, len(converted_shifts)):
+                start1, end1 = converted_shifts[i]
+                start2, end2 = converted_shifts[j]
+
+                # Check if there is an overlap
+                if (start1 < end2) and (start2 < end1):
                     raise ValidationError(f"Shifts overlap on {day}")
-
-                if time2_end < time2_start or time1_start > time1_end:
-                    raise ValidationError(
-                        f"Shifts start time can not be greater than end time"
-                    )
 
     return True
 
@@ -291,5 +298,40 @@ def add_shifts_for_effective_date(employee, effective_date, shifts_dict):
                 calendar=calendar,
                 defaults={day_mapping[given_date.weekday()]: shift_data},
             )
+    except Exception as e:
+        raise ValidationError(f"Error updating shifts: {str(e)}")
+
+
+def update_shifts_for_effective_date(employee, effective_date, shifts_dict):
+    """
+    Add shifts to the Shift model based on the effective date for the relevant weeks within the same year.
+
+    Args:
+        employee: The employee object.
+        effective_date (datetime.date): The date from which shifts are based.
+        shifts_dict (dict): A dictionary containing shifts for each day of the week.
+
+    """
+    try:
+        effective_date = effective_date.date()
+        last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
+
+        for given_date in daterange(effective_date, last_date):
+
+            shift_data = shifts_dict[day_mapping[given_date.weekday()]]
+
+            week = map_date_to_week(given_date.year, given_date.month, given_date.day)
+
+            calendar, _ = Calendar.objects.get_or_create(
+                employee=employee,
+                year=given_date.year,
+                month=given_date.month,
+                week=week,
+            )
+            if shift_data != []:
+                shift, created = Shift.objects.update_or_create(
+                    calendar=calendar,
+                    defaults={day_mapping[given_date.weekday()]: shift_data},
+                )
     except Exception as e:
         raise ValidationError(f"Error updating shifts: {str(e)}")

@@ -14,6 +14,7 @@ from jobs.utils.shift_utility import (
     add_shifts_for_effective_date,
     convert_shifts_to_24_hour_format,
     check_overlap_shifts,
+    update_shifts_for_effective_date,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS, GeneralActions
@@ -54,6 +55,13 @@ def validate_employee_request(request):
 
     if request.data.get("shifts", []) == []:
         raise ValidationError("Please Add atleast one shift.")
+    else:
+        shifts = request.data["shifts"]
+        try:
+            check_overlap_shifts(shifts)
+
+        except ValidationError as e:
+            raise e
 
     effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
     if effective_date <= datetime.now():
@@ -98,14 +106,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 employee = serializer.save()
                 create_calendar_for_employee(employee, month=effective_date.month)
                 shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts)
-                try:
-
-                    add_shifts_for_effective_date(employee, effective_date, shifts_con)
-                except ValidationError as e:
-                    return Response(
-                        {"error": "ghhbj"},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
+                add_shifts_for_effective_date(employee, effective_date, shifts_con)
 
                 payload = {
                     "id": employee.id,
@@ -123,7 +124,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 send_auth_link(serializer.data["phone_number"], auth_link)
                 return Response(
                     {
-                        "details": "Employee account created successfully. Authentication link has been sent."
+                        "details": "Employee account created successfully. Authentication link has been sent.",
+                        "data": serializer.data,
                     },
                     status=status.HTTP_201_CREATED,
                 )
@@ -137,6 +139,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 {"error": error_messages},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
         except (
             ValueError,
             TypeError,
@@ -149,6 +152,112 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             return Response(
                 {
                     "error": f"An error occurred while creating the employee account.{str(e)}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    def update(self, request, *args, **kwargs):
+        try:
+            validate_employee_request(request)
+            effective_date = request.data["effective_date"]
+            effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+
+            shifts = request.data.pop("shifts")
+            instance = self.get_object()
+            serializer = EmployeeSerializer(instance, data=request.data)
+            if serializer.is_valid():
+                serializer.save()
+                shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts)
+                update_shifts_for_effective_date(instance, effective_date, shifts_con)
+
+                return Response(
+                    {
+                        "details": "Employee account updated successfully.",
+                        "data": serializer.data,
+                    },
+                    status=status.HTTP_200_OK,
+                )
+            error_messages = ""
+            for field, messages in serializer.errors.items():
+                for message in messages:
+                    error_messages += f"""{field}: {message}
+"""
+            return Response(
+                {"error": serializer.errors}, status=status.HTTP_400_BAD_REQUEST
+            )
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            Exception,
+            AttributeError,
+            ValidationError,
+        ) as e:
+            return Response(
+                {
+                    "error": f"An error occurred while updating the employee account.{str(e)}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    def partial_update(self, request, *args, **kwargs):
+        try:
+            shifts = []
+            effective_date = request.data.get("effective_date", None)
+            shifts = request.data.get("shifts", [])
+            if effective_date == None and shifts != []:
+                raise ValidationError(
+                    "Effective date is required if you want to update shifts."
+                )
+            if effective_date != None and shifts == []:
+                raise ValidationError(
+                    "Shifts are required if you want to update effective date."
+                )
+            if effective_date != None:
+                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                if effective_date <= datetime.now():
+                    raise ValidationError("Effective date cannot be in the past.")
+
+            if shifts != []:
+                shifts = request.data.pop("shifts")
+                check_overlap_shifts(shifts)
+
+            instance = self.get_object()
+            serializer = EmployeeSerializer(instance, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()
+                if shifts != []:
+                    shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts)
+                    update_shifts_for_effective_date(
+                        instance, effective_date, shifts_con
+                    )
+
+                return Response(
+                    {
+                        "details": "Employee account Partially updated successfully.",
+                        "data": serializer.data,
+                    },
+                    status=status.HTTP_200_OK,
+                )
+            error_messages = ""
+            for field, messages in serializer.errors.items():
+                for message in messages:
+                    error_messages += f"""{field}: {message}
+"""
+            return Response(
+                {"error": serializer.errors}, status=status.HTTP_400_BAD_REQUEST
+            )
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            Exception,
+            AttributeError,
+            ValidationError,
+        ) as e:
+            return Response(
+                {
+                    "error": f"An error occurred while partially updating the employee account.{str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

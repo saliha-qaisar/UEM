@@ -35,6 +35,9 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "previous_reporting_to",
             "iqama_number",
             "iqama_expiry_date",
+            "effective_date",
+            "current_effective_date",
+            "previous_effective_date",
         ] + CommonUserFieldsMixin.common_fields
 
     def get_current_designation(self, obj):
@@ -118,6 +121,7 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Employee
         fields = [
+            "id",
             "base_salary",
             "designation",
             "reporting_to",

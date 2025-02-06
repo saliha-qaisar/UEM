@@ -10,6 +10,7 @@ from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
 from users.constants import COORDINATOR_PUBLIC_ACTIONS, GeneralActions
+from users.enums.user_status import UserStatus
 from users.models import Coordinator
 from users.permissions import (
     CustomUserPermission,
@@ -58,7 +59,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         try:
-            request.data["status"] = "active"
+            request.data["status"] = UserStatus.ACTIVE.value
             serializer = CoordinatorRegistrationSerializer(data=request.data)
             if serializer.is_valid():
                 serializer.save()
