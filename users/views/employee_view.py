@@ -41,6 +41,7 @@ from users.utils import (
 )
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
+from users.filter_sets import EmployeeFilter
 
 load_dotenv(override=True)
 
@@ -77,8 +78,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
     filter_backends = [SearchFilter, DjangoFilterBackend]
-    search_fields = ["first_name", "last_name", "phone_number"]
-    filterset_fields = ["is_active", "is_blocked", "status"]
+    search_fields = ["first_name", "last_name", "phone_number", "iqama_number"]
+    filterset_class = EmployeeFilter
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
