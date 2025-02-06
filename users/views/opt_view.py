@@ -50,7 +50,7 @@ class OtpViewSet(viewsets.ViewSet):
                 return Response(
                     {
                         "data": {"access_token": str(access_token)},
-                        "details": "OTP verified successfully. You are now logged in.",
+                        "details": "OTP verified successfully.",
                     },
                     status=status.HTTP_200_OK,
                 )

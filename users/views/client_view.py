@@ -63,7 +63,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                 send_phone_otp.apply_async((str(client.phone_number),))
                 return Response(
                     {
-                        "details": "Client account has been successfully created. OTP is sent.",
+                        "details": "OTP is sent successfully for account varification.",
                         "data": serializer.data,
                     },
                     status=status.HTTP_201_CREATED,
