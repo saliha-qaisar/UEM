@@ -30,3 +30,9 @@ class UserManager(BaseUserManager):
         return self.create_user(
             email=email, phone_number=phone_number, password=password, **extra_fields
         )
+
+    def get_user_by_phone_number(self, phone_number):
+        """
+        Retrieve an user by phone number.
+        """
+        return self.get(phone_number=phone_number)

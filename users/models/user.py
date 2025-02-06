@@ -28,7 +28,9 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
     last_activity = models.DateTimeField(null=True, blank=True)
     is_logged_in = models.BooleanField(default=False, blank=True)
     is_blocked = models.BooleanField(default=False)
-    gender = models.CharField(max_length=10, choices=GENDER_TYPE_CHOICES)
+    gender = models.CharField(
+        max_length=10, choices=GENDER_TYPE_CHOICES, null=True, blank=True
+    )
     is_staff = models.BooleanField(default=False)
     token = models.CharField(max_length=256, blank=True, null=True)
     status = models.CharField(
