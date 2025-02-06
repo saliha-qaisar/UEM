@@ -38,6 +38,9 @@ INSTALLED_APPS = [
     "rest_framework",
     'django_filters',
 ]
+REST_FRAMEWORK = {
+    "EXCEPTION_HANDLER": "users.exceptions.custom_exception_handler",
+}
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",

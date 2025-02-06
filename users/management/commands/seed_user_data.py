@@ -60,6 +60,7 @@ class Command(BaseCommand):
                 "last_name": "Smith",
                 "phone_number": PhoneNumber.from_string("+1234567890"),
                 "gender": random.choice(GENDER_TYPE_CHOICES)[0],
+                "password": "Abced!@#123",
             },
             {
                 "username": "client2",
@@ -68,6 +69,7 @@ class Command(BaseCommand):
                 "last_name": "Jones",
                 "phone_number": PhoneNumber.from_string("+1234567891"),
                 "gender": random.choice(GENDER_TYPE_CHOICES)[0],
+                "password": "Abced!@#123",
             },
         ]
         for client_data in clients:
@@ -89,6 +91,7 @@ class Command(BaseCommand):
                 "designation": random.choice(designations),
                 "base_salary": 50000,
                 "type": EmployeeType.FULL_TIME,
+                "password": "Abced!@#123",
             },
             {
                 "username": "employee2",
@@ -100,6 +103,7 @@ class Command(BaseCommand):
                 "designation": random.choice(designations),
                 "base_salary": 60000,
                 "type": EmployeeType.PART_TIME,
+                "password": "Abced!@#123",
             },
         ]
 

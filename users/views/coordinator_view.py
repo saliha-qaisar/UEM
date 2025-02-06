@@ -11,7 +11,14 @@ from rest_framework.response import Response
 from users.authentications import UserLoggedInAuthentication
 from users.constants import COORDINATOR_PUBLIC_ACTIONS
 from users.models import Coordinator
-from users.permissions import CustomUserPermission
+from users.permissions import (
+    CustomUserPermission,
+    CanViewOffboardedCoordinator,
+    CanCreateOrViewAllCoordinator,
+    CanUpdateOrDeleteCoordinator,
+    IsCoordinatorActive,
+)
+from users.enums import GeneralActions
 from users.serializers import (
     CoordinatorRegistrationSerializer,
     CoordinatorSerializer,
@@ -33,6 +40,21 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in COORDINATOR_PUBLIC_ACTIONS:
             return []
+        if self.action in [GeneralActions.Login]:
+            return [IsCoordinatorActive()]
+        if self.action in [
+            GeneralActions.Retrieve,
+            GeneralActions.List,
+            GeneralActions.CREATE,
+        ]:
+            return [CanCreateOrViewAllCoordinator()]
+        elif self.action in [
+            GeneralActions.PARTIAL_UPDATE,
+            GeneralActions.UPDATE,
+            GeneralActions.DESTROY,
+        ]:
+            return [CanUpdateOrDeleteCoordinator()]
+
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
@@ -42,18 +64,20 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             if serializer.is_valid():
                 serializer.save()
                 return Response(
-                    {"details": "Coordinator account has been successfully created."},
+                    {
+                        "details": "Coordinator account has been successfully created.",
+                        "data": serializer.data,
+                    },
                     status=status.HTTP_201_CREATED,
                 )
             return Response(
-                {"error": "Validation failed.", "details": serializer.errors},
+                {"error": "Validation failed."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
                 {
                     "error": "An error occurred while creating the coordinator account.",
-                    "details": str(e),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -73,7 +97,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {"error": "An error occurred during login.", "details": str(e)},
+                {"error": "An error occurred during login."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

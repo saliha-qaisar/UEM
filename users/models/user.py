@@ -27,7 +27,6 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
     authenticated_at = models.DateTimeField(null=True, blank=True)
     last_activity = models.DateTimeField(null=True, blank=True)
     is_logged_in = models.BooleanField(default=False, blank=True)
-    is_active = models.BooleanField(default=True)
     is_blocked = models.BooleanField(default=False)
     gender = models.CharField(max_length=10, choices=GENDER_TYPE_CHOICES)
     is_staff = models.BooleanField(default=False)
@@ -35,6 +34,7 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
     status = models.CharField(
         max_length=50, choices=USER_STATUS_CHOICES, default=UserStatus.ON_BOARDED
     )
+    is_active = models.BooleanField(default=True)
 
     objects = UserManager()
     USERNAME_FIELD = "username"
@@ -57,11 +57,17 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         """
         return f"{self.phone_number} - {self.first_name} {self.last_name}"
 
+    def save(self, *args, **kwargs):
+        self.is_active = self.status.lower() == "active"
+        if self.is_superuser:
+            self.is_active = True
+        super().save(*args, **kwargs)
+
     def _get_user_type(self):
         """
         Returns user type of created user.
         """
-        if self.is_staff or self.is_superuser:
+        if self.is_superuser:
             return UserTypes.ADMIN
         elif hasattr(self, UserTypes.EMPLOYEE):
             return UserTypes.EMPLOYEE
