@@ -2,12 +2,19 @@ import os
 from datetime import datetime, timedelta, timezone
 
 from django.core.cache import cache
+from django.forms import ValidationError
 from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from jobs.utils.calendar_utility import create_calendar_for_employee
+from jobs.utils.shift_utility import (
+    add_shifts_for_effective_date,
+    convert_shifts_to_24_hour_format,
+    check_overlap_shifts,
+)
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS, GeneralActions
 from users.models import Employee
@@ -54,21 +61,52 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             GeneralActions.List,
             GeneralActions.CREATE,
         ]:
-            return [CanCreateorViewAllEmployee()]
+            return [IsAuthenticated(), CanCreateorViewAllEmployee()]
         elif self.action in [
             GeneralActions.PARTIAL_UPDATE,
             GeneralActions.UPDATE,
             GeneralActions.DESTROY,
         ]:
-            return [CanUpdateOrDeleteEmployee()]
+            return [IsAuthenticated(), CanUpdateOrDeleteEmployee()]
 
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         try:
+            if request.data.get("skills", []) == []:
+                return Response(
+                    {"error": "Please select atleast one skill."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if "shifts" in request.data:
+                shifts = request.data.pop("shifts")
+                check_overlap_shifts(shifts)
+
+            if "effective_date" in request.data:
+                effective_date = request.data["effective_date"]
+
+            effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+            if effective_date <= datetime.now():
+                return Response(
+                    {"error": "Effective date cannot be in the past."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
             serializer = EmployeeRegistrationSerializer(data=request.data)
             if serializer.is_valid():
                 employee = serializer.save()
+                create_calendar_for_employee(employee, month=effective_date.month)
+                shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts)
+                try:
+
+                    add_shifts_for_effective_date(employee, effective_date, shifts_con)
+                except ValidationError as e:
+                    return Response(
+                        {"error": "ghhbj"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
                 payload = {
                     "id": employee.id,
                     "phone_number": str(employee.phone_number),
@@ -89,14 +127,27 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     },
                     status=status.HTTP_201_CREATED,
                 )
+
+            error_messages = []
+            for field, messages in serializer.errors.items():
+                for message in messages:
+                    error_messages.append(f"{field}: {message}")
             return Response(
-                {"error": "Validation failed."},
+                {"error": error_messages},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        except Exception as e:
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            Exception,
+            AttributeError,
+            ValidationError,
+        ) as e:
+
             return Response(
                 {
-                    "error": "An error occurred while creating the employee account.",
+                    "error": f"An error occurred while creating the employee account.{str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

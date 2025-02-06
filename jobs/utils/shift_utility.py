@@ -1,11 +1,124 @@
 import calendar
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from django.forms import ValidationError
 from jobs.models import Shift, Calendar
 from django.core.exceptions import ObjectDoesNotExist
 
-from jobs.constants import day_mapping
+from jobs.constants import day_mapping, MAX_SHIFTS_MONTH
+
+
+def check_overlap_shifts(shifts):
+    """
+    Validate the schedule by checking for overlapping shifts on the same day.
+
+    Args:
+    shifts (dict): A dictionary containing the schedule with days as keys and lists of shifts as values.
+
+    Returns:
+    bool: True if the shifts are valid, False otherwise.
+    """
+    for day, shift_list in shifts.items():
+        for i in range(len(shift_list)):
+            for j in range(i + 1, len(shift_list)):
+                shift1 = shift_list[i].split(" - ")
+                shift2 = shift_list[j].split(" - ")
+                time1_start = datetime.strptime(shift1[0], "%I:%M%p")
+                time1_end = datetime.strptime(shift1[1], "%I:%M%p")
+                time2_start = datetime.strptime(shift2[0], "%I:%M%p")
+                time2_end = datetime.strptime(shift2[1], "%I:%M%p")
+
+                if time1_end > time2_start and time1_start < time2_end:
+                    raise ValidationError(f"Shifts overlap on {day}")
+
+                if time2_end < time2_start or time1_start > time1_end:
+                    raise ValidationError(
+                        f"Shifts start time can not be greater than end time"
+                    )
+
+    return True
+
+
+def convert_shifts_to_24_hour_format(shifts_dict):
+    """
+    Convert a dictionary of shifts from 12-hour format (AM/PM) to 24-hour format.
+
+    Args:
+    shifts_dict (dict): A dictionary where the keys are days of the week and the values are lists of shift strings
+                        in 12-hour format (e.g., "09:00AM - 1:00PM").
+
+    Returns:
+    dict: A dictionary where the keys are days of the week and the values are lists of shift strings
+          in 24-hour format.
+    """
+
+    def to_24_hour_format(time_str):
+
+        if "AM" in time_str:
+            time_str = time_str.replace("AM", "").strip()
+            if time_str.startswith("12"):
+                return time_str.replace("12", "00")  # Midnight (12 AM) adjustment
+            else:
+                return time_str
+        else:  # PM case
+            time_str = time_str.replace("PM", "").strip()
+            if time_str.startswith("12"):
+                return time_str  # Noon (12 PM) remains unchanged
+            else:
+                hour, minute = time_str.split(":")
+                hour = str(int(hour) + 12)  # Convert to 24-hour format
+                return f"{hour}:{minute}"
+
+    # Create a new dictionary to hold the converted shifts
+    converted_shifts = {}
+    try:
+
+        # Convert each day's shifts
+        for day, shifts in shifts_dict.items():
+            converted_shifts[day] = [
+                f"{to_24_hour_format(start)} - {to_24_hour_format(end)}"
+                for start, end in (shift.split(" - ") for shift in shifts)
+            ]
+        return converted_shifts
+
+    except Exception as e:
+        raise ValidationError(f"Error converting shifts: {str(e)}")
+
+
+def convert_shifts_to_12_hour_format(shifts_dict):
+    """
+    Convert a dictionary of shifts from 24-hour format to 12-hour format (AM/PM).
+
+    Args:
+    shifts_dict (dict): A dictionary where the keys are days of the week and the values are lists of shift strings
+                        in 24-hour format (e.g., "09:00 - 13:00").
+
+    Returns:
+    dict: A dictionary where the keys are days of the week and the values are lists of shift strings
+          in 12-hour format.
+    """
+
+    def to_12_hour_format(time_str):
+        hour, minute = map(int, time_str.split(":"))
+        suffix = "AM"
+        if hour == 0:
+            hour = 12  # Midnight
+        elif hour >= 12:
+            suffix = "PM"
+            if hour > 12:
+                hour -= 12  # Convert to 12-hour format
+        return f"{hour}:{minute:02}{suffix}"
+
+    converted_shifts = {}
+
+    # Convert each day's shifts
+    for day, shifts in shifts_dict.items():
+        converted_shifts[day] = [
+            f"{to_12_hour_format(start)} - {to_12_hour_format(end)}"
+            for start, end in (shift.split(" - ") for shift in shifts)
+        ]
+
+    return converted_shifts
 
 
 def map_date_to_week(year, month, day):
@@ -118,3 +231,65 @@ def get_shift_for_employee_on_date(
         raise ValidationError(f"No shift found for this {employee} in calendar.")
 
     return shifts_by_day
+
+
+def get_end_date(effective_date, max_month):
+    # Start with the effective year and month
+    year = effective_date.year
+    month = effective_date.month
+
+    # Calculate the target month and year
+    month += max_month
+
+    if month > 12:
+        year += 1
+        month -= 12
+
+    # If the original effective date is in November or December, the end date should be December 31
+    if effective_date.month in (11, 12):
+        year = effective_date.year  # Stay in the same year
+        month = 12  # Always return December for Nov & Dec effective dates
+
+    # Get the last day of the target month
+    last_day = calendar.monthrange(year, month)[1]
+    return date(year, month, last_day)
+
+
+def daterange(start_date, end_date):
+    """Generate a range of dates from start_date to end_date."""
+    for n in range(int((end_date - start_date).days) + 1):
+        yield start_date + timedelta(n)
+
+
+def add_shifts_for_effective_date(employee, effective_date, shifts_dict):
+    """
+    Add shifts to the Shift model based on the effective date for the relevant weeks within the same year.
+
+    Args:
+        employee: The employee object.
+        effective_date (datetime.date): The date from which shifts are based.
+        shifts_dict (dict): A dictionary containing shifts for each day of the week.
+
+    """
+    try:
+        effective_date = effective_date.date()
+        last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
+
+        for given_date in daterange(effective_date, last_date):
+
+            shift_data = shifts_dict[day_mapping[given_date.weekday()]]
+
+            week = map_date_to_week(given_date.year, given_date.month, given_date.day)
+
+            calendar, _ = Calendar.objects.get_or_create(
+                employee=employee,
+                year=given_date.year,
+                month=given_date.month,
+                week=week,
+            )
+            shift, created = Shift.objects.update_or_create(
+                calendar=calendar,
+                defaults={day_mapping[given_date.weekday()]: shift_data},
+            )
+    except Exception as e:
+        raise ValidationError(f"Error updating shifts: {str(e)}")

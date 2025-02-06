@@ -19,6 +19,8 @@ class EmployeeSerializer(serializers.ModelSerializer):
     previous_designations = serializers.SerializerMethodField()
     current_reporting_to = serializers.SerializerMethodField()
     previous_reporting_to = serializers.SerializerMethodField()
+    current_effective_date = serializers.SerializerMethodField(allow_null=True)
+    previous_effective_date = serializers.SerializerMethodField(allow_null=True)
 
     class Meta:
         model = Employee
@@ -31,6 +33,8 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "previous_designations",
             "current_reporting_to",
             "previous_reporting_to",
+            "iqama_number",
+            "iqama_expiry_date",
         ] + CommonUserFieldsMixin.common_fields
 
     def get_current_designation(self, obj):
@@ -49,6 +53,25 @@ class EmployeeSerializer(serializers.ModelSerializer):
         return HistorySerializer(
             [History.get_object_from_dict(item) for item in previous_designation],
             context={"data_type": HistoryType.DESIGNATION},
+            many=True,
+        ).data
+
+    def get_current_effective_date(self, obj):
+        """Returns the current effective date history as a nested serialized field."""
+        current_effective_date = obj.effective_date_history.get("current")
+        if current_effective_date:
+            return HistorySerializer(
+                History.get_object_from_dict(current_effective_date),
+                context={"data_type": HistoryType.EFFECTIVE_DATE},
+            ).data
+        return None
+
+    def get_previous_effective_date(self, obj):
+        """Returns the previous EFFECTIVE_DATE as a nested serialized field."""
+        previous_effective_date = obj.effective_date_history.get("previous", [])
+        return HistorySerializer(
+            [History.get_object_from_dict(item) for item in previous_effective_date],
+            context={"data_type": HistoryType.EFFECTIVE_DATE},
             many=True,
         ).data
 
@@ -98,6 +121,9 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "base_salary",
             "designation",
             "reporting_to",
+            "effective_date",
+            "iqama_number",
+            "iqama_expiry_date",
         ] + CommonUserFieldsMixin.common_fields
 
     def validate(self, attrs):
