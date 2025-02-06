@@ -45,6 +45,21 @@ EMPLOYEE_AUTH_TOKEN_TIMEOUT = os.getenv("EMPLOYEE_AUTH_TOKEN_TIMEOUT")
 EMPLOYEE_AUTH_URL_TIMEOUT = os.getenv("EMPLOYEE_AUTH_URL_TIMEOUT")
 
 
+def validate_employee_request(request):
+    if request.data.get("skills", []) == []:
+        raise ValidationError("Please select atleast one skill.")
+    if request.data.get("effective_date", None) == None:
+        raise ValidationError("Effective date is required.")
+    effective_date = request.data["effective_date"]
+
+    if request.data.get("shifts", []) == []:
+        raise ValidationError("Please Add atleast one shift.")
+
+    effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+    if effective_date <= datetime.now():
+        raise ValidationError("Effective date cannot be in the past.")
+
+
 class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.all()
     serializer_class = EmployeeSerializer
@@ -73,26 +88,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         try:
-            if request.data.get("skills", []) == []:
-                return Response(
-                    {"error": "Please select atleast one skill."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            if "shifts" in request.data:
-                shifts = request.data.pop("shifts")
-                check_overlap_shifts(shifts)
-
-            if "effective_date" in request.data:
-                effective_date = request.data["effective_date"]
-
+            validate_employee_request(request)
+            effective_date = request.data["effective_date"]
             effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-            if effective_date <= datetime.now():
-                return Response(
-                    {"error": "Effective date cannot be in the past."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
 
+            shifts = request.data.pop("shifts")
             serializer = EmployeeRegistrationSerializer(data=request.data)
             if serializer.is_valid():
                 employee = serializer.save()
@@ -128,10 +128,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_201_CREATED,
                 )
 
-            error_messages = []
+            error_messages = ""
             for field, messages in serializer.errors.items():
                 for message in messages:
-                    error_messages.append(f"{field}: {message}")
+                    error_messages += f"""{field}: {message}
+"""
             return Response(
                 {"error": error_messages},
                 status=status.HTTP_400_BAD_REQUEST,
