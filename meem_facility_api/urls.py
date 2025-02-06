@@ -12,7 +12,11 @@ urlpatterns = [
     path("api/healthcheck/", HealthCheckAPIView.as_view(), name="healthcheck"),
     path("api/users/", include("users.urls")),
     path("api/jobs/", include("jobs.urls")),
-    re_path(r'^\.well-known/(?P<path>.*)$', serve, {
-        'document_root': os.path.join(settings.BASE_DIR, '.well-known'),
-    }),
+    re_path(
+        r"^\.well-known/(?P<path>.*)$",
+        serve,
+        {
+            "document_root": os.path.join(settings.BASE_DIR, ".well-known"),
+        },
+    ),
 ]

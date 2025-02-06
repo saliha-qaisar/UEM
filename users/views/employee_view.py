@@ -423,7 +423,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"], url_path="auth", url_name="auth")
     def authenticate_link(self, request, *args, **kwargs):
         token = request.query_params.get("token")
-        user_agent = request.headers.get('User-Agent', '').lower()
+        user_agent = request.headers.get("User-Agent", "").lower()
 
         if not token:
             return Response(
@@ -455,12 +455,12 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             encoded_data = urllib.parse.quote(json.dumps(data))
 
-            if 'iphone' in user_agent or 'ipad' in user_agent:
+            if "iphone" in user_agent or "ipad" in user_agent:
                 return redirect(
-                    'https://apps.apple.com/us/app/meem-client-app/idYOUR_APP_ID'
+                    "https://apps.apple.com/us/app/meem-client-app/idYOUR_APP_ID"
                 )
 
-            elif 'android' in user_agent:
+            elif "android" in user_agent:
                 return render(
                     request, "auth_redirect.html", {"encoded_data": encoded_data}
                 )

@@ -5,6 +5,7 @@ from jobs.models import Calendar
 
 
 def create_calendar_for_employee(employee, month):
+    """Create calendar for employee. Accepts employee and month as parameters."""
 
     current_year = now().year
     for month in range(month, 13):

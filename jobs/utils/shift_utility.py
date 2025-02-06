@@ -16,7 +16,7 @@ def check_overlap_shifts(shifts):
     shifts (dict): A dictionary containing the schedule with days as keys and lists of shifts as values.
 
     Returns:
-    bool: True if the shifts are valid, False otherwise.
+    bool: True if the shifts are valid, Otherwise raises a ValidationError.
     """
     for day, shift_list in shifts.items():
         # Convert each shift time range into a tuple of (start_time, end_time) as datetime objects
@@ -241,6 +241,7 @@ def get_shift_for_employee_on_date(
 
 
 def get_end_date(effective_date, max_month):
+    """Calculate the end date based on the effective date and the maximum number of months."""
     # Start with the effective year and month
     year = effective_date.year
     month = effective_date.month
