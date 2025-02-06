@@ -25,6 +25,8 @@ class Client(BaseUser):
         if not self.email:
             raise ValidationError("Email is required for clients.")
 
+        super().clean()
+
     def save(self, *args, **kwargs) -> None:
         """
         Saves the client instance to the database, first performing custom validation checks.
@@ -36,5 +38,7 @@ class Client(BaseUser):
         Raises:
             ValidationError: If any validation check fails, such as when the email is not present.
         """
-        self.clean()
+
+        self.full_clean()
+
         super(Client, self).save(*args, **kwargs)

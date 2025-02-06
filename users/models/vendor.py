@@ -22,6 +22,8 @@ class Vendor(BaseUser):
         if not self.email:
             raise ValidationError("Email is required for vendors.")
 
+        super().clean()
+
     def save(self, *args, **kwargs) -> None:
         """
         Saves the vendor instance to the database, first performing custom validation checks.
@@ -33,5 +35,7 @@ class Vendor(BaseUser):
         Raises:
             ValidationError: If any validation check fails, such as when the email is not present.
         """
-        self.clean()
+
+        self.full_clean()
+
         super(Vendor, self).save(*args, **kwargs)

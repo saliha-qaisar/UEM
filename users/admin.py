@@ -21,6 +21,7 @@ class CustomUserAdmin(UserAdmin):
             "Personal Info",
             {
                 "fields": (
+                    "username",
                     "first_name",
                     "last_name",
                     "phone_number",
@@ -54,6 +55,7 @@ class CustomUserAdmin(UserAdmin):
             {
                 "classes": ("wide",),
                 "fields": (
+                    "username",
                     "email",
                     "password1",
                     "password2",

@@ -127,5 +127,5 @@ class Employee(BaseUser):
                     self.reporting_history, self.reporting_to.id
                 )
 
-        self.clean()
+        self.full_clean()
         super(Employee, self).save(*args, **kwargs)
