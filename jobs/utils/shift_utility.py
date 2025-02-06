@@ -6,6 +6,7 @@ from jobs.models import Shift, Calendar
 from django.core.exceptions import ObjectDoesNotExist
 
 from jobs.constants import day_mapping, MAX_SHIFTS_MONTH
+from jobs.utils.calendar_utility import get_num_weeks_sunday_start
 
 
 def check_overlap_shifts(shifts):
@@ -139,9 +140,7 @@ def map_date_to_week(year, month, day):
     week = (total_days // 7) + 1
 
     # Ensuring the week is valid
-    weeks_in_month = (days_in_month + first_weekday) // 7
-    if (days_in_month + first_weekday) % 7 != 0:
-        weeks_in_month += 1
+    weeks_in_month = get_num_weeks_sunday_start(year, month)
 
     if not (1 <= week <= weeks_in_month):
         raise ValueError(

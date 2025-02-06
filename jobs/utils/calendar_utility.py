@@ -4,15 +4,35 @@ from django.utils.timezone import now
 from jobs.models import Calendar
 
 
+def get_num_weeks_sunday_start(year, month):
+    # Get the number of days in the month and the first weekday of the month
+    num_days = calendar.monthrange(year, month)[1]
+    first_weekday = calendar.monthrange(year, month)[0]  # 0=Monday, 6=Sunday
+
+    # Adjust first weekday for Sunday start
+    # Convert weekday (0 = Monday ... 6 = Sunday) to (0 = Sunday ... 6 = Saturday)
+    if first_weekday == 6:
+        # If the first day is Sunday
+        adjusted_first_weekday = 0
+    else:
+        adjusted_first_weekday = (
+            first_weekday + 1
+        )  # Shift by +1 to make it Sunday-first
+
+    # Calculate the total number of weeks, adjusting for partial weeks
+    weeks = (
+        num_days + adjusted_first_weekday + 6
+    ) // 7  # +6 ensures we round up correctly
+
+    return weeks
+
+
 def create_calendar_for_employee(employee, month):
     """Create calendar for employee. Accepts employee and month as parameters."""
 
     current_year = now().year
     for month in range(month, 13):
-        first_weekday, days_in_month = calendar.monthrange(current_year, month)
-        weeks_in_month = (days_in_month + first_weekday) // 7
-        if (days_in_month + first_weekday) % 7 != 0:
-            weeks_in_month += 1
+        weeks_in_month = get_num_weeks_sunday_start(current_year, month)
         for week in range(1, weeks_in_month + 1):
             Calendar.objects.get_or_create(
                 employee=employee,

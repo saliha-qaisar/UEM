@@ -2,6 +2,8 @@ from datetime import datetime
 import json
 import os
 import urllib.parse
+import json
+
 
 from django.core.cache import cache
 from django.shortcuts import redirect, render
@@ -26,7 +28,6 @@ from users.models import Employee
 from users.permissions import (
     CustomUserPermission,
     IsEmployeeActive,
-    CanViewOffboardedEmployee,
     CanUpdateOrDeleteEmployee,
     CanCreateOrViewAllEmployee,
 )
@@ -47,38 +48,16 @@ OTP_BLOCK_TIME = int(os.getenv("OTP_BLOCK_TIME"))
 
 
 def validate_employee_request(request):
-    if request.data.get("skills", []) == []:
+    if request.get("skills", []) == []:
         raise ValidationError("Please select atleast one skill.")
-    if request.data.get("effective_date", None) == None:
+    if request.get("effective_date", None) == None:
         raise ValidationError("Effective date is required.")
-    effective_date = request.data["effective_date"]
+    effective_date = request["effective_date"]
 
-    if request.data.get("shifts", []) == []:
+    if request.get("shifts", []) == []:
         raise ValidationError("Please Add atleast one shift.")
     else:
-        shifts = request.data["shifts"]
-        try:
-            check_overlap_shifts(shifts)
-
-        except ValidationError as e:
-            raise e
-
-    effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-    if effective_date <= datetime.now():
-        raise ValidationError("Effective date cannot be in the past.")
-
-
-def validate_employee_request(request):
-    if request.data.get("skills", []) == []:
-        raise ValidationError("Please select atleast one skill.")
-    if request.data.get("effective_date", None) == None:
-        raise ValidationError("Effective date is required.")
-    effective_date = request.data["effective_date"]
-
-    if request.data.get("shifts", []) == []:
-        raise ValidationError("Please Add atleast one shift.")
-    else:
-        shifts = request.data["shifts"]
+        shifts = json.loads(request["shifts"])
         try:
             check_overlap_shifts(shifts)
 
@@ -118,17 +97,36 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         try:
-            validate_employee_request(request)
-            effective_date = request.data["effective_date"]
-            effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+            post_data = request.POST.copy()
+            validate_employee_request(post_data)
 
-            shifts = request.data.pop("shifts")
-            serializer = EmployeeRegistrationSerializer(data=request.data)
+            shifts_string = post_data["shifts"]
+            post_data.pop("shifts")
+            if shifts_string:
+                shifts_dict = json.loads(shifts_string)
+
+            effective_date = post_data["effective_date"]
+            effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+            post_data["profile_picture"] = request.FILES.get("profile_picture", None)
+
+            serializer = EmployeeRegistrationSerializer(data=post_data)
             if serializer.is_valid():
                 employee = serializer.save()
+
                 create_calendar_for_employee(employee, month=effective_date.month)
-                shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts)
-                add_shifts_for_effective_date(employee, effective_date, shifts_con)
+                try:
+                    shifts_con = convert_shifts_to_24_hour_format(
+                        shifts_dict=shifts_dict
+                    )
+                    add_shifts_for_effective_date(employee, effective_date, shifts_con)
+                except Exception as e:
+                    employee.delete()
+                    return Response(
+                        {
+                            "error": f"An error occurred while creating the employee account.{str(e)}",
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
 
                 generate_auth_link(employee)
                 return Response(
@@ -167,17 +165,23 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
     def update(self, request, *args, **kwargs):
         try:
-            validate_employee_request(request)
-            effective_date = request.data["effective_date"]
+            post_data = request.POST.copy()
+            validate_employee_request(post_data)
+            shifts_string = post_data["shifts"]
+            post_data.pop("shifts")
+            if shifts_string:
+                shifts_dict = json.loads(shifts_string)
+
+            effective_date = post_data["effective_date"]
             effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
 
-            shifts = request.data.pop("shifts")
             instance = self.get_object()
-            serializer = EmployeeSerializer(instance, data=request.data)
+            post_data["profile_picture"] = request.FILES.get("profile_picture", None)
+            serializer = EmployeeSerializer(instance, data=post_data)
             if serializer.is_valid():
-                serializer.save()
-                shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts)
+                shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts_dict)
                 update_shifts_for_effective_date(instance, effective_date, shifts_con)
+                serializer.save()
 
                 return Response(
                     {
@@ -212,8 +216,12 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         try:
             shifts = []
-            effective_date = request.data.get("effective_date", None)
-            shifts = request.data.get("shifts", [])
+            post_data = request.POST.copy()
+            effective_date = post_data.get("effective_date", None)
+            shifts = post_data.get("shifts", [])
+            profile_pic = request.FILES.get("profile_picture", None)
+            if profile_pic != None:
+                post_data["profile_picture"] = profile_pic
             if effective_date == None and shifts != []:
                 raise ValidationError(
                     "Effective date is required if you want to update shifts."
@@ -228,8 +236,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     raise ValidationError("Effective date cannot be in the past.")
 
             if shifts != []:
-                shifts = request.data.pop("shifts")
-                check_overlap_shifts(shifts)
+                post_data.pop("shifts")
+                if shifts:
+                    shifts_dict = json.loads(shifts)
 
             instance = self.get_object()
             serializer = EmployeeSerializer(instance, data=request.data, partial=True)

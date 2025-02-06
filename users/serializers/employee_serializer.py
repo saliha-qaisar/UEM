@@ -38,6 +38,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "effective_date",
             "current_effective_date",
             "previous_effective_date",
+            "skills",
         ] + CommonUserFieldsMixin.common_fields
 
     def get_current_designation(self, obj):
