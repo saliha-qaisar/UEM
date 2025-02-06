@@ -2,6 +2,7 @@ import os
 from datetime import datetime, timedelta, timezone
 
 from django.core.cache import cache
+from rest_framework.parsers import MultiPartParser
 from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -20,6 +21,8 @@ from users.utils import (
     send_auth_link,
     send_phone_otp,
 )
+from users.utils.celery_utils import process_csv_worker
+
 
 load_dotenv(override=True)
 
@@ -35,8 +38,8 @@ EMPLOYEE_AUTH_URL_TIMEOUT = os.getenv("EMPLOYEE_AUTH_URL_TIMEOUT")
 class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.all()
     serializer_class = EmployeeSerializer
-    authentication_classes = [UserLoggedInAuthentication]
-    permission_classes = [IsAuthenticated, CustomUserPermission]
+    # authentication_classes = [UserLoggedInAuthentication]
+    # permission_classes = [IsAuthenticated, CustomUserPermission]
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
@@ -223,5 +226,44 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     "error": "Error occurred while verifying the authentication link.",
                     "details": str(e),
                 },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="bulk-create",
+        url_name="bulk-create",
+        parser_classes=[MultiPartParser],
+    )
+    def bulk_create(self, request, *args, **kwargs):
+        """
+        Handles bulk employee creation via CSV upload.
+        """
+        try:
+            sheet_file = request.FILES.get("sheet")
+            if not sheet_file:
+                return Response(
+                    {"detail": "Sheet file is required."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            file_path = f"/tmp/{sheet_file.name}"
+            with open(file_path, "wb") as temp_file:
+                for chunk in sheet_file.chunks():
+                    temp_file.write(chunk)
+
+            task = process_csv_worker.delay(file_path)
+
+            return Response(
+                {
+                    "details": "Bulk employee creation started.",
+                    "data": {"task_id": task.id},
+                },
+                status=status.HTTP_202_ACCEPTED,
+            )
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )

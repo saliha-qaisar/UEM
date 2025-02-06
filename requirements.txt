@@ -16,3 +16,4 @@ celery==5.4.0
 redis==5.2.1
 python-magic==0.4.27
 moviepy==2.1.2
+pandas==2.2.3

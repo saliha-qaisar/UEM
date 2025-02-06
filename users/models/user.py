@@ -7,6 +7,7 @@ from users.enums import UserTypes, UserStatus, USER_STATUS_CHOICES
 from users.enums.gender_type import GENDER_TYPE_CHOICES
 from users.models.managers import UserManager
 from users.models.timestamp import Timestamp
+from users.utils import History
 
 
 class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
@@ -30,6 +31,10 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
     is_active = models.BooleanField(default=True)
     is_blocked = models.BooleanField(default=False)
     gender = models.CharField(max_length=10, choices=GENDER_TYPE_CHOICES)
+    effective_date = models.DateField(null=True, blank=True)
+    effective_date_history = models.JSONField(
+        default=History.default_history, null=True, blank=True
+    )
     is_staff = models.BooleanField(default=False)
     token = models.CharField(max_length=256, blank=True, null=True)
     status = models.CharField(
