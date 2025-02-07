@@ -36,9 +36,15 @@ INSTALLED_APPS = [
     "users",
     "jobs",
     "rest_framework",
+    "django_filters",
 ]
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "users.exceptions.custom_exception_handler",
+    "DEFAULT_RENDERER_CLASSES": (
+        "users.renderers.Response",
+        "rest_framework.renderers.JSONRenderer",
+    ),
+    "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
 }
 
 MIDDLEWARE = [

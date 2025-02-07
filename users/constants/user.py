@@ -18,3 +18,4 @@ COORDINATOR_PUBLIC_ACTIONS = [
     "forgot_password_link",
     "reset_password",
 ]
+SKILL_PRIVATE_ACTIONS = ["create", "update", "partial_update", "destroy"]
