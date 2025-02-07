@@ -6,3 +6,4 @@ from .healthcheck_api_view import HealthCheckAPIView
 from .vendor_view import VendorViewSet
 from .task_status_view import TaskStatusViewSet
 from .opt_view import OtpViewSet
+from .skill_view import SkillViewSet
