@@ -177,6 +177,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             ValidationError,
         ) as e:
 
+            employee.delete()
             return Response(
                 {
                     "error": f"An error occurred while creating the employee account.{str(e)}",
