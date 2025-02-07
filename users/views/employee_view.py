@@ -74,8 +74,8 @@ def validate_employee_request(request):
 class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.all()
     serializer_class = EmployeeSerializer
-    # authentication_classes = [UserLoggedInAuthentication]
-    # permission_classes = [IsAuthenticated, CustomUserPermission]
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated, CustomUserPermission]
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
@@ -425,6 +425,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             if not sheet_file:
                 return Response(
                     {"detail": "Sheet file is required."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            allowed_extension = ".csv"
+            file_extension = os.path.splitext(sheet_file.name)[1].lower()
+
+            if file_extension != allowed_extension:
+                return Response(
+                    {"detail": f"Invalid file type. Allowed type: {allowed_extension}"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 

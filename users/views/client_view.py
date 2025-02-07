@@ -19,7 +19,7 @@ from users.utils import (
     reset_password_utility,
     send_email_otp,
     send_phone_otp,
-    get_user_or_404
+    get_user_or_404,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import CLIENT_PUBLIC_ACTIONS
@@ -73,7 +73,9 @@ class ClientViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {"error": f"An error occurred while creating the client account. {str(e)}"},
+                {
+                    "error": f"An error occurred while creating the client account. {str(e)}"
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -260,12 +262,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                 message if the token is invalid or expired, the password and
                 confirm password do not match, or the user is not found.
         """
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return None
-
-        token = auth_header.split(" ")[1]
-
+        token = request.headers.get("Reset-Password-Token")
         new_password = request.data.get("new_password")
         confirm_password = request.data.get("confirm_password")
 
