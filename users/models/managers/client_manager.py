@@ -4,6 +4,15 @@ from users.models.managers import UserManager
 
 
 class ClientManager(UserManager, models.Manager):
+    def create_client(self, phone_number, **extra_fields):
+        if not phone_number:
+            raise ValueError("Phone number must be set for Client")
+
+        user = self.model(phone_number=phone_number, **extra_fields)
+        user.set_password(None)
+        user.save(using=self._db)
+        return user
+
     def get_client_by_id(self, client_id):
         """
         Retrieve an client by ID.

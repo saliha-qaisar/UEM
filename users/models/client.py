@@ -15,16 +15,6 @@ class Client(BaseUser):
         verbose_name = "Client"
         verbose_name_plural = "Clients"
 
-    def clean(self) -> None:
-        """
-        Performs custom validations on the client's data.
-
-        Raises:
-            ValidationError: If the email is not present.
-        """
-        if not self.email:
-            raise ValidationError("Email is required for clients.")
-
     def save(self, *args, **kwargs) -> None:
         """
         Saves the client instance to the database, first performing custom validation checks.

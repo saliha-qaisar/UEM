@@ -1,9 +1,9 @@
 {
 	"info": {
-		"_postman_id": "01d9f505-5c2b-4ed1-8b06-16b53ff9471c",
+		"_postman_id": "b82bb9ae-89ad-4dc8-a84b-aada984b2471",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "29426324"
+		"_exporter_id": "24503488"
 	},
 	"item": [
 		{
@@ -101,6 +101,9 @@
 						{
 							"name": "Client Login",
 							"request": {
+								"auth": {
+									"type": "noauth"
+								},
 								"method": "POST",
 								"header": [
 									{
@@ -110,14 +113,14 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n           \"username\": \"client@example.com\",\n           \"password\": \"password123\"\n         }",
+									"raw": "{\n    \"phone_number\": \"+923014398711\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "{{base_user}}/login/client/",
+								"url": "{{base_user}}/api/users/client/login/",
 								"description": "Generated from cURL: curl -X POST http://localhost:8000/login/client/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"username\": \"client@example.com\",\n           \"password\": \"password123\"\n         }'\n"
 							},
 							"response": []
@@ -125,6 +128,9 @@
 						{
 							"name": "Client Signup",
 							"request": {
+								"auth": {
+									"type": "noauth"
+								},
 								"method": "POST",
 								"header": [
 									{
@@ -140,7 +146,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"email\": \"mateehullah89@gmail.com\",\n    \"phone_number\": \"+923029840566\",\n    \"password\": \"Abcd1234@\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\",\n    \"gender\": \"Male\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014398711\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -583,6 +589,37 @@
 									]
 								},
 								"url": "http://localhost:8000/api/users/employee/35/"
+							},
+							"response": []
+						},
+						{
+							"name": "Auth link",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer <token>",
+										"type": "text"
+									}
+								],
+								"url": "{{base_user}}/api/users/employee/auth/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "OTP",
+					"item": [
+						{
+							"name": "otp varify",
+							"request": {
+								"method": "GET",
+								"header": []
 							},
 							"response": []
 						}

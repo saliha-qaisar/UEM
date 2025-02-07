@@ -6,6 +6,7 @@ from users.views import (
     EmployeeViewSet,
     VendorViewSet,
     LogoutViewSet,
+    OtpViewSet,
     SkillViewSet,
 )
 
@@ -14,6 +15,7 @@ router.register("client", ClientViewSet, basename="client")
 router.register("coordinator", CoordinatorViewSet, basename="coordinator")
 router.register("employee", EmployeeViewSet, basename="employee")
 router.register("vendor", VendorViewSet, basename="vendor")
+router.register("OTP", OtpViewSet, basename="OTP")
 router.register("", LogoutViewSet, basename="logout")
 router.register("skill", SkillViewSet, basename="skill")
 

@@ -33,11 +33,10 @@ from users.permissions import (
 )
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 from users.utils import (
-    authenticate_and_generate_token,
     decode_token,
     generate_auth_link,
     send_phone_otp,
-    activate_user,
+    get_user_or_404,
 )
 
 load_dotenv(override=True)
@@ -290,20 +289,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         try:
             phone_number = request.data.get("phone_number")
 
-            try:
-                employee = Employee.objects.get_employee_by_phone_number(phone_number)
-            except Employee.DoesNotExist:
-                return Response(
-                    {"error": "No employee found with this phone number."},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
+            user = get_user_or_404(phone_number)
 
-            if employee.is_blocked:
+            if user.is_blocked:
                 return Response(
                     {"error": "You are blocked."}, status=status.HTTP_400_BAD_REQUEST
                 )
 
-            if employee:
+            if user:
                 resend_otp = cache.get(f"resend_otp_{phone_number}")
 
                 if resend_otp:
@@ -332,71 +325,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=["post"], url_path="otpVerify", url_name="otp-verify")
-    def otp_verify(self, request, *args, **kwargs):
-        try:
-            phone_number = request.data.get("phone_number")
-            otp = request.data.get("otp")
-
-            if cache.get(f"otp_blocked_{phone_number}"):
-                return Response(
-                    {
-                        "error": "Too many failed attempts. Please try again later or contact support."
-                    },
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-
-            cached_otp = cache.get(f"otp_{phone_number}")
-            attempts = cache.get(f"otp_attempts_{phone_number}", 0)
-
-            if cached_otp and cached_otp == otp:
-                cache.delete(f"otp_attempts_{phone_number}")
-                cache.delete(f"otp_blocked_{phone_number}")
-                cache.delete(f"otp_{phone_number}")
-                cache.delete(f"resend_otp_{phone_number}")
-
-                try:
-                    employee = Employee.objects.get_employee_by_phone_number(
-                        phone_number
-                    )
-                except Employee.DoesNotExist:
-                    return Response(
-                        {"error": "No employee found with this phone number."},
-                        status=status.HTTP_404_NOT_FOUND,
-                    )
-                activate_user(employee)
-                access_token = authenticate_and_generate_token(employee)
-                return Response(
-                    {
-                        "data": {"access_token": str(access_token)},
-                        "details": "OTP verified successfully. You are now logged in.",
-                    },
-                    status=status.HTTP_200_OK,
-                )
-
-            attempts += 1
-            cache.set(f"otp_attempts_{phone_number}", attempts, timeout=OTP_BLOCK_TIME)
-
-            if attempts > OTP_ATTEMPT_LIMIT:
-                cache.set(f"otp_blocked_{phone_number}", True, timeout=OTP_BLOCK_TIME)
-                return Response(
-                    {
-                        "error": "Too many failed attempts. Please try again later or contact support."
-                    },
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-            return Response(
-                {"error": "Invalid OTP. Please try again."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        except Exception as e:
-            return Response(
-                {
-                    "error": "An error occurred while verifying the OTP.",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
     @action(detail=False, methods=["post"], url_path="sendAuth", url_name="send-auth")
     def send_auth(self, request, *args, **kwargs):
         try:
@@ -408,15 +336,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            try:
-                employee = Employee.objects.get_employee_by_phone_number(phone_number)
-            except Employee.DoesNotExist:
-                return Response(
-                    {"error": "No employee found with this phone number."},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
-
-            generate_auth_link(employee)
+            user = get_user_or_404(phone_number)
+            generate_auth_link(user)
             return Response(
                 {"details": "Authentication link has been sent."},
                 status=status.HTTP_200_OK,
@@ -429,7 +350,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=["get"], url_path="auth", url_name="auth")
+    @action(detail=False, methods=["post"], url_path="auth", url_name="auth")
     def authenticate_link(self, request, *args, **kwargs):
         token = request.query_params.get("token")
         user_agent = request.headers.get("User-Agent", "").lower()
