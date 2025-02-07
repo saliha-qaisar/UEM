@@ -12,3 +12,4 @@ from .history import History
 from .jwt_utility import authenticate_and_generate_token, decode_token, encode_token
 from .mixins_utility import CommonUserFieldsMixin
 from .user_utility import activate_user
+from .serializers_error_format import format_serializer_errors

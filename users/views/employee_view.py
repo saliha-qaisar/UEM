@@ -65,7 +65,7 @@ def validate_employee_request(request):
             raise e
 
     effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-    if effective_date <= datetime.now():
+    if effective_date < datetime.now():
         raise ValidationError("Effective date cannot be in the past.")
 
 
