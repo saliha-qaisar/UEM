@@ -522,7 +522,7 @@
 										},
 										{
 											"key": "effective_date",
-											"value": "2025-08-01",
+											"value": "2025-12-30",
 											"type": "text"
 										},
 										{
@@ -574,6 +574,11 @@
 											"key": "profile_picture",
 											"type": "file",
 											"src": "/Users/dev/Downloads/cats.jpg"
+										},
+										{
+											"key": "skills",
+											"value": "2",
+											"type": "text"
 										}
 									]
 								},
@@ -1457,6 +1462,164 @@
 									"key": "employee_id",
 									"value": "9",
 									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Skill",
+			"item": [
+				{
+					"name": "Get All SKills",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/skill/"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Skill",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n        \"name\": \"New  Introduced\",\n        \"description\": \"hello worls\",\n        \"is_active\": true\n    }\n\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/skill/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Skill",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{base_user}}/api/users/skill/10/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Skill",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\":\"New why\",\n    \"description\":\"Descriptionn is required\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/skill/10/"
+					},
+					"response": []
+				},
+				{
+					"name": "Partially update skill",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"description\":\"Update\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/skill/10/"
+					},
+					"response": []
+				},
+				{
+					"name": "Search Skillset",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_user}}/api/users/skill/?search=hell",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"skill",
+								""
+							],
+							"query": [
+								{
+									"key": "description",
+									"value": "Update",
+									"disabled": true
+								},
+								{
+									"key": "search",
+									"value": "hell"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Filter Skill",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/users/skill/?name=Plumber,Technician",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"skill",
+								""
+							],
+							"query": [
+								{
+									"key": "name",
+									"value": "Plumber,Technician"
 								}
 							]
 						}

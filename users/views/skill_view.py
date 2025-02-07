@@ -9,6 +9,9 @@ from users.permissions import IsAdminOrSuperAdmin
 from rest_framework.response import Response
 from rest_framework import status
 from users.utils import format_serializer_errors
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter
+from users.filter_sets import SkillFilter
 
 
 class SkillViewSet(ModelViewSet):
@@ -16,6 +19,9 @@ class SkillViewSet(ModelViewSet):
     permission_classes = [IsAuthenticated]
     queryset = Skill.objects.all()
     serializer_class = SkillSerializer
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    search_fields = ["name", "description"]
+    filterset_class = SkillFilter
 
     def get_permissions(self):
         if self.action in SKILL_PRIVATE_ACTIONS:
