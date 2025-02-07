@@ -37,6 +37,8 @@ from users.utils import (
     generate_auth_link,
     send_phone_otp,
     get_user_or_404,
+    send_auth_link,
+    generate_and_cached_otp,
 )
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
@@ -67,7 +69,7 @@ def validate_employee_request(request):
             raise e
 
     effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-    if effective_date <= datetime.now():
+    if effective_date < datetime.now():
         raise ValidationError("Effective date cannot be in the past.")
 
 
@@ -133,14 +135,26 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         status=status.HTTP_400_BAD_REQUEST,
                     )
 
-                generate_auth_link(employee)
-                return Response(
-                    {
-                        "details": "Employee account created successfully. Authentication link has been sent.",
-                        "data": serializer.data,
-                    },
-                    status=status.HTTP_201_CREATED,
-                )
+                auth_link = generate_auth_link(employee)
+                if os.environ.get("ENVIRONMENT") == "production":
+
+                    send_auth_link(employee.phone_number, auth_link)
+
+                    return Response(
+                        {
+                            "details": "Employee account created successfully. Authentication link has been sent.",
+                            "data": {"auth_link": auth_link},
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
+                else:
+
+                    return Response(
+                        {
+                            "details": "Employee account created successfully. Authentication link has been sent.",
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
 
             error_messages = ""
             for field, messages in serializer.errors.items():
@@ -313,16 +327,24 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         },
                         status=status.HTTP_200_OK,
                     )
+                if os.environ.get("ENVIRONMENT") == "production":
+                    send_phone_otp.apply_async((phone_number,))
 
-                send_phone_otp.apply_async((phone_number,))
-
-                return Response(
-                    {
-                        "data": {"phone_number": phone_number},
-                        "details": "OTP sent successfully.",
-                    },
-                    status=status.HTTP_200_OK,
-                )
+                    return Response(
+                        {
+                            "data": {"phone_number": phone_number},
+                            "details": "OTP sent successfully.",
+                        },
+                        status=status.HTTP_200_OK,
+                    )
+                else:
+                    otp = generate_and_cached_otp(phone_number)
+                    return Response(
+                        {
+                            "data": {"phone_number": phone_number, "otp": otp},
+                            "details": "OTP sent successfully.",
+                        }
+                    )
         except Exception as e:
             return Response(
                 {
@@ -343,11 +365,23 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
 
             user = get_user_or_404(phone_number)
-            generate_auth_link(user)
-            return Response(
-                {"details": "Authentication link has been sent."},
-                status=status.HTTP_200_OK,
-            )
+            auth_link = generate_auth_link(user)
+            if os.getenv("ENVIRONMENT") == "production":
+
+                send_auth_link(user.phone_number, auth_link)
+
+                return Response(
+                    {"details": "Authentication link has been sent."},
+                    status=status.HTTP_200_OK,
+                )
+            else:
+                return Response(
+                    {
+                        "details": "Authentication link has been sent.",
+                        "data": {"auth_link": auth_link},
+                    },
+                    status=status.HTTP_200_OK,
+                )
         except Exception as e:
             return Response(
                 {

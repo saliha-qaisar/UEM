@@ -6,7 +6,8 @@ from users.models.timestamp import Timestamp
 
 class Skill(Timestamp):
     name = models.CharField(max_length=50, unique=True)
-    equipments = ArrayField(models.CharField(max_length=100), blank=True, default=list)
+    description = models.CharField(max_length=250)
+    is_active = models.BooleanField(default=True)
 
     def __str__(self) -> str:
-        return self.name
+        return f"{self.name} - {self.description}" if self.description else self.name

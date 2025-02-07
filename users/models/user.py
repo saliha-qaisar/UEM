@@ -40,7 +40,7 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
 
     objects = UserManager()
     USERNAME_FIELD = "username"
-    REQUIRED_FIELDS = ["phone_number", "first_name", "last_name", "gender"]
+    REQUIRED_FIELDS = ["phone_number", "first_name", "last_name"]
 
     class Meta:
         ordering = ["-created_at"]

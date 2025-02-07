@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib import admin
 from users.models import Client, Employee, Coordinator, Designation, Skill
+from django.contrib.auth.password_validation import validate_password
+
 
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
@@ -22,7 +24,6 @@ class CustomUserAdmin(UserAdmin):
             "Personal Info",
             {
                 "fields": (
-                    "username",
                     "first_name",
                     "last_name",
                     "phone_number",
@@ -56,7 +57,6 @@ class CustomUserAdmin(UserAdmin):
             {
                 "classes": ("wide",),
                 "fields": (
-                    "username",
                     "email",
                     "password1",
                     "password2",
@@ -100,6 +100,45 @@ class CoordinatorAdmin(CustomUserAdmin):
         ),
     )
 
+    def save_model(self, request, obj, form, change):
+        """Assign email as username for Coordinators."""
+        obj.username = obj.email
+        super().save_model(request, obj, form, change)
+
+
+class EmployeeCreationForm(forms.ModelForm):
+    class Meta:
+        model = Employee
+        exclude = (
+            'password',
+            'username',
+        )
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.set_password(None)
+        instance.username = instance.phone_number
+        if commit:
+            instance.save()
+        return instance
+
+
+class ClientCreationForm(forms.ModelForm):
+    class Meta:
+        model = Employee
+        exclude = (
+            'password',
+            'username',
+        )
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.set_password(None)
+        instance.username = instance.phone_number
+        if commit:
+            instance.save()
+        return instance
+
 
 class EmployeeForm(forms.ModelForm):
     class Meta:
@@ -113,68 +152,22 @@ class EmployeeForm(forms.ModelForm):
         return skills
 
 
-class EmployeeAdmin(CustomUserAdmin):
-    """
-    Admin configuration for the Employee model, extending CustomUserAdmin.
-    Adds employee-specific fields such as designation, salary details, and skills.
-    """
+class EmployeeAdmin(admin.ModelAdmin):
+    form = EmployeeCreationForm
 
-    model = Employee
-    form = EmployeeForm
-    fieldsets = CustomUserAdmin.fieldsets + (
-        (
-            "Employee Info",
-            {
-                "fields": (
-                    "designation",
-                    "reporting_to",
-                    "reporting_history",
-                    "designation_history",
-                    "skills",
-                    "type",
-                    "base_salary",
-                    "per_job_pay",
-                    "per_hour_pay",
-                    "effective_date",
-                    "effective_date_history",
-                    "iqama_number",
-                    "iqama_expiry_date",
-                )
-            },
-        ),
-    )
-    add_fieldsets = CustomUserAdmin.add_fieldsets + (
-        (
-            "Employee Info",
-            {
-                "fields": (
-                    "designation",
-                    "reporting_to",
-                    "reporting_history",
-                    "designation_history",
-                    "skills",
-                    "type",
-                    "base_salary",
-                    "per_job_pay",
-                    "per_hour_pay",
-                    "effective_date",
-                    "effective_date_history",
-                    "iqama_number",
-                    "iqama_expiry_date",
-                )
-            },
-        ),
-    )
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.set_password(None)
+        super().save_model(request, obj, form, change)
 
 
-class ClientAdmin(CustomUserAdmin):
-    """
-    Admin configuration for the Client model, inheriting from CustomUserAdmin.
-    """
+class ClientAdmin(admin.ModelAdmin):
+    form = ClientCreationForm
 
-    model = Client
-    fieldsets = CustomUserAdmin.fieldsets
-    add_fieldsets = CustomUserAdmin.add_fieldsets
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.set_password(None)
+        super().save_model(request, obj, form, change)
 
 
 admin.site.register(Coordinator, CoordinatorAdmin)

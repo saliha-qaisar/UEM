@@ -19,7 +19,7 @@ from users.utils import (
     reset_password_utility,
     send_email_otp,
     send_phone_otp,
-    get_user_or_404
+    get_user_or_404,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import CLIENT_PUBLIC_ACTIONS
@@ -73,7 +73,9 @@ class ClientViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {"error": f"An error occurred while creating the client account. {str(e)}"},
+                {
+                    "error": f"An error occurred while creating the client account. {str(e)}"
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
