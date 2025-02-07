@@ -112,6 +112,7 @@ class EmployeeCreationForm(forms.ModelForm):
         exclude = (
             'password',
             'username',
+            'email',
         )
 
     def save(self, commit=True):
@@ -129,6 +130,7 @@ class ClientCreationForm(forms.ModelForm):
         exclude = (
             'password',
             'username',
+            'email',
         )
 
     def save(self, commit=True):
