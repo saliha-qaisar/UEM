@@ -6,6 +6,7 @@ import json
 
 
 from django.core.cache import cache
+from rest_framework.parsers import MultiPartParser
 from django.shortcuts import redirect, render
 from django.forms import ValidationError
 from dotenv import load_dotenv
@@ -37,7 +38,13 @@ from users.utils import (
     generate_auth_link,
     send_phone_otp,
     get_user_or_404,
+    send_auth_link,
+    generate_and_cached_otp,
 )
+from users.utils.celery_utils import process_csv_worker
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter
+from users.filter_sets import EmployeeFilter
 
 load_dotenv(override=True)
 
@@ -73,6 +80,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     serializer_class = EmployeeSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    search_fields = ["first_name", "last_name", "phone_number", "iqama_number"]
+    filterset_class = EmployeeFilter
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
@@ -118,7 +128,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         shifts_dict=shifts_dict
                     )
                     add_shifts_for_effective_date(employee, effective_date, shifts_con)
-                    generate_auth_link(employee)
                 except Exception as e:
                     employee.delete()
                     return Response(
@@ -128,13 +137,26 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         status=status.HTTP_400_BAD_REQUEST,
                     )
 
-                return Response(
-                    {
-                        "details": "Employee account created successfully. Authentication link has been sent.",
-                        "data": serializer.data,
-                    },
-                    status=status.HTTP_201_CREATED,
-                )
+                auth_link = generate_auth_link(employee)
+                if os.environ.get("ENVIRONMENT") == "production":
+
+                    send_auth_link(employee.phone_number, auth_link)
+
+                    return Response(
+                        {
+                            "details": "Employee account created successfully. Authentication link has been sent.",
+                            "data": {"auth_link": auth_link},
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
+                else:
+
+                    return Response(
+                        {
+                            "details": "Employee account created successfully. Authentication link has been sent.",
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
 
             error_messages = ""
             for field, messages in serializer.errors.items():
@@ -308,16 +330,24 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         },
                         status=status.HTTP_200_OK,
                     )
+                if os.environ.get("ENVIRONMENT") == "production":
+                    send_phone_otp.apply_async((phone_number,))
 
-                send_phone_otp.apply_async((phone_number,))
-
-                return Response(
-                    {
-                        "data": {"phone_number": phone_number},
-                        "details": "OTP sent successfully.",
-                    },
-                    status=status.HTTP_200_OK,
-                )
+                    return Response(
+                        {
+                            "data": {"phone_number": phone_number},
+                            "details": "OTP sent successfully.",
+                        },
+                        status=status.HTTP_200_OK,
+                    )
+                else:
+                    otp = generate_and_cached_otp(phone_number)
+                    return Response(
+                        {
+                            "data": {"phone_number": phone_number, "otp": otp},
+                            "details": "OTP sent successfully.",
+                        }
+                    )
         except Exception as e:
             return Response(
                 {
@@ -338,11 +368,23 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
 
             user = get_user_or_404(phone_number)
-            generate_auth_link(user)
-            return Response(
-                {"details": "Authentication link has been sent."},
-                status=status.HTTP_200_OK,
-            )
+            auth_link = generate_auth_link(user)
+            if os.getenv("ENVIRONMENT") == "production":
+
+                send_auth_link(user.phone_number, auth_link)
+
+                return Response(
+                    {"details": "Authentication link has been sent."},
+                    status=status.HTTP_200_OK,
+                )
+            else:
+                return Response(
+                    {
+                        "details": "Authentication link has been sent.",
+                        "data": {"auth_link": auth_link},
+                    },
+                    status=status.HTTP_200_OK,
+                )
         except Exception as e:
             return Response(
                 {
@@ -404,5 +446,52 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 {
                     "error": "Error occurred while verifying the authentication link.",
                 },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="bulk-create",
+        url_name="bulk-create",
+        parser_classes=[MultiPartParser],
+    )
+    def bulk_create(self, request, *args, **kwargs):
+        """
+        Handles bulk employee creation via CSV upload.
+        """
+        try:
+            sheet_file = request.FILES.get("sheet")
+            if not sheet_file:
+                return Response(
+                    {"detail": "Sheet file is required."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            allowed_extension = ".csv"
+            file_extension = os.path.splitext(sheet_file.name)[1].lower()
+
+            if file_extension != allowed_extension:
+                return Response(
+                    {"detail": f"Invalid file type. Allowed type: {allowed_extension}"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            file_path = f"/tmp/{sheet_file.name}"
+            with open(file_path, "wb") as temp_file:
+                for chunk in sheet_file.chunks():
+                    temp_file.write(chunk)
+
+            task = process_csv_worker.delay(file_path)
+
+            return Response(
+                {
+                    "details": "Bulk employee creation started.",
+                    "data": {"task_id": task.id},
+                },
+                status=status.HTTP_202_ACCEPTED,
+            )
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )

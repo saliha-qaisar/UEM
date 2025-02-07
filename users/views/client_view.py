@@ -263,12 +263,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                 message if the token is invalid or expired, the password and
                 confirm password do not match, or the user is not found.
         """
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return None
-
-        token = auth_header.split(" ")[1]
-
+        token = request.headers.get("Reset-Password-Token")
         new_password = request.data.get("new_password")
         confirm_password = request.data.get("confirm_password")
 

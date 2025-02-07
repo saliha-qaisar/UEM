@@ -191,5 +191,5 @@ class Employee(BaseUser):
                     self.effective_date_history, self.effective_date.isoformat()
                 )
 
-        self.clean()
+        self.full_clean()
         super(Employee, self).save(*args, **kwargs)

@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("users", "0009_alter_baseuser_status_alter_designation_name_and_more"),
+        ("users", "0010_alter_baseuser_gender_alter_baseuser_status"),
     ]
 
     operations = [
