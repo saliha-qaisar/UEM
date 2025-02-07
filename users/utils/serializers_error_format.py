@@ -14,4 +14,4 @@ def format_serializer_errors(serializer):
         for message in messages:
             error_messages += f"{field}: {message}\n"
 
-    return error_messages.strip()  # Remove the trailing newline if there's any
+    return error_messages.strip()

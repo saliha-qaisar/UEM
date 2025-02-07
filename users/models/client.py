@@ -26,5 +26,7 @@ class Client(BaseUser):
         Raises:
             ValidationError: If any validation check fails, such as when the email is not present.
         """
-        self.clean()
+
+        self.full_clean()
+
         super(Client, self).save(*args, **kwargs)

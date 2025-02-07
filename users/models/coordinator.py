@@ -76,6 +76,8 @@ class Coordinator(BaseUser):
                     self.designation_history, self.designation.id
                 )
 
+        super().clean()
+
     def save(self, *args, **kwargs) -> None:
         """
         Saves the Client instance after performing the clean method to ensure
@@ -86,7 +88,7 @@ class Coordinator(BaseUser):
             **kwargs: Arbitrary keyword arguments.
         """
 
-        self.clean()
+        self.full_clean()
         super(Coordinator, self).save(*args, **kwargs)
 
     class Meta:

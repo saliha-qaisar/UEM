@@ -58,8 +58,7 @@ def generate_auth_link(user):
         str(token),
         timeout=int(EMPLOYEE_AUTH_URL_TIMEOUT),
     )
-    auth_link = f"{EMPLOYEE_AUTH_URL}?token={str(token)}"
-    send_auth_link(user.phone_number, auth_link)
+    return f"{EMPLOYEE_AUTH_URL}?token={str(token)}"
 
 
 @shared_task(bind=True, max_retries=3)
