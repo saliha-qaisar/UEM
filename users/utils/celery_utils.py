@@ -45,57 +45,57 @@ def process_csv_worker(file_path):
                     )
                     continue
 
-                primary_skill = None
-                if pd.notna(row['primary_skill']):
-                    primary_skill = Skill.objects.filter(
-                        id=int(row['primary_skill'])
-                    ).first()
-                    if not primary_skill:
-                        errors.append(
-                            f"Row {row_number}: Primary skill ID {row['primary_skill']} does not exist."
-                        )
-                        continue
-
-                secondary_skills = []
-                if pd.notna(row['secondary_skill']):
-                    skill_ids = [
-                        int(skill.strip())
-                        for skill in row['secondary_skill'].split(',')
-                        if skill.strip().isdigit()
+                skills = []
+                if pd.notna(row['skill']):
+                    skill_names = [
+                        skill.strip()
+                        for skill in row['skill'].split(',')
+                        if skill.strip()
                     ]
-                    secondary_skills = list(Skill.objects.filter(id__in=skill_ids))
-                    missing_skills = set(skill_ids) - {s.id for s in secondary_skills}
+
+                    skills = list(Skill.objects.filter(name__in=skill_names))
+
+                    existing_skill_names = {s.name for s in skills}
+                    missing_skills = set(skill_names) - existing_skill_names
+
                     if missing_skills:
                         errors.append(
-                            f"Row {row_number}: Secondary skill IDs {missing_skills} do not exist."
+                            f"Row {row_number}: Secondary skill names {missing_skills} do not exist."
                         )
                         continue
 
                 designation = None
                 if pd.notna(row['designation']):
-                    designation = Designation.objects.filter(
-                        id=int(row['designation'])
-                    ).first()
+                    designation = Designation.objects.get(name=row['designation'])
                     if not designation:
                         errors.append(
-                            f"Row {row_number}: Designation ID {row['designation']} does not exist."
+                            f"Row {row_number}: Designation {row['designation']} does not exist."
                         )
                         continue
+                iqama_number = None
+                if pd.notna(row['iqama_number']):
+                    iqama_number = row['iqama_number']
 
+                iqama_expiry_date = None
+                if pd.notna(row['iqama_expiry_date']):
+                    iqama_expiry_date = datetime.datetime.strptime(
+                        row['iqama_expiry_date'], '%d-%m-%Y'
+                    ).date()
                 reporting_to = None
-                if pd.notna(row['reporting_to']):
+                if (
+                    pd.notna(row['reporting_to_first_name'])
+                    and pd.notna(row['reporting_to_last_name'])
+                    and pd.notna(row['reporting_to_phone_number'])
+                ):
                     reporting_to = Employee.objects.filter(
-                        id=int(row['reporting_to'])
+                        first_name=row['reporting_to_first_name'],
+                        last_name=row['reporting_to_last_name'],
+                        phone_number=row['reporting_to_phone_number'],
                     ).first()
 
                     if not reporting_to:
-                        reporting_to = Coordinator.objects.filter(
-                            id=int(row['reporting_to'])
-                        ).first()
-
-                    if not reporting_to:
                         errors.append(
-                            f"Row {row_number}: Reporting to ID {row['reporting_to']} does not exist."
+                            f"Row {row_number}: Reporting to {row['reporting_to_first_name']} {row['reporting_to_last_name']} does not exist."
                         )
                         continue
 
@@ -113,13 +113,13 @@ def process_csv_worker(file_path):
                     username=row['phone_number'],
                     per_job_pay=float(row['per_job_pay']),
                     per_hour_pay=float(row['per_hour_pay']),
+                    iqama_number=iqama_number,
+                    iqama_expiry_date=iqama_expiry_date,
                 )
                 employee.save()
 
-                if primary_skill:
-                    employee.primary_skill.add(primary_skill)
-                if secondary_skills:
-                    employee.secondary_skill.add(*secondary_skills)
+                if skills:
+                    employee.skills.add(*skills)
 
                 calendar = Calendar(
                     employee=employee, year=year, month=month, week=week

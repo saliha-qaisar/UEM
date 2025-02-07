@@ -39,6 +39,13 @@ Make sure you have all the required dependencies listed in the `requirements.txt
 pip install -r requirements.txt
 ```
 
+Also install `libmagic`
+
+#### For MacOS:
+```bash
+brew install libmagic
+```
+
 ### 4. Set Up the Environment Variables
 
 Before running the application, create a `.env` file from the provided `.env.example` and update it with the necessary information.
@@ -59,17 +66,27 @@ To maintain code quality, pre-commit hooks have been configured. Make sure to in
 ```bash
 pre-commit install
 ```
+### 7. Run Seeding Files
 
-### 7. Run the Application
+To add dummy data you need to run seeding file in the sequence:
+
+```bash
+python3 manage.py seed_user_data
+```
+```bash
+python3 manage.py seed_jobs_data
+```
+### 8. Run the Application
 
 Start the Django server using the following command:
 
 ```bash
 python3 manage.py runserver
 ```
-### 8. Install Redis
+### 9. Install Redis
 
 To handle background tasks efficiently, the project uses Redis as the message broker for Celery.
+
 #### i. For Ubuntu/Debian:
 ```bash
 sudo apt update
@@ -96,7 +113,7 @@ brew services start redis
 
 Download Redis from [Memurai](https://www.memurai.com/) or [MSOpenTech Redis](https://github.com/microsoftarchive/redis) (since official Redis is not available for Windows).
 
-### 8. Start Celery Worker
+### 10. Start Celery Worker
 After installing Redis, start the Celery worker using:
 ```bash
 celery -A meem_facility_api worker --loglevel=info

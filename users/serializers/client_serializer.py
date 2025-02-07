@@ -22,15 +22,9 @@ class ClientSerializer(serializers.ModelSerializer):
 class ClientRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client
-        fields = [
-            "password",
-        ] + CommonUserFieldsMixin.common_fields
+        fields = CommonUserFieldsMixin.common_fields
 
     def validate(self, attrs):
-        if not attrs.get("email"):
-            raise serializers.ValidationError(
-                {"email": "Email is required for clients."}
-            )
         if not attrs.get("phone_number"):
             raise serializers.ValidationError(
                 {"phone_number": "Phone number is required for clients."}
@@ -38,21 +32,5 @@ class ClientRegistrationSerializer(serializers.ModelSerializer):
         return super().validate(attrs)
 
     def create(self, validated_data):
-        validated_data["username"] = validated_data["email"]
-        return Client.objects.create_user(**validated_data)
-
-
-class ClientTokenObtainPairSerializer(serializers.Serializer):
-    username = serializers.CharField()
-    password = serializers.CharField()
-
-    def validate(self, attrs):
-        email_or_phone = attrs.get("username")
-        password = attrs.get("password")
-        client = Client.objects.get_client_by_email_or_phone(email_or_phone)
-
-        if client and client.check_password(password):
-            access_token = authenticate_and_generate_token(client)
-            return {"access_token": access_token}
-
-        raise serializers.ValidationError("Invalid credentials")
+        validated_data["username"] = validated_data["phone_number"]
+        return Client.objects.create_client(**validated_data)

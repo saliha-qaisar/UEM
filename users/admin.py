@@ -1,92 +1,184 @@
-from django.contrib import admin
 from django import forms
-from django.contrib.auth.password_validation import validate_password
+from django.contrib import admin
 from users.models import Client, Employee, Coordinator, Designation, Skill
 
-
-class ClientCreationForm(forms.ModelForm):
-    class Meta:
-        model = Client
-        exclude = ("username",)
-
-    def clean_password(self):
-        password = self.cleaned_data.get("password")
-        validate_password(password, self.instance)
-        return password
-
-    def save(self, commit=True):
-        instance = super().save(commit=False)
-        instance.username = instance.email
-        if self.cleaned_data.get("password"):
-            instance.set_password(self.cleaned_data["password"])
-        if commit:
-            instance.save()
-        return instance
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
 
 
-class CoordinatorCreationForm(forms.ModelForm):
-    class Meta:
-        model = Coordinator
-        exclude = ("username",)
+class CustomUserAdmin(UserAdmin):
+    """
+    A custom user admin configuration for all user models. Inherits from Django's UserAdmin
+    and defines the list display, search fields, and fieldsets for managing user-related models.
+    """
 
-    def clean_password(self):
-        password = self.cleaned_data.get("password")
-        validate_password(password, self.instance)
-        return password
+    list_display = ["email", "first_name", "last_name", "phone_number", "status"]
+    search_fields = ["email", "first_name", "last_name", "phone_number", "status"]
+    ordering = ["email"]
 
-    def save(self, commit=True):
-        instance = super().save(commit=False)
-        instance.username = instance.email
-        if self.cleaned_data.get("password"):
-            instance.set_password(self.cleaned_data["password"])
-        if commit:
-            instance.save()
-        return instance
+    fieldsets = (
+        (None, {"fields": ("email", "password")}),
+        (
+            "Personal Info",
+            {
+                "fields": (
+                    "username",
+                    "first_name",
+                    "last_name",
+                    "phone_number",
+                    "profile_picture",
+                    "date_of_birth",
+                    "gender",
+                    "status",
+                    "is_logged_in",
+                )
+            },
+        ),
+        (
+            "Permissions",
+            {
+                "fields": (
+                    "is_active",
+                    "is_blocked",
+                    "is_staff",
+                    "is_superuser",
+                    "groups",
+                    "user_permissions",
+                )
+            },
+        ),
+        ("Important dates", {"fields": ("last_login", "date_joined")}),
+    )
+
+    add_fieldsets = (
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": (
+                    "username",
+                    "email",
+                    "password1",
+                    "password2",
+                    "first_name",
+                    "last_name",
+                    "phone_number",
+                    "profile_picture",
+                    "date_of_birth",
+                    "gender",
+                    "status",
+                    "is_logged_in",
+                    "is_staff",
+                    "is_superuser",
+                    "is_active",
+                    "is_blocked",
+                    "groups",
+                    "user_permissions",
+                ),
+            },
+        ),
+    )
+    filter_horizontal = ()
 
 
-class EmployeeCreationForm(forms.ModelForm):
+class CoordinatorAdmin(CustomUserAdmin):
+    """
+    Admin configuration for the Coordinator model.
+    """
+
+    model = Coordinator
+    fieldsets = CustomUserAdmin.fieldsets + (
+        (
+            "Coordinator Info",
+            {"fields": ("designation", "designation_history")},
+        ),
+    )
+    add_fieldsets = CustomUserAdmin.add_fieldsets + (
+        (
+            "Coordinator Info",
+            {"fields": ("designation", "designation_history")},
+        ),
+    )
+
+
+class EmployeeForm(forms.ModelForm):
     class Meta:
         model = Employee
-        exclude = ("password",)
+        fields = ["skills"]
 
-    def save(self, commit=True):
-        instance = super().save(commit=False)
-        instance.set_password(None)
-        instance.username = instance.phone_number
-        if commit:
-            instance.save()
-        return instance
+    def clean_skills(self):
+        skills = self.cleaned_data.get("skills")
+        if not skills:  # If no skills selected
+            raise forms.ValidationError("At least one skill must be selected.")
+        return skills
 
 
-class ClientAdmin(admin.ModelAdmin):
-    form = ClientCreationForm
+class EmployeeAdmin(CustomUserAdmin):
+    """
+    Admin configuration for the Employee model, extending CustomUserAdmin.
+    Adds employee-specific fields such as designation, salary details, and skills.
+    """
 
-    def save_model(self, request, obj, form, change):
-        if not change:
-            validate_password(form.cleaned_data["password"], obj)
-        super().save_model(request, obj, form, change)
+    model = Employee
+    form = EmployeeForm
+    fieldsets = CustomUserAdmin.fieldsets + (
+        (
+            "Employee Info",
+            {
+                "fields": (
+                    "designation",
+                    "reporting_to",
+                    "reporting_history",
+                    "designation_history",
+                    "skills",
+                    "type",
+                    "base_salary",
+                    "per_job_pay",
+                    "per_hour_pay",
+                    "effective_date",
+                    "effective_date_history",
+                    "iqama_number",
+                    "iqama_expiry_date",
+                )
+            },
+        ),
+    )
+    add_fieldsets = CustomUserAdmin.add_fieldsets + (
+        (
+            "Employee Info",
+            {
+                "fields": (
+                    "designation",
+                    "reporting_to",
+                    "reporting_history",
+                    "designation_history",
+                    "skills",
+                    "type",
+                    "base_salary",
+                    "per_job_pay",
+                    "per_hour_pay",
+                    "effective_date",
+                    "effective_date_history",
+                    "iqama_number",
+                    "iqama_expiry_date",
+                )
+            },
+        ),
+    )
 
 
-class CoordinatorAdmin(admin.ModelAdmin):
-    form = CoordinatorCreationForm
+class ClientAdmin(CustomUserAdmin):
+    """
+    Admin configuration for the Client model, inheriting from CustomUserAdmin.
+    """
 
-    def save_model(self, request, obj, form, change):
-        if not change:
-            validate_password(form.cleaned_data["password"], obj)
-        super().save_model(request, obj, form, change)
-
-
-class EmployeeAdmin(admin.ModelAdmin):
-    form = EmployeeCreationForm
-
-    def save_model(self, request, obj, form, change):
-        if not change:
-            obj.set_password(None)
-        super().save_model(request, obj, form, change)
+    model = Client
+    fieldsets = CustomUserAdmin.fieldsets
+    add_fieldsets = CustomUserAdmin.add_fieldsets
 
 
-admin.site.register(Client, ClientAdmin)
 admin.site.register(Coordinator, CoordinatorAdmin)
 admin.site.register(Employee, EmployeeAdmin)
+admin.site.register(Client, ClientAdmin)
 admin.site.register(Designation)
 admin.site.register(Skill)

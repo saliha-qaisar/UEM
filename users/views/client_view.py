@@ -11,7 +11,6 @@ from rest_framework.response import Response
 from users.serializers import (
     ClientRegistrationSerializer,
     ClientSerializer,
-    ClientTokenObtainPairSerializer,
 )
 from users.utils import (
     check_email_or_phone,
@@ -20,11 +19,13 @@ from users.utils import (
     reset_password_utility,
     send_email_otp,
     send_phone_otp,
+    get_user_or_404
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import CLIENT_PUBLIC_ACTIONS
 from users.models import Client
 from users.permissions import CustomUserPermission
+from users.enums import UserStatus
 
 
 RESET_PASSWORD_LIMIT = int(os.getenv("RESET_PASSWORD_LIMIT"))
@@ -55,53 +56,65 @@ class ClientViewSet(viewsets.ModelViewSet):
                 successfully, otherwise a 400 error response with the error message.
         """
         try:
-            request.data["status"] = "active"
+            request.data["status"] = UserStatus.INACTIVE.value
             serializer = ClientRegistrationSerializer(data=request.data)
             if serializer.is_valid():
-                serializer.save()
+                client = serializer.save()
+                send_phone_otp.apply_async((str(client.phone_number),))
                 return Response(
-                    {"details": "Client account has been successfully created."},
+                    {
+                        "details": "OTP is sent successfully for account varification.",
+                        "data": serializer.data,
+                    },
                     status=status.HTTP_201_CREATED,
                 )
             return Response(
-                {"error": "Validation failed.", "details": serializer.errors},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"error": "Validation Failed."}, status=status.HTTP_400_BAD_REQUEST
             )
         except Exception as e:
             return Response(
-                {
-                    "error": "An error occurred while creating the client account.",
-                    "details": str(e),
-                },
+                {"error": f"An error occurred while creating the client account. {str(e)}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
     @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
-        """
-        Authenticates a client account and returns an access token.
-
-        Args:
-            request: The request data containing the client's username and password.
-
-        Returns:
-            Response: A response containing the access token if the authentication is successful,
-                otherwise a 400 error response with the error message.
-        """
         try:
-            serializer = ClientTokenObtainPairSerializer(data=request.data)
-            if serializer.is_valid(raise_exception=True):
+            phone_number = request.data.get("phone_number")
+
+            user = get_user_or_404(phone_number)
+
+            if user.is_blocked:
                 return Response(
-                    {"details": "Login successful.", "data": serializer.validated_data},
+                    {"error": "You are blocked."}, status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if user:
+                resend_otp = cache.get(f"resend_otp_{phone_number}")
+
+                if resend_otp:
+                    return Response(
+                        {
+                            "data": {"phone_number": phone_number},
+                            "details": "OTP is still valid. Please use the existing OTP.",
+                        },
+                        status=status.HTTP_200_OK,
+                    )
+
+                send_phone_otp.apply_async((phone_number,))
+
+                return Response(
+                    {
+                        "data": {"phone_number": phone_number},
+                        "details": "OTP sent successfully.",
+                    },
                     status=status.HTTP_200_OK,
                 )
-            return Response(
-                {"error": "Invalid credentials. Please check your email and password."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
         except Exception as e:
             return Response(
-                {"error": "An error occurred during login.", "details": str(e)},
+                {
+                    "error": f"An error occurred during login. {str(e)}",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -151,8 +164,8 @@ class ClientViewSet(viewsets.ModelViewSet):
                 if cached_otp:
                     return Response(
                         {
-                            "username": email_or_phone,
-                            "message": "OTP is still valid. Please use the existing OTP.",
+                            "details": "OTP is still valid. Please use the existing OTP.",
+                            "data": client,
                         },
                         status=status.HTTP_200_OK,
                     )
@@ -167,9 +180,10 @@ class ClientViewSet(viewsets.ModelViewSet):
                     send_phone_otp.apply_async((email_or_phone,))
 
                 return Response(
-                    {"username": email_or_phone, "message": "OTP send successfully"},
+                    {"details": "OTP send successfully.", "data": client},
                     status=status.HTTP_200_OK,
                 )
+
         except Exception as e:
             return Response(
                 {"error": str(e)},
@@ -213,7 +227,10 @@ class ClientViewSet(viewsets.ModelViewSet):
 
                 return Response(
                     {
-                        "reset_token": reset_token,
+                        "data": {
+                            "reset_token": reset_token,
+                        },
+                        "details": "OTP verified successfully.",
                     },
                     status=status.HTTP_200_OK,
                 )
@@ -222,7 +239,7 @@ class ClientViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {"error": "Invalid or expired token.", "details": str(e)},
+                {"error": "Invalid or expired token."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
