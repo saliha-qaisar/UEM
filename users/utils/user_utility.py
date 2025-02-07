@@ -4,7 +4,7 @@ from users.models import BaseUser
 
 
 def activate_user(user):
-    if user.status.lower() != UserStatus.ACTIVE.value:
+    if user.status != UserStatus.ACTIVE.value:
         user.status = UserStatus.ACTIVE.value
         user.save(update_fields=["status"])
 
