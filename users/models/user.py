@@ -40,7 +40,7 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
 
     objects = UserManager()
     USERNAME_FIELD = "username"
-    REQUIRED_FIELDS = ["phone_number"]
+    REQUIRED_FIELDS = ["phone_number", "first_name", "last_name"]
 
     class Meta:
         ordering = ["-created_at"]
@@ -63,6 +63,8 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         self.is_active = self.status.lower() == UserStatus.ACTIVE.value
         if self.is_superuser:
             self.is_active = True
+
+        self.full_clean()
         super().save(*args, **kwargs)
 
     def _get_user_type(self):
