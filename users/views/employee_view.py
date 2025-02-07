@@ -118,6 +118,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         shifts_dict=shifts_dict
                     )
                     add_shifts_for_effective_date(employee, effective_date, shifts_con)
+                    generate_auth_link(employee)
                 except Exception as e:
                     employee.delete()
                     return Response(
@@ -127,7 +128,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         status=status.HTTP_400_BAD_REQUEST,
                     )
 
-                generate_auth_link(employee)
                 return Response(
                     {
                         "details": "Employee account created successfully. Authentication link has been sent.",
@@ -155,6 +155,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             ValidationError,
         ) as e:
 
+            employee.delete()
             return Response(
                 {
                     "error": f"An error occurred while creating the employee account.{str(e)}",

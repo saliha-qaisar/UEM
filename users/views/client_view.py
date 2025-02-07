@@ -72,6 +72,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                 {"error": "Validation Failed."}, status=status.HTTP_400_BAD_REQUEST
             )
         except Exception as e:
+            client.delete()
             return Response(
                 {
                     "error": f"An error occurred while creating the client account. {str(e)}"
