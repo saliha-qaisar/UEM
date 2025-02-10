@@ -1,9 +1,9 @@
 {
 	"info": {
-		"_postman_id": "ab3925c9-65d2-47b8-97a7-708ca48faa0c",
+		"_postman_id": "9ce38b3c-b5c6-41bb-b64d-d19d500bfe6a",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "28483590"
+		"_exporter_id": "24503488"
 	},
 	"item": [
 		{
@@ -113,7 +113,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398711\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923011002243\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -146,7 +146,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398711\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014398726\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -160,9 +160,18 @@
 						{
 							"name": "Get Client By ID",
 							"request": {
+								"auth": {
+									"type": "noauth"
+								},
 								"method": "GET",
-								"header": [],
-								"url": "{{base_user}}/api/users/client/"
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
+										"type": "text"
+									}
+								],
+								"url": "{{base_user}}/api/users/client/4"
 							},
 							"response": []
 						}
@@ -253,7 +262,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"username\": \"isqqaisar@gmail.com\",\n    \"password\": \"Dev123456$\"\n}",
+									"raw": "{\n    \"username\": \"coordinator@gmail.com\",\n    \"password\": \"Abcd1234@\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -311,7 +320,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923098685028\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923011002243\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -324,37 +333,21 @@
 							"response": []
 						},
 						{
-							"name": "OTP Verify Employee",
-							"request": {
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923098685028\",\n    \"otp\": \"337915\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "http://localhost:8000/api/users/employee/otpVerify/",
-								"description": "Generated from cURL: curl -X POST http://localhost:8000/verify/worker/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"phone_number\": \"1234567890\",\n           \"otp\": \"123456\"\n         }'\n"
-							},
-							"response": []
-						},
-						{
 							"name": "Employee Signup",
 							"request": {
+								"auth": {
+									"type": "noauth"
+								},
 								"method": "POST",
 								"header": [
 									{
 										"key": "Content-Type",
 										"value": "multipart/form-data; boundary=<calculated when request is sent>"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
+										"type": "text"
 									}
 								],
 								"body": {
@@ -367,7 +360,7 @@
 										},
 										{
 											"key": "phone_number",
-											"value": "+923011002241",
+											"value": "+923011002244",
 											"type": "text"
 										},
 										{
@@ -427,7 +420,7 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "1072106091",
+											"value": "1072106095",
 											"type": "text"
 										},
 										{
@@ -449,9 +442,18 @@
 						{
 							"name": "Get Employee By ID",
 							"request": {
+								"auth": {
+									"type": "noauth"
+								},
 								"method": "GET",
-								"header": [],
-								"url": "{{base_user}}/api/users/employee"
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
+										"type": "text"
+									}
+								],
+								"url": "{{base_user}}/api/users/employee/3"
 							},
 							"response": []
 						},
@@ -486,8 +488,17 @@
 						{
 							"name": "Get All Employee",
 							"request": {
+								"auth": {
+									"type": "noauth"
+								},
 								"method": "GET",
-								"header": [],
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
+										"type": "text"
+									}
+								],
 								"url": "{{base_user}}/api/users/employee"
 							},
 							"response": []
@@ -665,26 +676,56 @@
 						{
 							"name": "otp varify",
 							"request": {
-								"method": "GET",
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
 								"header": [],
-								"url": ""
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923014398726\",\n    \"otp\": \"964411\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/OTP/OtpVerify/"
 							},
 							"response": []
 						}
 					]
 				},
 				{
-					"name": "Logout User",
+					"name": "Me",
 					"request": {
 						"auth": {
-							"type": "bearer",
-							"bearer": {
-								"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTIsImV4cCI6MjUzMDM1MDU2OSwicGhvbmVfbnVtYmVyIjoiKzkyMzE2NDY4NjY0MSJ9.Zg1er20TlPey_Yqm38GCnl6htF7F9jQ9t3ytpoFiYKM"
-							}
+							"type": "noauth"
 						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
+								"type": "text"
+							}
+						],
+						"url": "{{base_user}}/api/users/me/"
+					},
+					"response": []
+				},
+				{
+					"name": "Logout",
+					"request": {
 						"method": "POST",
-						"header": [],
-						"url": "http://localhost:8000/api/users/logout/"
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM1ODk5LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.hzOCmUAdjwdwD2z6qxdnccTRzNzVsqWSEnGccFnXacs",
+								"type": "text"
+							}
+						],
+						"url": "{{base_user}}/api/users/logout/"
 					},
 					"response": []
 				}

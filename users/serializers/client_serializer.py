@@ -22,7 +22,9 @@ class ClientSerializer(serializers.ModelSerializer):
 class ClientRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client
-        fields = CommonUserFieldsMixin.common_fields
+        fields = [
+            "id",
+        ] + CommonUserFieldsMixin.common_fields
 
     def validate(self, attrs):
         if not attrs.get("phone_number"):

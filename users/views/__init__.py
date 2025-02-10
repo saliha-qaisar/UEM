@@ -1,4 +1,4 @@
-from .base_user_view import LogoutViewSet
+from .base_user_view import UserViewSet
 from .client_view import ClientViewSet
 from .coordinator_view import CoordinatorViewSet
 from .employee_view import EmployeeViewSet

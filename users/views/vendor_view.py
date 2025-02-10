@@ -3,6 +3,7 @@ from rest_framework.response import Response
 
 from users.models import Vendor
 from users.serializers import VendorSerializer, VendorRegistrationSerializer
+from users.utils import format_serializer_errors
 
 
 class VendorViewSet(viewsets.ModelViewSet):
@@ -22,7 +23,8 @@ class VendorViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_201_CREATED,
                 )
             return Response(
-                {"error": serializer.errors}, status=status.HTTP_400_BAD_REQUEST
+                {"error": format_serializer_errors(serializer=serializer)},
+                status=status.HTTP_400_BAD_REQUEST
             )
         except Exception as e:
             return Response(
