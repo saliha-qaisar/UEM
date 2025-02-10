@@ -119,9 +119,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             effective_date = post_data["effective_date"]
             effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
             post_data["profile_picture"] = request.FILES.get("profile_picture", None)
-            import pdb
-
-            pdb.set_trace()
             post_data["shifts"] = json.dumps(shifts_dict)
             skills = post_data["skills"]
 
