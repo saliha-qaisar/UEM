@@ -50,6 +50,7 @@ class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Coordinator
         fields = [
+            "id",
             "password",
             "designation",
         ] + CommonUserFieldsMixin.common_fields

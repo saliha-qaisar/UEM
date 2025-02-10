@@ -1,5 +1,7 @@
 from rest_framework.permissions import BasePermission
 
+from users.enums import UserTypes
+
 
 class CustomUserPermission(BasePermission):
     def has_permission(self, request, view):
@@ -15,4 +17,4 @@ class CustomUserPermission(BasePermission):
         if request.user.is_superuser:
             return True
 
-        return request.user.is_staff or obj.id == request.user.id
+        return request.user._get_user_type() == UserTypes.COORDINATOR or obj.id == request.user.id

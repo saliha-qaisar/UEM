@@ -5,8 +5,7 @@ from dotenv import load_dotenv
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 
-from users.models import BaseUser
-from users.utils import decode_token
+from users.utils import get_user_from_token
 
 load_dotenv()
 
@@ -16,22 +15,9 @@ SESSION_TIMEOUT = os.getenv("SESSION_TIMEOUT")
 
 class UserLoggedInAuthentication(BaseAuthentication):
     def authenticate(self, request):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
+        user = get_user_from_token(request)
+        if user is None:
             return None
-
-        token = auth_header.split(" ")[1]
-
-        try:
-            payload = decode_token(token)
-            user_id = payload.get("id")
-            user = BaseUser.objects.get(id=user_id)
-
-            if token != user.token:
-                raise AuthenticationFailed("Invalid token")
-
-        except Exception:
-            raise AuthenticationFailed("Invalid token")
 
         if not user:
             raise AuthenticationFailed("User not found")
