@@ -7,3 +7,4 @@ from .job_sub_category_view import JobSubCategoryViewSet
 from .job_view import JobViewSet
 from .attachment_view import AttachmentViewSet
 from .category_type_view import CategoryTypeViewSet
+from .category_view import CategoryViewSet

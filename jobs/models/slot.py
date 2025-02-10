@@ -2,7 +2,6 @@ from datetime import date, datetime
 from django.db import models
 from django.forms import ValidationError
 from users.models import Employee, Timestamp
-from .job_sub_category import JobSubcategory
 
 
 class Slot(Timestamp):
@@ -11,7 +10,7 @@ class Slot(Timestamp):
     """
 
     sub_category = models.ForeignKey(
-        JobSubcategory, on_delete=models.CASCADE, related_name="slots"
+        "Category", on_delete=models.CASCADE, related_name="slots"
     )
     start_time = models.TimeField()
     end_time = models.TimeField()

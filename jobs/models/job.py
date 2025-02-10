@@ -51,12 +51,6 @@ class Job(Timestamp):
         related_name="previous_job",
     )
     cancellation_reason = models.TextField(null=True, blank=True)
-    proof_of_arrival = models.FileField(
-        upload_to="proof_of_arrival/", null=True, blank=True
-    )
-    proof_of_completion = models.FileField(
-        upload_to="proof_of_completion/", null=True, blank=True
-    )
     rating = models.FloatField(
         null=True,
         blank=True,

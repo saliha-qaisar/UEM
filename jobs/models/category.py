@@ -6,13 +6,6 @@ from jobs.models import SegregationType, CategoryType
 from jobs.enums import JobType, JOB_TYPE_CHOICES
 from users.models import Timestamp, Skill
 
-from django.core.exceptions import ValidationError
-
-
-def validate_duration(value):
-    if value % 15 != 0:  # 15 minutes = 0.25 hours
-        raise ValidationError("Duration must be a multiple of 15 minutes.")
-
 
 class Category(Timestamp):
     """
@@ -24,9 +17,7 @@ class Category(Timestamp):
     segregation_type = models.ForeignKey(
         SegregationType, on_delete=models.SET_NULL, null=True, blank=True
     )
-    category_type = models.ForeignKey(
-        CategoryType, on_delete=models.SET_NULL, null=True
-    )
+    category_type = models.ForeignKey(CategoryType, on_delete=models.CASCADE, null=True)
 
     parent_category = models.ForeignKey(
         "self",
@@ -35,7 +26,9 @@ class Category(Timestamp):
         blank=True,
         related_name="children",
     )
-    duration = models.FloatField(null=True, blank=True, validators=[validate_duration])
+    number_of_hours = models.IntegerField(
+        null=True, blank=True, validators=[MinValueValidator(0)], default=0
+    )
     job_type = models.CharField(
         max_length=30,
         choices=JOB_TYPE_CHOICES,
@@ -65,12 +58,36 @@ class Category(Timestamp):
 
     def clean(self):
         super().clean()
+
+        if self.parent_category and self.parent_category == self:
+            raise ValidationError("A job category cannot be parent of itself")
+
+        if (
+            self.parent_category
+            and self.parent_category.parent_category
+            and self.parent_category.parent_category == self
+        ):
+            raise ValidationError(
+                "A job category cannot be parent Category  of its parent."
+            )
+        if (
+            self.parent_category
+            and self.parent_category.category_type == self.category_type
+        ):
+            raise ValidationError(
+                "A job category cannot have  parent of same herichical level."
+            )
+
         if self.category_type in CategoryType.get_all_last_nodes():
+            if self.parent_category is None:
+                raise ValidationError("Parent Category is required.")
             if self.job_type == JobType.FIXED.value and (
-                self.duration is None or self.duration == 0.0
+                self.number_of_hours is None or self.number_of_hours == 0
             ):
                 raise ValidationError(
-                    {"duration": "For fixed jobs Duration must be greater than 0."}
+                    {
+                        "number_of_hours": "For fixed jobs Number of hours must be greater than 0."
+                    }
                 )
 
     def save(self, *args, **kwargs):

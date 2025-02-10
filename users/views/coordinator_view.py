@@ -61,6 +61,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         try:
             request.data["status"] = UserStatus.ACTIVE.value
+            request.data[""]
             serializer = CoordinatorRegistrationSerializer(data=request.data)
             if serializer.is_valid():
                 serializer.save()

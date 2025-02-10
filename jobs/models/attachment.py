@@ -16,7 +16,9 @@ class Attachment(Timestamp):
     Model to store all image/video attachments.
     """
 
-    job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="attachments")
+    job = models.ForeignKey(
+        Job, on_delete=models.CASCADE, related_name="attachments", null=True, blank=True
+    )
     media = models.FileField(upload_to="attachments/")
     upload_at = models.DateTimeField(auto_now_add=True)
     upload_by = models.ForeignKey(
@@ -25,13 +27,16 @@ class Attachment(Timestamp):
         null=True,
         related_name="attachments",
     )
+    category = models.ForeignKey(
+        "Category", on_delete=models.CASCADE, null=True, blank=True
+    )
     metadata = models.JSONField(default=dict, blank=True)  # Store metadata
 
     def __str__(self):
         """
         String representation of the Attachment object.
         """
-        return os.path.basename(self.media.name)
+        return f"{os.path.basename(self.media.name)} for {self.job if self.job else self.category}"
 
     def clean_media(self):
         media = self.cleaned_data.get("media")
@@ -80,6 +85,11 @@ class Attachment(Timestamp):
                 )
 
         self.metadata = metadata
+
+    def clean(self):
+        if self.job is None and self.category is None:
+            raise ValidationError("Job or Category is required.")
+        return super().clean()
 
     def save(self, *args, **kwargs):
         """

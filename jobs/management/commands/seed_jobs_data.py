@@ -3,6 +3,7 @@ import random
 from datetime import date, datetime, timedelta, time
 from django.core.management.base import BaseCommand
 from django.forms import ValidationError
+from jobs.enums import CategoryTypes
 from jobs.models import (
     JobCategory,
     JobSubcategory,
@@ -60,8 +61,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         self.seed_categories_types()
-        self.seed_job_categories()
-        self.seed_job_subcategories()
+        # self.seed_job_categories()
+        # self.seed_job_subcategories()
         # self.seed_job()
         # self.seed_calendars()
         # self.seed_shifts()
@@ -71,10 +72,12 @@ class Command(BaseCommand):
 
     def seed_categories_types(self):
 
-        job_category, created = CategoryType.objects.get_or_create(name="job-category")
+        job_category, created = CategoryType.objects.get_or_create(
+            name=CategoryTypes.JOB_CATEGORY.value
+        )
 
         job_sub_category, created = CategoryType.objects.get_or_create(
-            name="job-sub-category"
+            name=CategoryTypes.JOB_SUB_CATEGORY.value
         )
 
         if not AllowedParentType.objects.filter(
@@ -98,7 +101,9 @@ class Command(BaseCommand):
         - Carpentry
         """
         categories = ["Electrical", "Plumbing", "Cleaning", "Carpentry"]
-        category_type, _ = CategoryType.objects.get_or_create(name="job-category")
+        category_type, _ = CategoryType.objects.get_or_create(
+            name=Category.JOB_CATEGORY.value
+        )
         for name in categories:
             # Check if category already exists
             if not Category.objects.filter(
