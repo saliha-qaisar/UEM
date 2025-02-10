@@ -2,16 +2,17 @@ from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
-from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from jobs.models import JobCategory
 from jobs.serializers import JobCategorySerializer
 
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.permissions import IsAdminOrSuperAdmin
+from jobs.enums import JobActions
 
 
 class JobCategoryViewSet(ModelViewSet):
-    authentication_classes = [JWTAuthentication]
+    authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = JobCategory.objects.all()
     serializer_class = JobCategorySerializer
@@ -20,7 +21,12 @@ class JobCategoryViewSet(ModelViewSet):
         """
         Instantiates and returns the list of permissions that this view requires.
         """
-        if self.action in ["create", "update", "partial_update", "destroy"]:
+        if self.action in [
+            JobActions.CREATE,
+            JobActions.UPDATE,
+            JobActions.PARTIAL_UPDATE,
+            JobActions.DESTROY,
+        ]:
             permission_classes = [IsAdminOrSuperAdmin]
         else:
             permission_classes = [IsAuthenticated]

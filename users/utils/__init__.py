@@ -6,7 +6,10 @@ from .auth_utility import (
     send_email_otp,
     send_password_reset_email,
     send_phone_otp,
+    generate_auth_link,
 )
 from .history import History
 from .jwt_utility import authenticate_and_generate_token, decode_token, encode_token
 from .mixins_utility import CommonUserFieldsMixin
+from .user_utility import activate_user, get_user_or_404
+from .serializers_error_format import format_serializer_errors

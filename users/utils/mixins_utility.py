@@ -9,4 +9,5 @@ class CommonUserFieldsMixin:
         "profile_picture",
         "date_of_birth",
         "gender",
+        "status",
     ]

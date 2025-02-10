@@ -8,3 +8,4 @@ from .subscription_payment_method import (
 )
 from .recurrance_pattern import ReccurancePattern, RECURRANCE_PATTERN_CHOICES
 from .fix_package_type import FixPackageType, FIX_PACKAGE_TYPE_CHOICES
+from .jobs_actions import JobActions

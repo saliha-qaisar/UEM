@@ -35,5 +35,5 @@ class LogoutViewSet(viewsets.ViewSet):
             cache.delete(f"resend_otp_{user.phone_number}")
 
         return Response(
-            {"message": "Successfully logged out"}, status=status.HTTP_200_OK
+            {"details": "Successfully logged out"}, status=status.HTTP_200_OK
         )
