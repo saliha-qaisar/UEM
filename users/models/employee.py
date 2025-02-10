@@ -10,6 +10,7 @@ from users.models.user import BaseUser
 from users.utils import History
 from django.core.exceptions import ValidationError
 import re
+from users.constants.user import get_time_table
 
 
 def validate_iqama_number(value):
@@ -34,7 +35,9 @@ class Employee(BaseUser):
     Model representing a employee, inheriting from the BaseUser model.
     """
 
-    designation = models.ForeignKey(Designation, on_delete=models.SET_NULL, null=True)
+    designation = models.ForeignKey(
+        Designation, on_delete=models.SET_NULL, null=True, blank=True
+    )
     reporting_to = models.ForeignKey(
         "self",
         on_delete=models.SET_NULL,
@@ -66,6 +69,7 @@ class Employee(BaseUser):
         unique=True,  # This ensures the number is unique across the table
     )
     iqama_expiry_date = models.DateField(null=False, blank=False, default=date.today())
+    shifts = models.JSONField(default=get_time_table)
 
     objects = EmployeeManager()
 

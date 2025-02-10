@@ -328,10 +328,9 @@ def update_shifts_for_effective_date(employee, effective_date, shifts_dict):
                 month=given_date.month,
                 week=week,
             )
-            if shift_data != []:
-                shift, created = Shift.objects.update_or_create(
-                    calendar=calendar,
-                    defaults={day_mapping[given_date.weekday()]: shift_data},
-                )
+            shift, created = Shift.objects.update_or_create(
+                calendar=calendar,
+                defaults={day_mapping[given_date.weekday()]: shift_data},
+            )
     except Exception as e:
         raise ValidationError(f"Error updating shifts: {str(e)}")

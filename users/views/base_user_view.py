@@ -44,7 +44,9 @@ class UserViewSet(viewsets.ViewSet):
         user = get_user_from_token(request)
 
         if not user:
-            return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
+            )
 
         user_data = {
             "id": user.id,

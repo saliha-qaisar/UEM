@@ -5,7 +5,10 @@ from rest_framework import serializers
 from users.enums import HistoryType
 from users.models import Employee
 from users.serializers.history_serializer import HistorySerializer
+from users.serializers.skill_serializer import SkillSerializer
 from users.utils import CommonUserFieldsMixin, History
+from users.models import Skill
+
 
 load_dotenv(override=True)
 
@@ -39,6 +42,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "current_effective_date",
             "previous_effective_date",
             "skills",
+            "shifts",
         ] + CommonUserFieldsMixin.common_fields
 
     def get_current_designation(self, obj):
@@ -117,8 +121,24 @@ class EmployeeSerializer(serializers.ModelSerializer):
                     serialized_data.append(None)
         return serialized_data
 
+    def to_representation(self, instance):
+        """Override to provide a nested representation."""
+        representation = super().to_representation(instance)
+        from users.serializers import SkillSerializer
+
+        representation["skills"] = (
+            SkillSerializer(instance.skills, many=True).data
+            if instance.skills
+            else None
+        )
+        return representation
+
 
 class EmployeeRegistrationSerializer(serializers.ModelSerializer):
+    skills = serializers.PrimaryKeyRelatedField(
+        queryset=Skill.objects.all(), many=True, required=False
+    )
+
     class Meta:
         model = Employee
         fields = [
@@ -129,6 +149,8 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "effective_date",
             "iqama_number",
             "iqama_expiry_date",
+            "shifts",
+            "skills",
         ] + CommonUserFieldsMixin.common_fields
 
     def validate(self, attrs):
@@ -140,5 +162,18 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data["username"] = validated_data["phone_number"]
+        skills = validated_data.pop("skills")
 
-        return Employee.objects.create_employee(**validated_data)
+        employee = Employee.objects.create_employee(**validated_data)
+        employee.skills.set(skills)
+        return employee
+
+    def to_representation(self, instance):
+        """Override to provide a nested representation."""
+        representation = super().to_representation(instance)
+        representation["skills"] = (
+            SkillSerializer(instance.skills, many=True).data
+            if instance.skills
+            else None
+        )
+        return representation

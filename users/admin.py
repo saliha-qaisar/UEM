@@ -110,9 +110,9 @@ class EmployeeCreationForm(forms.ModelForm):
     class Meta:
         model = Employee
         exclude = (
-            'password',
-            'username',
-            'email',
+            "password",
+            "username",
+            "email",
         )
 
     def save(self, commit=True):
@@ -128,9 +128,9 @@ class ClientCreationForm(forms.ModelForm):
     class Meta:
         model = Employee
         exclude = (
-            'password',
-            'username',
-            'email',
+            "password",
+            "username",
+            "email",
         )
 
     def save(self, commit=True):
@@ -156,6 +156,7 @@ class EmployeeForm(forms.ModelForm):
 
 class EmployeeAdmin(admin.ModelAdmin):
     form = EmployeeCreationForm
+    exclude = ("shifts",)
 
     def save_model(self, request, obj, form, change):
         if not change:

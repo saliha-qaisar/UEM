@@ -56,7 +56,7 @@ def save_attachments(attachments_data, job):
         else:
             return Response(
                 {"error": format_serializer_errors(serializer=attachment_serializer)},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
     return None
 
@@ -86,7 +86,7 @@ class JobViewSet(ModelViewSet):
         else:
             return Response(
                 {"error": format_serializer_errors(serializer=job_serializer)},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
     def update(self, request, *args, **kwargs):
@@ -104,7 +104,7 @@ class JobViewSet(ModelViewSet):
         else:
             return Response(
                 {"error": format_serializer_errors(serializer=job_serializer)},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
     def partial_update(self, request, *args, **kwargs):
@@ -123,7 +123,7 @@ class JobViewSet(ModelViewSet):
         else:
             return Response(
                 {"error": format_serializer_errors(serializer=job_serializer)},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
     @action(detail=False, methods=["get"], url_path="filter")

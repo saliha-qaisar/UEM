@@ -19,3 +19,16 @@ COORDINATOR_PUBLIC_ACTIONS = [
     "reset_password",
 ]
 SKILL_PRIVATE_ACTIONS = ["create", "update", "partial_update", "destroy"]
+
+
+def get_time_table():
+
+    return {
+        "monday": [],
+        "tuesday": [],
+        "wednesday": [],
+        "thursday": [],
+        "friday": [],
+        "saturday": [],
+        "sunday": [],
+    }
