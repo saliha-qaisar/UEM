@@ -1,6 +1,6 @@
 from .item_status import ITEM_STATUS_CHOICES, ItemStatus
 from .measurement_unit_types import MEASUREMENT_UNIT_CHOICES
-from .item_type import ITEM_TYPE_CHOICES
+from .item_type import ITEM_TYPE_CHOICES, ItemType
 from .cycle_type import CYCLE_TYPE_CHOICES
 from .procurement_status import PROCUREMENT_STATUS_CHOICES
 from .order_status import ORDER_STATUS_CHOICES, OrderStatus

@@ -19,9 +19,8 @@ class OrderLineItem(Timestamp):
     )
     quantity = models.IntegerField(validators=[MinValueValidator(0)])
     line_total = models.FloatField(validators=[MinValueValidator(0.0)])
-    serial_numbers = ArrayField(
-        models.CharField(max_length=100), blank=True, default=list
-    )
+    serial_numbers = ArrayField(models.CharField(max_length=100), default=list)
+    warranty = ArrayField(models.DateField(), default=list)
 
     class Meta:
         ordering = ["-created_at"]
@@ -41,6 +40,10 @@ class OrderLineItem(Timestamp):
         if len(self.serial_numbers) != len(set(self.serial_numbers)):
             raise ValidationError("Serial numbers must be unique.")
 
+        if self.quantity != len(self.warranty):
+            raise ValidationError(
+                "The number of warranties must match the quantity.",
+            )
         super().clean()
 
     def save(self, *args, **kwargs):

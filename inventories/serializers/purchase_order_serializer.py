@@ -48,7 +48,11 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
             item.save()
 
             instances = [
-                ItemInstance(item=item, serial_number=line_item.serial_numbers[i])
+                ItemInstance(
+                    item=item,
+                    serial_number=line_item.serial_numbers[i],
+                    warranty=line_item.warranty[i],
+                )
                 for i in range(line_item.quantity)
             ]
             ItemInstance.objects.bulk_create(instances)
