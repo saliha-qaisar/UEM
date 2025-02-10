@@ -165,15 +165,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        except (
-            ValueError,
-            TypeError,
-            KeyError,
-            Exception,
-            AttributeError,
-            ValidationError,
-        ) as e:
-
+        except Exception as e:
             employee.delete()
             return Response(
                 {
@@ -209,22 +201,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     },
                     status=status.HTTP_200_OK,
                 )
-            error_messages = ""
-            for field, messages in serializer.errors.items():
-                for message in messages:
-                    error_messages += f"""{field}: {message}
-"""
             return Response(
-                {"error": serializer.errors}, status=status.HTTP_400_BAD_REQUEST
+                {"error": format_serializer_errors(serializer=serializer)},
+                status=status.HTTP_400_BAD_REQUEST
             )
-        except (
-            ValueError,
-            TypeError,
-            KeyError,
-            Exception,
-            AttributeError,
-            ValidationError,
-        ) as e:
+        except Exception as e:
             return Response(
                 {
                     "error": f"An error occurred while updating the employee account.{str(e)}",
@@ -276,22 +257,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     },
                     status=status.HTTP_200_OK,
                 )
-            error_messages = ""
-            for field, messages in serializer.errors.items():
-                for message in messages:
-                    error_messages += f"""{field}: {message}
-"""
             return Response(
-                {"error": serializer.errors}, status=status.HTTP_400_BAD_REQUEST
+                {"error": format_serializer_errors(serializer=serializer)},
+                status=status.HTTP_400_BAD_REQUEST
             )
-        except (
-            ValueError,
-            TypeError,
-            KeyError,
-            Exception,
-            AttributeError,
-            ValidationError,
-        ) as e:
+        except Exception as e:
             return Response(
                 {
                     "error": f"An error occurred while partially updating the employee account.{str(e)}",

@@ -8,6 +8,7 @@ from rest_framework import status
 
 from jobs.models import Job
 from jobs.serializers import JobSerializer, AttachmentSerializer
+from users.utils import format_serializer_errors
 
 
 def process_job_data(request):
@@ -54,7 +55,8 @@ def save_attachments(attachments_data, job):
             attachment_serializer.save()
         else:
             return Response(
-                attachment_serializer.errors, status=status.HTTP_400_BAD_REQUEST
+                {"error": format_serializer_errors(serializer=attachment_serializer)},
+                status=status.HTTP_400_BAD_REQUEST
             )
     return None
 
@@ -82,7 +84,10 @@ class JobViewSet(ModelViewSet):
             return Response(job_serializer.data, status=status.HTTP_201_CREATED)
 
         else:
-            return Response(job_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": format_serializer_errors(serializer=job_serializer)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
     def update(self, request, *args, **kwargs):
         job_data, attachments_data = process_job_data(request=request)
@@ -97,7 +102,10 @@ class JobViewSet(ModelViewSet):
             return Response(job_serializer.data, status=status.HTTP_200_OK)
 
         else:
-            return Response(job_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": format_serializer_errors(serializer=job_serializer)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
     def partial_update(self, request, *args, **kwargs):
         job_data, attachments_data = process_job_data(request=request)
@@ -113,7 +121,10 @@ class JobViewSet(ModelViewSet):
             return Response(job_serializer.data, status=status.HTTP_200_OK)
 
         else:
-            return Response(job_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": format_serializer_errors(serializer=job_serializer)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
     @action(detail=False, methods=["get"], url_path="filter")
     def filter(self, request):
