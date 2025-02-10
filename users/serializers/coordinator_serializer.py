@@ -1,7 +1,15 @@
 from rest_framework import serializers
-from users.models import Coordinator
-from django.db import models
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+from users.models import Coordinator
+
+
+class CoordinatorSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = Coordinator
+        fields = "__all__"
 
 
 class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
@@ -31,12 +39,9 @@ class CoordinatorTokenObtainPairSerializer(TokenObtainPairSerializer):
         fields = ["username", "password"]
 
     def validate(self, attrs):
-        username_or_phone = attrs.get("username")
+        email_or_phone = attrs.get("username")
         password = attrs.get("password")
-        user = Coordinator.objects.filter(
-            models.Q(email=username_or_phone)
-            | models.Q(phone_number=username_or_phone),
-        ).first()
+        user = Coordinator.objects.get_coordinator_by_email_or_phone(email_or_phone)
 
         if user and user.check_password(password):
             data = super().validate({"username": user.email, "password": password})

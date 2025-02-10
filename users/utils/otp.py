@@ -1,24 +1,32 @@
-import random
 import os
-from datetime import datetime
-from twilio.rest import Client
+
+import pyotp
+from django.core.cache import cache
 from dotenv import load_dotenv
+from twilio.rest import Client
 
 load_dotenv()
 
+TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID")
+TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
+TWILIO_NUMBER = os.getenv("TWILIO_NUMBER")
 
-def generate_otp(length=6):
-    """
-    Generates a one-time password of a given length.
 
-    Args:
-        length (int): The length of the OTP to generate. Defaults to 6.
+def send_auth_link(phone_number, auth_link):
+    try:
+        account_sid = TWILIO_ACCOUNT_SID
+        auth_token = TWILIO_AUTH_TOKEN
+        from_number = TWILIO_NUMBER
 
-    Returns:
-        str: The one-time password.
-    """
-
-    return "".join(random.choices("0123456789", k=length))
+        client = Client(account_sid, auth_token)
+        message = client.messages.create(
+            body=f"Please use this auth link for login {auth_link}",
+            from_=from_number,
+            to=str(phone_number),
+        )
+        return message.sid
+    except Exception as e:
+        raise ValueError(f"Failed to send OTP: {e}")
 
 
 def send_otp(phone_number, otp):
@@ -37,13 +45,13 @@ def send_otp(phone_number, otp):
     """
 
     try:
-        account_sid = os.getenv("TWILIO_ACCOUNT_SID")
-        auth_token = os.getenv("TWILIO_AUTH_TOKEN")
-        from_number = os.getenv("TWILIO_NUMBER")
+        account_sid = TWILIO_ACCOUNT_SID
+        auth_token = TWILIO_AUTH_TOKEN
+        from_number = TWILIO_NUMBER
 
         client = Client(account_sid, auth_token)
         message = client.messages.create(
-            body=f"Your OTP is {otp}. It is valid for 5 minutes.",
+            body=f"Your OTP is {otp}. It is valid for 90 seconds.",
             from_=from_number,
             to=str(phone_number),
         )
@@ -52,24 +60,7 @@ def send_otp(phone_number, otp):
         raise ValueError(f"Failed to send OTP: {e}")
 
 
-def validate_otp(user, otp):
-    """
-    Validates OTP for the given user.
-
-    Args:
-        user (BaseUser): The user object.
-        otp (str): The OTP to be validated.
-
-    Returns:
-        bool: Whether the OTP is valid or not.
-    """
-    if not user.otp or not user.otp_expiry:
-        return False
-
-    if user.otp != otp:
-        return False
-
-    if datetime.now() > user.otp_expiry:
-        return False
-
-    return True
+def generate_and_cached_otp(phone_number):
+    otp = pyotp.TOTP('base32secret3232').now()
+    cache.set(f'otp_{phone_number}', otp, timeout=int(os.getenv("OTP_TIMEOUT", 90)))
+    return otp

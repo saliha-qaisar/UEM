@@ -21,6 +21,12 @@ class BillingCycle(Timestamp):
         ordering = ["-created_at"]
 
     def clean(self):
+        """
+        Performs custom validation on the BillingCycle model.
+
+        Raises:
+            ValidationError: If the end_date is before the start_date.
+        """
 
         if self.start_date and self.end_date and self.start_date > self.end_date:
             raise ValidationError(
@@ -32,5 +38,15 @@ class BillingCycle(Timestamp):
         super().clean()
 
     def save(self, *args, **kwargs):
+        """
+        Saves the billing cycle instance to the database, first performing custom validation checks.
+
+        Args:
+            *args: Variable length argument list.
+            **kwargs: Arbitrary keyword arguments.
+
+        Raises:
+            ValidationError: If any validation check fails, such as when the end_date is before the start_date.
+        """
         self.full_clean()
         super().save(*args, **kwargs)

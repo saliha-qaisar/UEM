@@ -5,7 +5,7 @@ from users.models.employee import Employee
 from users.models.designation import Designation
 from users.models.skill import Skill
 from users.enums.gender_type import GENDER_TYPE_CHOICES
-from users.enums.user_role import UserRole
+from users.enums.employee_type import EmployeeType
 from phonenumber_field.phonenumber import PhoneNumber
 
 import random
@@ -79,26 +79,26 @@ class Command(BaseCommand):
 
         employees = [
             {
-                "username": "employee1",
-                "email": "employee1@example.com",
+                "username": "employee10",
+                "email": "employee10@example.com",
                 "first_name": "Charlie",
                 "last_name": "Brown",
                 "phone_number": PhoneNumber.from_string("+1234567892"),
                 "gender": random.choice(GENDER_TYPE_CHOICES)[0],
                 "designation": random.choice(designations),
                 "base_salary": 50000,
-                "type": UserRole.FULL_TIME,
+                "type": EmployeeType.FULL_TIME,
             },
             {
-                "username": "employee2",
-                "email": "employee2@example.com",
+                "username": "employee12",
+                "email": "employee12@example.com",
                 "first_name": "Diana",
                 "last_name": "Prince",
                 "phone_number": PhoneNumber.from_string("+1234567893"),
                 "gender": random.choice(GENDER_TYPE_CHOICES)[0],
                 "designation": random.choice(designations),
                 "base_salary": 60000,
-                "type": UserRole.PART_TIME,
+                "type": EmployeeType.PART_TIME,
             },
         ]
 

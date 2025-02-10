@@ -20,7 +20,18 @@ class PurchaseOrder(Timestamp):
     )
     order_date = models.DateField()
     status = models.CharField(max_length=100, choices=ORDER_STATUS_CHOICES)
-    total_amount = models.FloatField(validators=[MinValueValidator(0.0)])
+    total_amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
 
     class Meta:
         ordering = ["-created_at"]
+
+    def update_total_amount(self):
+        """
+        Update the total amount based on the line items.
+        """
+        total = (
+            self.line_items.aggregate(models.Sum('line_total'))['line_total__sum']
+            or 0.0
+        )
+        self.total_amount = total
+        self.save()

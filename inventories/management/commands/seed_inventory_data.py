@@ -34,7 +34,7 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         vendors = []
         for i in range(5):
-            vendor = Vendor.objects.create(
+            vendor, created_vendor = Vendor.objects.get_or_create(
                 name=f"Vendor {i + 1}",
                 phone_number=f"+1234567890{i}",
                 email=f"vendor{i + 1}@example.com",
@@ -44,13 +44,15 @@ class Command(BaseCommand):
 
         inventories = []
         for vendor in vendors:
-            inventory = Inventory.objects.create(vendor=vendor)
+            inventory, created_inventory = Inventory.objects.get_or_create(
+                vendor=vendor
+            )
             inventories.append(inventory)
 
         billing_cycles = []
         for vendor in vendors:
-            for _ in range(2):
-                billing_cycle = BillingCycle.objects.create(
+            for cycle_index in range(2):
+                billing_cycle, created_cycle = BillingCycle.objects.get_or_create(
                     vendor=vendor,
                     start_date=date.today() - timedelta(days=30),
                     end_date=date.today(),
@@ -60,7 +62,7 @@ class Command(BaseCommand):
 
         employees = []
         for i in range(5):
-            employee = Employee.objects.create(
+            employee, created_employee = Employee.objects.get_or_create(
                 first_name=f"EmployeeFirstName{i + 1}",
                 last_name=f"EmployeeLastName{i + 1}",
                 email=f"employee{i + 1}@example.com",
@@ -77,23 +79,22 @@ class Command(BaseCommand):
             employees.append(employee)
 
         for vendor in vendors:
-            for _ in range(2):
-                procurement = Procurement.objects.create(
+            for order_index in range(2):
+                procurement, created_procurement = Procurement.objects.get_or_create(
                     date=date.today(),
                     department=f"Department {random.randint(1, 5)}",
                     status=random.choice(PROCUREMENT_STATUS_CHOICES)[0],
                 )
 
-                purchase_order = PurchaseOrder.objects.create(
+                purchase_order, created_order = PurchaseOrder.objects.get_or_create(
                     vendor=vendor,
                     procurement=procurement,
                     order_date=date.today() - timedelta(days=random.randint(1, 30)),
                     status=random.choice(ORDER_STATUS_CHOICES)[0],
-                    total_amount=random.uniform(500, 2000),
                 )
 
-                for _ in range(2):
-                    invoice = InventoryInvoice.objects.create(
+                for invoice_index in range(2):
+                    invoice, created_invoice = InventoryInvoice.objects.get_or_create(
                         purchase_order=purchase_order,
                         billing_cycle=random.choice(billing_cycles),
                         invoice_date=date.today(),
@@ -101,8 +102,8 @@ class Command(BaseCommand):
                         payment_status=random.choice(PAYMENT_STATUS_CHOICES)[0],
                     )
 
-                    for _ in range(2):
-                        InventoryPayment.objects.create(
+                    for payment_index in range(2):
+                        InventoryPayment.objects.get_or_create(
                             inventory_invoice=invoice,
                             date=date.today(),
                             amount=random.uniform(50, invoice.amount_due),
@@ -110,14 +111,14 @@ class Command(BaseCommand):
                             status=random.choice(PAYMENT_STATUS_CHOICES)[0],
                         )
 
-                    InventoryDispute.objects.create(
+                    InventoryDispute.objects.get_or_create(
                         inventory_invoice=invoice,
                         dispute_date=date.today() - timedelta(days=10),
                         dispute_reason="Incorrect amount",
                         dispute_status=random.choice(DISPUTE_STATUS_CHOICES)[0],
                     )
 
-                    VendorBillingHistory.objects.create(
+                    VendorBillingHistory.objects.get_or_create(
                         vendor=vendor,
                         inventory_invoice=invoice,
                         action_date=date.today(),
@@ -125,10 +126,10 @@ class Command(BaseCommand):
                     )
 
         for inventory in inventories:
-            for i in range(5):
-                item = Item.objects.create(
-                    name=f"Item {inventory.id}-{i + 1}",
-                    description=f"Description of Item {inventory.id}-{i + 1}",
+            for item_index in range(5):
+                item, created_item = Item.objects.get_or_create(
+                    name=f"Item {inventory.id}-{item_index + 1}",
+                    description=f"Description of Item {inventory.id}-{item_index + 1}",
                     type=random.choice(ITEM_TYPE_CHOICES)[0],
                     quantity=random.randint(10, 50),
                     manufacturer="Manufacturer Name",
@@ -137,31 +138,38 @@ class Command(BaseCommand):
                     inventory=inventory,
                     measurement_unit="unit",
                     is_consumable=False,
-                    barcode=f"BARCODE-{inventory.id}-{i + 1}",
+                    barcode=f"BARCODE-{inventory.id}-{item_index + 1}",
                 )
 
-                for _ in range(3):
-                    ItemInstance.objects.create(
-                        serial_number=f"SN-{inventory.id}-{i + 1}-{random.randint(1000, 9999)}",
-                        item=item,
-                        status=random.choice(DISPUTE_STATUS_CHOICES)[0],
+                for instance_index in range(3):
+                    item_instance, created_instance = (
+                        ItemInstance.objects.get_or_create(
+                            serial_number=f"SN-{inventory.id}-{item_index + 1}-{random.randint(1000, 9999)}",
+                            item=item,
+                            status=random.choice(DISPUTE_STATUS_CHOICES)[0],
+                        )
                     )
 
-                for _ in range(2):
-                    OrderLineItem.objects.create(
+                    for employee in employees[:3]:
+                        ItemAssignment.objects.get_or_create(
+                            item_instance=item_instance,
+                            employee=employee,
+                            assigned_on=date.today()
+                            - timedelta(days=random.randint(1, 10)),
+                        )
+
+                for order_line_index in range(2):
+                    quantity = random.randint(1, 5)
+                    serial_numbers = [
+                        f"SN-{item.id}-{random.randint(1000, 9999)}"
+                        for _ in range(quantity)
+                    ]
+
+                    OrderLineItem.objects.get_or_create(
                         item=item,
-                        quantity=random.randint(1, 5),
-                        line_total=random.uniform(50, 500),
+                        quantity=quantity,
                         purchase_order=purchase_order,
-                    )
-
-                for employee in employees[:3]:
-                    ItemAssignment.objects.create(
-                        item=item,
-                        employee=employee,
-                        assigned_on=date.today()
-                        - timedelta(days=random.randint(1, 10)),
-                        is_system=random.choice([True, False]),
+                        serial_numbers=serial_numbers,
                     )
 
         self.stdout.write(self.style.SUCCESS("Successfully seeded data"))

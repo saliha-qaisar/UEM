@@ -15,6 +15,7 @@ from inventories.models import (
     ItemTurnover,
     ItemInstance,
     InventoryPayment,
+    SoftDeleteRequest,
 )
 
 
@@ -32,3 +33,4 @@ admin.site.register(VendorBillingHistory)
 admin.site.register(ItemTurnover)
 admin.site.register(ItemInstance)
 admin.site.register(InventoryPayment)
+admin.site.register(SoftDeleteRequest)
