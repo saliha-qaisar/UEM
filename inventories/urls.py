@@ -14,6 +14,7 @@ from inventories.views import (
     InventoryInvoiceViewSet,
     InventoryDisputeViewSet,
     InventoryPaymentViewSet,
+    ItemCategoryViewSet,
 )
 
 router = DefaultRouter()
@@ -41,6 +42,8 @@ router.register(
 router.register(
     'inventory_payment', InventoryPaymentViewSet, basename='inventory_payment'
 )
+router.register('item_category', ItemCategoryViewSet, basename='item_category')
+
 
 urlpatterns = [
     path('', include(router.urls)),

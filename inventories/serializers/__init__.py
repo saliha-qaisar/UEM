@@ -12,3 +12,4 @@ from .order_line_item_serializer import OrderLineItemSerializer
 from .purchase_order_serializer import PurchaseOrderSerializer
 from .vendor_billing_history_serializer import VendorBillingHistorySerializer
 from .item_instance_serializer import ItemInstanceSerializer
+from .item_category_serializer import ItemCategorySerializer

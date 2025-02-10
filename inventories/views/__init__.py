@@ -11,3 +11,4 @@ from .purchase_order_view import PurchaseOrderViewSet
 from .procurement_view import ProcurementViewSet
 from .vendor_billing_history_view import VendorBillingHistoryViewSet
 from .vendor_view import VendorViewSet
+from .item_category_view import ItemCategoryViewSet
