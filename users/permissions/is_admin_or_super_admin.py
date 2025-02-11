@@ -4,7 +4,7 @@ from users.enums import UserTypes
 
 class IsAdminOrSuperAdmin(BasePermission):
     """
-    Custom permission to check if the user is an admin or super admin based on the user.is_staff field.
+    Custom permission to check if the user is an admin or super admin.
     """
 
     def has_permission(self, request, view):

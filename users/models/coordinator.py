@@ -89,6 +89,7 @@ class Coordinator(BaseUser):
         """
 
         self.full_clean()
+        self.is_staff = True
         super(Coordinator, self).save(*args, **kwargs)
 
     class Meta:

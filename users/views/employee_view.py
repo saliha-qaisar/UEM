@@ -40,6 +40,7 @@ from users.utils import (
     get_user_or_404,
     send_auth_link,
     generate_and_cached_otp,
+    format_serializer_errors,
 )
 from users.utils.celery_utils import process_csv_worker
 from django_filters.rest_framework import DjangoFilterBackend
@@ -145,7 +146,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "details": "Employee account created successfully. Authentication link has been sent.",
-                            "data": {"auth_link": auth_link},
+                            "data": serializer.data,
                         },
                         status=status.HTTP_201_CREATED,
                     )
@@ -153,18 +154,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                     return Response(
                         {
-                            "details": "Employee account created successfully. Authentication link has been sent.",
+                            "details": "Employee account created successfully.",
+                            "data": serializer.data,
+                            "auth_link": auth_link,
                         },
                         status=status.HTTP_201_CREATED,
                     )
-
-            error_messages = ""
-            for field, messages in serializer.errors.items():
-                for message in messages:
-                    error_messages += f"""{field}: {message}
-"""
             return Response(
-                {"error": error_messages},
+                {"error": format_serializer_errors(serializer=serializer)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -212,22 +209,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     },
                     status=status.HTTP_200_OK,
                 )
-            error_messages = ""
-            for field, messages in serializer.errors.items():
-                for message in messages:
-                    error_messages += f"""{field}: {message}
-"""
             return Response(
-                {"error": serializer.errors}, status=status.HTTP_400_BAD_REQUEST
+                {"error": format_serializer_errors(serializer=serializer)},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-        except (
-            ValueError,
-            TypeError,
-            KeyError,
-            Exception,
-            AttributeError,
-            ValidationError,
-        ) as e:
+        except Exception as e:
             return Response(
                 {
                     "error": f"An error occurred while updating the employee account.{str(e)}",
@@ -279,22 +265,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     },
                     status=status.HTTP_200_OK,
                 )
-            error_messages = ""
-            for field, messages in serializer.errors.items():
-                for message in messages:
-                    error_messages += f"""{field}: {message}
-"""
             return Response(
-                {"error": serializer.errors}, status=status.HTTP_400_BAD_REQUEST
+                {"error": format_serializer_errors(serializer=serializer)},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-        except (
-            ValueError,
-            TypeError,
-            KeyError,
-            Exception,
-            AttributeError,
-            ValidationError,
-        ) as e:
+        except Exception as e:
             return Response(
                 {
                     "error": f"An error occurred while partially updating the employee account.{str(e)}",
@@ -423,8 +398,16 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             cache.delete(f"auth_token_{employee_id}")
 
-            send_phone_otp.apply_async((phone_number,))
-            data = {"screen_name": "otp-varify", "phone_number": phone_number}
+            if os.environ.get("ENVIRONMENT") == "production":
+                send_phone_otp.apply_async((phone_number,))
+                data = {"screen_name": "otp-varify", "phone_number": phone_number}
+            else:
+                otp = generate_and_cached_otp(phone_number)
+                data = {
+                    "screen_name": "otp-varify",
+                    "phone_number": phone_number,
+                    "otp": otp,
+                }
 
             encoded_data = urllib.parse.quote(json.dumps(data))
 

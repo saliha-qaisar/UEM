@@ -5,7 +5,7 @@ from users.views import (
     CoordinatorViewSet,
     EmployeeViewSet,
     VendorViewSet,
-    LogoutViewSet,
+    UserViewSet,
     OtpViewSet,
     SkillViewSet,
 )
@@ -16,7 +16,7 @@ router.register("coordinator", CoordinatorViewSet, basename="coordinator")
 router.register("employee", EmployeeViewSet, basename="employee")
 router.register("vendor", VendorViewSet, basename="vendor")
 router.register("OTP", OtpViewSet, basename="OTP")
-router.register("", LogoutViewSet, basename="logout")
+router.register("", UserViewSet, basename="logout")
 router.register("skill", SkillViewSet, basename="skill")
 
 urlpatterns = [

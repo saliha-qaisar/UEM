@@ -25,7 +25,12 @@ from users.serializers import (
     CoordinatorSerializer,
     CoordinatorTokenObtainPairSerializer,
 )
-from users.utils import encode_token, reset_password_utility, send_password_reset_email
+from users.utils import (
+    encode_token,
+    reset_password_utility,
+    send_password_reset_email,
+    format_serializer_errors,
+)
 
 load_dotenv()
 
@@ -73,13 +78,13 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_201_CREATED,
                 )
             return Response(
-                {"error": "Validation failed."},
+                {"error": format_serializer_errors(serializer=serializer)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
                 {
-                    "error": "An error occurred while creating the coordinator account.",
+                    "error": f"An error occurred while creating the coordinator account. {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

@@ -20,6 +20,7 @@ from users.utils import (
     send_email_otp,
     send_phone_otp,
     get_user_or_404,
+    format_serializer_errors,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import CLIENT_PUBLIC_ACTIONS
@@ -60,17 +61,30 @@ class ClientViewSet(viewsets.ModelViewSet):
             serializer = ClientRegistrationSerializer(data=request.data)
             if serializer.is_valid():
                 client = serializer.save()
-                send_phone_otp.apply_async((str(client.phone_number),))
-                return Response(
-                    {
-                        "details": "OTP is sent successfully for account varification.",
-                        "data": serializer.data,
-                    },
-                    status=status.HTTP_201_CREATED,
-                )
+                if os.environ.get("ENVIRONMENT") == "production":
+                    send_phone_otp.apply_async((str(client.phone_number),))
+                    return Response(
+                        {
+                            "details": "OTP is sent successfully for account varification.",
+                            "data": serializer.data,
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
+                else:
+                    otp = generate_and_cached_otp(str(client.phone_number))
+                    return Response(
+                        {
+                            "details": "OTP is sent successfully for account varification.",
+                            "data": serializer.data,
+                            "otp": otp,
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
             return Response(
-                {"error": "Validation Failed."}, status=status.HTTP_400_BAD_REQUEST
+                {"error": format_serializer_errors(serializer=serializer)},
+                status=status.HTTP_400_BAD_REQUEST,
             )
+
         except Exception as e:
             client.delete()
             return Response(
@@ -104,15 +118,26 @@ class ClientViewSet(viewsets.ModelViewSet):
                         status=status.HTTP_200_OK,
                     )
 
-                send_phone_otp.apply_async((phone_number,))
+                if os.getenv("ENVIRONMENT") == "production":
+                    send_phone_otp.apply_async((phone_number,))
 
-                return Response(
-                    {
-                        "data": {"phone_number": phone_number},
-                        "details": "OTP sent successfully.",
-                    },
-                    status=status.HTTP_200_OK,
-                )
+                    return Response(
+                        {
+                            "data": {"phone_number": phone_number},
+                            "details": "OTP sent successfully.",
+                        },
+                        status=status.HTTP_200_OK,
+                    )
+                else:
+                    otp = generate_and_cached_otp(phone_number)
+                    return Response(
+                        {
+                            "data": {"phone_number": phone_number, "otp": otp},
+                            "details": "OTP sent successfully.",
+                        },
+                        status=status.HTTP_200_OK,
+                    )
+
         except Exception as e:
             return Response(
                 {
