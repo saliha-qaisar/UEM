@@ -3,7 +3,7 @@ import json
 import os
 import urllib.parse
 import json
-
+import ast
 
 from django.core.cache import cache
 from rest_framework.parsers import MultiPartParser
@@ -230,14 +230,15 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             shifts_dict = {}
 
             if shifts != []:
+
                 post_data.pop("shifts")
                 if shifts:
                     shifts_dict = json.loads(shifts)
 
-            post_data["shifts"] = json.dumps(shifts_dict)
+                post_data["shifts"] = json.dumps(shifts_dict)
             serializer = EmployeeSerializer(instance, data=post_data, partial=True)
             if serializer.is_valid():
-                serializer.save()
+                serializer.update(instance, validated_data=post_data, partial=True)
                 return Response(
                     {
                         "details": "Employee account Partially updated successfully.",

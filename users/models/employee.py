@@ -174,6 +174,12 @@ class Employee(BaseUser):
         if self.pk:
             creation = False
             previous_instance = Employee.objects.get_employee_by_id(self.pk)
+            if isinstance(self.effective_date, str):
+                self.effective_date = datetime.strptime(
+                    self.effective_date, "%Y-%m-%d"
+                ).date()
+            if isinstance(self.shifts, str):
+                self.shifts = json.loads(self.shifts)
 
             if previous_instance.designation != self.designation:
                 self.designation_history = self.update_history(
@@ -210,12 +216,14 @@ class Employee(BaseUser):
                 )
         try:
             effective_date = self.effective_date
-            self.full_clean()
-            super(Employee, self).save(*args, **kwargs)
 
-            create_calendar_for_employee(self, month=effective_date.month)
-            shifts_con = convert_shifts_to_24_hour_format(shifts_dict=self.shifts)
-            add_shifts_for_effective_date(self, effective_date, shifts_con)
+            super().save()
+            if creation or (
+                not (self.shifts is None or self.shifts == [] or self.shifts == "{}")
+            ):
+                create_calendar_for_employee(self, month=effective_date.month)
+                shifts_con = convert_shifts_to_24_hour_format(shifts_dict=self.shifts)
+                add_shifts_for_effective_date(self, effective_date, shifts_con)
         except Exception as e:
             if creation and self.id:
                 self.delete()

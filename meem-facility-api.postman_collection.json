@@ -1446,9 +1446,9 @@
 						"method": "PATCH",
 						"header": [],
 						"url": {
-							"raw": "{{base_url}}/api/jobs/categorytype/4/add_parent_of_a_category/?parent_id=3",
+							"raw": "{{base_user}}/api/jobs/categorytype/4/add_parent_of_a_category/?parent_id=3",
 							"host": [
-								"{{base_url}}"
+								"{{base_user}}"
 							],
 							"path": [
 								"api",
@@ -1479,9 +1479,9 @@
 						"method": "PATCH",
 						"header": [],
 						"url": {
-							"raw": "{{base_url}}/api/jobs/categorytype/4/add_child_of_a_category/?child_id=5",
+							"raw": "{{base_user}}/api/jobs/categorytype/4/add_child_of_a_category/?child_id=5",
 							"host": [
-								"{{base_url}}"
+								"{{base_user}}"
 							],
 							"path": [
 								"api",
@@ -1511,7 +1511,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_url}}/api/jobs/categorytype"
+						"url": "{{base_user}}/api/jobs/categorytype"
 					},
 					"response": []
 				},
@@ -1520,7 +1520,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_url}}/api/jobs/categorytype/get_all_herarchy/"
+						"url": "{{base_user}}/api/jobs/categorytype/get_all_herarchy/"
 					},
 					"response": []
 				}
@@ -1942,6 +1942,14 @@
 								}
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"request": {
+						"method": "GET",
+						"header": []
 					},
 					"response": []
 				}
