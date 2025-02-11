@@ -1,0 +1,58 @@
+import os
+from datetime import datetime, timedelta, timezone
+
+from django.core.cache import cache
+from dotenv import load_dotenv
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from users.authentications import UserLoggedInAuthentication
+from users.utils import get_user_from_token
+
+load_dotenv()
+
+TOKEN_TIMEOUT = int(os.getenv("TOKEN_TIMEOUT"))
+
+
+class UserViewSet(viewsets.ViewSet):
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    @action(detail=False, methods=["post"])
+    def logout(self, request):
+        user = request.user
+
+        now = datetime.now(tz=timezone.utc)
+        user.authenticated_at = now - timedelta(hours=TOKEN_TIMEOUT)
+
+        user.is_logged_in = False
+
+        user.save(update_fields=["authenticated_at", "is_logged_in"])
+
+        if hasattr(user, "phone_number"):
+            cache.delete(f"otp_{user.phone_number}")
+            cache.delete(f"resend_otp_{user.phone_number}")
+
+        return Response(
+            {"details": "Successfully logged out"}, status=status.HTTP_200_OK
+        )
+
+    @action(detail=False, methods=["get"])
+    def me(self, request):
+        user = get_user_from_token(request)
+
+        if not user:
+            return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        user_data = {
+            "id": user.id,
+            "email": user.email,
+            "phone_number": str(user.phone_number),
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "status": user.status,
+        }
+
+        return Response(user_data, status=status.HTTP_200_OK)

@@ -4,11 +4,11 @@ from inventories.serializers import ItemSerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from inventories.filter_sets import ItemFilter
 from rest_framework.permissions import IsAuthenticated
-from rest_framework_simplejwt.authentication import JWTAuthentication
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 
 
 class ItemViewSet(viewsets.ModelViewSet):
-    authentication_classes = [JWTAuthentication]
+    authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Item.objects.all()
     serializer_class = ItemSerializer

@@ -2,11 +2,11 @@ from rest_framework import viewsets
 from inventories.models import Inventory
 from inventories.serializers import InventorySerializer
 from rest_framework.permissions import IsAuthenticated
-from rest_framework_simplejwt.authentication import JWTAuthentication
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 
 
 class InventoryViewSet(viewsets.ModelViewSet):
-    authentication_classes = [JWTAuthentication]
+    authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Inventory.objects.all()
     serializer_class = InventorySerializer

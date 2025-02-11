@@ -1,21 +1,59 @@
-from rest_framework import serializers
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+import os
 
+from dotenv import load_dotenv
+from rest_framework import serializers
+
+from users.enums import HistoryType
 from users.models import Coordinator
+from users.serializers.history_serializer import HistorySerializer
+from users.utils import CommonUserFieldsMixin, History, authenticate_and_generate_token
+
+load_dotenv()
+
+TOKEN_TIMEOUT = os.getenv("TOKEN_TIMEOUT")
 
 
 class CoordinatorSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True)
+    current_designation = serializers.SerializerMethodField()
+    previous_designations = serializers.SerializerMethodField()
 
     class Meta:
         model = Coordinator
-        fields = "__all__"
+        fields = [
+            "id",
+            "designation",
+            "current_designation",
+            "previous_designations",
+        ] + CommonUserFieldsMixin.common_fields
+
+    def get_current_designation(self, obj):
+        """Returns the current designation history as a nested serialized field."""
+        current_designation = obj.designation_history.get("current")
+        if current_designation:
+            return HistorySerializer(
+                History.get_object_from_dict(current_designation),
+                context={"data_type": HistoryType.DESIGNATION},
+            ).data
+        return None
+
+    def get_previous_designations(self, obj):
+        """Returns the previous designations as a nested serialized field."""
+        previous_designation = obj.designation_history.get("previous", [])
+        return HistorySerializer(
+            [History.get_object_from_dict(item) for item in previous_designation],
+            context={"data_type": HistoryType.DESIGNATION},
+            many=True,
+        ).data
 
 
 class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Coordinator
-        fields = ["email", "phone_number", "password"]
+        fields = [
+            "id",
+            "password",
+            "designation",
+        ] + CommonUserFieldsMixin.common_fields
 
     def validate(self, attrs):
         if not attrs.get("email"):
@@ -30,21 +68,23 @@ class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data["username"] = validated_data["email"]
+        validated_data["is_staff"] = True
         return Coordinator.objects.create_user(**validated_data)
 
 
-class CoordinatorTokenObtainPairSerializer(TokenObtainPairSerializer):
-    class Meta:
-        model = Coordinator
-        fields = ["username", "password"]
+class CoordinatorTokenObtainPairSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    password = serializers.CharField()
 
     def validate(self, attrs):
         email_or_phone = attrs.get("username")
         password = attrs.get("password")
-        user = Coordinator.objects.get_coordinator_by_email_or_phone(email_or_phone)
+        coordinator = Coordinator.objects.get_coordinator_by_email_or_phone(
+            email_or_phone
+        )
 
-        if user and user.check_password(password):
-            data = super().validate({"username": user.email, "password": password})
-            return data
+        if coordinator and coordinator.check_password(password):
+            access_token = authenticate_and_generate_token(coordinator)
+            return {"access_token": access_token}
 
         raise serializers.ValidationError("Invalid credentials")

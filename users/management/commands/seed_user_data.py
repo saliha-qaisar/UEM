@@ -7,9 +7,9 @@ from users.models.skill import Skill
 from users.enums.gender_type import GENDER_TYPE_CHOICES
 from users.enums.employee_type import EmployeeType
 from phonenumber_field.phonenumber import PhoneNumber
+from users.models.address import Address
 
 import random
-from datetime import date, timedelta
 
 
 class Command(BaseCommand):
@@ -21,6 +21,7 @@ class Command(BaseCommand):
         self.create_skills()
         self.create_clients()
         self.create_employees()
+        self.create_addresses()
         self.stdout.write("Seeding complete.")
 
     def create_designations(self):
@@ -59,6 +60,7 @@ class Command(BaseCommand):
                 "last_name": "Smith",
                 "phone_number": PhoneNumber.from_string("+1234567890"),
                 "gender": random.choice(GENDER_TYPE_CHOICES)[0],
+                "password": "Abced!@#123",
             },
             {
                 "username": "client2",
@@ -67,6 +69,7 @@ class Command(BaseCommand):
                 "last_name": "Jones",
                 "phone_number": PhoneNumber.from_string("+1234567891"),
                 "gender": random.choice(GENDER_TYPE_CHOICES)[0],
+                "password": "Abced!@#123",
             },
         ]
         for client_data in clients:
@@ -88,6 +91,7 @@ class Command(BaseCommand):
                 "designation": random.choice(designations),
                 "base_salary": 50000,
                 "type": EmployeeType.FULL_TIME,
+                "password": "Abced!@#123",
             },
             {
                 "username": "employee12",
@@ -99,6 +103,7 @@ class Command(BaseCommand):
                 "designation": random.choice(designations),
                 "base_salary": 60000,
                 "type": EmployeeType.PART_TIME,
+                "password": "Abced!@#123",
             },
         ]
 
@@ -108,3 +113,35 @@ class Command(BaseCommand):
                 employee.primary_skill.set(random.sample(skills, min(2, len(skills))))
                 employee.secondary_skill.set(random.sample(skills, min(1, len(skills))))
                 employee.save()
+
+    def create_addresses(self):
+        """Create sample addresses."""
+        users = list(BaseUser.objects.all())
+
+        addresses = [
+            {
+                "street_name": "Main Street",
+                "district": "Central",
+                "city": "Metropolis",
+                "postal_code": "12345",
+                "country": "USA",
+                "latitude": 40.7128,
+                "longitude": -74.0060,
+                "user": random.choice(users),
+                "active": True,
+            },
+            {
+                "street_name": "Elm Street",
+                "district": "Westside",
+                "city": "Gotham",
+                "postal_code": "67890",
+                "country": "USA",
+                "latitude": 41.8781,
+                "longitude": -87.6298,
+                "user": random.choice(users),
+                "active": True,
+            },
+        ]
+
+        for address_data in addresses:
+            Address.objects.get_or_create(**address_data)

@@ -1,29 +1,172 @@
+import os
+from datetime import datetime, timedelta, timezone
+from django.conf import settings
+from django.core.cache import cache
+from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from users.authentications import UserLoggedInAuthentication
+from users.constants import COORDINATOR_PUBLIC_ACTIONS
+from users.enums.user_status import UserStatus
 from users.models import Coordinator
-from users.serializers import (CoordinatorRegistrationSerializer,
-                               CoordinatorSerializer,
-                               CoordinatorTokenObtainPairSerializer)
+from users.permissions import (
+    CustomUserPermission,
+    CanViewOffboardedCoordinator,
+    CanCreateOrViewAllCoordinator,
+    CanUpdateOrDeleteCoordinator,
+    IsCoordinatorActive,
+)
+from users.enums import GeneralActions
+from users.serializers import (
+    CoordinatorRegistrationSerializer,
+    CoordinatorSerializer,
+    CoordinatorTokenObtainPairSerializer,
+)
+from users.utils import encode_token, reset_password_utility, send_password_reset_email, format_serializer_errors
+
+load_dotenv()
+
+RESET_PASSWORD_LINK_EXPIRY = int(os.getenv("RESET_PASSWORD_LINK_EXPIRY"))
 
 
 class CoordinatorViewSet(viewsets.ModelViewSet):
     queryset = Coordinator.objects.all()
     serializer_class = CoordinatorSerializer
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated, CustomUserPermission]
 
+    def get_permissions(self):
+        if self.action in COORDINATOR_PUBLIC_ACTIONS:
+            return []
+        if self.action in [GeneralActions.Login]:
+            return [IsCoordinatorActive()]
+        if self.action in [
+            GeneralActions.Retrieve,
+            GeneralActions.List,
+            GeneralActions.CREATE,
+        ]:
+            return [CanCreateOrViewAllCoordinator()]
+        elif self.action in [
+            GeneralActions.PARTIAL_UPDATE,
+            GeneralActions.UPDATE,
+            GeneralActions.DESTROY,
+        ]:
+            return [CanUpdateOrDeleteCoordinator()]
+
+        return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
-        serializer = CoordinatorRegistrationSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            request.data["status"] = UserStatus.ACTIVE.value
+            serializer = CoordinatorRegistrationSerializer(data=request.data)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(
+                    {
+                        "details": "Coordinator account has been successfully created.",
+                        "data": serializer.data,
+                    },
+                    status=status.HTTP_201_CREATED,
+                )
+            return Response(
+                {"error": format_serializer_errors(serializer=serializer)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except Exception as e:
+            return Response(
+                {
+                    "error": f"An error occurred while creating the coordinator account. {str(e)}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-
-    @action(detail=False, methods=['post'], url_path='login', url_name='login')
+    @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
-        serializer = CoordinatorTokenObtainPairSerializer(data=request.data)
-        if serializer.is_valid(raise_exception=True):
-            return Response(serializer.validated_data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            serializer = CoordinatorTokenObtainPairSerializer(data=request.data)
+            if serializer.is_valid(raise_exception=True):
+                return Response(
+                    {"details": "Login successful.", "data": serializer.validated_data},
+                    status=status.HTTP_200_OK,
+                )
+            return Response(
+                {"error": "Invalid credentials. Please check your email and password."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except Exception as e:
+            return Response(
+                {"error": "An error occurred during login."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(detail=False, methods=["post"], url_path="forgot-password-link")
+    def forgot_password_link(self, request, *args, **kwargs):
+        """
+        Sends a password reset link to the coordinator's email.
+
+        This action endpoint generates a password reset token for the coordinator
+        associated with the provided email address. The reset link, which includes
+        the token, is sent to the coordinator's email. The token is valid for 1 hour.
+
+        Args:
+            request: The request object containing the coordinator's email.
+
+        Returns:
+            Response: A response object with a JSON payload containing a success message
+            if the email is sent successfully, or an error message if the email is not found.
+        """
+        email = request.data.get("username")
+        try:
+            coordinator = Coordinator.objects.get(email=email)
+        except Coordinator.DoesNotExist:
+            return Response(
+                {"error": "No account found with this email."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        payload = {
+            "id": coordinator.id,
+            "user": email,
+            "type": "password_reset",
+            "exp": datetime.now(tz=timezone.utc) + timedelta(hours=1),
+        }
+        token_str = encode_token(payload)
+
+        reset_url = f"{settings.FRONTEND_URL}/reset-password?token={token_str}/"
+
+        send_password_reset_email(email, reset_url)
+        cache_key = f"reset_token_{token_str}"
+        cache.set(cache_key, token_str, timeout=3600)
+        return Response(
+            {
+                "details": "Password reset link sent successfully. Please check your email."
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=False, methods=["post"], url_path="reset-password")
+    def reset_password(self, request, *args, **kwargs):
+        """
+        Resets a coordinator's password.
+
+        Args:
+            request: The request object.
+
+        Returns:
+            Response: A response object with a JSON payload containing a message
+                about the password reset.
+
+        Raises:
+            Response: A response object with a JSON payload containing an error
+                message if the token is invalid or expired, the password and
+                confirm password do not match, or the user is not found.
+        """
+        token = request.headers.get("Reset-Password-Token")
+        new_password = request.data.get("new_password")
+        confirm_password = request.data.get("confirm_password")
+
+        return reset_password_utility(
+            token, new_password, confirm_password, Coordinator
+        )

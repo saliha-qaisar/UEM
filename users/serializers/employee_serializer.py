@@ -5,44 +5,41 @@ from rest_framework import serializers
 from users.enums import HistoryType
 from users.models import Employee
 from users.serializers.history_serializer import HistorySerializer
-from users.utils import History, generate_and_cached_otp, send_otp
+from users.utils import CommonUserFieldsMixin, History
 
-load_dotenv()
+load_dotenv(override=True)
+
 
 class EmployeeSerializer(serializers.ModelSerializer):
     """
     Serializer for the employee model.
     """
 
-    user_type = serializers.SerializerMethodField()
     current_designation = serializers.SerializerMethodField()
     previous_designations = serializers.SerializerMethodField()
     current_reporting_to = serializers.SerializerMethodField()
     previous_reporting_to = serializers.SerializerMethodField()
-    password = serializers.CharField(write_only=True)
+    current_effective_date = serializers.SerializerMethodField(allow_null=True)
+    previous_effective_date = serializers.SerializerMethodField(allow_null=True)
 
     class Meta:
         model = Employee
         fields = [
             "id",
-            "email",
-            "first_name",
-            "last_name",
-            "phone_number",
+            "base_salary",
             "designation",
             "reporting_to",
             "current_designation",
             "previous_designations",
             "current_reporting_to",
             "previous_reporting_to",
-            "password",
-        ]
-
-    def get_user_type(self, obj):
-        """
-        Returns the user type of the employee.
-        """
-        return obj._get_user_type()
+            "iqama_number",
+            "iqama_expiry_date",
+            "effective_date",
+            "current_effective_date",
+            "previous_effective_date",
+            "skills",
+        ] + CommonUserFieldsMixin.common_fields
 
     def get_current_designation(self, obj):
         """Returns the current designation history as a nested serialized field."""
@@ -60,6 +57,25 @@ class EmployeeSerializer(serializers.ModelSerializer):
         return HistorySerializer(
             [History.get_object_from_dict(item) for item in previous_designation],
             context={"data_type": HistoryType.DESIGNATION},
+            many=True,
+        ).data
+
+    def get_current_effective_date(self, obj):
+        """Returns the current effective date history as a nested serialized field."""
+        current_effective_date = obj.effective_date_history.get("current")
+        if current_effective_date:
+            return HistorySerializer(
+                History.get_object_from_dict(current_effective_date),
+                context={"data_type": HistoryType.EFFECTIVE_DATE},
+            ).data
+        return None
+
+    def get_previous_effective_date(self, obj):
+        """Returns the previous EFFECTIVE_DATE as a nested serialized field."""
+        previous_effective_date = obj.effective_date_history.get("previous", [])
+        return HistorySerializer(
+            [History.get_object_from_dict(item) for item in previous_effective_date],
+            context={"data_type": HistoryType.EFFECTIVE_DATE},
             many=True,
         ).data
 
@@ -105,7 +121,15 @@ class EmployeeSerializer(serializers.ModelSerializer):
 class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Employee
-        fields = ["phone_number", "base_salary"]
+        fields = [
+            "id",
+            "base_salary",
+            "designation",
+            "reporting_to",
+            "effective_date",
+            "iqama_number",
+            "iqama_expiry_date",
+        ] + CommonUserFieldsMixin.common_fields
 
     def validate(self, attrs):
         if not attrs.get("phone_number"):
@@ -118,33 +142,3 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
         validated_data["username"] = validated_data["phone_number"]
 
         return Employee.objects.create_employee(**validated_data)
-
-
-class EmployeeLoginSerializer(serializers.Serializer):
-    phone_number = serializers.CharField()
-    
-    def validate(self, attrs):
-        phone_number = attrs.get('phone_number')
-
-        if not attrs.get('phone_number'):
-            raise serializers.ValidationError({'phone_number': 'Phone number is required for employees.'})
-
-        employee = Employee.objects.get_employee_by_phone_number(phone_number)
-
-        if employee:
-            cached_otp = cache.get(f'otp_{phone_number}')
-
-            if cached_otp:
-                return {
-                    "phone_number": phone_number,
-                    "message": "OTP is still valid. Please use the existing OTP."
-                }
-            
-            otp = generate_and_cached_otp(phone_number)
-            send_otp(phone_number, otp)
-            return {
-                "phone_number": phone_number,
-                "message": "OTP send successfully"
-            }
-
-        raise serializers.ValidationError("Employee not found")

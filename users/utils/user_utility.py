@@ -1,0 +1,37 @@
+from rest_framework.exceptions import ValidationError
+from users.enums import UserStatus
+from users.models import BaseUser
+from users.utils import decode_token
+
+
+def activate_user(user):
+    if user.status != UserStatus.ACTIVE.value:
+        user.status = UserStatus.ACTIVE.value
+        user.save(update_fields=["status"])
+
+
+def get_user_or_404(phone_number):
+    try:
+        return BaseUser.objects.get_user_by_phone_number(phone_number)
+    except BaseUser.DoesNotExist:
+        raise ValidationError({"error": "No user found with this phone number."})
+
+def get_user_from_token(request):
+    auth_header = request.headers.get("Authorization")
+    if not auth_header or not auth_header.startswith("Bearer "):
+        return None
+
+    token = auth_header.split(" ")[1]
+
+    try:
+        payload = decode_token(token)
+        user_id = payload.get("id")
+        user = BaseUser.objects.get(id=user_id)
+
+        if token != user.token:
+            raise ValidationError("Invalid token")
+        
+        return user
+
+    except Exception as e:
+        raise ValidationError(f"An error occurred while processing the token. {str(e)}")

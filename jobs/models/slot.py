@@ -27,11 +27,9 @@ class Slot(Timestamp):
 
     def clean(self):
         if self.start_time and self.end_time:
-            # Combine the times with a reference date
             start_datetime = datetime.combine(date.today(), self.start_time)
             end_datetime = datetime.combine(date.today(), self.end_time)
 
-            # Calculate the duration in minutes
             duration = (end_datetime - start_datetime).total_seconds() / 60
 
             if duration <= 0:

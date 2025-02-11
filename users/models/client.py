@@ -8,22 +8,12 @@ class Client(BaseUser):
     """
     Model inherited from timestamp to represent a client's basic personal information.
     """
-    
+
     objects = ClientManager()
 
     class Meta:
         verbose_name = "Client"
         verbose_name_plural = "Clients"
-
-    def clean(self) -> None:
-        """
-        Performs custom validations on the client's data.
-
-        Raises:
-            ValidationError: If the email is not present.
-        """
-        if not self.email:
-            raise ValidationError("Email is required for clients.")
 
     def save(self, *args, **kwargs) -> None:
         """
@@ -36,5 +26,7 @@ class Client(BaseUser):
         Raises:
             ValidationError: If any validation check fails, such as when the email is not present.
         """
-        self.clean()
+
+        self.full_clean()
+
         super(Client, self).save(*args, **kwargs)

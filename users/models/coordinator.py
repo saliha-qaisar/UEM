@@ -17,7 +17,7 @@ class Coordinator(BaseUser):
     designation_history = models.JSONField(
         default=History.default_history, null=True, blank=True
     )
-    
+
     objects = CoordinatorManager()
 
     def __str__(self) -> str:
@@ -76,6 +76,8 @@ class Coordinator(BaseUser):
                     self.designation_history, self.designation.id
                 )
 
+        super().clean()
+
     def save(self, *args, **kwargs) -> None:
         """
         Saves the Client instance after performing the clean method to ensure
@@ -86,7 +88,8 @@ class Coordinator(BaseUser):
             **kwargs: Arbitrary keyword arguments.
         """
 
-        self.clean()
+        self.full_clean()
+        self.is_staff = True
         super(Coordinator, self).save(*args, **kwargs)
 
     class Meta:

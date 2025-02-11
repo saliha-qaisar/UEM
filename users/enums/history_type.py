@@ -8,3 +8,4 @@ class HistoryType(StrEnum):
 
     REPORTING_TO = "reporting_to"
     DESIGNATION = "designation"
+    EFFECTIVE_DATE = "effective_date"

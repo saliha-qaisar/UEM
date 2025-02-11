@@ -3,14 +3,22 @@ from rest_framework.routers import DefaultRouter
 from users.views import (
     ClientViewSet,
     CoordinatorViewSet,
-    EmployeeViewSet
+    EmployeeViewSet,
+    VendorViewSet,
+    UserViewSet,
+    OtpViewSet,
+    SkillViewSet,
 )
 
 router = DefaultRouter()
-router.register('client', ClientViewSet, basename='client')
-router.register('coordinator', CoordinatorViewSet, basename='coordinator')
-router.register('employee', EmployeeViewSet, basename='employee')
+router.register("client", ClientViewSet, basename="client")
+router.register("coordinator", CoordinatorViewSet, basename="coordinator")
+router.register("employee", EmployeeViewSet, basename="employee")
+router.register("vendor", VendorViewSet, basename="vendor")
+router.register("OTP", OtpViewSet, basename="OTP")
+router.register("", UserViewSet, basename="logout")
+router.register("skill", SkillViewSet, basename="skill")
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path("", include(router.urls)),
 ]

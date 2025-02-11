@@ -1,0 +1,33 @@
+from rest_framework import status, viewsets
+from rest_framework.response import Response
+
+from users.models import Vendor
+from users.serializers import VendorSerializer, VendorRegistrationSerializer
+from users.utils import format_serializer_errors
+
+
+class VendorViewSet(viewsets.ModelViewSet):
+    queryset = Vendor.objects.all()
+    serializer_class = VendorSerializer
+
+    def create(self, request, *args, **kwargs):
+        try:
+            serializer = VendorRegistrationSerializer(data=request.data)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(
+                    {
+                        "details": "Vendor account created successfully",
+                        "data": serializer.data,
+                    },
+                    status=status.HTTP_201_CREATED,
+                )
+            return Response(
+                {"error": format_serializer_errors(serializer=serializer)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )

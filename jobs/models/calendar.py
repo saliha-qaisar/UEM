@@ -3,6 +3,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.forms import ValidationError
 from users.models import Employee, Timestamp
 import calendar
+from jobs.constants import day_mapping, month_mapping
 
 
 class Calendar(Timestamp):
@@ -13,7 +14,6 @@ class Calendar(Timestamp):
     employee = models.ForeignKey(
         Employee,
         on_delete=models.CASCADE,
-        max_length=250,
         related_name="employee_calendar",
     )
     year = models.PositiveSmallIntegerField(
@@ -52,4 +52,4 @@ class Calendar(Timestamp):
         String representation of the JobCategory object.
         """
 
-        return f"Week Number  {self.week} of month {self.month} {self.year} for {self.employee}"
+        return f"Week Number  {self.week} of month {month_mapping[self.month]} {self.year} for {self.employee}"
