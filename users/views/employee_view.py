@@ -24,7 +24,7 @@ from jobs.utils.shift_utility import (
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
-from users.enums import GeneralActions
+from users.enums import GeneralActions, UserStatusCodes
 from users.models import Employee
 from users.permissions import (
     CustomUserPermission,
@@ -203,7 +203,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
             return Response(
                 {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
@@ -259,7 +259,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
             return Response(
                 {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
@@ -303,7 +303,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "data": {"phone_number": phone_number},
-                            "details": "OTP sent successfully.",
+                            "details": UserStatusCodes.USER_200_OTP_SENT,
                         },
                         status=status.HTTP_200_OK,
                     )
@@ -312,8 +312,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "data": {"phone_number": phone_number, "otp": otp},
-                            "details": "OTP sent successfully.",
-                        }
+                            "details": UserStatusCodes.USER_200_OTP_SENT,
+                        },
+                        status=status.HTTP_200_OK,
                     )
         except Exception as e:
             return Response(
@@ -395,7 +396,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 data = {"screen_name": "otp-varify", "phone_number": phone_number}
             else:
                 otp = generate_and_cached_otp(phone_number)
-                data = {"screen_name": "otp-varify", "phone_number": phone_number, "otp": otp}
+                data = {
+                    "screen_name": "otp-varify",
+                    "phone_number": phone_number,
+                    "otp": otp,
+                }
 
             encoded_data = urllib.parse.quote(json.dumps(data))
 
