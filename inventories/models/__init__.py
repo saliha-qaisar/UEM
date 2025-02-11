@@ -14,3 +14,4 @@ from .item_instance import ItemInstance
 from .inventory_payment import InventoryPayment
 from .soft_delete_request import SoftDeleteRequest
 from .item_category import ItemCategory
+from .item_subcategory import ItemSubcategory
