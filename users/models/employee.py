@@ -101,7 +101,7 @@ class Employee(BaseUser):
 
         return history
 
-    def update_effective_date_history(self, history, new_id):
+    def update_effective_date_history(self, history, new_id, shifts):
         """
         Updates the history dictionary with the new_id as the new current history and the previous current history as the previous history.
 
@@ -122,7 +122,7 @@ class Employee(BaseUser):
             history["previous"].append(current_history.to_dict())
 
         history["current"] = History(
-            id=new_id, start_date=new_date, end_date=None
+            id=shifts, start_date=new_date, end_date=None
         ).to_dict()
 
         return history
@@ -179,6 +179,7 @@ class Employee(BaseUser):
                 self.effective_date_history = self.update_effective_date_history(
                     self.effective_date_history,
                     self.effective_date.isoformat() if self.effective_date else None,
+                    self.shifts if self.shifts else None,
                 )
 
         else:
@@ -192,7 +193,9 @@ class Employee(BaseUser):
                 )
             if self.effective_date:
                 self.effective_date_history = self.update_effective_date_history(
-                    self.effective_date_history, self.effective_date.isoformat()
+                    self.effective_date_history,
+                    self.effective_date.isoformat(),
+                    self.shifts,
                 )
 
         self.full_clean()
