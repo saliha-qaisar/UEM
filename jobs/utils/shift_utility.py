@@ -279,7 +279,7 @@ def add_shifts_for_effective_date(employee, effective_date, shifts_dict):
 
     """
     try:
-        effective_date = effective_date.date()
+        effective_date = effective_date
         last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
 
         for given_date in daterange(effective_date, last_date):
@@ -299,7 +299,7 @@ def add_shifts_for_effective_date(employee, effective_date, shifts_dict):
                 defaults={day_mapping[given_date.weekday()]: shift_data},
             )
     except Exception as e:
-        raise ValidationError(f"Error updating shifts: {str(e)}")
+        raise ValidationError(f"Error Adding shifts: {str(e)}")
 
 
 def update_shifts_for_effective_date(employee, effective_date, shifts_dict):

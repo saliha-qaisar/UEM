@@ -112,7 +112,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             validate_employee_request(post_data)
 
             shifts_string = post_data["shifts"]
-            post_data.pop("shifts")
             if shifts_string:
                 shifts_dict = json.loads(shifts_string)
 
@@ -120,29 +119,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
             post_data["profile_picture"] = request.FILES.get("profile_picture", None)
             post_data["shifts"] = json.dumps(shifts_dict)
-            skills = post_data["skills"]
 
             serializer = EmployeeRegistrationSerializer(data=post_data)
             if serializer.is_valid():
 
                 employee = serializer.save()
-                # employee.skills.set(skills)
-
-                create_calendar_for_employee(employee, month=effective_date.month)
-                try:
-                    shifts_con = convert_shifts_to_24_hour_format(
-                        shifts_dict=shifts_dict
-                    )
-                    add_shifts_for_effective_date(employee, effective_date, shifts_con)
-                except Exception as e:
-                    if employee:
-                        employee.delete()
-                    return Response(
-                        {
-                            "error": f"An error occurred while creating the employee account.{str(e)}",
-                        },
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
 
                 auth_link = generate_auth_link(employee)
                 if os.environ.get("ENVIRONMENT") == "production":
@@ -203,10 +184,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             post_data["profile_picture"] = request.FILES.get("profile_picture", None)
             serializer = EmployeeSerializer(instance, data=post_data)
             if serializer.is_valid():
-
-                shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts_dict)
-                update_shifts_for_effective_date(instance, effective_date, shifts_con)
-
                 serializer.save()
 
                 return Response(
@@ -247,7 +224,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
             if effective_date != None:
                 effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-                if effective_date <= datetime.now():
+                if effective_date < datetime.now():
                     raise ValidationError("Effective date cannot be in the past.")
             instance = self.get_object()
             shifts_dict = {}
@@ -261,14 +238,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             serializer = EmployeeSerializer(instance, data=post_data, partial=True)
             if serializer.is_valid():
                 serializer.save()
-                if shifts != []:
-                    shifts_con = convert_shifts_to_24_hour_format(
-                        shifts_dict=shifts_dict
-                    )
-                    update_shifts_for_effective_date(
-                        instance, effective_date, shifts_con
-                    )
-
                 return Response(
                     {
                         "details": "Employee account Partially updated successfully.",

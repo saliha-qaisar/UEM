@@ -1,8 +1,14 @@
 from datetime import date, datetime, timezone
+import json
 
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from jobs.utils.calendar_utility import create_calendar_for_employee
+from jobs.utils.shift_utility import (
+    add_shifts_for_effective_date,
+    convert_shifts_to_24_hour_format,
+)
 from users.enums.employee_type import EMPLOYEE_TYPE_CHOICES, EmployeeType
 from users.models.designation import Designation
 from users.models.managers import EmployeeManager
@@ -134,6 +140,9 @@ class Employee(BaseUser):
         Raises:
             ValidationError: If any validation check fails, such as when the phone number is not present.
         """
+        if self.effective_date == None or self.shifts == []:
+            raise ValidationError("Please Add shifts in proper format")
+
         validate_iqama_number(self.iqama_number)
         validate_iqama_expiry_date(self.iqama_expiry_date)
         if self.reporting_to and self.reporting_to == self:
@@ -161,7 +170,9 @@ class Employee(BaseUser):
         Raises:
             ValidationError: If any validation check fails.
         """
+        creation = True
         if self.pk:
+            creation = False
             previous_instance = Employee.objects.get_employee_by_id(self.pk)
 
             if previous_instance.designation != self.designation:
@@ -197,6 +208,18 @@ class Employee(BaseUser):
                     self.effective_date.isoformat(),
                     self.shifts,
                 )
+        try:
+            effective_date = self.effective_date
+            self.full_clean()
+            super(Employee, self).save(*args, **kwargs)
 
-        self.full_clean()
-        super(Employee, self).save(*args, **kwargs)
+            create_calendar_for_employee(self, month=effective_date.month)
+            shifts_con = convert_shifts_to_24_hour_format(shifts_dict=self.shifts)
+            add_shifts_for_effective_date(self, effective_date, shifts_con)
+        except Exception as e:
+            if creation and self.id:
+                self.delete()
+
+            raise ValidationError(
+                f"An error occurred while creating the employee account.{str(e)}",
+            )
