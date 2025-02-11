@@ -1,22 +1,30 @@
 from enum import StrEnum
 
 
-class UserStatusCodes(StrEnum):
+class UserResponse(StrEnum):
     """
-    User status codes messagesto be used in the `detail` field of the
+    User response to be used in the `detail` field of the
     `Response` object returned by the API.
     """
 
     USER_204_NO_CONTENT = "User deleted successfully."
-    USER_200_USER_LOGGED_OUT = "Successfully logged out."
+    USER_205_USER_LOGGED_OUT = "Successfully logged out."
     USER_201_OTP_ACCOUNT_VERIFICATION = (
         "OTP is sent successfully for account varification."
     )
+    USER_200_RESET_PASSWORD_LINK_SENT = (
+        "Password reset link sent successfully. Please check your email."
+    )
+    USER_200_SEND_AUTH_LINK = "Authentication link has been sent."
+    USER_200_LOGIN_SUCCESSFUL = 'Login successful.'
     USER_200_OTP_VERIFIED = "OTP verified successfully."
     USER_200_OTP_SENT = "OTP sent successfully."
     USER_200_EXISTING_OTP = "OTP is still valid. Please use the existing OTP."
-    USER_400_INVALID_TOKEN = "Invalid or expired token."
-    USER_400_INVALID_OTP = "Invalid OTP."
+    USER_401_INVALID_TOKEN = "Invalid or expired token."
+    USER_401_INVALID_OTP = "Invalid OTP."
+    USER_400_LOGIN_ERROR = "An error occurred during login."
+    USER_400_AUTH_LINK_ERROR = "An error occurred while sending auth link."
+
     USER_400_BAD_REQUEST = "The request was invalid or cannot be otherwise served."
     USER_401_UNAUTHORIZED = "Authentication credentials were missing or incorrect."
     USER_403_FORBIDDEN = "You do not have permission to access this resource."

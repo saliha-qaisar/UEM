@@ -24,7 +24,7 @@ from jobs.utils.shift_utility import (
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
-from users.enums import GeneralActions, UserStatusCodes
+from users.enums import GeneralActions, UserResponse, EmployeeResponse
 from users.models import Employee
 from users.permissions import (
     CustomUserPermission,
@@ -133,7 +133,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     employee.delete()
                     return Response(
                         {
-                            "error": f"An error occurred while creating the employee account.{str(e)}",
+                            "error": f"{E}{str(e)}",
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
@@ -145,7 +145,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                     return Response(
                         {
-                            "details": "Employee account created successfully. Authentication link has been sent.",
+                            "details": EmployeeResponse.EMPLOYEE_201_CREATION_AND_AUTH_LINK,
                             "data": serializer.data,
                         },
                         status=status.HTTP_201_CREATED,
@@ -154,7 +154,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                     return Response(
                         {
-                            "details": "Employee account created successfully.",
+                            "details": EmployeeResponse.EMPLOYEE_201_CREATION,
                             "data": serializer.data,
                             "auth_link": auth_link,
                         },
@@ -169,7 +169,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             employee.delete()
             return Response(
                 {
-                    "error": f"An error occurred while creating the employee account.{str(e)}",
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -208,7 +208,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": f"An error occurred while updating the employee account.{str(e)}",
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -252,7 +252,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                 return Response(
                     {
-                        "details": "Employee account Partially updated successfully.",
+                        "details": EmployeeResponse.EMPLOYEE_200_UPDATION,
                         "data": serializer.data,
                     },
                     status=status.HTTP_200_OK,
@@ -264,7 +264,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": f"An error occurred while partially updating the employee account.{str(e)}",
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -293,7 +293,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "data": {"phone_number": phone_number},
-                            "details": "OTP is still valid. Please use the existing OTP.",
+                            "details": UserResponse.USER_200_EXISTING_OTP,
                         },
                         status=status.HTTP_200_OK,
                     )
@@ -303,7 +303,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "data": {"phone_number": phone_number},
-                            "details": UserStatusCodes.USER_200_OTP_SENT,
+                            "details": UserResponse.USER_200_OTP_SENT,
                         },
                         status=status.HTTP_200_OK,
                     )
@@ -312,14 +312,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "data": {"phone_number": phone_number, "otp": otp},
-                            "details": UserStatusCodes.USER_200_OTP_SENT,
+                            "details": UserResponse.USER_200_OTP_SENT,
                         },
                         status=status.HTTP_200_OK,
                     )
         except Exception as e:
             return Response(
                 {
-                    "error": "An error occurred during login.",
+                    "error": UserResponse.USER_400_LOGIN_ERROR,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -331,8 +331,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             if not phone_number:
                 return Response(
-                    {"error": "phone_number is required"},
-                    status=status.HTTP_400_BAD_REQUEST,
+                    {"error": UserResponse.USER_401_UNAUTHORIZED},
+                    status=status.HTTP_401_UNAUTHORIZED,
                 )
 
             user = get_user_or_404(phone_number)
@@ -342,13 +342,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 send_auth_link(user.phone_number, auth_link)
 
                 return Response(
-                    {"details": "Authentication link has been sent."},
+                    {"details": UserResponse.USER_200_SEND_AUTH_LINK},
                     status=status.HTTP_200_OK,
                 )
             else:
                 return Response(
                     {
-                        "details": "Authentication link has been sent.",
+                        "details": UserResponse.USER_200_SEND_AUTH_LINK,
                         "data": {"auth_link": auth_link},
                     },
                     status=status.HTTP_200_OK,
@@ -356,7 +356,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": "An error occurred while sending auth link.",
+                    "error": UserResponse.USER_400_AUTH_LINK_ERROR,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -378,15 +378,15 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             if not phone_number:
                 return Response(
-                    {"error": "phone_number is required"},
-                    status=status.HTTP_400_BAD_REQUEST,
+                    {"error": UserResponse.USER_401_UNAUTHORIZED},
+                    status=status.HTTP_401_UNAUTHORIZED,
                 )
 
             cached_token = cache.get(f"auth_token_{employee_id}")
             if not cached_token or cached_token != token:
                 return Response(
-                    {"error": "Invalid or expired token."},
-                    status=status.HTTP_400_BAD_REQUEST,
+                    {"error": UserResponse.USER_401_UNAUTHORIZED},
+                    status=status.HTTP_401_UNAUTHORIZED,
                 )
 
             cache.delete(f"auth_token_{employee_id}")

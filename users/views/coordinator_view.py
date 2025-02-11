@@ -10,11 +10,11 @@ from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
 from users.constants import COORDINATOR_PUBLIC_ACTIONS
-from users.enums.user_status import UserStatus
+from users.enums import UserStatus, CoordinatorResponse, UserResponse
+
 from users.models import Coordinator
 from users.permissions import (
     CustomUserPermission,
-    CanViewOffboardedCoordinator,
     CanCreateOrViewAllCoordinator,
     CanUpdateOrDeleteCoordinator,
     IsCoordinatorActive,
@@ -25,7 +25,12 @@ from users.serializers import (
     CoordinatorSerializer,
     CoordinatorTokenObtainPairSerializer,
 )
-from users.utils import encode_token, reset_password_utility, send_password_reset_email, format_serializer_errors
+from users.utils import (
+    encode_token,
+    reset_password_utility,
+    send_password_reset_email,
+    format_serializer_errors,
+)
 
 load_dotenv()
 
@@ -66,7 +71,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                 serializer.save()
                 return Response(
                     {
-                        "details": "Coordinator account has been successfully created.",
+                        "details": CoordinatorResponse.COORDINATOR_201_CREATION,
                         "data": serializer.data,
                     },
                     status=status.HTTP_201_CREATED,
@@ -78,7 +83,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": f"An error occurred while creating the coordinator account. {str(e)}",
+                    "error": f"{CoordinatorResponse.COORDINATOR_400_CREATION_ERROR} {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -89,16 +94,19 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             serializer = CoordinatorTokenObtainPairSerializer(data=request.data)
             if serializer.is_valid(raise_exception=True):
                 return Response(
-                    {"details": "Login successful.", "data": serializer.validated_data},
+                    {
+                        "details": UserResponse.USER_200_LOGIN_SUCCESSFUL,
+                        "data": serializer.validated_data,
+                    },
                     status=status.HTTP_200_OK,
                 )
             return Response(
-                {"error": "Invalid credentials. Please check your email and password."},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"error": UserResponse.USER_401_UNAUTHORIZED},
+                status=status.HTTP_401_UNAUTHORIZED,
             )
         except Exception as e:
             return Response(
-                {"error": "An error occurred during login."},
+                {"error": UserResponse.USER_400_BAD_REQUEST},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -123,7 +131,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             coordinator = Coordinator.objects.get(email=email)
         except Coordinator.DoesNotExist:
             return Response(
-                {"error": "No account found with this email."},
+                {"error": UserResponse.USER_404_NOT_FOUND},
                 status=status.HTTP_404_NOT_FOUND,
             )
         payload = {
@@ -140,9 +148,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
         cache_key = f"reset_token_{token_str}"
         cache.set(cache_key, token_str, timeout=3600)
         return Response(
-            {
-                "details": "Password reset link sent successfully. Please check your email."
-            },
+            {"details": UserResponse.USER_200_RESET_PASSWORD_LINK_SENT},
             status=status.HTTP_200_OK,
         )
 
