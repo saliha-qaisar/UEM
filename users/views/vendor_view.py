@@ -24,7 +24,7 @@ class VendorViewSet(viewsets.ModelViewSet):
                 )
             return Response(
                 {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(

@@ -1,5 +1,5 @@
 from django.db import models
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 from jobs.enums import FixPackageType, FIX_PACKAGE_TYPE_CHOICES
 
 

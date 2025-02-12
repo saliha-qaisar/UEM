@@ -25,7 +25,12 @@ from users.serializers import (
     CoordinatorSerializer,
     CoordinatorTokenObtainPairSerializer,
 )
-from users.utils import encode_token, reset_password_utility, send_password_reset_email, format_serializer_errors
+from users.utils import (
+    encode_token,
+    reset_password_utility,
+    send_password_reset_email,
+    format_serializer_errors,
+)
 
 load_dotenv()
 

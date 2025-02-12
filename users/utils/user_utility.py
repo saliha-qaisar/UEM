@@ -16,6 +16,7 @@ def get_user_or_404(phone_number):
     except BaseUser.DoesNotExist:
         raise ValidationError({"error": "No user found with this phone number."})
 
+
 def get_user_from_token(request):
     auth_header = request.headers.get("Authorization")
     if not auth_header or not auth_header.startswith("Bearer "):
@@ -30,7 +31,7 @@ def get_user_from_token(request):
 
         if token != user.token:
             raise ValidationError("Invalid token")
-        
+
         return user
 
     except Exception as e:

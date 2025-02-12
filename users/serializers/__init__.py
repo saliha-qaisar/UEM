@@ -12,3 +12,4 @@ from .employee_serializer import EmployeeRegistrationSerializer, EmployeeSeriali
 from .history_serializer import HistorySerializer
 from .vendor_serializer import VendorRegistrationSerializer, VendorSerializer
 from .base_user_serializer import BaseUserSerializer
+from .skill_serializer import SkillSerializer

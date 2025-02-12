@@ -1,3 +1,4 @@
+from datetime import datetime
 from django import forms
 from django.contrib import admin
 from users.models import Client, Employee, Coordinator, Designation, Skill
@@ -110,9 +111,9 @@ class EmployeeCreationForm(forms.ModelForm):
     class Meta:
         model = Employee
         exclude = (
-            'password',
-            'username',
-            'email',
+            "password",
+            "username",
+            "email",
         )
 
     def save(self, commit=True):
@@ -128,9 +129,9 @@ class ClientCreationForm(forms.ModelForm):
     class Meta:
         model = Employee
         exclude = (
-            'password',
-            'username',
-            'email',
+            "password",
+            "username",
+            "email",
         )
 
     def save(self, commit=True):
@@ -140,18 +141,6 @@ class ClientCreationForm(forms.ModelForm):
         if commit:
             instance.save()
         return instance
-
-
-class EmployeeForm(forms.ModelForm):
-    class Meta:
-        model = Employee
-        fields = ["skills"]
-
-    def clean_skills(self):
-        skills = self.cleaned_data.get("skills")
-        if not skills:  # If no skills selected
-            raise forms.ValidationError("At least one skill must be selected.")
-        return skills
 
 
 class EmployeeAdmin(admin.ModelAdmin):
