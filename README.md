@@ -119,3 +119,10 @@ After installing Redis, start the Celery worker using:
 celery -A meem_facility_api worker --loglevel=info
 ```
 ---
+
+### 11. Start Celery beat
+Start Celery Beat worker using:
+```bash
+celery -A meem_facility_api beat --loglevel=info
+```
+---
