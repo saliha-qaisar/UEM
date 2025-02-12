@@ -118,7 +118,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                 effective_date = post_data["effective_date"]
                 effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-                post_data["profile_picture"] = request.FILES.get("profile_picture", None)
+                post_data["profile_picture"] = request.FILES.get(
+                    "profile_picture", None
+                )
                 post_data["shifts"] = json.dumps(shifts_dict)
 
                 serializer = EmployeeRegistrationSerializer(data=post_data)
@@ -143,9 +145,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                             },
                             status=status.HTTP_201_CREATED,
                         )
-                raise ValidationError(
-                    format_serializer_errors(serializer=serializer)
-                )
+                raise ValidationError(format_serializer_errors(serializer=serializer))
 
             except Exception as e:
                 transaction.set_rollback(True)

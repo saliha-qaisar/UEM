@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "d691afbd-c925-4141-8ddb-bdd96cec78ab",
+		"_postman_id": "b4f3b502-e036-4d28-8499-6b803dd0f857",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -372,7 +372,7 @@
 										},
 										{
 											"key": "phone_number",
-											"value": "+923094147522",
+											"value": "+923094147411",
 											"type": "text"
 										},
 										{
@@ -433,7 +433,7 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "1271108098",
+											"value": "1271108099",
 											"type": "text"
 										},
 										{
@@ -444,17 +444,18 @@
 										{
 											"key": "profile_picture",
 											"type": "file",
-											"src": "/Users/dev/Desktop/Screenshot 2024-12-17 at 7.24.34 PM.png"
+											"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.08.36 PM.png"
 										},
 										{
 											"key": "skills",
-											"value": "3",
+											"value": "[1,2]",
 											"type": "text"
 										},
 										{
 											"key": "skills",
-											"value": "4",
-											"type": "text"
+											"value": "",
+											"type": "text",
+											"disabled": true
 										}
 									]
 								},
@@ -519,8 +520,7 @@
 										{
 											"key": "status",
 											"value": "Offboarded",
-											"type": "text",
-											"disabled": true
+											"type": "text"
 										},
 										{
 											"key": "profile_picture",
@@ -543,16 +543,18 @@
 										{
 											"key": "shifts",
 											"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [\"9:00AM - 5:00PM\"],\n        \"sunday\": []\n    }",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "effective_date",
 											"value": "2025-09-03",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										}
 									]
 								},
-								"url": "{{base_user}}/api/users/employee/11/"
+								"url": "{{base_user}}/api/users/employee/6/"
 							},
 							"response": []
 						},
@@ -590,7 +592,7 @@
 										},
 										{
 											"key": "phone_number",
-											"value": "+923098685077",
+											"value": "+923098685079",
 											"type": "text"
 										},
 										{
@@ -621,7 +623,8 @@
 										{
 											"key": "designation",
 											"value": "1",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "reporting_to",
@@ -630,7 +633,7 @@
 										},
 										{
 											"key": "skills",
-											"value": "2",
+											"value": "[2]",
 											"type": "text"
 										},
 										{
@@ -650,7 +653,7 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "8920171892",
+											"value": "8920171800",
 											"type": "text"
 										},
 										{
@@ -660,15 +663,13 @@
 										},
 										{
 											"key": "status",
-											"value": "Inactive",
-											"type": "text",
-											"disabled": true
+											"value": "Active",
+											"type": "text"
 										},
 										{
 											"key": "profile_picture",
 											"type": "file",
-											"src": "/Users/dev/Downloads/cats.jpg",
-											"disabled": true
+											"src": "/Users/dev/Desktop/Screenshot 2024-12-04 at 10.36.20 PM.png"
 										},
 										{
 											"key": "skills",
@@ -678,7 +679,7 @@
 										}
 									]
 								},
-								"url": "http://localhost:8000/api/users/employee/19/"
+								"url": "http://localhost:8000/api/users/employee/6/"
 							},
 							"response": [
 								{
@@ -1949,7 +1950,8 @@
 					"name": "New Request",
 					"request": {
 						"method": "GET",
-						"header": []
+						"header": [],
+						"url": ""
 					},
 					"response": []
 				}

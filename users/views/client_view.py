@@ -78,7 +78,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                             {
                                 "details": "OTP is sent successfully for account varification.",
                                 "data": serializer.data,
-                                "otp": otp
+                                "otp": otp,
                             },
                             status=status.HTTP_201_CREATED,
                         )

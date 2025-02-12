@@ -3,7 +3,6 @@ from datetime import date, datetime, timedelta, time
 from django.utils.timezone import now
 from jobs.models import Calendar
 from celery import shared_task
-from users.models import Employee
 
 
 def get_num_weeks_sunday_start(year, month):
@@ -50,6 +49,8 @@ def create_employee_calendars():
     Fetch all employees and create their calendar for the upcoming year.
     """
     year = datetime.now().year + 1
+    from users.models import Employee
+
     employees = Employee.objects.all()
 
     for employee in employees:
