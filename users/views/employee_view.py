@@ -6,6 +6,7 @@ import json
 
 
 from django.core.cache import cache
+from django.db import transaction
 from rest_framework.parsers import MultiPartParser
 from django.shortcuts import redirect, render
 from django.forms import ValidationError
@@ -106,73 +107,74 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
-        try:
-            post_data = request.POST.copy()
-            validate_employee_request(post_data)
+        with transaction.atomic():
+            try:
+                post_data = request.POST.copy()
+                validate_employee_request(post_data)
 
-            shifts_string = post_data["shifts"]
-            post_data.pop("shifts")
-            if shifts_string:
-                shifts_dict = json.loads(shifts_string)
+                shifts_string = post_data["shifts"]
+                post_data.pop("shifts")
+                if shifts_string:
+                    shifts_dict = json.loads(shifts_string)
 
-            effective_date = post_data["effective_date"]
-            effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-            post_data["profile_picture"] = request.FILES.get("profile_picture", None)
+                effective_date = post_data["effective_date"]
+                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                post_data["profile_picture"] = request.FILES.get("profile_picture", None)
 
-            serializer = EmployeeRegistrationSerializer(data=post_data)
-            if serializer.is_valid():
-                employee = serializer.save()
+                serializer = EmployeeRegistrationSerializer(data=post_data)
+                if serializer.is_valid():
+                    employee = serializer.save()
 
-                create_calendar_for_employee(employee, month=effective_date.month)
-                try:
-                    shifts_con = convert_shifts_to_24_hour_format(
-                        shifts_dict=shifts_dict
-                    )
-                    add_shifts_for_effective_date(employee, effective_date, shifts_con)
-                except Exception as e:
-                    employee.delete()
-                    return Response(
-                        {
-                            "error": f"An error occurred while creating the employee account.{str(e)}",
-                        },
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
+                    create_calendar_for_employee(employee, month=effective_date.month)
+                    try:
+                        shifts_con = convert_shifts_to_24_hour_format(
+                            shifts_dict=shifts_dict
+                        )
+                        add_shifts_for_effective_date(employee, effective_date, shifts_con)
+                    except Exception as e:
+                        employee.delete()
+                        return Response(
+                            {
+                                "error": f"An error occurred while creating the employee account.{str(e)}",
+                            },
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
 
-                auth_link = generate_auth_link(employee)
-                if os.environ.get("ENVIRONMENT") == "production":
+                    auth_link = generate_auth_link(employee)
+                    if os.environ.get("ENVIRONMENT") == "production":
 
-                    send_auth_link(employee.phone_number, auth_link)
+                        send_auth_link(employee.phone_number, auth_link)
 
-                    return Response(
-                        {
-                            "details": "Employee account created successfully. Authentication link has been sent.",
-                            "data": serializer.data,
-                        },
-                        status=status.HTTP_201_CREATED,
-                    )
-                else:
+                        return Response(
+                            {
+                                "details": "Employee account created successfully. Authentication link has been sent.",
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                    else:
 
-                    return Response(
-                        {
-                            "details": "Employee account created successfully.",
-                            "data": serializer.data,
-                            "auth_link": auth_link,
-                        },
-                        status=status.HTTP_201_CREATED,
-                    )
-            return Response(
-                {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+                        return Response(
+                            {
+                                "details": "Employee account created successfully.",
+                                "data": serializer.data,
+                                "auth_link": auth_link,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                return Response(
+                    {"error": format_serializer_errors(serializer=serializer)},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        except Exception as e:
-            employee.delete()
-            return Response(
-                {
-                    "error": f"An error occurred while creating the employee account.{str(e)}",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            except Exception as e:
+                transaction.set_rollback(True)
+                return Response(
+                    {
+                        "error": f"An error occurred while creating the employee account.{str(e)}",
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
     def update(self, request, *args, **kwargs):
         try:
