@@ -1,5 +1,7 @@
 from django.db import models
 from users.models.timestamp import Timestamp
+from users.models.vendor import Vendor
+
 from inventories.enums import ORDER_STATUS_CHOICES
 from django.core.validators import MinValueValidator
 
@@ -10,7 +12,7 @@ class PurchaseOrder(Timestamp):
     """
 
     vendor = models.ForeignKey(
-        'Vendor', on_delete=models.SET_NULL, null=True, related_name="purchase_orders"
+        Vendor, on_delete=models.SET_NULL, null=True, related_name="purchase_orders"
     )
     procurement = models.ForeignKey(
         'Procurement',

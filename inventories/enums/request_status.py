@@ -1,7 +1,7 @@
 from enum import StrEnum
 
 
-class SoftDeleteStatus(StrEnum):
+class RequestStatus(StrEnum):
     """
     Enum for soft delete status.
     """
@@ -11,4 +11,4 @@ class SoftDeleteStatus(StrEnum):
     REJECTED = 'Rejected'
 
 
-SOFT_DELETE_STATUS_CHOICES = [(type.value, type.value) for type in SoftDeleteStatus]
+REQUEST_CHOICES = [(type.value, type.value) for type in RequestStatus]

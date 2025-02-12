@@ -1,12 +1,12 @@
 from rest_framework import viewsets
-from inventories.models import ItemTurnover
-from inventories.serializers import ItemTurnoverSerializer
+from inventories.models import ReturnOrderInvoice
+from inventories.serializers import ReturnOrderInvoiceSerializer
 from rest_framework.permissions import IsAuthenticated
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 
 
-class ItemTurnoverViewSet(viewsets.ReadOnlyModelViewSet):
+class ReturnOrderInvoiceViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
-    queryset = ItemTurnover.objects.all()
-    serializer_class = ItemTurnoverSerializer
+    queryset = ReturnOrderInvoice.objects.all()
+    serializer_class = ReturnOrderInvoiceSerializer

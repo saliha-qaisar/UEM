@@ -4,45 +4,46 @@ from inventories.views import (
     ItemViewSet,
     PurchaseOrderViewSet,
     OrderLineItemViewSet,
-    VendorBillingHistoryViewSet,
-    ItemTurnoverViewSet,
-    VendorViewSet,
     ProcurementViewSet,
     InventoryViewSet,
-    BillingCycleViewSet,
     ItemAssignmentViewSet,
     InventoryInvoiceViewSet,
     InventoryDisputeViewSet,
     InventoryPaymentViewSet,
     ItemCategoryViewSet,
+    ReturnLineItemViewSet,
+    ReturnOrderInvoiceViewSet,
+    ReturnOrderViewSet,
+    ReturnOrderPaymentViewSet,
 )
 
 router = DefaultRouter()
 
 router.register('item', ItemViewSet, basename='item')
-router.register('purchase_order', PurchaseOrderViewSet, basename='purchase_order')
-router.register('order_line_item', OrderLineItemViewSet, basename='order_line_item')
-router.register(
-    'vendor_billing_history',
-    VendorBillingHistoryViewSet,
-    basename='vendor_billing_history',
-)
-router.register('item_turnover', ItemTurnoverViewSet, basename='item_turnover')
-router.register('vendor', VendorViewSet, basename='vendor')
+router.register('purchase_order', PurchaseOrderViewSet, basename='purchase-order')
+router.register('order-line-item', OrderLineItemViewSet, basename='order-line-item')
 router.register('procurement', ProcurementViewSet, basename='procurement')
 router.register('inventory', InventoryViewSet, basename='inventory')
-router.register('billing_cycle', BillingCycleViewSet, basename='billing_cycle')
-router.register('item_assignment', ItemAssignmentViewSet, basename='item_assignment')
+router.register('item-assignment', ItemAssignmentViewSet, basename='item-assignment')
 router.register(
-    'inventory_invoice', InventoryInvoiceViewSet, basename='inventory_invoice'
+    'inventory-invoice', InventoryInvoiceViewSet, basename='inventory-invoice'
 )
 router.register(
-    'inventory_dispute', InventoryDisputeViewSet, basename='inventory_dispute'
+    'inventory-dispute', InventoryDisputeViewSet, basename='inventory-dispute'
 )
 router.register(
-    'inventory_payment', InventoryPaymentViewSet, basename='inventory_payment'
+    'inventory-payment', InventoryPaymentViewSet, basename='inventory-payment'
 )
-router.register('item_category', ItemCategoryViewSet, basename='item_category')
+router.register('item-category', ItemCategoryViewSet, basename='item-category')
+
+router.register('return-line-item', ReturnLineItemViewSet, basename='return-line-item')
+router.register(
+    'return-order-invoice', ReturnOrderInvoiceViewSet, basename='return-order-invoice'
+)
+router.register('return-order', ReturnOrderViewSet, basename='return-order')
+router.register(
+    'return-order-payment', ReturnOrderPaymentViewSet, basename='return-order-payment'
+)
 
 
 urlpatterns = [

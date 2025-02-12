@@ -23,13 +23,6 @@ class Item(Timestamp):
     manufacturer = models.CharField(max_length=100, default=True, blank=True)
     purchase_price = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
     selling_price = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
-    inventory = models.ForeignKey(
-        Inventory,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="items",
-    )
     measurement_unit = models.CharField(
         max_length=100, choices=MEASUREMENT_UNIT_CHOICES, default=True, blank=True
     )

@@ -40,9 +40,8 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
 
         for line_item in line_items:
             item = line_item.item
-            if not item.inventory:
-                inventory, _ = Inventory.objects.get_or_create(vendor=instance.vendor)
-                item.inventory = inventory
+
+            inventory, _ = Inventory.objects.get_or_create(vendor=instance.vendor)
 
             item.quantity += line_item.quantity
             item.save()
@@ -52,6 +51,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
                     item=item,
                     serial_number=line_item.serial_numbers[i],
                     warranty=line_item.warranty[i],
+                    inventory=inventory,
                 )
                 for i in range(line_item.quantity)
             ]

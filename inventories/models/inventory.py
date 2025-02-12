@@ -1,6 +1,6 @@
 from django.db import models
 from users.models.timestamp import Timestamp
-from inventories.models.vendor import Vendor
+from users.models.vendor import Vendor
 
 
 class Inventory(Timestamp):
