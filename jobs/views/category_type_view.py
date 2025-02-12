@@ -1,15 +1,16 @@
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated
-from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.decorators import action
 from jobs.models import CategoryType
 from jobs.serializers import CategoryTypeSerializer
 from rest_framework import status
 
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+
 
 class CategoryTypeViewSet(ModelViewSet):
-    authentication_classes = [JWTAuthentication]
+    authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = CategoryType.objects.all()
     serializer_class = CategoryTypeSerializer
