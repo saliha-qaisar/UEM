@@ -18,3 +18,4 @@ python-magic==0.4.27
 moviepy==2.1.2
 pandas==2.2.3
 django-filter==24.3
+django-celery-beat==2.7.0
