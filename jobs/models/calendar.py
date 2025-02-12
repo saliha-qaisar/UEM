@@ -1,7 +1,7 @@
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.forms import ValidationError
-from users.models import Employee, Timestamp
+from users.models.timestamp import Timestamp
 import calendar
 from jobs.constants import day_mapping, month_mapping
 
@@ -12,7 +12,7 @@ class Calendar(Timestamp):
     """
 
     employee = models.ForeignKey(
-        Employee,
+        "users.Employee",
         on_delete=models.CASCADE,
         related_name="employee_calendar",
     )

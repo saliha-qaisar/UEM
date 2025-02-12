@@ -3,7 +3,7 @@ import json
 import os
 import urllib.parse
 import json
-
+import ast
 
 from django.core.cache import cache
 from django.db import transaction
@@ -113,38 +113,20 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 validate_employee_request(post_data)
 
                 shifts_string = post_data["shifts"]
-                post_data.pop("shifts")
                 if shifts_string:
                     shifts_dict = json.loads(shifts_string)
 
                 effective_date = post_data["effective_date"]
                 effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
                 post_data["profile_picture"] = request.FILES.get("profile_picture", None)
+                post_data["shifts"] = json.dumps(shifts_dict)
 
                 serializer = EmployeeRegistrationSerializer(data=post_data)
                 if serializer.is_valid():
                     employee = serializer.save()
-
-                    create_calendar_for_employee(employee, month=effective_date.month)
-                    try:
-                        shifts_con = convert_shifts_to_24_hour_format(
-                            shifts_dict=shifts_dict
-                        )
-                        add_shifts_for_effective_date(employee, effective_date, shifts_con)
-                    except Exception as e:
-                        employee.delete()
-                        return Response(
-                            {
-                                "error": f"An error occurred while creating the employee account.{str(e)}",
-                            },
-                            status=status.HTTP_400_BAD_REQUEST,
-                        )
-
                     auth_link = generate_auth_link(employee)
                     if os.environ.get("ENVIRONMENT") == "production":
-
                         send_auth_link(employee.phone_number, auth_link)
-
                         return Response(
                             {
                                 "details": "Employee account created successfully. Authentication link has been sent.",
@@ -153,7 +135,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                             status=status.HTTP_201_CREATED,
                         )
                     else:
-
                         return Response(
                             {
                                 "details": "Employee account created successfully.",
@@ -162,9 +143,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                             },
                             status=status.HTTP_201_CREATED,
                         )
-                return Response(
-                    {"error": format_serializer_errors(serializer=serializer)},
-                    status=status.HTTP_400_BAD_REQUEST,
+                raise ValidationError(
+                    format_serializer_errors(serializer=serializer)
                 )
 
             except Exception as e:
@@ -178,22 +158,26 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
     def update(self, request, *args, **kwargs):
         try:
+
             post_data = request.POST.copy()
             validate_employee_request(post_data)
             shifts_string = post_data["shifts"]
             post_data.pop("shifts")
+            shifts_dict = {}
+
             if shifts_string:
                 shifts_dict = json.loads(shifts_string)
 
             effective_date = post_data["effective_date"]
             effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
 
+            # updated_timetable = json.loads(post_data["shifts"])
+
             instance = self.get_object()
+            post_data["shifts"] = json.dumps(shifts_dict)
             post_data["profile_picture"] = request.FILES.get("profile_picture", None)
             serializer = EmployeeSerializer(instance, data=post_data)
             if serializer.is_valid():
-                shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts_dict)
-                update_shifts_for_effective_date(instance, effective_date, shifts_con)
                 serializer.save()
 
                 return Response(
@@ -205,7 +189,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
             return Response(
                 {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
@@ -234,24 +218,21 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
             if effective_date != None:
                 effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-                if effective_date <= datetime.now():
+                if effective_date < datetime.now():
                     raise ValidationError("Effective date cannot be in the past.")
+            instance = self.get_object()
+            shifts_dict = {}
 
             if shifts != []:
+
                 post_data.pop("shifts")
                 if shifts:
                     shifts_dict = json.loads(shifts)
 
-            instance = self.get_object()
-            serializer = EmployeeSerializer(instance, data=request.data, partial=True)
+                post_data["shifts"] = json.dumps(shifts_dict)
+            serializer = EmployeeSerializer(instance, data=post_data, partial=True)
             if serializer.is_valid():
-                serializer.save()
-                if shifts != []:
-                    shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts)
-                    update_shifts_for_effective_date(
-                        instance, effective_date, shifts_con
-                    )
-
+                serializer.update(instance, validated_data=post_data, partial=True)
                 return Response(
                     {
                         "details": "Employee account Partially updated successfully.",
@@ -261,7 +242,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
             return Response(
                 {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
@@ -397,7 +378,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 data = {"screen_name": "otp-varify", "phone_number": phone_number}
             else:
                 otp = generate_and_cached_otp(phone_number)
-                data = {"screen_name": "otp-varify", "phone_number": phone_number, "otp": otp}
+                data = {
+                    "screen_name": "otp-varify",
+                    "phone_number": phone_number,
+                    "otp": otp,
+                }
 
             encoded_data = urllib.parse.quote(json.dumps(data))
 

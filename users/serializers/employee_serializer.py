@@ -1,3 +1,4 @@
+import json
 from django.core.cache import cache
 from dotenv import load_dotenv
 from rest_framework import serializers
@@ -5,15 +6,29 @@ from rest_framework import serializers
 from users.enums import HistoryType
 from users.models import Employee
 from users.serializers.history_serializer import HistorySerializer
+from users.serializers.skill_serializer import SkillSerializer
 from users.utils import CommonUserFieldsMixin, History
+from users.models import Skill
+
 
 load_dotenv(override=True)
 
 
-class EmployeeSerializer(serializers.ModelSerializer):
+class EmployeeSerializer(serializers.Serializer):
     """
     Serializer for the employee model.
+
     """
+
+    id = serializers.IntegerField(read_only=True)
+    base_salary = serializers.DecimalField(
+        max_digits=10, decimal_places=2, required=False
+    )
+    designation = serializers.CharField(max_length=255, required=False)
+    reporting_to = serializers.IntegerField(required=False)
+    iqama_number = serializers.CharField(max_length=255, required=False)
+    iqama_expiry_date = serializers.DateField(required=False)
+    effective_date = serializers.DateField(required=False)
 
     current_designation = serializers.SerializerMethodField()
     previous_designations = serializers.SerializerMethodField()
@@ -21,25 +36,16 @@ class EmployeeSerializer(serializers.ModelSerializer):
     previous_reporting_to = serializers.SerializerMethodField()
     current_effective_date = serializers.SerializerMethodField(allow_null=True)
     previous_effective_date = serializers.SerializerMethodField(allow_null=True)
-
-    class Meta:
-        model = Employee
-        fields = [
-            "id",
-            "base_salary",
-            "designation",
-            "reporting_to",
-            "current_designation",
-            "previous_designations",
-            "current_reporting_to",
-            "previous_reporting_to",
-            "iqama_number",
-            "iqama_expiry_date",
-            "effective_date",
-            "current_effective_date",
-            "previous_effective_date",
-            "skills",
-        ] + CommonUserFieldsMixin.common_fields
+    skills = serializers.CharField(required=False)
+    shifts = serializers.JSONField(required=False)
+    email = serializers.EmailField(required=False)
+    first_name = serializers.CharField(required=True)
+    last_name = serializers.CharField(required=True)
+    phone_number = serializers.CharField(required=True)
+    profile_picture = serializers.ImageField(required=False, allow_null=True)
+    date_of_birth = serializers.DateField(required=False)
+    gender = serializers.CharField(required=False)
+    status = serializers.CharField(required=False)
 
     def get_current_designation(self, obj):
         """Returns the current designation history as a nested serialized field."""
@@ -117,8 +123,38 @@ class EmployeeSerializer(serializers.ModelSerializer):
                     serialized_data.append(None)
         return serialized_data
 
+    def to_representation(self, instance):
+        """Override to provide a nested representation."""
+        representation = super().to_representation(instance)
+        from users.serializers import SkillSerializer
+
+        representation["skills"] = (
+            SkillSerializer(instance.skills, many=True).data
+            if instance.skills
+            else None
+        )
+        return representation
+
+    def update(self, instance, validated_data, partial=False):
+        skills_data = validated_data.get("skills")
+        if skills_data:
+            skills = json.loads(validated_data.get("skills"))
+            validated_data.pop("skills")
+
+        # Update fields on the existing instance
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+
+        # Save the updated instance
+        instance.save()
+        if skills_data:
+            instance.skills.set(skills)
+        return instance
+
 
 class EmployeeRegistrationSerializer(serializers.ModelSerializer):
+    skills = serializers.CharField(required=False)
+
     class Meta:
         model = Employee
         fields = [
@@ -129,6 +165,8 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "effective_date",
             "iqama_number",
             "iqama_expiry_date",
+            "shifts",
+            "skills",
         ] + CommonUserFieldsMixin.common_fields
 
     def validate(self, attrs):
@@ -140,5 +178,17 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data["username"] = validated_data["phone_number"]
+        skills = json.loads(validated_data.pop("skills"))
+        employee = Employee.objects.create_employee(**validated_data)
+        employee.skills.set(skills)
+        return employee
 
-        return Employee.objects.create_employee(**validated_data)
+    def to_representation(self, instance):
+        """Override to provide a nested representation."""
+        representation = super().to_representation(instance)
+        representation["skills"] = (
+            SkillSerializer(instance.skills, many=True).data
+            if instance.skills
+            else None
+        )
+        return representation

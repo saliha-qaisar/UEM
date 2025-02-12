@@ -5,7 +5,7 @@ from datetime import time
 from django.db import models
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 from .calendar import Calendar
 from jobs.constants import day_mapping
 
@@ -120,46 +120,6 @@ class Shift(Timestamp):
                         f"Valid days for this week are: {', '.join(calendar.day_name[day] for day in valid_days)}."
                     }
                 )
-
-    # def validate_shifts_against_calendar(self):
-    #     """
-    #     Ensures that shifts are only set for valid days in the selected week based on the calendar.
-    #     """
-    #     year = self.calendar.year
-    #     month = self.calendar.month
-    #     week = self.calendar.week
-
-    #     first_weekday, days_in_month = calendar.monthrange(year, month)
-    #     dates = [date(year, month, day) for day in range(1, days_in_month + 1)]
-
-    #     weeks = []
-    #     current_week = []
-
-    #     for day in dates:
-    #         if day.weekday() == 0 and current_week:
-    #             weeks.append(current_week)
-    #             current_week = []
-    #         current_week.append(day)
-
-    #     if current_week:
-    #         weeks.append(current_week)
-
-    #     valid_dates = weeks[week - 1]
-    #     valid_days = [day.weekday() for day in valid_dates]
-
-    #     # Validate each shift day
-    #     for day_num, day_name in day_mapping.items():
-    #         shifts = getattr(self, day_name, [])
-    #         if (
-    #             day_num not in valid_days and shifts
-    #         ):  # If the day isn't valid and has shifts
-    #             raise ValidationError(
-    #                 {
-    #                     day_name: f"Shifts cannot be set for {day_name.title()} as it is outside the valid range for "
-    #                     f"Week {week} in {calendar.month_name[month]} {year}."
-    #                     f"Valid days for this week are: {', '.join(calendar.day_name[day] for day in valid_days)}."
-    #                 }
-    #             )
 
     def save(self, *args, **kwargs):
         """
