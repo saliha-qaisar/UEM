@@ -1,7 +1,10 @@
 from django.db import models
 
-from users.models import Timestamp
+from users.models import Timestamp, Skill
 from jobs.models import CategoryType
+from django.core.validators import MinValueValidator
+from jobs.enums import JobType, JOB_TYPE_CHOICES
+from django.forms import ValidationError
 
 
 class SegregationType(Timestamp):
@@ -11,17 +14,55 @@ class SegregationType(Timestamp):
     """
 
     title = models.CharField(max_length=250, null=True, blank=True)
-    name = models.CharField(max_length=250)
-    # To bind the segregation type with a category Type for example , apartment or villa type is bound to sub-category type
-    category_type = models.ForeignKey(
-        CategoryType, on_delete=models.SET_NULL, null=True
+    name = models.CharField(max_length=250, unique=True)
+    no_of_hours = models.IntegerField(
+        null=True, blank=True, validators=[MinValueValidator(0)], default=0
+    )
+    job_type = models.CharField(
+        max_length=30,
+        choices=JOB_TYPE_CHOICES,
+        null=True,
+        blank=True,
+    )
+    discount = models.ForeignKey(
+        "Discount", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    no_of_employees = models.IntegerField(default=0, validators=[MinValueValidator(0)])
+
+    price_per_unit = models.ManyToManyField(
+        "CategoryUnitPrice",
+        related_name="Category",
+    )
+    skills = models.ManyToManyField(Skill, related_name="Seggregation")
+    category = models.ForeignKey(
+        "Category", on_delete=models.CASCADE, null=True, blank=True
     )
 
     class Meta:
-        unique_together = ("name", "category_type")
+        unique_together = ("name", "category")
 
     def __str__(self):
         """
         String representation of the Segregation Type object.
         """
-        return self.name
+        return f"{self.name} of {self.category}"
+
+    def clean(self):
+        if self.job_type == JobType.FIXED.value:
+            if self.no_of_hours is None or self.no_of_hours == 0:
+                raise ValidationError(
+                    {
+                        "no_of_hours": "For fixed jobs Number of hours must be greater than 0."
+                    }
+                )
+            if self.no_of_employees == 0:
+                raise ValidationError(
+                    {
+                        "no_of_employees": "For fixed jobs Number of employees must be greater than 0."
+                    }
+                )
+
+        return super().clean()
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)

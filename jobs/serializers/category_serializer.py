@@ -1,12 +1,13 @@
 from rest_framework.serializers import ModelSerializer
-from users.serializers import SkillSerializer
 from rest_framework import serializers
+from jobs.models.attachment import Attachment
+from jobs.models.segregation_type import SegregationType
 from jobs.serializers import (
     AttachmentSerializer,
-    SegregationTypeSerializer,
     CategoryTypeSerializer,
 )
 from jobs.models import Category
+from jobs.serializers.seggregationn_type_serializer import SegregationTypeSerializer
 
 
 class CategorySerializer(ModelSerializer):
@@ -14,7 +15,10 @@ class CategorySerializer(ModelSerializer):
     Serializer for the Job model.
     """
 
-    attachments = AttachmentSerializer(many=True, required=False)
+    attachments = (
+        serializers.SerializerMethodField()
+    )  # Change here to use a SerializerMethodField
+    segregation_types = serializers.SerializerMethodField()
     children = serializers.SerializerMethodField()
 
     class Meta:
@@ -23,31 +27,40 @@ class CategorySerializer(ModelSerializer):
             "id",
             "name",
             "description",
-            "segregation_type",
+            "segregation_types",
             "attachments",
             "category_type",
             "parent_category",
-            "number_of_hours",
-            "job_type",
-            "discount",
-            "no_of_employees",
             "is_active",
-            "price_per_unit",
-            "skills",
             "children",
         ]
 
     def to_representation(self, instance):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
-        representation["segregation_type"] = SegregationTypeSerializer(
-            instance.segregation_type
+        representation["category_type"] = CategoryTypeSerializer(
+            instance.category_type
         ).data
-        representation["skills"] = SkillSerializer(instance.skills, many=True).data
         return representation
 
     def get_children(self, obj):
         # Recursively get all children (subcategories)
         children = obj.children.all()
         serializer = CategorySerializer(children, many=True)
+        return serializer.data
+
+    def get_attachments(self, obj):
+        # Assuming your Attachment model has a ForeignKey to Category
+        attachments = Attachment.objects.filter(
+            category=obj
+        )  # Change to your foreign key field if needed
+        serializer = AttachmentSerializer(attachments, many=True)
+        return serializer.data
+
+    def get_segregation_types(self, obj):
+        # Assuming SegregationType has a ForeignKey to Category
+        segregation_types = SegregationType.objects.filter(
+            category=obj
+        )  # Change to your foreign key field if needed
+        serializer = SegregationTypeSerializer(segregation_types, many=True)
         return serializer.data
