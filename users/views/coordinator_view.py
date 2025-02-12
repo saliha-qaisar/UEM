@@ -2,6 +2,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
 from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -64,29 +65,31 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
-        try:
-            request.data["status"] = UserStatus.ACTIVE.value
-            serializer = CoordinatorRegistrationSerializer(data=request.data)
-            if serializer.is_valid():
-                serializer.save()
+        with transaction.atomic():
+            try:
+                request.data["status"] = UserStatus.ACTIVE.value
+                serializer = CoordinatorRegistrationSerializer(data=request.data)
+                if serializer.is_valid():
+                    serializer.save()
+                    return Response(
+                        {
+                            "details": "Coordinator account has been successfully created.",
+                            "data": serializer.data,
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
+                return Response(
+                    {"error": format_serializer_errors(serializer=serializer)},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            except Exception as e:
+                transaction.set_rollback(True)
                 return Response(
                     {
-                        "details": "Coordinator account has been successfully created.",
-                        "data": serializer.data,
+                        "error": f"An error occurred while creating the coordinator account. {str(e)}",
                     },
-                    status=status.HTTP_201_CREATED,
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
-            return Response(
-                {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        except Exception as e:
-            return Response(
-                {
-                    "error": f"An error occurred while creating the coordinator account. {str(e)}",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
 
     @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):

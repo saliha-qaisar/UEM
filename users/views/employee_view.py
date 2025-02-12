@@ -6,6 +6,7 @@ import json
 import ast
 
 from django.core.cache import cache
+from django.db import transaction
 from rest_framework.parsers import MultiPartParser
 from django.shortcuts import redirect, render
 from django.forms import ValidationError
@@ -106,61 +107,54 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
-        employee = None
-        try:
-            post_data = request.POST.copy()
-            validate_employee_request(post_data)
+        with transaction.atomic():
+            try:
+                post_data = request.POST.copy()
+                validate_employee_request(post_data)
 
-            shifts_string = post_data["shifts"]
-            if shifts_string:
-                shifts_dict = json.loads(shifts_string)
+                shifts_string = post_data["shifts"]
+                if shifts_string:
+                    shifts_dict = json.loads(shifts_string)
 
-            effective_date = post_data["effective_date"]
-            effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-            post_data["profile_picture"] = request.FILES.get("profile_picture", None)
-            post_data["shifts"] = json.dumps(shifts_dict)
+                effective_date = post_data["effective_date"]
+                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                post_data["profile_picture"] = request.FILES.get("profile_picture", None)
+                post_data["shifts"] = json.dumps(shifts_dict)
 
-            serializer = EmployeeRegistrationSerializer(data=post_data)
-            if serializer.is_valid():
+                serializer = EmployeeRegistrationSerializer(data=post_data)
+                if serializer.is_valid():
+                    employee = serializer.save()
+                    auth_link = generate_auth_link(employee)
+                    if os.environ.get("ENVIRONMENT") == "production":
+                        send_auth_link(employee.phone_number, auth_link)
+                        return Response(
+                            {
+                                "details": "Employee account created successfully. Authentication link has been sent.",
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                    else:
+                        return Response(
+                            {
+                                "details": "Employee account created successfully.",
+                                "data": serializer.data,
+                                "auth_link": auth_link,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                raise ValidationError(
+                    format_serializer_errors(serializer=serializer)
+                )
 
-                employee = serializer.save()
-
-                auth_link = generate_auth_link(employee)
-                if os.environ.get("ENVIRONMENT") == "production":
-
-                    send_auth_link(employee.phone_number, auth_link)
-
-                    return Response(
-                        {
-                            "details": "Employee account created successfully. Authentication link has been sent.",
-                            "data": serializer.data,
-                        },
-                        status=status.HTTP_201_CREATED,
-                    )
-                else:
-
-                    return Response(
-                        {
-                            "details": "Employee account created successfully.",
-                            "data": serializer.data,
-                            "auth_link": auth_link,
-                        },
-                        status=status.HTTP_201_CREATED,
-                    )
-            return Response(
-                {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        except Exception as e:
-            if employee:
-                employee.delete()
-            return Response(
-                {
-                    "error": f"An error occurred while creating the employee account.{str(e)}",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            except Exception as e:
+                transaction.set_rollback(True)
+                return Response(
+                    {
+                        "error": f"An error occurred while creating the employee account.{str(e)}",
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
     def update(self, request, *args, **kwargs):
         try:

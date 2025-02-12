@@ -2,6 +2,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from rest_framework.permissions import AllowAny
 from django.core.cache import cache
+from django.db import transaction
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
@@ -56,43 +57,44 @@ class ClientViewSet(viewsets.ModelViewSet):
             Response: A response containing a success message if the client account is created
                 successfully, otherwise a 400 error response with the error message.
         """
-        try:
-            request.data["status"] = UserStatus.INACTIVE.value
-            serializer = ClientRegistrationSerializer(data=request.data)
-            if serializer.is_valid():
-                client = serializer.save()
-                if os.environ.get("ENVIRONMENT") == "production":
-                    send_phone_otp.apply_async((str(client.phone_number),))
-                    return Response(
-                        {
-                            "details": "OTP is sent successfully for account varification.",
-                            "data": serializer.data,
-                        },
-                        status=status.HTTP_201_CREATED,
-                    )
-                else:
-                    otp = generate_and_cached_otp(str(client.phone_number))
-                    return Response(
-                        {
-                            "details": "OTP is sent successfully for account varification.",
-                            "data": serializer.data,
-                            "otp": otp,
-                        },
-                        status=status.HTTP_201_CREATED,
-                    )
-            return Response(
-                {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        with transaction.atomic():
+            try:
+                request.data["status"] = UserStatus.INACTIVE.value
+                serializer = ClientRegistrationSerializer(data=request.data)
+                if serializer.is_valid():
+                    client = serializer.save()
+                    if os.environ.get("ENVIRONMENT") == "production":
+                        send_phone_otp.apply_async((str(client.phone_number),))
+                        return Response(
+                            {
+                                "details": "OTP is sent successfully for account varification.",
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                    else:
+                        otp = generate_and_cached_otp(str(client.phone_number))
+                        return Response(
+                            {
+                                "details": "OTP is sent successfully for account varification.",
+                                "data": serializer.data,
+                                "otp": otp
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                return Response(
+                    {"error": format_serializer_errors(serializer=serializer)},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        except Exception as e:
-            client.delete()
-            return Response(
-                {
-                    "error": f"An error occurred while creating the client account. {str(e)}"
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            except Exception as e:
+                transaction.set_rollback(True)
+                return Response(
+                    {
+                        "error": f"An error occurred while creating the client account. {str(e)}"
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
     @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
