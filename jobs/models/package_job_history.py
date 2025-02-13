@@ -1,5 +1,5 @@
 from django.db import models
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 
 
 class PackageJobHistory(Timestamp):

@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from django.db import models
 from django.forms import ValidationError
-from users.models import Employee, Timestamp
+from users.models.timestamp import Timestamp
 from .job_sub_category import JobSubcategory
 
 
@@ -16,7 +16,9 @@ class Slot(Timestamp):
     start_time = models.TimeField()
     end_time = models.TimeField()
     date = models.DateField()
-    employees = models.ManyToManyField(Employee, related_name="slots", blank=True)
+    employees = models.ManyToManyField(
+        "users.Employee", related_name="slots", blank=True
+    )
 
     def __str__(self):
         return f"{self.sub_category} - {self.date} {self.start_time} - {self.end_time}"

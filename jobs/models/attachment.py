@@ -4,7 +4,7 @@ from django.db import models
 from django.forms import ValidationError
 from django.contrib.postgres.fields import JSONField
 from jobs.models.job import Job
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 from PIL import Image
 import mimetypes
 import magic

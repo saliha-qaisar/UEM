@@ -1,9 +1,9 @@
 {
 	"info": {
-		"_postman_id": "9ce38b3c-b5c6-41bb-b64d-d19d500bfe6a",
+		"_postman_id": "b4f3b502-e036-4d28-8499-6b803dd0f857",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "24503488"
+		"_exporter_id": "29426324"
 	},
 	"item": [
 		{
@@ -113,7 +113,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923011002243\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014398711\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -146,7 +146,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398726\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014398711\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -160,18 +160,9 @@
 						{
 							"name": "Get Client By ID",
 							"request": {
-								"auth": {
-									"type": "noauth"
-								},
 								"method": "GET",
-								"header": [
-									{
-										"key": "Authorization",
-										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
-										"type": "text"
-									}
-								],
-								"url": "{{base_user}}/api/users/client/4"
+								"header": [],
+								"url": "{{base_user}}/api/users/client/"
 							},
 							"response": []
 						}
@@ -262,7 +253,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"username\": \"coordinator@gmail.com\",\n    \"password\": \"Abcd1234@\"\n}",
+									"raw": "{\n    \"username\": \"isqqaisar_1@gmail.com\",\n    \"password\": \"Dev123456$\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -320,7 +311,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923011002243\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014147406\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -333,21 +324,42 @@
 							"response": []
 						},
 						{
-							"name": "Employee Signup",
+							"name": "OTP Verify Employee",
 							"request": {
-								"auth": {
-									"type": "noauth"
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923098685028\",\n    \"otp\": \"337915\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
 								},
+								"url": "http://localhost:8000/api/users/employee/otpVerify/",
+								"description": "Generated from cURL: curl -X POST http://localhost:8000/verify/worker/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"phone_number\": \"1234567890\",\n           \"otp\": \"123456\"\n         }'\n"
+							},
+							"response": []
+						},
+						{
+							"name": "Employee Signup",
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {
+									"content-type": true
+								}
+							},
+							"request": {
 								"method": "POST",
 								"header": [
 									{
 										"key": "Content-Type",
 										"value": "multipart/form-data; boundary=<calculated when request is sent>"
-									},
-									{
-										"key": "Authorization",
-										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
-										"type": "text"
 									}
 								],
 								"body": {
@@ -360,7 +372,7 @@
 										},
 										{
 											"key": "phone_number",
-											"value": "+923011002244",
+											"value": "+923094147411",
 											"type": "text"
 										},
 										{
@@ -370,28 +382,29 @@
 										},
 										{
 											"key": "first_name",
-											"value": "Hammad",
+											"value": "Saliha_qa",
 											"type": "text"
 										},
 										{
 											"key": "last_name",
-											"value": "Baig",
+											"value": "Qaisar",
 											"type": "text"
 										},
 										{
 											"key": "gender",
-											"value": "Male",
+											"value": "Female",
 											"type": "text"
 										},
 										{
 											"key": "effective_date",
-											"value": "2025-08-01",
+											"value": "2025-12-06",
 											"type": "text"
 										},
 										{
 											"key": "designation",
 											"value": "1",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "reporting_to",
@@ -420,7 +433,7 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "1072106095",
+											"value": "1271108099",
 											"type": "text"
 										},
 										{
@@ -431,7 +444,18 @@
 										{
 											"key": "profile_picture",
 											"type": "file",
-											"src": "/Users/dev/Downloads/BMW.jpg"
+											"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.08.36 PM.png"
+										},
+										{
+											"key": "skills",
+											"value": "[1,2]",
+											"type": "text"
+										},
+										{
+											"key": "skills",
+											"value": "",
+											"type": "text",
+											"disabled": true
 										}
 									]
 								},
@@ -442,18 +466,9 @@
 						{
 							"name": "Get Employee By ID",
 							"request": {
-								"auth": {
-									"type": "noauth"
-								},
 								"method": "GET",
-								"header": [
-									{
-										"key": "Authorization",
-										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
-										"type": "text"
-									}
-								],
-								"url": "{{base_user}}/api/users/employee/3"
+								"header": [],
+								"url": "{{base_user}}/api/users/employee"
 							},
 							"response": []
 						},
@@ -488,17 +503,8 @@
 						{
 							"name": "Get All Employee",
 							"request": {
-								"auth": {
-									"type": "noauth"
-								},
 								"method": "GET",
-								"header": [
-									{
-										"key": "Authorization",
-										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
-										"type": "text"
-									}
-								],
+								"header": [],
 								"url": "{{base_user}}/api/users/employee"
 							},
 							"response": []
@@ -519,11 +525,36 @@
 										{
 											"key": "profile_picture",
 											"type": "file",
-											"src": "/Users/dev/Downloads/image (1).png"
+											"src": "/Users/dev/Downloads/image (1).png",
+											"disabled": true
+										},
+										{
+											"key": "skills",
+											"value": "2",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "skills",
+											"value": "1",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "shifts",
+											"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [\"9:00AM - 5:00PM\"],\n        \"sunday\": []\n    }",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "effective_date",
+											"value": "2025-09-03",
+											"type": "text",
+											"disabled": true
 										}
 									]
 								},
-								"url": "{{base_user}}/api/users/employee/5/"
+								"url": "{{base_user}}/api/users/employee/6/"
 							},
 							"response": []
 						},
@@ -556,12 +587,12 @@
 									"formdata": [
 										{
 											"key": "shifts",
-											"value": "{\n        \"monday\": [\n            \"12:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\",\n            \"9:00PM - 11:59PM\"\n            \n        ],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n        ],\n        \"thursday\": [\n        ],\n        \"friday\": [\n        ],\n        \"saturday\": [],\n        \"sunday\": []\n    }",
+											"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [\"9:00AM - 5:00PM\"],\n        \"sunday\": []\n    }",
 											"type": "text"
 										},
 										{
 											"key": "phone_number",
-											"value": "+923098685012",
+											"value": "+923098685079",
 											"type": "text"
 										},
 										{
@@ -571,7 +602,7 @@
 										},
 										{
 											"key": "first_name",
-											"value": "Tester",
+											"value": "saliha",
 											"type": "text"
 										},
 										{
@@ -586,13 +617,14 @@
 										},
 										{
 											"key": "effective_date",
-											"value": "2025-12-30",
+											"value": "2025-10-10",
 											"type": "text"
 										},
 										{
 											"key": "designation",
 											"value": "1",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "reporting_to",
@@ -601,7 +633,7 @@
 										},
 										{
 											"key": "skills",
-											"value": "2",
+											"value": "[2]",
 											"type": "text"
 										},
 										{
@@ -621,7 +653,7 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "8920871892",
+											"value": "8920171800",
 											"type": "text"
 										},
 										{
@@ -631,24 +663,176 @@
 										},
 										{
 											"key": "status",
-											"value": "Inactive",
+											"value": "Active",
 											"type": "text"
 										},
 										{
 											"key": "profile_picture",
 											"type": "file",
-											"src": "/Users/dev/Downloads/cats.jpg"
+											"src": "/Users/dev/Desktop/Screenshot 2024-12-04 at 10.36.20 PM.png"
 										},
 										{
 											"key": "skills",
-											"value": "2",
-											"type": "text"
+											"value": "1",
+											"type": "text",
+											"disabled": true
 										}
 									]
 								},
-								"url": "http://localhost:8000/api/users/employee/35/"
+								"url": "http://localhost:8000/api/users/employee/6/"
 							},
-							"response": []
+							"response": [
+								{
+									"name": "Update Employee",
+									"originalRequest": {
+										"method": "PUT",
+										"header": [],
+										"body": {
+											"mode": "formdata",
+											"formdata": [
+												{
+													"key": "shifts",
+													"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+													"type": "text"
+												},
+												{
+													"key": "phone_number",
+													"value": "+923098685077",
+													"type": "text"
+												},
+												{
+													"key": "base_salary",
+													"value": "999",
+													"type": "text"
+												},
+												{
+													"key": "first_name",
+													"value": "Tester",
+													"type": "text"
+												},
+												{
+													"key": "last_name",
+													"value": "Update",
+													"type": "text"
+												},
+												{
+													"key": "gender",
+													"value": "Male",
+													"type": "text"
+												},
+												{
+													"key": "effective_date",
+													"value": "2025-10-10",
+													"type": "text"
+												},
+												{
+													"key": "designation",
+													"value": "1",
+													"type": "text"
+												},
+												{
+													"key": "reporting_to",
+													"value": "",
+													"type": "text"
+												},
+												{
+													"key": "skills",
+													"value": "2",
+													"type": "text"
+												},
+												{
+													"key": "type",
+													"value": "Contractor",
+													"type": "text"
+												},
+												{
+													"key": "per_job_pay",
+													"value": "",
+													"type": "text"
+												},
+												{
+													"key": "per_hour_pay",
+													"value": "",
+													"type": "text"
+												},
+												{
+													"key": "iqama_number",
+													"value": "8920171892",
+													"type": "text"
+												},
+												{
+													"key": "iqama_expiry_date",
+													"value": "2026-09-01",
+													"type": "text"
+												},
+												{
+													"key": "status",
+													"value": "Inactive",
+													"type": "text"
+												},
+												{
+													"key": "profile_picture",
+													"type": "file",
+													"src": "/Users/dev/Downloads/cats.jpg"
+												},
+												{
+													"key": "skills",
+													"value": "1",
+													"type": "text"
+												}
+											]
+										},
+										"url": "http://localhost:8000/api/users/employee/7/"
+									},
+									"status": "OK",
+									"code": 200,
+									"_postman_previewlanguage": "json",
+									"header": [
+										{
+											"key": "Date",
+											"value": "Mon, 10 Feb 2025 19:04:11 GMT"
+										},
+										{
+											"key": "Server",
+											"value": "WSGIServer/0.2 CPython/3.12.8"
+										},
+										{
+											"key": "Content-Type",
+											"value": "application/json"
+										},
+										{
+											"key": "Vary",
+											"value": "Accept, origin"
+										},
+										{
+											"key": "Allow",
+											"value": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS"
+										},
+										{
+											"key": "X-Frame-Options",
+											"value": "DENY"
+										},
+										{
+											"key": "Content-Length",
+											"value": "1316"
+										},
+										{
+											"key": "X-Content-Type-Options",
+											"value": "nosniff"
+										},
+										{
+											"key": "Referrer-Policy",
+											"value": "same-origin"
+										},
+										{
+											"key": "Cross-Origin-Opener-Policy",
+											"value": "same-origin"
+										}
+									],
+									"cookie": [],
+									"body": "{\n    \"details\": \"Employee account updated successfully.\",\n    \"data\": {\n        \"id\": 7,\n        \"base_salary\": 999,\n        \"designation\": 1,\n        \"reporting_to\": null,\n        \"current_designation\": {\n            \"id\": 1,\n            \"start_date\": \"2025-02-10\",\n            \"end_date\": null,\n            \"name\": \"Cooer\"\n        },\n        \"previous_designations\": [],\n        \"current_reporting_to\": null,\n        \"previous_reporting_to\": [],\n        \"iqama_number\": \"8920171892\",\n        \"iqama_expiry_date\": \"2026-09-01\",\n        \"effective_date\": \"2025-10-10\",\n        \"current_effective_date\": {\n            \"id\": \"2025-10-10\",\n            \"start_date\": \"2025-10-10\",\n            \"end_date\": null\n        },\n        \"previous_effective_date\": [\n            {\n                \"id\": \"2025-08-01\",\n                \"start_date\": \"2025-08-01\",\n                \"end_date\": \"2025-10-10\"\n            }\n        ],\n        \"skills\": [\n            {\n                \"id\": 2,\n                \"created_at\": \"2025-02-10T11:49:36.719094Z\",\n                \"updated_at\": \"2025-02-10T11:49:36.719109Z\",\n                \"name\": \"Deep Cleanse specialist\",\n                \"description\": \"Electrician\",\n                \"is_active\": true\n            },\n            {\n                \"id\": 1,\n                \"created_at\": \"2025-02-10T11:49:18.406550Z\",\n                \"updated_at\": \"2025-02-10T11:49:18.406565Z\",\n                \"name\": \"Cleaner\",\n                \"description\": \"jdkjd\",\n                \"is_active\": true\n            }\n        ],\n        \"timetable\": {\n            \"monday\": [],\n            \"tuesday\": [],\n            \"wednesday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"thursday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"friday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"saturday\": [],\n            \"sunday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ]\n        },\n        \"email\": \"\",\n        \"first_name\": \"Tester\",\n        \"last_name\": \"Update\",\n        \"phone_number\": \"+923098685077\",\n        \"profile_picture\": null,\n        \"date_of_birth\": null,\n        \"gender\": \"Male\",\n        \"status\": \"Inactive\"\n    }\n}"
+								}
+							]
 						},
 						{
 							"name": "Auth link",
@@ -676,56 +860,26 @@
 						{
 							"name": "otp varify",
 							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
+								"method": "GET",
 								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398726\",\n    \"otp\": \"964411\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "{{base_user}}/api/users/OTP/OtpVerify/"
+								"url": ""
 							},
 							"response": []
 						}
 					]
 				},
 				{
-					"name": "Me",
+					"name": "Logout User",
 					"request": {
 						"auth": {
-							"type": "noauth"
+							"type": "bearer",
+							"bearer": {
+								"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTIsImV4cCI6MjUzMDM1MDU2OSwicGhvbmVfbnVtYmVyIjoiKzkyMzE2NDY4NjY0MSJ9.Zg1er20TlPey_Yqm38GCnl6htF7F9jQ9t3ytpoFiYKM"
+							}
 						},
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
-								"type": "text"
-							}
-						],
-						"url": "{{base_user}}/api/users/me/"
-					},
-					"response": []
-				},
-				{
-					"name": "Logout",
-					"request": {
 						"method": "POST",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM1ODk5LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.hzOCmUAdjwdwD2z6qxdnccTRzNzVsqWSEnGccFnXacs",
-								"type": "text"
-							}
-						],
-						"url": "{{base_user}}/api/users/logout/"
+						"header": [],
+						"url": "http://localhost:8000/api/users/logout/"
 					},
 					"response": []
 				}
@@ -1293,9 +1447,9 @@
 						"method": "PATCH",
 						"header": [],
 						"url": {
-							"raw": "{{base_url}}/api/jobs/categorytype/4/add_parent_of_a_category/?parent_id=3",
+							"raw": "{{base_user}}/api/jobs/categorytype/4/add_parent_of_a_category/?parent_id=3",
 							"host": [
-								"{{base_url}}"
+								"{{base_user}}"
 							],
 							"path": [
 								"api",
@@ -1326,9 +1480,9 @@
 						"method": "PATCH",
 						"header": [],
 						"url": {
-							"raw": "{{base_url}}/api/jobs/categorytype/4/add_child_of_a_category/?child_id=5",
+							"raw": "{{base_user}}/api/jobs/categorytype/4/add_child_of_a_category/?child_id=5",
 							"host": [
-								"{{base_url}}"
+								"{{base_user}}"
 							],
 							"path": [
 								"api",
@@ -1358,7 +1512,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_url}}/api/jobs/categorytype"
+						"url": "{{base_user}}/api/jobs/categorytype"
 					},
 					"response": []
 				},
@@ -1367,7 +1521,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_url}}/api/jobs/categorytype/get_all_herarchy/"
+						"url": "{{base_user}}/api/jobs/categorytype/get_all_herarchy/"
 					},
 					"response": []
 				}
@@ -1627,7 +1781,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n        \"name\": \"New  Introduced\",\n        \"description\": \"hello worls\",\n        \"is_active\": true\n    }\n\n",
+							"raw": "{\n        \"name\": \"New  4th Introduced\",\n        \"description\": \"hello worls\",\n        \"is_active\": true\n    }\n\n",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1749,6 +1903,55 @@
 								}
 							]
 						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Category",
+			"item": [
+				{
+					"name": "Get All Categories with sub categories",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/job-categories"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Sub Categories of a Category",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/job-sub-categories?job_category_id=3",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"job-sub-categories"
+							],
+							"query": [
+								{
+									"key": "job_category_id",
+									"value": "3"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": ""
 					},
 					"response": []
 				}

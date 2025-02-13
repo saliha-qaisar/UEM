@@ -12,7 +12,7 @@ from users.views.healthcheck_api_view import HealthCheckAPIView
 
 router = DefaultRouter()
 
-router.register(r'task-status', TaskStatusViewSet, basename='task-status')
+router.register(r"task-status", TaskStatusViewSet, basename="task-status")
 
 urlpatterns = [
     path("admin/", admin.site.urls),

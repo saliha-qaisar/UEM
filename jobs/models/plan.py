@@ -2,7 +2,7 @@ from django.db import models
 from django.core.validators import MinValueValidator
 from rest_framework.exceptions import ValidationError
 
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 from jobs.models import Package
 from jobs.enums import (
     SUBSCRIPTION_PLAN_TYPE_CHOICES,

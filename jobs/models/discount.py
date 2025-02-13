@@ -2,7 +2,7 @@ from django.db import models
 from django.core.validators import MinValueValidator
 from datetime import date
 
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 
 
 class Discount(Timestamp):

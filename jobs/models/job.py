@@ -10,7 +10,7 @@ from jobs.enums import (
     JobType,
 )
 from jobs.models import JobCategory, JobSubcategory
-from users.models import Client, Employee, Timestamp
+from users.models.timestamp import Timestamp
 
 
 class Job(Timestamp):
@@ -18,8 +18,12 @@ class Job(Timestamp):
     Model representing a Job.
     """
 
-    client = models.ForeignKey(Client, on_delete=models.SET_NULL, null=True, blank=True)
-    employees = models.ManyToManyField(Employee, related_name="employees", blank=True)
+    client = models.ForeignKey(
+        "users.Client", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    employees = models.ManyToManyField(
+        "users.Employee", related_name="employees", blank=True
+    )
     subscription = models.ForeignKey(
         "Subscription",
         on_delete=models.SET_NULL,
