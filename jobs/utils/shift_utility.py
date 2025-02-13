@@ -286,13 +286,9 @@ def get_end_date(effective_date, max_month):
     month += max_month
 
     if month > 12:
-        year += 1
-        month -= 12
+        month = 12
 
     # If the original effective date is in November or December, the end date should be December 31
-    if effective_date.month in (10, 11, 12):
-        year = effective_date.year  # Stay in the same year
-        month = 12  # Always return December for Nov & Dec effective dates
 
     # Get the last day of the target month
     last_day = calendar.monthrange(year, month)[1]
