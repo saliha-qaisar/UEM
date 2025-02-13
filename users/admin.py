@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib import admin
-from users.models import Client, Employee, Coordinator, Designation, Skill
+from users.models import Client, Employee, Coordinator, Designation, Skill, Vendor
 from django.contrib.auth.password_validation import validate_password
 
 
@@ -175,5 +175,6 @@ class ClientAdmin(admin.ModelAdmin):
 admin.site.register(Coordinator, CoordinatorAdmin)
 admin.site.register(Employee, EmployeeAdmin)
 admin.site.register(Client, ClientAdmin)
+admin.site.register(Vendor)
 admin.site.register(Designation)
 admin.site.register(Skill)

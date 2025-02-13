@@ -15,12 +15,13 @@ from inventories.views import (
     ReturnOrderInvoiceViewSet,
     ReturnOrderViewSet,
     ReturnOrderPaymentViewSet,
+    ItemSubcategoryViewSet,
 )
 
 router = DefaultRouter()
 
 router.register('item', ItemViewSet, basename='item')
-router.register('purchase_order', PurchaseOrderViewSet, basename='purchase-order')
+router.register('purchase-order', PurchaseOrderViewSet, basename='purchase-order')
 router.register('order-line-item', OrderLineItemViewSet, basename='order-line-item')
 router.register('procurement', ProcurementViewSet, basename='procurement')
 router.register('inventory', InventoryViewSet, basename='inventory')
@@ -35,6 +36,7 @@ router.register(
     'inventory-payment', InventoryPaymentViewSet, basename='inventory-payment'
 )
 router.register('item-category', ItemCategoryViewSet, basename='item-category')
+router.register('item-subcategory', ItemSubcategoryViewSet, basename='item-subcategory')
 
 router.register('return-line-item', ReturnLineItemViewSet, basename='return-line-item')
 router.register(

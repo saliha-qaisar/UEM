@@ -4,8 +4,6 @@ from inventories.models import Item
 
 
 class ItemFilter(filters.FilterSet):
-    vendor = filters.CharFilter(field_name="inventory__vendor__id", lookup_expr="exact")
-
     employee = filters.CharFilter(
         method="filter_by_employee",
         label="Filter by items currently assigned to an employee",
@@ -13,7 +11,7 @@ class ItemFilter(filters.FilterSet):
 
     class Meta:
         model = Item
-        fields = ["name", "description", "vendor", "barcode", "employee"]
+        fields = ["name", "description", "barcode", "employee"]
 
     def filter_by_employee(self, queryset, name, value):
         """

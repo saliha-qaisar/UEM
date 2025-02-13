@@ -4,7 +4,7 @@ from inventories.enums import REQUEST_CHOICES, RequestStatus
 from users.models.timestamp import Timestamp
 
 
-class DeleteRequest(Timestamp):
+class ItemDeleteRequest(Timestamp):
     """
     Model to track delete requests for ItemInstance.
     """
@@ -29,7 +29,7 @@ class DeleteRequest(Timestamp):
         If the status changed to APPROVED, it decreases the quantity of the item instance.
         """
         if self.pk:
-            old_status = DeleteRequest.objects.get(pk=self.pk).status
+            old_status = ItemDeleteRequest.objects.get(pk=self.pk).status
         else:
             old_status = None
 
