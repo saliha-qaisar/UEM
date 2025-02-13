@@ -1,7 +1,7 @@
 from django.db import models
 
-from users.models import Timestamp, Skill
-from jobs.models import CategoryType
+from users.models.timestamp import Timestamp
+from users.models.skill import Skill
 from django.core.validators import MinValueValidator
 from jobs.enums import JobType, JOB_TYPE_CHOICES
 from django.forms import ValidationError

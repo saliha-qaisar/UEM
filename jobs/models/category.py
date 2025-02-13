@@ -3,7 +3,7 @@ from django.forms import ValidationError
 
 
 from jobs.models import CategoryType
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 
 
 class Category(Timestamp):

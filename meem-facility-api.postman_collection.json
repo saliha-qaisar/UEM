@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "b4f3b502-e036-4d28-8499-6b803dd0f857",
+		"_postman_id": "475d2237-b2c3-464f-8c82-cc67dd727b90",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -880,6 +880,15 @@
 						"method": "POST",
 						"header": [],
 						"url": "http://localhost:8000/api/users/logout/"
+					},
+					"response": []
+				},
+				{
+					"name": "me",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/me/"
 					},
 					"response": []
 				}
@@ -1947,11 +1956,131 @@
 					"response": []
 				},
 				{
-					"name": "New Request",
+					"name": "Create Catgeory",
 					"request": {
-						"method": "GET",
+						"method": "POST",
 						"header": [],
-						"url": ""
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Cleaning",
+									"type": "text"
+								},
+								{
+									"key": "children[0][name]",
+									"value": "Kitchen Cleaning",
+									"type": "text"
+								},
+								{
+									"key": "children[0][description]",
+									"value": "kiitchen ceaning skmkksi",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][name]",
+									"value": "kitchen clog removal",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][job_type]",
+									"value": "Fixed",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][price]",
+									"value": "24",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][number_of_hours]",
+									"value": "8",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][no_of_employees]",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][name]",
+									"value": "Kitchen Oven Fix",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][price]",
+									"value": "89",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][skills]",
+									"value": "[1,2]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][skills]",
+									"value": "[1]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2024-12-04 at 3.31.07 PM.png"
+								},
+								{
+									"key": "children[0][images][1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2024-12-04 at 3.31.07 PM.png"
+								},
+								{
+									"key": "children[1][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2024-12-04 at 10.36.20 PM.png"
+								},
+								{
+									"key": "children[1][images][1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2024-12-06 at 2.53.34 PM.png"
+								},
+								{
+									"key": "children[1][name]",
+									"value": "Lounge Cleaning",
+									"type": "text"
+								},
+								{
+									"key": "children[1][description]",
+									"value": "jsjjskks",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][name]",
+									"value": "Elelctric vaccum cleaninng",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][price]",
+									"value": "99",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][skills]",
+									"value": "[2]",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/category/"
 					},
 					"response": []
 				}

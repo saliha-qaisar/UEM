@@ -1,7 +1,7 @@
 from django.db import models
 
 from django.core.validators import MinValueValidator
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 
 
 class CategoryUnitPrice(Timestamp):

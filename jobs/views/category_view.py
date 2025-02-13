@@ -20,6 +20,8 @@ from jobs.models import Category, CategoryType, CategoryUnitPrice
 from jobs.serializers import CategorySerializer, SegregationTypeSerializer
 from collections import defaultdict
 
+from users.utils.user_utility import get_user_from_token
+
 
 def extract_images(files):
     images_dict = defaultdict(list)
@@ -33,18 +35,21 @@ def extract_images(files):
     return images_dict  # Returns a dict of {child_index: [file1, file2, ...]}
 
 
-def save_attachments(images_by_child, category_lookup):
+def save_attachments(images_by_child, category_lookup, user):
     """
     Function to save attachments for a job.
     This can be reused across create, update, and partial_update methods.
     """
     try:
+
         attachments = []
         for child_index, files in images_by_child.items():
             sub_category = category_lookup.get(child_index)  # Get subcategory instance
             if sub_category:
                 for file in files:
-                    attachments.append(Attachment(category=sub_category, media=file))
+                    attachments.append(
+                        Attachment(category=sub_category, media=file, upload_by=user)
+                    )
 
         # Bulk insert all attachments
         if attachments:
@@ -111,7 +116,10 @@ class CategoryViewSet(ModelViewSet):
                 )
                 request_data = request.POST.copy()
                 data = parse_nested_querydict(request_data)
-                category = {"name": data["name"], "category_type": job_category.id}
+                category = {
+                    "name": data["name"].lower(),
+                    "category_type": job_category.id,
+                }
 
                 serializer = CategorySerializer(data=category)
                 if serializer.is_valid():
@@ -121,7 +129,7 @@ class CategoryViewSet(ModelViewSet):
                     category_lookup = {}
                     for i, child in enumerate(data["children"]):
                         sub_category = {
-                            "name": child["name"],
+                            "name": child["name"].lower(),
                             "parent_category": parent_category.id,
                             "category_type": job_sub_category.id,
                             "description": child["description"],
@@ -141,7 +149,7 @@ class CategoryViewSet(ModelViewSet):
                                 )
                                 seggregation_type = {
                                     "skills": type["skills"],
-                                    "name": type["name"],
+                                    "name": type["name"].lower(),
                                     "category": sub_category.id,
                                     "price_per_unit": [price.id],
                                     "job_type": type["job_type"],
@@ -173,7 +181,8 @@ class CategoryViewSet(ModelViewSet):
                                         serializer=sub_category_serializer
                                     )}"
                             )
-                    save_attachments(images_by_child, category_lookup)
+                    user = get_user_from_token(request)
+                    save_attachments(images_by_child, category_lookup, user)
 
                     return Response(
                         {

@@ -1,6 +1,6 @@
 from django.db import models
 from django.core.exceptions import ValidationError
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 
 
 class CategoryType(Timestamp):
