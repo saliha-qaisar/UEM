@@ -1,7 +1,7 @@
 from django.db import models
 
-from users.models import Timestamp
-from users.models import Skill
+from users.models.timestamp import Timestamp
+from users.models.skill import Skill
 
 
 class JobCategory(Timestamp):

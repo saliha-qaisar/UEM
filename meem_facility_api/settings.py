@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "jobs",
     "rest_framework",
     "django_filters",
+    "django_celery_beat",
 ]
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "users.exceptions.custom_exception_handler",

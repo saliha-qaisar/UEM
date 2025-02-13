@@ -1,6 +1,6 @@
 from django.db import models
 
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 from jobs.models import JobCategory
 from jobs.enums import JobType, JOB_TYPE_CHOICES
 from django.core.exceptions import ValidationError
