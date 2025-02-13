@@ -1,11 +1,946 @@
 {
 	"info": {
-		"_postman_id": "b4f3b502-e036-4d28-8499-6b803dd0f857",
+		"_postman_id": "403f73f9-0524-4acb-9d50-4622e54b7e7e",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "29426324"
+		"_exporter_id": "28483590"
 	},
 	"item": [
+		{
+			"name": "Inventories",
+			"item": [
+				{
+					"name": "Inventory",
+					"item": [
+						{
+							"name": "Get All Inventories",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Inventory by Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Inventory",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"vendor\":6\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Inventory",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory/1/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Item",
+					"item": [
+						{
+							"name": "Get all items",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Item by id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Item",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Item",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Ergonomic Office Chair 2\",\n  \"description\": \"A comfortable office chair with lumbar support.\",\n  \"type\": \"Stock\",\n  \"sub_category\": 1,\n  \"manufacturer\": \"OfficeComfort\",\n  \"purchase_price\": 120.50,\n  \"selling_price\": 180.75,\n  \"measurement_unit\": \"pcs\",\n  \"is_consumable\": false,\n    \"barcode\": \"1234567890123\"\n\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Item",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"description\":\"New description for item\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item/1/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ItemAssignment",
+					"item": [
+						{
+							"name": "Get All item Assignment",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-assignment/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get One Assignment",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-assignment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Assignment",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"item_instance\":1,\n    \"employee\":2\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item-assignment/"
+							},
+							"response": []
+						},
+						{
+							"name": "DeleteAssignment",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-assignment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "UpdateAssignment",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-assignment/1/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "PurchaseOrder",
+					"item": [
+						{
+							"name": "Get All Purchase Order",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/purchase-order/"
+							},
+							"response": []
+						},
+						{
+							"name": "GetPurchaseOrderById",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/purchase-order/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "UpdatePurchaseOrder",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"status\":\"Delivered\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/purchase-order/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Purchase Order",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/purchase-order/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Purchase Order",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"vendor\": 6,\n  \"procurement\": 1,\n  \"order_date\": \"2024-02-14\",\n  \"total_amount\": 1500.0,\n  \"status\":\"Order Placed\",\n  \"line_items\": [\n    {\n      \"item\": 1,\n      \"quantity\": 3,\n      \"line_total\": 1500.0,\n      \"serial_numbers\": [\"SN12345\", \"SN12346\", \"SN12347\"],\n      \"warranty\": [\"2026-02-14\", \"2026-02-14\", \"2026-02-14\"]\n    }\n  ]\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/purchase-order/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Procurement",
+					"item": [
+						{
+							"name": "Get All Procurement",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/procurement/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Procurement by Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/procurement/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Procurement",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"status\":\"Order Placed\"\n    // In Progress\n    // Dispatched\n    // Delivered\n    // Partially Delivered\n    // Received\n    // Completed\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/procurement/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Procurement",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/procurement/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Procurement",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"date\": \"2024-02-14\",\n  \"department\": \"Procurement\",\n  \"status\": \"Dispatched\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/procurement/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "InventoryDispute",
+					"item": [
+						{
+							"name": "Get All Inventory Dispute",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-dispute/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Inventory Dispute by Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-dispute/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Inventory Dispute",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"status\":\"Closed\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-dispute/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Inventory Dispute",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-dispute/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Inventory Dispute",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"inventory_invoice\": 1,\n  \"dispute_date\": \"2025-02-14\",\n  \"dispute_reason\": \"Incorrect item quantity received\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-dispute/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "InventoryInvoice",
+					"item": [
+						{
+							"name": "Get All Inventory invoice",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-invoice/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Inventory Invoice By Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Inventory invoice",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"status\":\"Failed\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Inventory Invoice",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Inventory Invoice",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"purchase_order\": 1,\n  \"invoice_date\": \"2025-02-14\",\n  \"amount_due\": 1500.50,\n  \"payment_status\": \"Completed\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-invoice/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "OrderLineItem",
+					"item": [
+						{
+							"name": "Get All Order Line Item",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/order-line-item/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Order Line item By id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/order-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Order Line Item",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/order-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Order Line Item",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/order-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Order Line Item",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n      \"item\": 2,\n      \"purchase_order\":1,\n      \"quantity\": 3,\n      \"line_total\": 1500.0,\n      \"serial_numbers\": [\"SN12349\", \"SN12340\", \"SN12343\"],\n      \"warranty\": [\"2026-02-14\", \"2026-02-14\", \"2026-02-14\"]\n    }",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/order-line-item/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "InventoryPayment",
+					"item": [
+						{
+							"name": "Get All Inventory Payment",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-payment/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Inventory Payment by Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Inventory Payment",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"mode\":\"Online payment\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Inventory Payment",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Inventory Payment",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"inventory_invoice\": 1,\n  \"date\": \"2025-02-14\",\n  \"amount\": 500.75,\n  \"mode\": \"Bank Transfer\",\n  \"status\": \"Completed\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-payment/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ItemCategory",
+					"item": [
+						{
+							"name": "Get All Item Category",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-category/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Item Category By Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-category/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Item Category",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"description\":\"bro thak gya hu mai\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item-category/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Item Category",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-category/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Item Category",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Clothing 2\",\n    \"description\": \"Men's and women's clothing including shirts and trousers.\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item-category/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ItemSubcategory",
+					"item": [
+						{
+							"name": "Get All Item Sub Category",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-subcategory/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Item Sub Category By Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Item Subcategory",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"description\":\"mujhy maaf kr dooo\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Item Subcategory",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Item Sub category",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Office Chairs 1\",\n  \"description\": \"Ergonomic chairs suitable for office use.\",\n  \"category\": 2\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item-subcategory/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ReturnLineItem",
+					"item": [
+						{
+							"name": "Get All Return Line Item",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-line-item/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Return Line Item By Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Return Line Item",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Return Line item",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Return Line item",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-line-item/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ReturnOrder",
+					"item": [
+						{
+							"name": "Get All Return Order",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Return Order by ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Return Order",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Return Order",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Return Order",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"order_date\": \"2025-02-14\",\n  \"status\": \"Pending\",\n  \"total_amount\": 250.00\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/return-order/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ReturnOrderInvoice",
+					"item": [
+						{
+							"name": "Get All Return Order Invoice",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-invoice/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Return Order Invoice ById",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Return Order Invoice",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Return Order Invoice",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Return Order Invoice",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-invoice/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ReturnOrderPayment",
+					"item": [
+						{
+							"name": "Get All Return Order Payment",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-payment/"
+							},
+							"response": []
+						},
+						{
+							"name": "GetReturnOrderPaymentById",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "UpdateReturnOrderPayment",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete ReturnOrderPayment",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create ReturnOrderPayment",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-payment/"
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
 		{
 			"name": "Users",
 			"item": [
