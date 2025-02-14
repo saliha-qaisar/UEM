@@ -20,7 +20,6 @@ def check_overlap_shifts(shifts):
     bool: True if the shifts are valid, Otherwise raises a ValidationError.
     """
     for day, shift_list in shifts.items():
-        # Convert each shift time range into a tuple of (start_time, end_time) as datetime objects
         converted_shifts = []
 
         for shift in shift_list:
@@ -29,18 +28,15 @@ def check_overlap_shifts(shifts):
             end_time = datetime.strptime(end, "%I:%M%p")
 
             if end_time < start_time:
-                # If the end time is less than the start time, it means it crosses midnight
                 end_time = end_time.replace(day=start_time.day + 1)
 
             converted_shifts.append((start_time, end_time))
 
-        # Check for overlaps
         for i in range(len(converted_shifts)):
             for j in range(i + 1, len(converted_shifts)):
                 start1, end1 = converted_shifts[i]
                 start2, end2 = converted_shifts[j]
 
-                # Check if there is an overlap
                 if (start1 < end2) and (start2 < end1):
                     raise ValidationError(f"Shifts overlap on {day}")
 
@@ -65,23 +61,21 @@ def convert_shifts_to_24_hour_format(shifts_dict):
         if "AM" in time_str:
             time_str = time_str.replace("AM", "").strip()
             if time_str.startswith("12"):
-                return time_str.replace("12", "00")  # Midnight (12 AM) adjustment
+                return time_str.replace("12", "00")
             else:
                 return time_str
-        else:  # PM case
+        else:
             time_str = time_str.replace("PM", "").strip()
             if time_str.startswith("12"):
-                return time_str  # Noon (12 PM) remains unchanged
+                return time_str
             else:
                 hour, minute = time_str.split(":")
-                hour = str(int(hour) + 12)  # Convert to 24-hour format
+                hour = str(int(hour) + 12)
                 return f"{hour}:{minute}"
 
-    # Create a new dictionary to hold the converted shifts
     converted_shifts = {}
     try:
 
-        # Convert each day's shifts
         for day, shifts in shifts_dict.items():
             converted_shifts[day] = [
                 f"{to_24_hour_format(start)} - {to_24_hour_format(end)}"
@@ -110,11 +104,11 @@ def convert_shifts_to_12_hour_format(shifts_dict):
         hour, minute = map(int, time_str.split(":"))
         suffix = "AM"
         if hour == 0:
-            hour = 12  # Midnight
+            hour = 12
         elif hour >= 12:
             suffix = "PM"
             if hour > 12:
-                hour -= 12  # Convert to 12-hour format
+                hour -= 12
         return f"{hour}:{minute:02}{suffix}"
 
     converted_shifts = {}
@@ -139,7 +133,6 @@ def map_date_to_week(year, month, day):
 
     week = (total_days // 7) + 1
 
-    # Ensuring the week is valid
     weeks_in_month = get_num_weeks_sunday_start(year, month)
 
     if not (1 <= week <= weeks_in_month):
@@ -217,8 +210,6 @@ def get_shift_for_employee_on_date(
                 shifts_by_day[employee_name][week_str] = {}
 
             if given_date:
-                # Data for specific Date
-
                 day_of_week = given_date.weekday()
                 day_field = day_mapping[day_of_week]
 
@@ -226,7 +217,6 @@ def get_shift_for_employee_on_date(
                 if shift_data:
                     shifts_by_day[employee_name][week_str][day_field] = shift_data
             else:
-                # if date is not mentioned than data for all Calendar objects based on year or month and in case of absence of these params all the records present in DB.
 
                 for day_field in day_mapping.values():
                     shift_data = getattr(shift, day_field, None)
@@ -241,23 +231,19 @@ def get_shift_for_employee_on_date(
 
 def get_end_date(effective_date, max_month):
     """Calculate the end date based on the effective date and the maximum number of months."""
-    # Start with the effective year and month
     year = effective_date.year
     month = effective_date.month
 
-    # Calculate the target month and year
     month += max_month
 
     if month > 12:
         year += 1
         month -= 12
 
-    # If the original effective date is in November or December, the end date should be December 31
     if effective_date.month in (11, 12):
-        year = effective_date.year  # Stay in the same year
-        month = 12  # Always return December for Nov & Dec effective dates
+        year = effective_date.year
+        month = 12
 
-    # Get the last day of the target month
     last_day = calendar.monthrange(year, month)[1]
     return date(year, month, last_day)
 

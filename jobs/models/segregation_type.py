@@ -11,6 +11,7 @@ class SegregationType(Timestamp):
     """
     Model to represent a Segregation Type.
     Title: To represent like this segregation is  By type (Apartment or Villa) By Backage
+    This Model represents type of category like Kitchen clog removal of type fixed.
     """
 
     title = models.CharField(max_length=250, null=True, blank=True)

@@ -78,6 +78,7 @@ class JobViewSet(ModelViewSet):
     )
 
     def create(self, request, *args, **kwargs):
+
         job_data, attachments_data = process_job_data(request=request)
         job_serializer = self.get_serializer(data=job_data)
         if job_serializer.is_valid():
@@ -96,6 +97,7 @@ class JobViewSet(ModelViewSet):
             )
 
     def update(self, request, *args, **kwargs):
+
         job_data, attachments_data = process_job_data(request=request)
         job = self.get_object()
         job_serializer = self.get_serializer(job, data=job_data)
@@ -114,6 +116,7 @@ class JobViewSet(ModelViewSet):
             )
 
     def partial_update(self, request, *args, **kwargs):
+
         job_data, attachments_data = process_job_data(request=request)
         job = self.get_object()
         job_serializer = self.get_serializer(job, data=job_data, partial=True)
@@ -150,10 +153,12 @@ class JobViewSet(ModelViewSet):
     @action(detail=False, methods=["get"], url_path="get-jobs-against-type")
     def get_jobs_against_type(self, request):
         try:
+
             job_sub_category_type_id = request.query_params.get(
                 "job_sub_category_type_id"
             )
             jobs = get_jobs_by_type(job_sub_category_type_id)
+
             return Response(
                 {"data": JobSerializer(instance=jobs, many=True).data},
                 status=status.HTTP_200_OK,
@@ -164,8 +169,10 @@ class JobViewSet(ModelViewSet):
     @action(detail=False, methods=["get"], url_path="get-jobs-against-sub-category")
     def get_jobs_against_sub_category(self, request):
         try:
+
             job_sub_category_type_id = request.query_params.get("job_sub_category_id")
             jobs = get_jobs_against_sub_category(job_sub_category_type_id)
+
             return Response(
                 {"data": JobSerializer(instance=jobs, many=True).data},
                 status=status.HTTP_200_OK,
@@ -176,8 +183,10 @@ class JobViewSet(ModelViewSet):
     @action(detail=False, methods=["get"], url_path="get-jobs-against-category")
     def get_jobs_against_category(self, request):
         try:
+
             job_category_type_id = request.query_params.get("job_category_id")
             jobs = get_jobs_against_category(job_category_type_id)
+
             return Response(
                 {"data": JobSerializer(instance=jobs, many=True).data},
                 status=status.HTTP_200_OK,

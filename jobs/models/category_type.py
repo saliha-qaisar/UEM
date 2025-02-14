@@ -49,15 +49,10 @@ class CategoryType(Timestamp):
         Recursively fetch the hierarchy starting from this node.
         Returns a list of CategoryType objects in hierarchical order.
         """
-        hierarchy = [self]  # Start with the current node
-        children = (
-            self.allowed_types_as_parent.all()
-        )  # Get all children of the current node
-
+        hierarchy = [self]
+        children = self.allowed_types_as_parent.all()
         for child in children:
-            hierarchy.extend(
-                child.child_entity_type._get_hierarchy()
-            )  # Recursively fetch children's hierarchy
+            hierarchy.extend(child.child_entity_type._get_hierarchy())
 
         return hierarchy
 
@@ -73,15 +68,11 @@ class CategoryType(Timestamp):
         Fetch the full hierarchy starting from all top-level parents.
         Returns a list of CategoryType objects in hierarchical order.
         """
-        top_level_parents = cls.objects.filter(
-            allowed_types_as_child__isnull=True
-        )  # Nodes with no parents
+        top_level_parents = cls.objects.filter(allowed_types_as_child__isnull=True)
         hierarchy = []
 
         for parent in top_level_parents:
-            hierarchy.extend(
-                parent._get_hierarchy()
-            )  # Fetch hierarchy for each top-level parent
+            hierarchy.extend(parent._get_hierarchy())
 
         return hierarchy
 
@@ -92,10 +83,10 @@ class CategoryType(Timestamp):
         """
         last_nodes = []
         if not self.has_children():
-            # If this node has no children, it's a last node
+
             last_nodes.append(self)
         else:
-            # Recursively check children
+
             for child in self.allowed_types_as_parent.all():
                 last_nodes.extend(child.child_entity_type._get_last_nodes())
         return last_nodes
@@ -156,23 +147,20 @@ class AllowedParentType(models.Model):
         3. A category cannot be its own parent.
         4. No circular relationships exist.
         """
-        # A category cannot be its own parent
+
         if self.parent_entity_type == self.child_entity_type:
             raise ValidationError("A category cannot be its own parent.")
 
-        # A child cannot have multiple parents
         if AllowedParentType.objects.filter(
             child_entity_type=self.child_entity_type
         ).exists():
             raise ValidationError("A child cannot have multiple parents.")
 
-        # A parent cannot have multiple children
         if AllowedParentType.objects.filter(
             parent_entity_type=self.parent_entity_type
         ).exists():
             raise ValidationError("A parent cannot have multiple children.")
 
-        # Check for circular relationships
         if self.is_circular():
             raise ValidationError("Circular relationship detected.")
 

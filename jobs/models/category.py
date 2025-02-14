@@ -1,14 +1,14 @@
 from django.db import models
 from django.forms import ValidationError
 
-
 from jobs.models import CategoryType
+
 from users.models.timestamp import Timestamp
 
 
 class Category(Timestamp):
     """
-    Model to represent booking of a job
+    Model to represent  heirarchal Catgories.
     """
 
     name = models.CharField(max_length=250, unique=True)
@@ -27,7 +27,7 @@ class Category(Timestamp):
 
     def __str__(self):
         """
-        String representation of the JobSubcategory object.
+        String representation of the categories object.
         """
 
         return f"{self.name} - {self.category_type.name}"

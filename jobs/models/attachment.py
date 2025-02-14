@@ -1,12 +1,10 @@
 import os
-import json
 from django.db import models
 from django.forms import ValidationError
-from django.contrib.postgres.fields import JSONField
 from jobs.models.job import Job
 from users.models.timestamp import Timestamp
 from PIL import Image
-import mimetypes
+
 import magic
 from moviepy.video.io.VideoFileClip import VideoFileClip
 
@@ -30,7 +28,7 @@ class Attachment(Timestamp):
     category = models.ForeignKey(
         "Category", on_delete=models.CASCADE, null=True, blank=True
     )
-    metadata = models.JSONField(default=dict, blank=True)  # Store metadata
+    metadata = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
         """
@@ -48,16 +46,14 @@ class Attachment(Timestamp):
         """
         Extract metadata based on file type (image/video).
         """
-        # Read first 2048 bytes to detect MIME type
         mime = magic.Magic(mime=True)
-        self.media.seek(0)  # Ensure we read from the beginning
+        self.media.seek(0)
         metadata = {
             "file_size": self.media.size,
             "mime_type": mime.from_buffer(self.media.read(2048)),
         }
-        self.media.seek(0)  # Reset file pointer
+        self.media.seek(0)
 
-        # Extract metadata for images
         if self.media.name.lower().endswith((".jpg", ".jpeg", ".png")):
             try:
                 with Image.open(self.media) as img:
@@ -65,7 +61,6 @@ class Attachment(Timestamp):
             except Exception:
                 metadata["width"], metadata["height"] = None, None
 
-        # Extract metadata for videos
         elif self.media.name.lower().endswith(".mp4"):
             try:
                 clip = VideoFileClip(self.media.path)
@@ -76,7 +71,7 @@ class Attachment(Timestamp):
                         "height": clip.size[1],
                     }
                 )
-                clip.close()  # Ensure the file is properly closed
+                clip.close()
             except Exception:
                 metadata["duration"], metadata["width"], metadata["height"] = (
                     None,

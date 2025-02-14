@@ -7,39 +7,41 @@ from jobs.models.attachment import Attachment
 
 
 def extract_images(files):
+    """
+    this function extracts images file from queryDict and convert them into simple dict with the indices.
+    """
     images_dict = defaultdict(list)
 
-    for key, file_list in files.lists():  # Get lists of files
+    for key, file_list in files.lists():
         if "children" in key and "images" in key:
             keys = key.replace("][", ".").replace("[", ".").replace("]", "").split(".")
-            child_index = keys[1]  # Extract the child index
-            images_dict[child_index].extend(file_list)  # Store files under child index
+            child_index = keys[1]
+            images_dict[child_index].extend(file_list)
 
-    return images_dict  # Returns a dict of {child_index: [file1, file2, ...]}
+    return images_dict
 
 
 def save_attachments(images_by_child, category_lookup, user):
     """
-    Function to save attachments for a job.
+    Function to save attachments for a job Category.
     This can be reused across create, update, and partial_update methods.
     """
     try:
 
         attachments = []
         for child_index, files in images_by_child.items():
-            sub_category = category_lookup.get(child_index)  # Get subcategory instance
+            sub_category = category_lookup.get(child_index)
             if sub_category:
                 for file in files:
                     attachments.append(
                         Attachment(category=sub_category, media=file, upload_by=user)
                     )
 
-        # Bulk insert all attachments
         if attachments:
             Attachment.objects.bulk_create(attachments)
     except Exception as e:
         return ValidationError(
-            f"Error Occured while trying to save attachment for {sub_category.name}"
+            f"Error Occured while trying to save attachments while Adding Attachments"
         )
 
 
@@ -56,25 +58,27 @@ def delete_attachments(subcategory):
 
     except Exception as e:
         return Exception(
-            f"Error occured while deleting the attachments for subcategory{subcategory}"
+            f"Error occured while deleting the attachments for subcategory {subcategory}"
         )
 
 
-def convert_dict_to_list(d):
+def convert_dict_to_list(dict_data):
     """Recursively converts dicts with integer keys to lists"""
-    if isinstance(d, dict):
+    if isinstance(dict_data, dict):
         try:
-            keys = list(d.keys())
+            keys = list(dict_data.keys())
             if all(k.isdigit() for k in keys):
-                return [convert_dict_to_list(d[k]) for k in sorted(keys, key=int)]
+                return [
+                    convert_dict_to_list(dict_data[k]) for k in sorted(keys, key=int)
+                ]
             else:
-                return {k: convert_dict_to_list(v) for k, v in d.items()}
+                return {k: convert_dict_to_list(v) for k, v in dict_data.items()}
         except AttributeError:
-            return d
-    elif isinstance(d, list):
-        return [convert_dict_to_list(i) for i in d]
+            return dict_data
+    elif isinstance(dict_data, list):
+        return [convert_dict_to_list(i) for i in dict_data]
     else:
-        return d
+        return dict_data
 
 
 def parse_nested_querydict(querydict):
@@ -89,7 +93,7 @@ def parse_nested_querydict(querydict):
                 temp = temp.setdefault(k, {})
 
             try:
-                parsed_value = json.loads(value[0])  # Convert "[1,4]" to [1,4]
+                parsed_value = json.loads(value[0])
                 temp[keys[-1]] = parsed_value
             except (json.JSONDecodeError, TypeError):
                 temp[keys[-1]] = value[0]
@@ -98,6 +102,9 @@ def parse_nested_querydict(querydict):
 
 
 def extract_deleted_ids(current, parent):
+    """
+    Function to compare previous and current instance and extract the ids that have been deleted by user while updating the category.
+    """
     request_category_ids = set(item["id"] for item in current if "id" in item)
     existing_children_ids = set(child.id for child in parent)
     ids_to_remove = existing_children_ids - request_category_ids

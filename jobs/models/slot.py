@@ -2,13 +2,14 @@ from datetime import date, datetime
 from django.db import models
 from django.forms import ValidationError
 from users.models.timestamp import Timestamp
-from .job_sub_category import JobSubcategory
 
 
 class Slot(Timestamp):
     """
     Model to represent time slots for a specific sub-category, including employees assigned to the slot.
     """
+
+    # TODO: After NEW Flow adjust slots to be associated with seggregations
 
     sub_category = models.ForeignKey(
         "Category", on_delete=models.CASCADE, related_name="slots"

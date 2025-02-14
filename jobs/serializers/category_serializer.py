@@ -15,9 +15,7 @@ class CategorySerializer(ModelSerializer):
     Serializer for the Job model.
     """
 
-    attachments = (
-        serializers.SerializerMethodField()
-    )  # Change here to use a SerializerMethodField
+    attachments = serializers.SerializerMethodField()
     segregation_types = serializers.SerializerMethodField()
     children = serializers.SerializerMethodField()
 
@@ -44,23 +42,34 @@ class CategorySerializer(ModelSerializer):
         return representation
 
     def get_children(self, obj):
-        # Recursively get all children (subcategories)
+        """
+        This function is related to  { children = serializers.SerializerMethodField() }
+        It fetches all sub-categories associated to that category and append it in children field.
+        children field doesn't exist on Model Level.
+
+        """
         children = obj.children.all()
         serializer = CategorySerializer(children, many=True)
         return serializer.data
 
     def get_attachments(self, obj):
-        # Assuming your Attachment model has a ForeignKey to Category
-        attachments = Attachment.objects.filter(
-            category=obj
-        )  # Change to your foreign key field if needed
+        """
+        This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
+        It fetches all attachments for a category and append it to that category in segregation_types field.
+        attachments don't exist on Model Level.
+
+        """
+        attachments = Attachment.objects.filter(category=obj)  #
         serializer = AttachmentSerializer(attachments, many=True)
         return serializer.data
 
     def get_segregation_types(self, obj):
-        # Assuming SegregationType has a ForeignKey to Category
-        segregation_types = SegregationType.objects.filter(
-            category=obj
-        )  # Change to your foreign key field if needed
+        """
+        This function is related to  { segregation_types = serializers.SerializerMethodField()}
+        It fetches all seggregations for a category and append it to that category in attachments field.
+        segregation_types don't exist on Model Level.
+
+        """
+        segregation_types = SegregationType.objects.filter(category=obj)
         serializer = SegregationTypeSerializer(segregation_types, many=True)
         return serializer.data

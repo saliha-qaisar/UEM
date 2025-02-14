@@ -1,5 +1,4 @@
 from django.contrib import admin
-from django.forms import ValidationError
 from .models import (
     Shift,
     Calendar,
@@ -21,8 +20,6 @@ from .models import (
     Category,
     SegregationType,
 )
-
-from .forms.category_form import CatgeoryForm
 
 
 @admin.register(Category)

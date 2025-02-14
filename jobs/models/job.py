@@ -8,7 +8,6 @@ from jobs.enums import (
     JOB_STATUS_CHOICES,
     JobOccuranceType,
 )
-from jobs.models import JobCategory, JobSubcategory
 from users.models.timestamp import Timestamp
 
 

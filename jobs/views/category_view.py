@@ -49,10 +49,8 @@ class CategoryViewSet(ModelViewSet):
                 category = None
 
                 try:
-                    # Try to get the category
                     category = Category.objects.get(name=data["name"].lower())
                 except Category.DoesNotExist:
-                    # If the category does not exist, create it
                     category_data = {
                         "name": data["name"].lower(),
                         "category_type": job_category.id,
@@ -321,7 +319,7 @@ class CategoryViewSet(ModelViewSet):
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["get"], url_path="job-sub-categories")
-    def sub_categories(self, request):
+    def get_sub_categories(self, request):
         try:
             category_id = request.query_params.get("job_category_id")
             if not category_id:
@@ -330,7 +328,6 @@ class CategoryViewSet(ModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            # Fetch the category
             category = Category.objects.get(id=category_id)
 
             # Get all subcategories of the category using the related_name "children"
