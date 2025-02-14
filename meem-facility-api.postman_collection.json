@@ -1444,6 +1444,87 @@
 						"url": "{{base_url}}/api/jobs/jobs/"
 					},
 					"response": []
+				},
+				{
+					"name": "Get Jobs against Seggregation Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-type/?job_sub_category_type_id=53",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-type",
+								""
+							],
+							"query": [
+								{
+									"key": "job_sub_category_type_id",
+									"value": "53"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs against Sub Category Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-sub-category/?job_sub_category_id=71",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-sub-category",
+								""
+							],
+							"query": [
+								{
+									"key": "job_sub_category_id",
+									"value": "71"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs against Category",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-category/?job_category_id=63",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-category",
+								""
+							],
+							"query": [
+								{
+									"key": "job_category_id",
+									"value": "63"
+								}
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -1790,7 +1871,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n        \"name\": \"New  4th Introduced\",\n        \"description\": \"hello worls\",\n        \"is_active\": true\n    }\n\n",
+							"raw": "{\n        \"name\": \"Electric Kitchen Cleaninng\",\n        \"description\": \"hello world\",\n        \"is_active\": true\n    }\n\n",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1935,7 +2016,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/category/job-sub-categories?job_category_id=3",
+							"raw": "{{base_user}}/api/jobs/category/job-sub-categories?job_category_id=71",
 							"host": [
 								"{{base_user}}"
 							],
@@ -1948,7 +2029,7 @@
 							"query": [
 								{
 									"key": "job_category_id",
-									"value": "3"
+									"value": "71"
 								}
 							]
 						}
@@ -1965,12 +2046,12 @@
 							"formdata": [
 								{
 									"key": "name",
-									"value": "Cleaning",
+									"value": "Electric",
 									"type": "text"
 								},
 								{
 									"key": "children[0][name]",
-									"value": "Kitchen Cleaning",
+									"value": "Electric Cleaning",
 									"type": "text"
 								},
 								{
@@ -1980,7 +2061,7 @@
 								},
 								{
 									"key": "children[0][type][0][name]",
-									"value": "kitchen clog removal",
+									"value": "kitchen clog removal-Electric",
 									"type": "text"
 								},
 								{
@@ -2005,7 +2086,7 @@
 								},
 								{
 									"key": "children[0][type][1][name]",
-									"value": "Kitchen Oven Fix",
+									"value": "Kitchen Oven Fix-Electric",
 									"type": "text"
 								},
 								{
@@ -2031,26 +2112,26 @@
 								{
 									"key": "children[0][images][0]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2024-12-04 at 3.31.07 PM.png"
+									"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.02.04 PM.png"
 								},
 								{
 									"key": "children[0][images][1]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2024-12-04 at 3.31.07 PM.png"
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
 								},
 								{
 									"key": "children[1][images][0]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2024-12-04 at 10.36.20 PM.png"
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
 								},
 								{
 									"key": "children[1][images][1]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2024-12-06 at 2.53.34 PM.png"
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
 								},
 								{
 									"key": "children[1][name]",
-									"value": "Lounge Cleaning",
+									"value": "Lounge Cleaning-Electrical",
 									"type": "text"
 								},
 								{
@@ -2060,7 +2141,7 @@
 								},
 								{
 									"key": "children[1][type][0][name]",
-									"value": "Elelctric vaccum cleaninng",
+									"value": "Elelctric vaccum cleaninng-Electrical",
 									"type": "text"
 								},
 								{
@@ -2081,6 +2162,170 @@
 							]
 						},
 						"url": "{{base_user}}/api/jobs/category/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Category with ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/63/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Category",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/74/"
+					},
+					"response": []
+				},
+				{
+					"name": "Put Category",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "cleaninng-update",
+									"type": "text"
+								},
+								{
+									"key": "children[0][id]",
+									"value": "77",
+									"type": "text"
+								},
+								{
+									"key": "children[0][name]",
+									"value": "Kitchen Cleaning -Update",
+									"type": "text"
+								},
+								{
+									"key": "children[0][description]",
+									"value": "updated description",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][id]",
+									"value": "58",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][name]",
+									"value": "Clog removal Updated",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][job_type]",
+									"value": "Fixed",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][price]",
+									"value": "900000",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][number_of_hours]",
+									"value": "4",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][no_of_employees]",
+									"value": "20",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][name]",
+									"value": "New Added Type of Kitchen cleaninf",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][price]",
+									"value": "80",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][skills]",
+									"value": "[3]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][skills]",
+									"value": "[4]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.08.36 PM.png"
+								},
+								{
+									"key": "children[0][images][1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-10 at 2.12.39 PM.png"
+								},
+								{
+									"key": "children[1][name]",
+									"value": "New Added Children",
+									"type": "text"
+								},
+								{
+									"key": "children[1][description]",
+									"value": "New Added children Description",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][id]",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][name]",
+									"value": "New added children new type",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][price]",
+									"value": "876",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][skills]",
+									"value": "[3,4]",
+									"type": "text"
+								},
+								{
+									"key": "children",
+									"value": "[]",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/category/63/"
 					},
 					"response": []
 				}
