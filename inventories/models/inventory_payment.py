@@ -1,7 +1,7 @@
 from django.db import models
 from users.models.timestamp import Timestamp
 from inventories.models import InventoryInvoice
-from inventories.enums import PAYMENT_STATUS_CHOICES
+from inventories.enums import PAYMENT_STATUS_CHOICES, PAYMENT_MODE_CHOICES
 from django.core.validators import MinValueValidator
 
 
@@ -15,7 +15,7 @@ class InventoryPayment(Timestamp):
     )
     date = models.DateField()
     amount = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
-    mode = models.CharField(max_length=100)
+    mode = models.CharField(max_length=100, choices=PAYMENT_MODE_CHOICES)
     status = models.CharField(max_length=100, choices=PAYMENT_STATUS_CHOICES)
 
     class Meta:
