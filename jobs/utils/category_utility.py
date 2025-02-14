@@ -43,6 +43,23 @@ def save_attachments(images_by_child, category_lookup, user):
         )
 
 
+def delete_attachments(subcategory):
+    """
+    Function to delete attachments for a job category.
+    This can be reused across create, update, and partial_update methods.
+    """
+    try:
+
+        attachments = Attachment.objects.filter(category=subcategory).all()
+        for attachment in attachments:
+            attachment.delete()
+
+    except Exception as e:
+        return Exception(
+            f"Error occured while deleting the attachments for subcategory{subcategory}"
+        )
+
+
 def convert_dict_to_list(d):
     """Recursively converts dicts with integer keys to lists"""
     if isinstance(d, dict):

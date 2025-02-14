@@ -17,4 +17,5 @@ from .category_utility import (
     convert_dict_to_list,
     parse_nested_querydict,
     extract_deleted_ids,
+    delete_attachments,
 )

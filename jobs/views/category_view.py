@@ -18,10 +18,12 @@ from jobs.serializers import CategorySerializer, SegregationTypeSerializer
 
 from jobs.utils import (
     get_jobs_against_category,
+    get_jobs_against_sub_category,
     extract_images,
     save_attachments,
     parse_nested_querydict,
     extract_deleted_ids,
+    delete_attachments,
 )
 
 
@@ -166,6 +168,7 @@ class CategoryViewSet(ModelViewSet):
                         sub_category.description = child["description"]
                         sub_category.save()
                         category_lookup[str(i)] = sub_category
+                        delete_attachments(sub_category)
                     else:
                         sub_category = {
                             "name": child["name"].lower(),
@@ -245,39 +248,44 @@ class CategoryViewSet(ModelViewSet):
                                     serializer=seggregation_serializer
                                 )}"
                                 )
+                    delete_attachments(sub_category)
                 for id in sub_category_ids_to_delete:
                     try:
                         sub_category = Category.objects.get(id=id)
                         sub_category.delete()
                     except Exception as e:
                         continue
-                for item in seggregation_type_ids_to_delete:
-                    if (
-                        item
-                    ):  # Check if the set is not empty # Extract the ID from the set
-                        segregation_type_id = item.pop()
-                        try:
-                            segregation_type = SegregationType.objects.get(
-                                id=segregation_type_id
-                            )
-                            segregation_type.delete()
-                            print(
-                                f"Deleted segregation type with ID: {segregation_type_id}"
-                            )
-                        except Exception as e:
-                            print(
-                                f"Segregation type with ID {segregation_type_id} does not exist."
-                            )
+                for items in seggregation_type_ids_to_delete:
+                    if items:
+                        for instance in items:
+                            print("here the id", instance)
+
+                            segregation_type_id = instance
+                            try:
+                                segregation_type = SegregationType.objects.get(
+                                    id=segregation_type_id
+                                )
+                                segregation_type.delete()
+                                print(
+                                    f"Deleted segregation type with ID: {segregation_type_id}"
+                                )
+                            except Exception as e:
+                                print(
+                                    f"Segregation type with ID {segregation_type_id} does not exist."
+                                )
 
                 user = get_user_from_token(request)
                 save_attachments(images_by_child, category_lookup, user)
+                parent_category
+                category = Category.objects.get(id=parent_category.id)
+                serializer_new = CategorySerializer(instance=category)
 
                 return Response(
                     {
                         "details": "Category Updated successfully",
-                        "data": serializer.data,
+                        "data": serializer_new.data,
                     },
-                    status=status.HTTP_201_CREATED,
+                    status=status.HTTP_200_OK,
                 )
 
             except Exception as e:
@@ -333,5 +341,25 @@ class CategoryViewSet(ModelViewSet):
             return Response(
                 {"error": "Category not found"}, status=status.HTTP_404_NOT_FOUND
             )
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["delete"], url_path="del-sub-categories")
+    def del_sub_categories(self, request):
+        try:
+            sub_catgory_id = request.query_params.get("sub-category-id")
+
+            jobs = get_jobs_against_sub_category(sub_catgory_id)
+            if jobs.count() > 0:
+                raise Exception(
+                    "Cannot delete this category. Delete all subcategories first."
+                )
+            else:
+                sub_category = Category.objects.get(id=sub_catgory_id)
+                sub_category.delete()
+                return Response(
+                    {"details": "Category deleted Successfully"},
+                    status=status.HTTP_204_NO_CONTENT,
+                )
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

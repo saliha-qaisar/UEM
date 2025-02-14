@@ -2046,12 +2046,12 @@
 							"formdata": [
 								{
 									"key": "name",
-									"value": "Electric",
+									"value": "Saliha-Electric",
 									"type": "text"
 								},
 								{
 									"key": "children[0][name]",
-									"value": "Electric Cleaning",
+									"value": "Saliha-Electric-sub-1",
 									"type": "text"
 								},
 								{
@@ -2061,7 +2061,7 @@
 								},
 								{
 									"key": "children[0][type][0][name]",
-									"value": "kitchen clog removal-Electric",
+									"value": "Saliha-Electric-sub-type-1",
 									"type": "text"
 								},
 								{
@@ -2086,7 +2086,7 @@
 								},
 								{
 									"key": "children[0][type][1][name]",
-									"value": "Kitchen Oven Fix-Electric",
+									"value": "Saliha-Electric-sub-type-2",
 									"type": "text"
 								},
 								{
@@ -2131,7 +2131,7 @@
 								},
 								{
 									"key": "children[1][name]",
-									"value": "Lounge Cleaning-Electrical",
+									"value": "Saliha-Lounge Cleaning-Electrical-sub-2",
 									"type": "text"
 								},
 								{
@@ -2141,7 +2141,7 @@
 								},
 								{
 									"key": "children[1][type][0][name]",
-									"value": "Elelctric vaccum cleaninng-Electrical",
+									"value": "Saliha-Lounge-sub-type-2",
 									"type": "text"
 								},
 								{
@@ -2199,17 +2199,17 @@
 							"formdata": [
 								{
 									"key": "name",
-									"value": "cleaninng-update",
+									"value": "Put-Category-3",
 									"type": "text"
 								},
 								{
 									"key": "children[0][id]",
-									"value": "77",
+									"value": "90",
 									"type": "text"
 								},
 								{
 									"key": "children[0][name]",
-									"value": "Kitchen Cleaning -Update",
+									"value": "Put-Category-sub",
 									"type": "text"
 								},
 								{
@@ -2219,12 +2219,13 @@
 								},
 								{
 									"key": "children[0][type][0][id]",
-									"value": "58",
-									"type": "text"
+									"value": "85",
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[0][type][0][name]",
-									"value": "Clog removal Updated",
+									"value": "hello-world",
 									"type": "text"
 								},
 								{
@@ -2249,7 +2250,7 @@
 								},
 								{
 									"key": "children[0][type][1][name]",
-									"value": "New Added Type of Kitchen cleaninf",
+									"value": "print-pyt",
 									"type": "text"
 								},
 								{
@@ -2273,18 +2274,14 @@
 									"type": "text"
 								},
 								{
-									"key": "children[0][images][0]",
-									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.08.36 PM.png"
-								},
-								{
-									"key": "children[0][images][1]",
-									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2025-01-10 at 2.12.39 PM.png"
+									"key": "children[1][id]",
+									"value": "92",
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[1][name]",
-									"value": "New Added Children",
+									"value": "new sub 2 -again",
 									"type": "text"
 								},
 								{
@@ -2294,12 +2291,13 @@
 								},
 								{
 									"key": "children[1][type][0][id]",
-									"value": "",
-									"type": "text"
+									"value": "86",
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[1][type][0][name]",
-									"value": "New added children new type",
+									"value": "hello-workd",
 									"type": "text"
 								},
 								{
@@ -2318,14 +2316,51 @@
 									"type": "text"
 								},
 								{
-									"key": "children",
-									"value": "[]",
+									"key": "children[1][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/child-1-0.png"
+								},
+								{
+									"key": "children[0][type][1][id]",
+									"value": "83",
 									"type": "text",
 									"disabled": true
+								},
+								{
+									"key": "children[0][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/child-0-0.png"
 								}
 							]
 						},
-						"url": "{{base_user}}/api/jobs/category/63/"
+						"url": "{{base_user}}/api/jobs/category/89/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Sub Category",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/del-sub-categories/?sub-category-id=94",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"del-sub-categories",
+								""
+							],
+							"query": [
+								{
+									"key": "sub-category-id",
+									"value": "94"
+								}
+							]
+						}
 					},
 					"response": []
 				}

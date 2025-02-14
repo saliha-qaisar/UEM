@@ -49,7 +49,7 @@ class SegregationType(Timestamp):
         """
         String representation of the Segregation Type object.
         """
-        return f"{self.name} of {self.category}"
+        return f"{self.name} of {self.category.name}"
 
     def clean(self):
         if self.job_type == JobType.FIXED.value:
