@@ -80,10 +80,10 @@ class CategoryTypeViewSet(ModelViewSet):
         serializer = CategoryTypeSerializer(category)
         return Response(serializer.data)
 
-    @action(detail=False, methods=["get"], url_path="get_all_herarchy")
-    def get_all_herarchy(self, request):
+    @action(detail=False, methods=["get"], url_path="get_all_hierarchy")
+    def get_all_hierarchy(self, request):
         """
-        Custom endpoint to get all herarchy.
+        Custom endpoint to get all hierarchy.
         Pass query parameters in the request to filter the data.
         """
         categories = CategoryType.get_full_hierarchy()
