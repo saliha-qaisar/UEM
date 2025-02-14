@@ -9,7 +9,6 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("jobs", "0004_alter_category_category_type"),
-        ("users", "0013_alter_employee_iqama_expiry_date"),
     ]
 
     operations = [
