@@ -14,7 +14,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("jobs", "0002_attachment_metadata"),
-        ("users", "0013_alter_employee_iqama_expiry_date"),
+        ("users", "0014_rename_timetable_employee_shifts"),
     ]
 
     operations = [
