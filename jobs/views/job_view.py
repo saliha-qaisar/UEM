@@ -1,13 +1,19 @@
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
-from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from rest_framework.parsers import MultiPartParser, FormParser
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 
 from jobs.models import Job
 from jobs.serializers import JobSerializer, AttachmentSerializer
+from jobs.utils import (
+    get_jobs_by_type,
+    get_jobs_against_sub_category,
+    get_jobs_against_category,
+)
+
 from users.utils import format_serializer_errors
 
 
@@ -140,3 +146,41 @@ class JobViewSet(ModelViewSet):
 
         serializer = JobSerializer(queryset, many=True)
         return Response(serializer.data)
+
+    @action(detail=False, methods=["get"], url_path="get-jobs-against-type")
+    def get_jobs_against_type(self, request):
+        try:
+            job_sub_category_type_id = request.query_params.get(
+                "job_sub_category_type_id"
+            )
+            jobs = get_jobs_by_type(job_sub_category_type_id)
+            return Response(
+                {"data": JobSerializer(instance=jobs, many=True).data},
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="get-jobs-against-sub-category")
+    def get_jobs_against_sub_category(self, request):
+        try:
+            job_sub_category_type_id = request.query_params.get("job_sub_category_id")
+            jobs = get_jobs_against_sub_category(job_sub_category_type_id)
+            return Response(
+                {"data": JobSerializer(instance=jobs, many=True).data},
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="get-jobs-against-category")
+    def get_jobs_against_category(self, request):
+        try:
+            job_category_type_id = request.query_params.get("job_category_id")
+            jobs = get_jobs_against_category(job_category_type_id)
+            return Response(
+                {"data": JobSerializer(instance=jobs, many=True).data},
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

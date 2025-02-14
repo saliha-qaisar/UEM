@@ -39,7 +39,9 @@ class Job(Timestamp):
         max_length=30, choices=JOB_STATUS_CHOICES, default="Pending Scheduling"
     )
     status_updated_at = models.DateTimeField(null=True, blank=True)
-    job_category = models.ForeignKey("Category", on_delete=models.SET_NULL, null=True)
+    Segregation_type = models.ForeignKey(
+        "SegregationType", on_delete=models.SET_NULL, null=True, related_name="Jobs"
+    )
     additional_notes = models.TextField(null=True, blank=True)
     prev_subscribed_job = models.OneToOneField(
         "self",
@@ -144,11 +146,13 @@ class Job(Timestamp):
             else "Unknown Client"
         )
 
-        job_category = (
-            self.job_category.name if self.job_category else "Unknown Job Subcategory"
+        job_category_type = (
+            self.Segregation_type.name
+            if self.Segregation_type
+            else "Unknown Job Subcategory"
         )
 
-        return f"Job for {client_name}  ({job_category}) - Status: {self.status}"
+        return f"Job for {client_name}  ({job_category_type}) - Status: {self.status}"
 
     def get_parent_chain(self):
         """

@@ -2,8 +2,6 @@ from rest_framework.serializers import ModelSerializer
 from users.serializers import ClientSerializer, EmployeeSerializer
 
 from jobs.serializers import (
-    JobSubCategorySerializer,
-    JobCategorySerializer,
     AttachmentSerializer,
 )
 from jobs.models import Job
@@ -29,7 +27,11 @@ class JobSerializer(ModelSerializer):
             if instance.employees
             else None
         )
-        representation["job_subcategory"] = JobSubCategorySerializer(
-            instance.job_subcategory
+        from jobs.serializers.seggregationn_type_serializer import (
+            SegregationTypeSerializer,
+        )
+
+        representation["Segregation_type"] = SegregationTypeSerializer(
+            instance.Segregation_type
         ).data
         return representation

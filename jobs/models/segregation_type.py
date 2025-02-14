@@ -35,7 +35,11 @@ class SegregationType(Timestamp):
     )
     skills = models.ManyToManyField(Skill, related_name="Seggregation")
     category = models.ForeignKey(
-        "Category", on_delete=models.CASCADE, null=True, blank=True
+        "Category",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="SegregationType",
     )
 
     class Meta:
