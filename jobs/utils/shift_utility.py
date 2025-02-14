@@ -396,14 +396,14 @@ def create_employee_shifts():
     result = Calendar.objects.filter(
         id__in=[item["max_calendar_id"] for item in highest_calendar_ids]
     ).values("employee", "id", "year", "month")
-    
+
     if not result:
         return "No valid calendar records found for employees."
 
     current_year = datetime.now().year
     current_month = datetime.now().month
     current_date = datetime.now().date()
-    next_month_first_day = (current_date.replace(day=1) + relativedelta(months=1))
+    next_month_first_day = current_date.replace(day=1) + relativedelta(months=1)
 
     for record in result:
         if record["year"] <= current_year and record["month"] <= current_month:
@@ -413,8 +413,12 @@ def create_employee_shifts():
                 if not hasattr(employee, "shifts") or not employee.shifts:
                     continue
 
-                shifts_con = convert_shifts_to_24_hour_format(shifts_dict=employee.shifts)
-                add_shifts_for_effective_date(employee, next_month_first_day, shifts_con)
+                shifts_con = convert_shifts_to_24_hour_format(
+                    shifts_dict=employee.shifts
+                )
+                add_shifts_for_effective_date(
+                    employee, next_month_first_day, shifts_con
+                )
             except Employee.DoesNotExist:
                 continue
 

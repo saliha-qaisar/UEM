@@ -16,11 +16,11 @@ def setup_periodic_tasks(sender, **kwargs):
             task="jobs.utils.calendar_utility.create_employee_calendars",
             defaults={"kwargs": json.dumps({})},
         )
-        
+
         monthly_schedule, _ = CrontabSchedule.objects.get_or_create(
             minute="0", hour="21", day_of_month="28"
         )
-        
+
         PeriodicTask.objects.get_or_create(
             crontab=monthly_schedule,
             name="Create Employee Monthly Shifts",
