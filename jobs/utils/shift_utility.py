@@ -1,12 +1,15 @@
 import calendar
 from datetime import date, datetime, timedelta
+from dateutil.relativedelta import relativedelta
 
 from django.forms import ValidationError
 from jobs.models import Shift, Calendar
 from django.core.exceptions import ObjectDoesNotExist
+from django.db.models import Max
 
 from jobs.constants import day_mapping, MAX_SHIFTS_MONTH
 from jobs.utils.calendar_utility import get_num_weeks_sunday_start
+from celery import shared_task
 
 ios_day_mapping = {
     0: "sunday_shifts",
@@ -367,3 +370,52 @@ def update_shifts_for_effective_date(employee, effective_date, shifts_dict):
             )
     except Exception as e:
         raise ValidationError(f"Error updating shifts: {str(e)}")
+
+
+@shared_task
+def create_employee_shifts():
+    """
+    Fetch all employees and create their shifts.
+    """
+    from users.models import Employee
+
+    shift_calendar_ids = Shift.objects.values_list("calendar_id", flat=True).distinct()
+
+    if not shift_calendar_ids:
+        return "No shifts found in the database."
+
+    highest_calendar_ids = (
+        Calendar.objects.filter(id__in=shift_calendar_ids)
+        .values("employee")
+        .annotate(max_calendar_id=Max("id"))
+    )
+
+    if not highest_calendar_ids:
+        return "No matching calendar records found."
+
+    result = Calendar.objects.filter(
+        id__in=[item["max_calendar_id"] for item in highest_calendar_ids]
+    ).values("employee", "id", "year", "month")
+    
+    if not result:
+        return "No valid calendar records found for employees."
+
+    current_year = datetime.now().year
+    current_month = datetime.now().month
+    current_date = datetime.now().date()
+    next_month_first_day = (current_date.replace(day=1) + relativedelta(months=1))
+
+    for record in result:
+        if record["year"] <= current_year and record["month"] <= current_month:
+            try:
+                employee = Employee.objects.get(id=record["employee"])
+
+                if not hasattr(employee, "shifts") or not employee.shifts:
+                    continue
+
+                shifts_con = convert_shifts_to_24_hour_format(shifts_dict=employee.shifts)
+                add_shifts_for_effective_date(employee, next_month_first_day, shifts_con)
+            except Employee.DoesNotExist:
+                continue
+
+    return f"Employee shifts added successfully!"
