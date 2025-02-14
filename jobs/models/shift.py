@@ -121,13 +121,13 @@ class Shift(Timestamp):
         Override save to validate and format shift times.
         """
         days = [
+            "sunday",
             "monday",
             "tuesday",
             "wednesday",
             "thursday",
             "friday",
             "saturday",
-            "sunday",
         ]
         for day in days:
             shifts = getattr(self, day, [])
