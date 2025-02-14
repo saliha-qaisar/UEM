@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "b4f3b502-e036-4d28-8499-6b803dd0f857",
+		"_postman_id": "475d2237-b2c3-464f-8c82-cc67dd727b90",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -372,7 +372,7 @@
 										},
 										{
 											"key": "phone_number",
-											"value": "+923094147411",
+											"value": "+923094147419",
 											"type": "text"
 										},
 										{
@@ -382,7 +382,7 @@
 										},
 										{
 											"key": "first_name",
-											"value": "Saliha_qa",
+											"value": "Saliha_qa_11",
 											"type": "text"
 										},
 										{
@@ -433,7 +433,7 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "1271108099",
+											"value": "1271108079",
 											"type": "text"
 										},
 										{
@@ -505,7 +505,23 @@
 							"request": {
 								"method": "GET",
 								"header": [],
-								"url": "{{base_user}}/api/users/employee"
+								"url": {
+									"raw": "{{base_user}}/api/users/employee?page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"employee"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
 							},
 							"response": []
 						},
@@ -880,6 +896,15 @@
 						"method": "POST",
 						"header": [],
 						"url": "http://localhost:8000/api/users/logout/"
+					},
+					"response": []
+				},
+				{
+					"name": "me",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/me/"
 					},
 					"response": []
 				}
@@ -1435,6 +1460,87 @@
 						"url": "{{base_url}}/api/jobs/jobs/"
 					},
 					"response": []
+				},
+				{
+					"name": "Get Jobs against Seggregation Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-type/?job_sub_category_type_id=53",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-type",
+								""
+							],
+							"query": [
+								{
+									"key": "job_sub_category_type_id",
+									"value": "53"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs against Sub Category Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-sub-category/?job_sub_category_id=71",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-sub-category",
+								""
+							],
+							"query": [
+								{
+									"key": "job_sub_category_id",
+									"value": "71"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs against Category",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-category/?job_category_id=63",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-category",
+								""
+							],
+							"query": [
+								{
+									"key": "job_category_id",
+									"value": "63"
+								}
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -1781,7 +1887,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n        \"name\": \"New  4th Introduced\",\n        \"description\": \"hello worls\",\n        \"is_active\": true\n    }\n\n",
+							"raw": "{\n        \"name\": \"Electric Kitchen Cleaninng\",\n        \"description\": \"hello world\",\n        \"is_active\": true\n    }\n\n",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1926,7 +2032,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/category/job-sub-categories?job_category_id=3",
+							"raw": "{{base_user}}/api/jobs/category/job-sub-categories?job_category_id=71",
 							"host": [
 								"{{base_user}}"
 							],
@@ -1939,7 +2045,7 @@
 							"query": [
 								{
 									"key": "job_category_id",
-									"value": "3"
+									"value": "71"
 								}
 							]
 						}
@@ -1947,11 +2053,330 @@
 					"response": []
 				},
 				{
-					"name": "New Request",
+					"name": "Create Catgeory",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Saliha-Electric",
+									"type": "text"
+								},
+								{
+									"key": "children[0][name]",
+									"value": "Saliha-Electric-sub-1",
+									"type": "text"
+								},
+								{
+									"key": "children[0][description]",
+									"value": "kiitchen ceaning skmkksi",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][name]",
+									"value": "Saliha-Electric-sub-type-1",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][job_type]",
+									"value": "Fixed",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][price]",
+									"value": "24",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][number_of_hours]",
+									"value": "8",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][no_of_employees]",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][name]",
+									"value": "Saliha-Electric-sub-type-2",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][price]",
+									"value": "89",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][skills]",
+									"value": "[1,2]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][skills]",
+									"value": "[1]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.02.04 PM.png"
+								},
+								{
+									"key": "children[0][images][1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+								},
+								{
+									"key": "children[1][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+								},
+								{
+									"key": "children[1][images][1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+								},
+								{
+									"key": "children[1][name]",
+									"value": "Saliha-Lounge Cleaning-Electrical-sub-2",
+									"type": "text"
+								},
+								{
+									"key": "children[1][description]",
+									"value": "jsjjskks",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][name]",
+									"value": "Saliha-Lounge-sub-type-2",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][price]",
+									"value": "99",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][skills]",
+									"value": "[2]",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/category/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Category with ID",
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": ""
+						"url": "{{base_user}}/api/jobs/category/63/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Category",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/74/"
+					},
+					"response": []
+				},
+				{
+					"name": "Put Category",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Put-Category-3",
+									"type": "text"
+								},
+								{
+									"key": "children[0][id]",
+									"value": "90",
+									"type": "text"
+								},
+								{
+									"key": "children[0][name]",
+									"value": "Put-Category-sub",
+									"type": "text"
+								},
+								{
+									"key": "children[0][description]",
+									"value": "updated description",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][id]",
+									"value": "85",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[0][type][0][name]",
+									"value": "hello-world",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][job_type]",
+									"value": "Fixed",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][price]",
+									"value": "900000",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][number_of_hours]",
+									"value": "4",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][no_of_employees]",
+									"value": "20",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][name]",
+									"value": "print-pyt",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][price]",
+									"value": "80",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][skills]",
+									"value": "[3]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][skills]",
+									"value": "[4]",
+									"type": "text"
+								},
+								{
+									"key": "children[1][id]",
+									"value": "92",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[1][name]",
+									"value": "new sub 2 -again",
+									"type": "text"
+								},
+								{
+									"key": "children[1][description]",
+									"value": "New Added children Description",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][id]",
+									"value": "86",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[1][type][0][name]",
+									"value": "hello-workd",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][price]",
+									"value": "876",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][skills]",
+									"value": "[3,4]",
+									"type": "text"
+								},
+								{
+									"key": "children[1][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/child-1-0.png"
+								},
+								{
+									"key": "children[0][type][1][id]",
+									"value": "83",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[0][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/child-0-0.png"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/category/89/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Sub Category",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/del-sub-categories/?sub-category-id=94",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"del-sub-categories",
+								""
+							],
+							"query": [
+								{
+									"key": "sub-category-id",
+									"value": "94"
+								}
+							]
+						}
 					},
 					"response": []
 				}
