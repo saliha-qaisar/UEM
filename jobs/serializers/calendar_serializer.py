@@ -1,6 +1,5 @@
-from rest_framework.serializers import ModelSerializer, PrimaryKeyRelatedField
+from rest_framework.serializers import ModelSerializer
 from jobs.models import Calendar
-from users.models.employee import Employee
 from users.serializers import EmployeeSerializer
 
 

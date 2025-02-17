@@ -1627,7 +1627,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/categorytype/get_all_herarchy/"
+						"url": "{{base_user}}/api/jobs/categorytype/get_all_hierarchy/"
 					},
 					"response": []
 				}

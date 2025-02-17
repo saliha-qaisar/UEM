@@ -7,7 +7,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from users.models.timestamp import Timestamp
 from .calendar import Calendar
-from jobs.constants import day_mapping
+
 
 ios_day_mapping = {
     0: "sunday_shifts",
@@ -78,51 +78,43 @@ class Shift(Timestamp):
     def validate_shifts_against_calendar(self):
         """
         Ensures that shifts are only set for valid days in the selected week based on the calendar.
+        NOTES:
+            - Week starts from sunday
+            - 6 corresponds to Sunday
         """
-        try:
-            year = self.calendar.year
-            month = self.calendar.month
-            week = self.calendar.week
+        year = self.calendar.year
+        month = self.calendar.month
+        week = self.calendar.week
 
-            first_weekday, days_in_month = calendar.monthrange(year, month)
+        first_weekday, days_in_month = calendar.monthrange(year, month)
 
-            # Create a list of dates for the month
-            dates = [date(year, month, day) for day in range(1, days_in_month + 1)]
+        dates = [date(year, month, day) for day in range(1, days_in_month + 1)]
 
-            # Create weeks starting with Sunday
-            weeks = []
-            current_week = []
+        weeks = []
+        current_week = []
 
-            for day in dates:
-                # If the current day is a Sunday and we already have a current_week, save it
-                if day.weekday() == 6 and current_week:  # 6 corresponds to Sunday
-                    weeks.append(current_week)
-                    current_week = []
-                current_week.append(day)
-
-            # Append the remaining days as the last week
-            if current_week:
+        for day in dates:
+            if day.weekday() == 6 and current_week:
                 weeks.append(current_week)
+                current_week = []
+            current_week.append(day)
 
-            # Get valid dates for the requested week (adjusting for 0-indexing)
-            valid_dates = weeks[week - 1] if 0 < week <= len(weeks) else []
-            valid_days = [day.weekday() for day in valid_dates]
+        if current_week:
+            weeks.append(current_week)
 
-            # Validate each shift day
-            for day_num, day_name in ios_day_mapping.items():
-                shifts = getattr(self, day_name, [])
-                if (
-                    day_num not in valid_days and shifts
-                ):  # If the day isn't valid and has shifts
-                    raise ValidationError(
-                        {
-                            day_name: f"Shifts cannot be set for {day_name.title()} as it is outside the valid range for "
-                            f"Week {week} in {calendar.month_name[month]} {year}."
-                            f"Valid days for this week are: {', '.join(calendar.day_name[day] for day in valid_days)}."
-                        }
-                    )
-        except Exception as e:
-            return ValidationError(f"Got Error while validating Shift{str(e)}")
+        valid_dates = weeks[week - 1] if 0 < week <= len(weeks) else []
+        valid_days = [day.weekday() for day in valid_dates]
+
+        for day_num, day_name in ios_day_mapping.items():
+            shifts = getattr(self, day_name, [])
+            if day_num not in valid_days and shifts:
+                raise ValidationError(
+                    {
+                        day_name: f"Shifts cannot be set for {day_name.title()} as it is outside the valid range for "
+                        f"Week {week} in {calendar.month_name[month]} {year}."
+                        f"Valid days for this week are: {', '.join(calendar.day_name[day] for day in valid_days)}."
+                    }
+                )
 
     def save(self, *args, **kwargs):
         """

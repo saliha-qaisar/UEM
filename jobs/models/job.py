@@ -1,15 +1,13 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.timezone import now
-from rest_framework.exceptions import ValidationError
+from django.core.exceptions import ValidationError
 
 from jobs.enums import (
     JOB_OCCURANCE_TYPE_CHOICES,
     JOB_STATUS_CHOICES,
     JobOccuranceType,
-    JobType,
 )
-from jobs.models import JobCategory, JobSubcategory
 from users.models.timestamp import Timestamp
 
 
@@ -40,8 +38,8 @@ class Job(Timestamp):
         max_length=30, choices=JOB_STATUS_CHOICES, default="Pending Scheduling"
     )
     status_updated_at = models.DateTimeField(null=True, blank=True)
-    job_subcategory = models.ForeignKey(
-        JobSubcategory, on_delete=models.SET_NULL, null=True
+    Segregation_type = models.ForeignKey(
+        "SegregationType", on_delete=models.SET_NULL, null=True, related_name="Jobs"
     )
     additional_notes = models.TextField(null=True, blank=True)
     prev_subscribed_job = models.OneToOneField(
@@ -59,12 +57,6 @@ class Job(Timestamp):
         related_name="previous_job",
     )
     cancellation_reason = models.TextField(null=True, blank=True)
-    proof_of_arrival = models.FileField(
-        upload_to="proof_of_arrival/", null=True, blank=True
-    )
-    proof_of_completion = models.FileField(
-        upload_to="proof_of_completion/", null=True, blank=True
-    )
     rating = models.FloatField(
         null=True,
         blank=True,
@@ -153,13 +145,13 @@ class Job(Timestamp):
             else "Unknown Client"
         )
 
-        job_subcategory = (
-            self.job_subcategory.name
-            if self.job_subcategory
+        job_category_type = (
+            self.Segregation_type.name
+            if self.Segregation_type
             else "Unknown Job Subcategory"
         )
 
-        return f"Job for {client_name}  ({job_subcategory}) - Status: {self.status}"
+        return f"Job for {client_name}  ({job_category_type}) - Status: {self.status}"
 
     def get_parent_chain(self):
         """
