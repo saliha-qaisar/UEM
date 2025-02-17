@@ -1,11 +1,2387 @@
 {
 	"info": {
-		"_postman_id": "403f73f9-0524-4acb-9d50-4622e54b7e7e",
+		"_postman_id": "09f25249-49c7-4699-8ea0-75cb93f2729a",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "28483590"
 	},
 	"item": [
+		{
+			"name": "Users",
+			"item": [
+				{
+					"name": "Client",
+					"item": [
+						{
+							"name": "Forget Password",
+							"item": [
+								{
+									"name": "Forget Password Request",
+									"request": {
+										"method": "POST",
+										"header": [],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n    \"username\":\"mateehullah89@gmail.com\"\n    // Can be email too.\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": "{{base_user}}/api/users/client/forget-password-request/"
+									},
+									"response": []
+								},
+								{
+									"name": "Forget Password Request Copy",
+									"request": {
+										"method": "POST",
+										"header": [],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n    \"username\":\"mateehullah89@gmail.com\"\n    // Can be email too.\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": "http://localhost:8000/api/users/client/forget-password-request/"
+									},
+									"response": []
+								},
+								{
+									"name": "Forget Password OTP verify",
+									"request": {
+										"method": "POST",
+										"header": [],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n    \"username\":\"mateehullah89@gmail.com\",\n    \"otp\":\"010127\"\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": "{{base_user}}/api/users/client/forget-password-otp-verify/"
+									},
+									"response": []
+								},
+								{
+									"name": "Reset Password",
+									"request": {
+										"auth": {
+											"type": "noauth"
+										},
+										"method": "POST",
+										"header": [
+											{
+												"key": "Reset-Password-Token",
+												"value": "<token>",
+												"type": "text"
+											}
+										],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwidXNlciI6Im1hdGVlaHVsbGFoODlAZ21haWwuY29tIiwidHlwZSI6InBhc3N3b3JkX3Jlc2V0IiwiZXhwIjoxNzM4MzQzODkyfQ.CVUZdIucNCAvux_JZxkycazt1S0AsPD4sG28asCAwEY\",\n    \"new_password\":\"asdffda123!@#$!#!\",\n    \"confirm_password\":\"asdffda123!@#$!#!\"\n\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": "{{base_user}}/api/users/client/reset-password/"
+									},
+									"response": []
+								}
+							]
+						},
+						{
+							"name": "Client Login",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923014398711\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/client/login/",
+								"description": "Generated from cURL: curl -X POST http://localhost:8000/login/client/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"username\": \"client@example.com\",\n           \"password\": \"password123\"\n         }'\n"
+							},
+							"response": []
+						},
+						{
+							"name": "Client Signup",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer yJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzM3NDc0NTc5LCJpYXQiOjE3Mzc0NzQ1MTksImp0aSI6IjIxZTc1NmE1OWIxNjQwMWI4MTU4NmE2MTgwZDQ2MDAwIiwidXNlcl9pZCI6M30.YyjWhPTHCDoyMGeg27xD0QBdMouHAogabz175FrME34",
+										"type": "text",
+										"disabled": true
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923014398711\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/client/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Client By ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/users/client/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Coordinator",
+					"item": [
+						{
+							"name": "Forget Password",
+							"item": [
+								{
+									"name": "Forget Password Link",
+									"request": {
+										"method": "POST",
+										"header": [],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n    \"username\":\"mateehullah89@gmail.com\"\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": "{{base_user}}/api/users/coordinator/forgot-password-link/"
+									},
+									"response": []
+								},
+								{
+									"name": "Reset Password",
+									"request": {
+										"auth": {
+											"type": "noauth"
+										},
+										"method": "POST",
+										"header": [
+											{
+												"key": "Content-Type",
+												"value": "application/json"
+											},
+											{
+												"key": "Reset-Password-Token",
+												"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NSwidXNlciI6Im1hdGVlaHVsbGFoODlAZ21haWwuY29tIiwidHlwZSI6InBhc3N3b3JkX3Jlc2V0IiwiZXhwIjoxNzM4MzUzMjY0fQ.Hhve2H5ktm0GUGDM5C_eITC5dnVe6srbUoON1cnOEMw",
+												"type": "text"
+											}
+										],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n    \"new_password\":\"asdffda123!@#$!#!\",\n    \"confirm_password\":\"asdffda123!@#$!#!\"\n\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": "{{base_user}}/api/users/coordinator/reset-password/"
+									},
+									"response": []
+								}
+							]
+						},
+						{
+							"name": "Coordinator Signup",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"mateehullah_1@gmail.com\",\n    \"phone_number\":\"+923164686633\",\n    \"password\": \"Abcdde123$\",\n    \"first_name\": \"Usama\",\n    \"last_name\": \"Usama\",\n    \"gender\": \"Male\"\n    \n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/coordinator/"
+							},
+							"response": []
+						},
+						{
+							"name": "Coordinator Login",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"isqqaisar_1@gmail.com\",\n    \"password\": \"Dev123456$\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/coordinator/login/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Coordinators",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "http://localhost:8000/api/users/coordinator/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Coordinator",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n   \n    \"first_name\": \"Usama\",\n    \"last_name\": \"Usama_test\",\n    \"status\":\"Offboarded\"\n    \n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "http://localhost:8000/api/users/coordinator/14/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Employee",
+					"item": [
+						{
+							"name": "Employee Login",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923014147406\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "http://localhost:8000/api/users/employee/login/",
+								"description": "Generated from cURL: curl -X POST http://localhost:8000/login/worker/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"phone_number\": \"1234567890\"\n         }'\n"
+							},
+							"response": []
+						},
+						{
+							"name": "OTP Verify Employee",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923098685028\",\n    \"otp\": \"337915\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "http://localhost:8000/api/users/employee/otpVerify/",
+								"description": "Generated from cURL: curl -X POST http://localhost:8000/verify/worker/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"phone_number\": \"1234567890\",\n           \"otp\": \"123456\"\n         }'\n"
+							},
+							"response": []
+						},
+						{
+							"name": "Employee Signup",
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {
+									"content-type": true
+								}
+							},
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "multipart/form-data; boundary=<calculated when request is sent>"
+									}
+								],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "shifts",
+											"value": "{\n        \"monday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+											"type": "text"
+										},
+										{
+											"key": "phone_number",
+											"value": "+923094147419",
+											"type": "text"
+										},
+										{
+											"key": "base_salary",
+											"value": "222",
+											"type": "text"
+										},
+										{
+											"key": "first_name",
+											"value": "Saliha_qa_11",
+											"type": "text"
+										},
+										{
+											"key": "last_name",
+											"value": "Qaisar",
+											"type": "text"
+										},
+										{
+											"key": "gender",
+											"value": "Female",
+											"type": "text"
+										},
+										{
+											"key": "effective_date",
+											"value": "2025-12-06",
+											"type": "text"
+										},
+										{
+											"key": "designation",
+											"value": "1",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "reporting_to",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "skills",
+											"value": "2",
+											"type": "text"
+										},
+										{
+											"key": "type",
+											"value": "Contractor",
+											"type": "text"
+										},
+										{
+											"key": "per_job_pay",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "per_hour_pay",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "iqama_number",
+											"value": "1271108079",
+											"type": "text"
+										},
+										{
+											"key": "iqama_expiry_date",
+											"value": "2025-10-09",
+											"type": "text"
+										},
+										{
+											"key": "profile_picture",
+											"type": "file",
+											"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.08.36 PM.png"
+										},
+										{
+											"key": "skills",
+											"value": "[1,2]",
+											"type": "text"
+										},
+										{
+											"key": "skills",
+											"value": "",
+											"type": "text",
+											"disabled": true
+										}
+									]
+								},
+								"url": "http://localhost:8000/api/users/employee/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Employee By ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/users/employee"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Task Status",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8000/api/task-status/check/?task_id=bce1e73e-46fd-4888-9dcb-0a6ec16997bb",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8000",
+									"path": [
+										"api",
+										"task-status",
+										"check",
+										""
+									],
+									"query": [
+										{
+											"key": "task_id",
+											"value": "bce1e73e-46fd-4888-9dcb-0a6ec16997bb"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Employee",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/users/employee?page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"employee"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Partially Update Employee",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "status",
+											"value": "Offboarded",
+											"type": "text"
+										},
+										{
+											"key": "profile_picture",
+											"type": "file",
+											"src": "/Users/dev/Downloads/image (1).png",
+											"disabled": true
+										},
+										{
+											"key": "skills",
+											"value": "2",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "skills",
+											"value": "1",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "shifts",
+											"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [\"9:00AM - 5:00PM\"],\n        \"sunday\": []\n    }",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "effective_date",
+											"value": "2025-09-03",
+											"type": "text",
+											"disabled": true
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/employee/6/"
+							},
+							"response": []
+						},
+						{
+							"name": "Bulk Create",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "sheet",
+											"type": "file",
+											"src": "/Users/dev/Downloads/dummy_employees - dummy_employees (2).csv"
+										}
+									]
+								},
+								"url": "http://localhost:8000/api/users/employee/bulk-create/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Employee",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "shifts",
+											"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [\"9:00AM - 5:00PM\"],\n        \"sunday\": []\n    }",
+											"type": "text"
+										},
+										{
+											"key": "phone_number",
+											"value": "+923098685079",
+											"type": "text"
+										},
+										{
+											"key": "base_salary",
+											"value": "999",
+											"type": "text"
+										},
+										{
+											"key": "first_name",
+											"value": "saliha",
+											"type": "text"
+										},
+										{
+											"key": "last_name",
+											"value": "Update",
+											"type": "text"
+										},
+										{
+											"key": "gender",
+											"value": "Male",
+											"type": "text"
+										},
+										{
+											"key": "effective_date",
+											"value": "2025-10-10",
+											"type": "text"
+										},
+										{
+											"key": "designation",
+											"value": "1",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "reporting_to",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "skills",
+											"value": "[2]",
+											"type": "text"
+										},
+										{
+											"key": "type",
+											"value": "Contractor",
+											"type": "text"
+										},
+										{
+											"key": "per_job_pay",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "per_hour_pay",
+											"value": "",
+											"type": "text"
+										},
+										{
+											"key": "iqama_number",
+											"value": "8920171800",
+											"type": "text"
+										},
+										{
+											"key": "iqama_expiry_date",
+											"value": "2026-09-01",
+											"type": "text"
+										},
+										{
+											"key": "status",
+											"value": "Active",
+											"type": "text"
+										},
+										{
+											"key": "profile_picture",
+											"type": "file",
+											"src": "/Users/dev/Desktop/Screenshot 2024-12-04 at 10.36.20 PM.png"
+										},
+										{
+											"key": "skills",
+											"value": "1",
+											"type": "text",
+											"disabled": true
+										}
+									]
+								},
+								"url": "http://localhost:8000/api/users/employee/6/"
+							},
+							"response": [
+								{
+									"name": "Update Employee",
+									"originalRequest": {
+										"method": "PUT",
+										"header": [],
+										"body": {
+											"mode": "formdata",
+											"formdata": [
+												{
+													"key": "shifts",
+													"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+													"type": "text"
+												},
+												{
+													"key": "phone_number",
+													"value": "+923098685077",
+													"type": "text"
+												},
+												{
+													"key": "base_salary",
+													"value": "999",
+													"type": "text"
+												},
+												{
+													"key": "first_name",
+													"value": "Tester",
+													"type": "text"
+												},
+												{
+													"key": "last_name",
+													"value": "Update",
+													"type": "text"
+												},
+												{
+													"key": "gender",
+													"value": "Male",
+													"type": "text"
+												},
+												{
+													"key": "effective_date",
+													"value": "2025-10-10",
+													"type": "text"
+												},
+												{
+													"key": "designation",
+													"value": "1",
+													"type": "text"
+												},
+												{
+													"key": "reporting_to",
+													"value": "",
+													"type": "text"
+												},
+												{
+													"key": "skills",
+													"value": "2",
+													"type": "text"
+												},
+												{
+													"key": "type",
+													"value": "Contractor",
+													"type": "text"
+												},
+												{
+													"key": "per_job_pay",
+													"value": "",
+													"type": "text"
+												},
+												{
+													"key": "per_hour_pay",
+													"value": "",
+													"type": "text"
+												},
+												{
+													"key": "iqama_number",
+													"value": "8920171892",
+													"type": "text"
+												},
+												{
+													"key": "iqama_expiry_date",
+													"value": "2026-09-01",
+													"type": "text"
+												},
+												{
+													"key": "status",
+													"value": "Inactive",
+													"type": "text"
+												},
+												{
+													"key": "profile_picture",
+													"type": "file",
+													"src": "/Users/dev/Downloads/cats.jpg"
+												},
+												{
+													"key": "skills",
+													"value": "1",
+													"type": "text"
+												}
+											]
+										},
+										"url": "http://localhost:8000/api/users/employee/7/"
+									},
+									"status": "OK",
+									"code": 200,
+									"_postman_previewlanguage": "json",
+									"header": [
+										{
+											"key": "Date",
+											"value": "Mon, 10 Feb 2025 19:04:11 GMT"
+										},
+										{
+											"key": "Server",
+											"value": "WSGIServer/0.2 CPython/3.12.8"
+										},
+										{
+											"key": "Content-Type",
+											"value": "application/json"
+										},
+										{
+											"key": "Vary",
+											"value": "Accept, origin"
+										},
+										{
+											"key": "Allow",
+											"value": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS"
+										},
+										{
+											"key": "X-Frame-Options",
+											"value": "DENY"
+										},
+										{
+											"key": "Content-Length",
+											"value": "1316"
+										},
+										{
+											"key": "X-Content-Type-Options",
+											"value": "nosniff"
+										},
+										{
+											"key": "Referrer-Policy",
+											"value": "same-origin"
+										},
+										{
+											"key": "Cross-Origin-Opener-Policy",
+											"value": "same-origin"
+										}
+									],
+									"cookie": [],
+									"body": "{\n    \"details\": \"Employee account updated successfully.\",\n    \"data\": {\n        \"id\": 7,\n        \"base_salary\": 999,\n        \"designation\": 1,\n        \"reporting_to\": null,\n        \"current_designation\": {\n            \"id\": 1,\n            \"start_date\": \"2025-02-10\",\n            \"end_date\": null,\n            \"name\": \"Cooer\"\n        },\n        \"previous_designations\": [],\n        \"current_reporting_to\": null,\n        \"previous_reporting_to\": [],\n        \"iqama_number\": \"8920171892\",\n        \"iqama_expiry_date\": \"2026-09-01\",\n        \"effective_date\": \"2025-10-10\",\n        \"current_effective_date\": {\n            \"id\": \"2025-10-10\",\n            \"start_date\": \"2025-10-10\",\n            \"end_date\": null\n        },\n        \"previous_effective_date\": [\n            {\n                \"id\": \"2025-08-01\",\n                \"start_date\": \"2025-08-01\",\n                \"end_date\": \"2025-10-10\"\n            }\n        ],\n        \"skills\": [\n            {\n                \"id\": 2,\n                \"created_at\": \"2025-02-10T11:49:36.719094Z\",\n                \"updated_at\": \"2025-02-10T11:49:36.719109Z\",\n                \"name\": \"Deep Cleanse specialist\",\n                \"description\": \"Electrician\",\n                \"is_active\": true\n            },\n            {\n                \"id\": 1,\n                \"created_at\": \"2025-02-10T11:49:18.406550Z\",\n                \"updated_at\": \"2025-02-10T11:49:18.406565Z\",\n                \"name\": \"Cleaner\",\n                \"description\": \"jdkjd\",\n                \"is_active\": true\n            }\n        ],\n        \"timetable\": {\n            \"monday\": [],\n            \"tuesday\": [],\n            \"wednesday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"thursday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"friday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"saturday\": [],\n            \"sunday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ]\n        },\n        \"email\": \"\",\n        \"first_name\": \"Tester\",\n        \"last_name\": \"Update\",\n        \"phone_number\": \"+923098685077\",\n        \"profile_picture\": null,\n        \"date_of_birth\": null,\n        \"gender\": \"Male\",\n        \"status\": \"Inactive\"\n    }\n}"
+								}
+							]
+						},
+						{
+							"name": "Auth link",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer <token>",
+										"type": "text"
+									}
+								],
+								"url": "{{base_user}}/api/users/employee/auth/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "OTP",
+					"item": [
+						{
+							"name": "otp varify",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": ""
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Logout User",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTIsImV4cCI6MjUzMDM1MDU2OSwicGhvbmVfbnVtYmVyIjoiKzkyMzE2NDY4NjY0MSJ9.Zg1er20TlPey_Yqm38GCnl6htF7F9jQ9t3ytpoFiYKM"
+							}
+						},
+						"method": "POST",
+						"header": [],
+						"url": "http://localhost:8000/api/users/logout/"
+					},
+					"response": []
+				},
+				{
+					"name": "me",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/me/"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Calendar",
+			"item": [
+				{
+					"name": "Fetch Calendar",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/calendar/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Calendar by Id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/calendar/1"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Calendar",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"employee\": {\n        \"id\": 7,\n        \"email\": \"employee2@example.com\",\n        \"first_name\": \"Diana\",\n        \"last_name\": \"Prince\",\n        \"phone_number\": \"+1234567893\",\n        \"designation\": 2,\n        \"reporting_to\": null,\n        \"current_designation\": {\n            \"id\": 2,\n            \"start_date\": \"2025-01-20\",\n            \"end_date\": null,\n            \"name\": \"Team Lead\"\n        },\n        \"previous_designations\": [],\n        \"current_reporting_to\": null,\n        \"previous_reporting_to\": []\n    },\n    \"created_at\": \"2025-01-20T08:24:07.889767Z\",\n    \"updated_at\": \"2025-01-20T08:24:07.889785Z\",\n    \"year\": 2025,\n    \"month\": 1,\n    \"week\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_url}}/api/jobs/calendar/1/"
+					},
+					"response": []
+				},
+				{
+					"name": "patch calendar",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \n    \"year\": 2025\n\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_url}}/api/jobs/calendar/1/"
+					},
+					"response": []
+				},
+				{
+					"name": "create calendar",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \n    \"year\": 2026,\n    \"month\": 3,\n    \"week\": 2,\n    \"employee\": 10\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_url}}/api/jobs/calendar/"
+					},
+					"response": []
+				},
+				{
+					"name": "filter",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/calendar/filter?employee=7&year=2027",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"calendar",
+								"filter"
+							],
+							"query": [
+								{
+									"key": "employee",
+									"value": "7"
+								},
+								{
+									"key": "year",
+									"value": "2027"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Booking",
+			"item": [
+				{
+					"name": "Booking",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/bookings/"
+					},
+					"response": []
+				},
+				{
+					"name": "Filter",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/bookings/filter/?job=3",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"bookings",
+								"filter",
+								""
+							],
+							"query": [
+								{
+									"key": "job",
+									"value": "3"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Booking By ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/bookings/2"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Bookings",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": " {\"job\": 2,\n        \"start_time\": \"09:47:10\",\n        \"end_time\": \"13:00:00\",\n        \"date\": \"2025-01-20\"\n }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_url}}/api/jobs/bookings/"
+					},
+					"response": []
+				},
+				{
+					"name": "Patch Bookings",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"date\": \"2025-02-1\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_url}}/api/jobs/bookings/2/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update bookings",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "    {\n        \"job\": 1,\n        \"start_time\": \"08:47:10\",\n        \"end_time\": \"11:00:00\",\n        \"date\": \"2025-01-20\"\n    }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_url}}/api/jobs/bookings/2/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Bookings",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/bookings/2/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Todays Bookings",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/bookings/today/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Upcomings Bookings",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/bookings/upcoming/"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "slot",
+			"item": [
+				{
+					"name": "Get Slot",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/slots"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Slot by id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/slots/21"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Slot",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\n        \"start_time\": \"15:00:00\",\n        \"end_time\": \"16:00:00\",\n        \"date\": \"2025-01-20\",\n        \"sub_category\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_url}}/api/jobs/slots"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Slot",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n        \"start_time\": \"09:00:00\",\n        \"end_time\": \"10:00:00\",\n        \"date\": \"2025-01-21\",\n        \"sub_category\":2,\n        \"employees\": [10,10]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_url}}/api/jobs/slots/21/"
+					},
+					"response": []
+				},
+				{
+					"name": "Filter",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/slots/?employee",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"slots",
+								""
+							],
+							"query": [
+								{
+									"key": "employee",
+									"value": null
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "JobCategory",
+			"item": [
+				{
+					"name": "GetJobCategory",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \n        \"name\": \"Newwww-from-client\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_url}}/api/jobs/jobcategory"
+					},
+					"response": []
+				},
+				{
+					"name": "Create JobCategory",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \n        \"name\": \"Newwww-from-client\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_url}}/api/jobs/jobcategory"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "JobSubCategory",
+			"item": [
+				{
+					"name": "Get JobSubCategory",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}}}/api/jobs/jobsubcategory"
+					},
+					"response": []
+				},
+				{
+					"name": "Get slots of a sub category",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/jobsubcategory/get_slots_of_sub_categories/?job_sub_category_id=2",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobsubcategory",
+								"get_slots_of_sub_categories",
+								""
+							],
+							"query": [
+								{
+									"key": "job_sub_category_id",
+									"value": "2"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Attachments",
+			"item": [
+				{
+					"name": "Get All Attachments",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/attachments/"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Job",
+			"item": [
+				{
+					"name": "Create Jobs",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "attachments[0][media]",
+									"type": "file",
+									"src": "/Users/dev/Downloads/BMW.jpg",
+									"disabled": true
+								},
+								{
+									"key": "attachments[0][upload_by]",
+									"value": "9",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "status",
+									"value": "Cancelled",
+									"type": "text"
+								},
+								{
+									"key": "attachments[1][media]",
+									"type": "file",
+									"src": "/Users/dev/meem-facility-api/attachments/Screenshot_2024-12-04_at_10.36.20_PM.png",
+									"disabled": true
+								},
+								{
+									"key": "attachments[1][upload_by]",
+									"value": "4",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "schedule_medium",
+									"value": "One Time",
+									"type": "text"
+								},
+								{
+									"key": "additional_notes",
+									"value": "This job is created from postman to check",
+									"type": "text"
+								},
+								{
+									"key": "client",
+									"value": "9",
+									"type": "text"
+								},
+								{
+									"key": "job_category",
+									"value": "4",
+									"type": "text"
+								},
+								{
+									"key": "job_subcategory",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "employees",
+									"value": "7,10",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_url}}/api/jobs/jobs/"
+					},
+					"response": []
+				},
+				{
+					"name": "Put Jobs",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "attachments[0][media]",
+									"type": "file",
+									"src": "/Users/dev/Downloads/cats.jpg"
+								},
+								{
+									"key": "attachments[0][upload_by]",
+									"value": "9",
+									"type": "text"
+								},
+								{
+									"key": "status",
+									"value": "Completed",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_url}}/api/jobs/jobs/8/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Job By id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/jobs"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_url}}/api/jobs/jobs/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs against Seggregation Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-type/?job_sub_category_type_id=53",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-type",
+								""
+							],
+							"query": [
+								{
+									"key": "job_sub_category_type_id",
+									"value": "53"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs against Sub Category Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-sub-category/?job_sub_category_id=71",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-sub-category",
+								""
+							],
+							"query": [
+								{
+									"key": "job_sub_category_id",
+									"value": "71"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs against Category",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-category/?job_category_id=63",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-category",
+								""
+							],
+							"query": [
+								{
+									"key": "job_category_id",
+									"value": "63"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "CategoryType",
+			"item": [
+				{
+					"name": "Add Category Parent",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/categorytype/4/add_parent_of_a_category/?parent_id=3",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"categorytype",
+								"4",
+								"add_parent_of_a_category",
+								""
+							],
+							"query": [
+								{
+									"key": "category_id",
+									"value": "18",
+									"disabled": true
+								},
+								{
+									"key": "parent_id",
+									"value": "3"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Add Category Child",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/categorytype/4/add_child_of_a_category/?child_id=5",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"categorytype",
+								"4",
+								"add_child_of_a_category",
+								""
+							],
+							"query": [
+								{
+									"key": "category_id",
+									"value": "19",
+									"disabled": true
+								},
+								{
+									"key": "child_id",
+									"value": "5"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get CategoryType",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/categorytype"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Herarchy",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/categorytype/get_all_hierarchy/"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "shift",
+			"item": [
+				{
+					"name": "Get Shift By date",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/shifts/get_shift_by_date/?date=2025-01-02",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"shifts",
+								"get_shift_by_date",
+								""
+							],
+							"query": [
+								{
+									"key": "date",
+									"value": "2025-01-02"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get shift of an employee by date",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/shifts/get_shift_of_employee_by_date/?date=2025-01-3",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"shifts",
+								"get_shift_of_employee_by_date",
+								""
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "2",
+									"disabled": true
+								},
+								{
+									"key": "date",
+									"value": "2025-01-3"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get shifts of employee By Month Or Year",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/shifts/get_shifts_of_employee_by_month_or_year/?employee_id=2&year=2025&month=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"shifts",
+								"get_shifts_of_employee_by_month_or_year",
+								""
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "2"
+								},
+								{
+									"key": "year",
+									"value": "2025"
+								},
+								{
+									"key": "month",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Shift",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n        \"monday\": [\n                \"09:00 - 13:00\",\n                \"14:00 - 19:00\"\n            ],\n        \"tuesday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n        \"wednesday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n        \"thursday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n        \"friday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n        \"saturday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n        \"sunday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n       \n        \"calendar\": 123\n    }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/jobs/shifts/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Shift",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"thursday\": [\n        \"08:00 - 13:00\",\n        \"14:00 - 15:00\"\n    ]\n\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/jobs/shifts/205/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Shift",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"thursday\": [\n        \"08:00 - 13:00\",\n        \"14:00 - 19:00\"\n    ],\n    \"calendar\": 123\n\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/jobs/shifts/205/"
+					},
+					"response": []
+				},
+				{
+					"name": "create shift agaisnt date",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"employee_id\": 10,\n    \"date\": \"2025-02-4\",\n    \"shifts\": [\"09:00 - 13:00\", \"14:00 - 18:00\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/jobs/shifts/create_shift_against_date/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Shift of Employee",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/shifts/get_shifts_of_employees/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"shifts",
+								"get_shifts_of_employees",
+								""
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "9",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Skill",
+			"item": [
+				{
+					"name": "Get All SKills",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/skill/"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Skill",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n        \"name\": \"Electric Kitchen Cleaninng\",\n        \"description\": \"hello world\",\n        \"is_active\": true\n    }\n\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/skill/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Skill",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{base_user}}/api/users/skill/10/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Skill",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\":\"New why\",\n    \"description\":\"Descriptionn is required\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/skill/10/"
+					},
+					"response": []
+				},
+				{
+					"name": "Partially update skill",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"description\":\"Update\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/skill/10/"
+					},
+					"response": []
+				},
+				{
+					"name": "Search Skillset",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_user}}/api/users/skill/?search=hell",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"skill",
+								""
+							],
+							"query": [
+								{
+									"key": "description",
+									"value": "Update",
+									"disabled": true
+								},
+								{
+									"key": "search",
+									"value": "hell"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Filter Skill",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/users/skill/?name=Plumber,Technician",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"skill",
+								""
+							],
+							"query": [
+								{
+									"key": "name",
+									"value": "Plumber,Technician"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Category",
+			"item": [
+				{
+					"name": "Get All Categories with sub categories",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/job-categories"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Sub Categories of a Category",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/job-sub-categories?job_category_id=71",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"job-sub-categories"
+							],
+							"query": [
+								{
+									"key": "job_category_id",
+									"value": "71"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Catgeory",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Saliha-Electric",
+									"type": "text"
+								},
+								{
+									"key": "children[0][name]",
+									"value": "Saliha-Electric-sub-1",
+									"type": "text"
+								},
+								{
+									"key": "children[0][description]",
+									"value": "kiitchen ceaning skmkksi",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][name]",
+									"value": "Saliha-Electric-sub-type-1",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][job_type]",
+									"value": "Fixed",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][price]",
+									"value": "24",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][number_of_hours]",
+									"value": "8",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][no_of_employees]",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][name]",
+									"value": "Saliha-Electric-sub-type-2",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][price]",
+									"value": "89",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][skills]",
+									"value": "[1,2]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][skills]",
+									"value": "[1]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.02.04 PM.png"
+								},
+								{
+									"key": "children[0][images][1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+								},
+								{
+									"key": "children[1][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+								},
+								{
+									"key": "children[1][images][1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+								},
+								{
+									"key": "children[1][name]",
+									"value": "Saliha-Lounge Cleaning-Electrical-sub-2",
+									"type": "text"
+								},
+								{
+									"key": "children[1][description]",
+									"value": "jsjjskks",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][name]",
+									"value": "Saliha-Lounge-sub-type-2",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][price]",
+									"value": "99",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][skills]",
+									"value": "[2]",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/category/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Category with ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/63/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Category",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/74/"
+					},
+					"response": []
+				},
+				{
+					"name": "Put Category",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Put-Category-3",
+									"type": "text"
+								},
+								{
+									"key": "children[0][id]",
+									"value": "90",
+									"type": "text"
+								},
+								{
+									"key": "children[0][name]",
+									"value": "Put-Category-sub",
+									"type": "text"
+								},
+								{
+									"key": "children[0][description]",
+									"value": "updated description",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][id]",
+									"value": "85",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[0][type][0][name]",
+									"value": "hello-world",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][job_type]",
+									"value": "Fixed",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][price]",
+									"value": "900000",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][number_of_hours]",
+									"value": "4",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][no_of_employees]",
+									"value": "20",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][name]",
+									"value": "print-pyt",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][price]",
+									"value": "80",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][skills]",
+									"value": "[3]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][skills]",
+									"value": "[4]",
+									"type": "text"
+								},
+								{
+									"key": "children[1][id]",
+									"value": "92",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[1][name]",
+									"value": "new sub 2 -again",
+									"type": "text"
+								},
+								{
+									"key": "children[1][description]",
+									"value": "New Added children Description",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][id]",
+									"value": "86",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[1][type][0][name]",
+									"value": "hello-workd",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][price]",
+									"value": "876",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][skills]",
+									"value": "[3,4]",
+									"type": "text"
+								},
+								{
+									"key": "children[1][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/child-1-0.png"
+								},
+								{
+									"key": "children[0][type][1][id]",
+									"value": "83",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[0][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/child-0-0.png"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/category/89/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Sub Category",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/del-sub-categories/?sub-category-id=94",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"del-sub-categories",
+								""
+							],
+							"query": [
+								{
+									"key": "sub-category-id",
+									"value": "94"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
 		{
 			"name": "Inventories",
 			"item": [
@@ -938,1957 +3314,6 @@
 							"response": []
 						}
 					]
-				}
-			]
-		},
-		{
-			"name": "Users",
-			"item": [
-				{
-					"name": "Client",
-					"item": [
-						{
-							"name": "Forget Password",
-							"item": [
-								{
-									"name": "Forget Password Request",
-									"request": {
-										"method": "POST",
-										"header": [],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n    \"username\":\"mateehullah89@gmail.com\"\n    // Can be email too.\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": "{{base_user}}/api/users/client/forget-password-request/"
-									},
-									"response": []
-								},
-								{
-									"name": "Forget Password Request Copy",
-									"request": {
-										"method": "POST",
-										"header": [],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n    \"username\":\"mateehullah89@gmail.com\"\n    // Can be email too.\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": "http://localhost:8000/api/users/client/forget-password-request/"
-									},
-									"response": []
-								},
-								{
-									"name": "Forget Password OTP verify",
-									"request": {
-										"method": "POST",
-										"header": [],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n    \"username\":\"mateehullah89@gmail.com\",\n    \"otp\":\"010127\"\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": "{{base_user}}/api/users/client/forget-password-otp-verify/"
-									},
-									"response": []
-								},
-								{
-									"name": "Reset Password",
-									"request": {
-										"auth": {
-											"type": "noauth"
-										},
-										"method": "POST",
-										"header": [
-											{
-												"key": "Reset-Password-Token",
-												"value": "<token>",
-												"type": "text"
-											}
-										],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwidXNlciI6Im1hdGVlaHVsbGFoODlAZ21haWwuY29tIiwidHlwZSI6InBhc3N3b3JkX3Jlc2V0IiwiZXhwIjoxNzM4MzQzODkyfQ.CVUZdIucNCAvux_JZxkycazt1S0AsPD4sG28asCAwEY\",\n    \"new_password\":\"asdffda123!@#$!#!\",\n    \"confirm_password\":\"asdffda123!@#$!#!\"\n\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": "{{base_user}}/api/users/client/reset-password/"
-									},
-									"response": []
-								}
-							]
-						},
-						{
-							"name": "Client Login",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398711\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "{{base_user}}/api/users/client/login/",
-								"description": "Generated from cURL: curl -X POST http://localhost:8000/login/client/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"username\": \"client@example.com\",\n           \"password\": \"password123\"\n         }'\n"
-							},
-							"response": []
-						},
-						{
-							"name": "Client Signup",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									},
-									{
-										"key": "Authorization",
-										"value": "Bearer yJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzM3NDc0NTc5LCJpYXQiOjE3Mzc0NzQ1MTksImp0aSI6IjIxZTc1NmE1OWIxNjQwMWI4MTU4NmE2MTgwZDQ2MDAwIiwidXNlcl9pZCI6M30.YyjWhPTHCDoyMGeg27xD0QBdMouHAogabz175FrME34",
-										"type": "text",
-										"disabled": true
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398711\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "{{base_user}}/api/users/client/"
-							},
-							"response": []
-						},
-						{
-							"name": "Get Client By ID",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": "{{base_user}}/api/users/client/"
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "Coordinator",
-					"item": [
-						{
-							"name": "Forget Password",
-							"item": [
-								{
-									"name": "Forget Password Link",
-									"request": {
-										"method": "POST",
-										"header": [],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n    \"username\":\"mateehullah89@gmail.com\"\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": "{{base_user}}/api/users/coordinator/forgot-password-link/"
-									},
-									"response": []
-								},
-								{
-									"name": "Reset Password",
-									"request": {
-										"auth": {
-											"type": "noauth"
-										},
-										"method": "POST",
-										"header": [
-											{
-												"key": "Content-Type",
-												"value": "application/json"
-											},
-											{
-												"key": "Reset-Password-Token",
-												"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NSwidXNlciI6Im1hdGVlaHVsbGFoODlAZ21haWwuY29tIiwidHlwZSI6InBhc3N3b3JkX3Jlc2V0IiwiZXhwIjoxNzM4MzUzMjY0fQ.Hhve2H5ktm0GUGDM5C_eITC5dnVe6srbUoON1cnOEMw",
-												"type": "text"
-											}
-										],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n    \"new_password\":\"asdffda123!@#$!#!\",\n    \"confirm_password\":\"asdffda123!@#$!#!\"\n\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": "{{base_user}}/api/users/coordinator/reset-password/"
-									},
-									"response": []
-								}
-							]
-						},
-						{
-							"name": "Coordinator Signup",
-							"request": {
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"email\": \"mateehullah_1@gmail.com\",\n    \"phone_number\":\"+923164686633\",\n    \"password\": \"Abcdde123$\",\n    \"first_name\": \"Usama\",\n    \"last_name\": \"Usama\",\n    \"gender\": \"Male\"\n    \n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "{{base_user}}/api/users/coordinator/"
-							},
-							"response": []
-						},
-						{
-							"name": "Coordinator Login",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"username\": \"isqqaisar_1@gmail.com\",\n    \"password\": \"Dev123456$\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "{{base_user}}/api/users/coordinator/login/"
-							},
-							"response": []
-						},
-						{
-							"name": "Get All Coordinators",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": "http://localhost:8000/api/users/coordinator/"
-							},
-							"response": []
-						},
-						{
-							"name": "Update Coordinator",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n   \n    \"first_name\": \"Usama\",\n    \"last_name\": \"Usama_test\",\n    \"status\":\"Offboarded\"\n    \n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "http://localhost:8000/api/users/coordinator/14/"
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "Employee",
-					"item": [
-						{
-							"name": "Employee Login",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014147406\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "http://localhost:8000/api/users/employee/login/",
-								"description": "Generated from cURL: curl -X POST http://localhost:8000/login/worker/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"phone_number\": \"1234567890\"\n         }'\n"
-							},
-							"response": []
-						},
-						{
-							"name": "OTP Verify Employee",
-							"request": {
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923098685028\",\n    \"otp\": \"337915\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "http://localhost:8000/api/users/employee/otpVerify/",
-								"description": "Generated from cURL: curl -X POST http://localhost:8000/verify/worker/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"phone_number\": \"1234567890\",\n           \"otp\": \"123456\"\n         }'\n"
-							},
-							"response": []
-						},
-						{
-							"name": "Employee Signup",
-							"protocolProfileBehavior": {
-								"disabledSystemHeaders": {
-									"content-type": true
-								}
-							},
-							"request": {
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "multipart/form-data; boundary=<calculated when request is sent>"
-									}
-								],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "shifts",
-											"value": "{\n        \"monday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
-											"type": "text"
-										},
-										{
-											"key": "phone_number",
-											"value": "+923094147411",
-											"type": "text"
-										},
-										{
-											"key": "base_salary",
-											"value": "222",
-											"type": "text"
-										},
-										{
-											"key": "first_name",
-											"value": "Saliha_qa",
-											"type": "text"
-										},
-										{
-											"key": "last_name",
-											"value": "Qaisar",
-											"type": "text"
-										},
-										{
-											"key": "gender",
-											"value": "Female",
-											"type": "text"
-										},
-										{
-											"key": "effective_date",
-											"value": "2025-12-06",
-											"type": "text"
-										},
-										{
-											"key": "designation",
-											"value": "1",
-											"type": "text",
-											"disabled": true
-										},
-										{
-											"key": "reporting_to",
-											"value": "",
-											"type": "text"
-										},
-										{
-											"key": "skills",
-											"value": "2",
-											"type": "text"
-										},
-										{
-											"key": "type",
-											"value": "Contractor",
-											"type": "text"
-										},
-										{
-											"key": "per_job_pay",
-											"value": "",
-											"type": "text"
-										},
-										{
-											"key": "per_hour_pay",
-											"value": "",
-											"type": "text"
-										},
-										{
-											"key": "iqama_number",
-											"value": "1271108099",
-											"type": "text"
-										},
-										{
-											"key": "iqama_expiry_date",
-											"value": "2025-10-09",
-											"type": "text"
-										},
-										{
-											"key": "profile_picture",
-											"type": "file",
-											"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.08.36 PM.png"
-										},
-										{
-											"key": "skills",
-											"value": "[1,2]",
-											"type": "text"
-										},
-										{
-											"key": "skills",
-											"value": "",
-											"type": "text",
-											"disabled": true
-										}
-									]
-								},
-								"url": "http://localhost:8000/api/users/employee/"
-							},
-							"response": []
-						},
-						{
-							"name": "Get Employee By ID",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": "{{base_user}}/api/users/employee"
-							},
-							"response": []
-						},
-						{
-							"name": "Get Task Status",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8000/api/task-status/check/?task_id=bce1e73e-46fd-4888-9dcb-0a6ec16997bb",
-									"protocol": "http",
-									"host": [
-										"localhost"
-									],
-									"port": "8000",
-									"path": [
-										"api",
-										"task-status",
-										"check",
-										""
-									],
-									"query": [
-										{
-											"key": "task_id",
-											"value": "bce1e73e-46fd-4888-9dcb-0a6ec16997bb"
-										}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Get All Employee",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": "{{base_user}}/api/users/employee"
-							},
-							"response": []
-						},
-						{
-							"name": "Partially Update Employee",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "status",
-											"value": "Offboarded",
-											"type": "text"
-										},
-										{
-											"key": "profile_picture",
-											"type": "file",
-											"src": "/Users/dev/Downloads/image (1).png",
-											"disabled": true
-										},
-										{
-											"key": "skills",
-											"value": "2",
-											"type": "text",
-											"disabled": true
-										},
-										{
-											"key": "skills",
-											"value": "1",
-											"type": "text",
-											"disabled": true
-										},
-										{
-											"key": "shifts",
-											"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [\"9:00AM - 5:00PM\"],\n        \"sunday\": []\n    }",
-											"type": "text",
-											"disabled": true
-										},
-										{
-											"key": "effective_date",
-											"value": "2025-09-03",
-											"type": "text",
-											"disabled": true
-										}
-									]
-								},
-								"url": "{{base_user}}/api/users/employee/6/"
-							},
-							"response": []
-						},
-						{
-							"name": "Bulk Create",
-							"request": {
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "sheet",
-											"type": "file",
-											"src": "/Users/dev/Downloads/dummy_employees - dummy_employees (2).csv"
-										}
-									]
-								},
-								"url": "http://localhost:8000/api/users/employee/bulk-create/"
-							},
-							"response": []
-						},
-						{
-							"name": "Update Employee",
-							"request": {
-								"method": "PUT",
-								"header": [],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "shifts",
-											"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [\"9:00AM - 5:00PM\"],\n        \"sunday\": []\n    }",
-											"type": "text"
-										},
-										{
-											"key": "phone_number",
-											"value": "+923098685079",
-											"type": "text"
-										},
-										{
-											"key": "base_salary",
-											"value": "999",
-											"type": "text"
-										},
-										{
-											"key": "first_name",
-											"value": "saliha",
-											"type": "text"
-										},
-										{
-											"key": "last_name",
-											"value": "Update",
-											"type": "text"
-										},
-										{
-											"key": "gender",
-											"value": "Male",
-											"type": "text"
-										},
-										{
-											"key": "effective_date",
-											"value": "2025-10-10",
-											"type": "text"
-										},
-										{
-											"key": "designation",
-											"value": "1",
-											"type": "text",
-											"disabled": true
-										},
-										{
-											"key": "reporting_to",
-											"value": "",
-											"type": "text"
-										},
-										{
-											"key": "skills",
-											"value": "[2]",
-											"type": "text"
-										},
-										{
-											"key": "type",
-											"value": "Contractor",
-											"type": "text"
-										},
-										{
-											"key": "per_job_pay",
-											"value": "",
-											"type": "text"
-										},
-										{
-											"key": "per_hour_pay",
-											"value": "",
-											"type": "text"
-										},
-										{
-											"key": "iqama_number",
-											"value": "8920171800",
-											"type": "text"
-										},
-										{
-											"key": "iqama_expiry_date",
-											"value": "2026-09-01",
-											"type": "text"
-										},
-										{
-											"key": "status",
-											"value": "Active",
-											"type": "text"
-										},
-										{
-											"key": "profile_picture",
-											"type": "file",
-											"src": "/Users/dev/Desktop/Screenshot 2024-12-04 at 10.36.20 PM.png"
-										},
-										{
-											"key": "skills",
-											"value": "1",
-											"type": "text",
-											"disabled": true
-										}
-									]
-								},
-								"url": "http://localhost:8000/api/users/employee/6/"
-							},
-							"response": [
-								{
-									"name": "Update Employee",
-									"originalRequest": {
-										"method": "PUT",
-										"header": [],
-										"body": {
-											"mode": "formdata",
-											"formdata": [
-												{
-													"key": "shifts",
-													"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
-													"type": "text"
-												},
-												{
-													"key": "phone_number",
-													"value": "+923098685077",
-													"type": "text"
-												},
-												{
-													"key": "base_salary",
-													"value": "999",
-													"type": "text"
-												},
-												{
-													"key": "first_name",
-													"value": "Tester",
-													"type": "text"
-												},
-												{
-													"key": "last_name",
-													"value": "Update",
-													"type": "text"
-												},
-												{
-													"key": "gender",
-													"value": "Male",
-													"type": "text"
-												},
-												{
-													"key": "effective_date",
-													"value": "2025-10-10",
-													"type": "text"
-												},
-												{
-													"key": "designation",
-													"value": "1",
-													"type": "text"
-												},
-												{
-													"key": "reporting_to",
-													"value": "",
-													"type": "text"
-												},
-												{
-													"key": "skills",
-													"value": "2",
-													"type": "text"
-												},
-												{
-													"key": "type",
-													"value": "Contractor",
-													"type": "text"
-												},
-												{
-													"key": "per_job_pay",
-													"value": "",
-													"type": "text"
-												},
-												{
-													"key": "per_hour_pay",
-													"value": "",
-													"type": "text"
-												},
-												{
-													"key": "iqama_number",
-													"value": "8920171892",
-													"type": "text"
-												},
-												{
-													"key": "iqama_expiry_date",
-													"value": "2026-09-01",
-													"type": "text"
-												},
-												{
-													"key": "status",
-													"value": "Inactive",
-													"type": "text"
-												},
-												{
-													"key": "profile_picture",
-													"type": "file",
-													"src": "/Users/dev/Downloads/cats.jpg"
-												},
-												{
-													"key": "skills",
-													"value": "1",
-													"type": "text"
-												}
-											]
-										},
-										"url": "http://localhost:8000/api/users/employee/7/"
-									},
-									"status": "OK",
-									"code": 200,
-									"_postman_previewlanguage": "json",
-									"header": [
-										{
-											"key": "Date",
-											"value": "Mon, 10 Feb 2025 19:04:11 GMT"
-										},
-										{
-											"key": "Server",
-											"value": "WSGIServer/0.2 CPython/3.12.8"
-										},
-										{
-											"key": "Content-Type",
-											"value": "application/json"
-										},
-										{
-											"key": "Vary",
-											"value": "Accept, origin"
-										},
-										{
-											"key": "Allow",
-											"value": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS"
-										},
-										{
-											"key": "X-Frame-Options",
-											"value": "DENY"
-										},
-										{
-											"key": "Content-Length",
-											"value": "1316"
-										},
-										{
-											"key": "X-Content-Type-Options",
-											"value": "nosniff"
-										},
-										{
-											"key": "Referrer-Policy",
-											"value": "same-origin"
-										},
-										{
-											"key": "Cross-Origin-Opener-Policy",
-											"value": "same-origin"
-										}
-									],
-									"cookie": [],
-									"body": "{\n    \"details\": \"Employee account updated successfully.\",\n    \"data\": {\n        \"id\": 7,\n        \"base_salary\": 999,\n        \"designation\": 1,\n        \"reporting_to\": null,\n        \"current_designation\": {\n            \"id\": 1,\n            \"start_date\": \"2025-02-10\",\n            \"end_date\": null,\n            \"name\": \"Cooer\"\n        },\n        \"previous_designations\": [],\n        \"current_reporting_to\": null,\n        \"previous_reporting_to\": [],\n        \"iqama_number\": \"8920171892\",\n        \"iqama_expiry_date\": \"2026-09-01\",\n        \"effective_date\": \"2025-10-10\",\n        \"current_effective_date\": {\n            \"id\": \"2025-10-10\",\n            \"start_date\": \"2025-10-10\",\n            \"end_date\": null\n        },\n        \"previous_effective_date\": [\n            {\n                \"id\": \"2025-08-01\",\n                \"start_date\": \"2025-08-01\",\n                \"end_date\": \"2025-10-10\"\n            }\n        ],\n        \"skills\": [\n            {\n                \"id\": 2,\n                \"created_at\": \"2025-02-10T11:49:36.719094Z\",\n                \"updated_at\": \"2025-02-10T11:49:36.719109Z\",\n                \"name\": \"Deep Cleanse specialist\",\n                \"description\": \"Electrician\",\n                \"is_active\": true\n            },\n            {\n                \"id\": 1,\n                \"created_at\": \"2025-02-10T11:49:18.406550Z\",\n                \"updated_at\": \"2025-02-10T11:49:18.406565Z\",\n                \"name\": \"Cleaner\",\n                \"description\": \"jdkjd\",\n                \"is_active\": true\n            }\n        ],\n        \"timetable\": {\n            \"monday\": [],\n            \"tuesday\": [],\n            \"wednesday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"thursday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"friday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"saturday\": [],\n            \"sunday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ]\n        },\n        \"email\": \"\",\n        \"first_name\": \"Tester\",\n        \"last_name\": \"Update\",\n        \"phone_number\": \"+923098685077\",\n        \"profile_picture\": null,\n        \"date_of_birth\": null,\n        \"gender\": \"Male\",\n        \"status\": \"Inactive\"\n    }\n}"
-								}
-							]
-						},
-						{
-							"name": "Auth link",
-							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
-								"header": [
-									{
-										"key": "Authorization",
-										"value": "Bearer <token>",
-										"type": "text"
-									}
-								],
-								"url": "{{base_user}}/api/users/employee/auth/"
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "OTP",
-					"item": [
-						{
-							"name": "otp varify",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": ""
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "Logout User",
-					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": {
-								"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTIsImV4cCI6MjUzMDM1MDU2OSwicGhvbmVfbnVtYmVyIjoiKzkyMzE2NDY4NjY0MSJ9.Zg1er20TlPey_Yqm38GCnl6htF7F9jQ9t3ytpoFiYKM"
-							}
-						},
-						"method": "POST",
-						"header": [],
-						"url": "http://localhost:8000/api/users/logout/"
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "Calendar",
-			"item": [
-				{
-					"name": "Fetch Calendar",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/calendar/"
-					},
-					"response": []
-				},
-				{
-					"name": "Get Calendar by Id",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/calendar/1"
-					},
-					"response": []
-				},
-				{
-					"name": "Update Calendar",
-					"request": {
-						"method": "PUT",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"employee\": {\n        \"id\": 7,\n        \"email\": \"employee2@example.com\",\n        \"first_name\": \"Diana\",\n        \"last_name\": \"Prince\",\n        \"phone_number\": \"+1234567893\",\n        \"designation\": 2,\n        \"reporting_to\": null,\n        \"current_designation\": {\n            \"id\": 2,\n            \"start_date\": \"2025-01-20\",\n            \"end_date\": null,\n            \"name\": \"Team Lead\"\n        },\n        \"previous_designations\": [],\n        \"current_reporting_to\": null,\n        \"previous_reporting_to\": []\n    },\n    \"created_at\": \"2025-01-20T08:24:07.889767Z\",\n    \"updated_at\": \"2025-01-20T08:24:07.889785Z\",\n    \"year\": 2025,\n    \"month\": 1,\n    \"week\": 1\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/calendar/1/"
-					},
-					"response": []
-				},
-				{
-					"name": "patch calendar",
-					"request": {
-						"method": "PATCH",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \n    \"year\": 2025\n\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/calendar/1/"
-					},
-					"response": []
-				},
-				{
-					"name": "create calendar",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \n    \"year\": 2026,\n    \"month\": 3,\n    \"week\": 2,\n    \"employee\": 10\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/calendar/"
-					},
-					"response": []
-				},
-				{
-					"name": "filter",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_url}}/api/jobs/calendar/filter?employee=7&year=2027",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"calendar",
-								"filter"
-							],
-							"query": [
-								{
-									"key": "employee",
-									"value": "7"
-								},
-								{
-									"key": "year",
-									"value": "2027"
-								}
-							]
-						}
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "Booking",
-			"item": [
-				{
-					"name": "Booking",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/bookings/"
-					},
-					"response": []
-				},
-				{
-					"name": "Filter",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_url}}/api/jobs/bookings/filter/?job=3",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"bookings",
-								"filter",
-								""
-							],
-							"query": [
-								{
-									"key": "job",
-									"value": "3"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Get Booking By ID",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/bookings/2"
-					},
-					"response": []
-				},
-				{
-					"name": "Create Bookings",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": " {\"job\": 2,\n        \"start_time\": \"09:47:10\",\n        \"end_time\": \"13:00:00\",\n        \"date\": \"2025-01-20\"\n }",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/bookings/"
-					},
-					"response": []
-				},
-				{
-					"name": "Patch Bookings",
-					"request": {
-						"method": "PATCH",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"date\": \"2025-02-1\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/bookings/2/"
-					},
-					"response": []
-				},
-				{
-					"name": "Update bookings",
-					"request": {
-						"method": "PUT",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "    {\n        \"job\": 1,\n        \"start_time\": \"08:47:10\",\n        \"end_time\": \"11:00:00\",\n        \"date\": \"2025-01-20\"\n    }",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/bookings/2/"
-					},
-					"response": []
-				},
-				{
-					"name": "Delete Bookings",
-					"request": {
-						"method": "DELETE",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/bookings/2/"
-					},
-					"response": []
-				},
-				{
-					"name": "Get Todays Bookings",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/bookings/today/"
-					},
-					"response": []
-				},
-				{
-					"name": "Get Upcomings Bookings",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/bookings/upcoming/"
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "slot",
-			"item": [
-				{
-					"name": "Get Slot",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/slots"
-					},
-					"response": []
-				},
-				{
-					"name": "Get Slot by id",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/slots/21"
-					},
-					"response": []
-				},
-				{
-					"name": "Create Slot",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n\n        \"start_time\": \"15:00:00\",\n        \"end_time\": \"16:00:00\",\n        \"date\": \"2025-01-20\",\n        \"sub_category\": 1\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/slots"
-					},
-					"response": []
-				},
-				{
-					"name": "Update Slot",
-					"request": {
-						"method": "PUT",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n        \"start_time\": \"09:00:00\",\n        \"end_time\": \"10:00:00\",\n        \"date\": \"2025-01-21\",\n        \"sub_category\":2,\n        \"employees\": [10,10]\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/slots/21/"
-					},
-					"response": []
-				},
-				{
-					"name": "Filter",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_url}}/api/jobs/slots/?employee",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"slots",
-								""
-							],
-							"query": [
-								{
-									"key": "employee",
-									"value": null
-								}
-							]
-						}
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "JobCategory",
-			"item": [
-				{
-					"name": "GetJobCategory",
-					"protocolProfileBehavior": {
-						"disableBodyPruning": true
-					},
-					"request": {
-						"method": "GET",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \n        \"name\": \"Newwww-from-client\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/jobcategory"
-					},
-					"response": []
-				},
-				{
-					"name": "Create JobCategory",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \n        \"name\": \"Newwww-from-client\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/jobcategory"
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "JobSubCategory",
-			"item": [
-				{
-					"name": "Get JobSubCategory",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_user}}}}/api/jobs/jobsubcategory"
-					},
-					"response": []
-				},
-				{
-					"name": "Get slots of a sub category",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_url}}/api/jobs/jobsubcategory/get_slots_of_sub_categories/?job_sub_category_id=2",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"jobsubcategory",
-								"get_slots_of_sub_categories",
-								""
-							],
-							"query": [
-								{
-									"key": "job_sub_category_id",
-									"value": "2"
-								}
-							]
-						}
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "Attachments",
-			"item": [
-				{
-					"name": "Get All Attachments",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/attachments/"
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "Job",
-			"item": [
-				{
-					"name": "Create Jobs",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "multipart/form-data",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "formdata",
-							"formdata": [
-								{
-									"key": "attachments[0][media]",
-									"type": "file",
-									"src": "/Users/dev/Downloads/BMW.jpg",
-									"disabled": true
-								},
-								{
-									"key": "attachments[0][upload_by]",
-									"value": "9",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "status",
-									"value": "Cancelled",
-									"type": "text"
-								},
-								{
-									"key": "attachments[1][media]",
-									"type": "file",
-									"src": "/Users/dev/meem-facility-api/attachments/Screenshot_2024-12-04_at_10.36.20_PM.png",
-									"disabled": true
-								},
-								{
-									"key": "attachments[1][upload_by]",
-									"value": "4",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "schedule_medium",
-									"value": "One Time",
-									"type": "text"
-								},
-								{
-									"key": "additional_notes",
-									"value": "This job is created from postman to check",
-									"type": "text"
-								},
-								{
-									"key": "client",
-									"value": "9",
-									"type": "text"
-								},
-								{
-									"key": "job_category",
-									"value": "4",
-									"type": "text"
-								},
-								{
-									"key": "job_subcategory",
-									"value": "2",
-									"type": "text"
-								},
-								{
-									"key": "employees",
-									"value": "7,10",
-									"type": "text"
-								}
-							]
-						},
-						"url": "{{base_url}}/api/jobs/jobs/"
-					},
-					"response": []
-				},
-				{
-					"name": "Put Jobs",
-					"request": {
-						"method": "PATCH",
-						"header": [],
-						"body": {
-							"mode": "formdata",
-							"formdata": [
-								{
-									"key": "attachments[0][media]",
-									"type": "file",
-									"src": "/Users/dev/Downloads/cats.jpg"
-								},
-								{
-									"key": "attachments[0][upload_by]",
-									"value": "9",
-									"type": "text"
-								},
-								{
-									"key": "status",
-									"value": "Completed",
-									"type": "text"
-								}
-							]
-						},
-						"url": "{{base_url}}/api/jobs/jobs/8/"
-					},
-					"response": []
-				},
-				{
-					"name": "Get Job By id",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/jobs"
-					},
-					"response": []
-				},
-				{
-					"name": "Get Jobs",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/jobs/"
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "CategoryType",
-			"item": [
-				{
-					"name": "Add Category Parent",
-					"request": {
-						"method": "PATCH",
-						"header": [],
-						"url": {
-							"raw": "{{base_user}}/api/jobs/categorytype/4/add_parent_of_a_category/?parent_id=3",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"categorytype",
-								"4",
-								"add_parent_of_a_category",
-								""
-							],
-							"query": [
-								{
-									"key": "category_id",
-									"value": "18",
-									"disabled": true
-								},
-								{
-									"key": "parent_id",
-									"value": "3"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Add Category Child",
-					"request": {
-						"method": "PATCH",
-						"header": [],
-						"url": {
-							"raw": "{{base_user}}/api/jobs/categorytype/4/add_child_of_a_category/?child_id=5",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"categorytype",
-								"4",
-								"add_child_of_a_category",
-								""
-							],
-							"query": [
-								{
-									"key": "category_id",
-									"value": "19",
-									"disabled": true
-								},
-								{
-									"key": "child_id",
-									"value": "5"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Get CategoryType",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_user}}/api/jobs/categorytype"
-					},
-					"response": []
-				},
-				{
-					"name": "Get Herarchy",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_user}}/api/jobs/categorytype/get_all_herarchy/"
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "shift",
-			"item": [
-				{
-					"name": "Get Shift By date",
-					"protocolProfileBehavior": {
-						"disableBodyPruning": true
-					},
-					"request": {
-						"method": "GET",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{base_user}}/api/jobs/shifts/get_shift_by_date/?date=2025-01-02",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"shifts",
-								"get_shift_by_date",
-								""
-							],
-							"query": [
-								{
-									"key": "date",
-									"value": "2025-01-02"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Get shift of an employee by date",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_user}}/api/jobs/shifts/get_shift_of_employee_by_date/?date=2025-01-3",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"shifts",
-								"get_shift_of_employee_by_date",
-								""
-							],
-							"query": [
-								{
-									"key": "employee_id",
-									"value": "2",
-									"disabled": true
-								},
-								{
-									"key": "date",
-									"value": "2025-01-3"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Get shifts of employee By Month Or Year",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_user}}/api/jobs/shifts/get_shifts_of_employee_by_month_or_year/?employee_id=2&year=2025&month=1",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"shifts",
-								"get_shifts_of_employee_by_month_or_year",
-								""
-							],
-							"query": [
-								{
-									"key": "employee_id",
-									"value": "2"
-								},
-								{
-									"key": "year",
-									"value": "2025"
-								},
-								{
-									"key": "month",
-									"value": "1"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Create Shift",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n        \"monday\": [\n                \"09:00 - 13:00\",\n                \"14:00 - 19:00\"\n            ],\n        \"tuesday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n        \"wednesday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n        \"thursday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n        \"friday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n        \"saturday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n        \"sunday\": [\n            \"09:00 - 13:00\",\n            \"14:00 - 19:00\"\n        ],\n       \n        \"calendar\": 123\n    }",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_user}}/api/jobs/shifts/"
-					},
-					"response": []
-				},
-				{
-					"name": "Update Shift",
-					"request": {
-						"method": "PATCH",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"thursday\": [\n        \"08:00 - 13:00\",\n        \"14:00 - 15:00\"\n    ]\n\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_user}}/api/jobs/shifts/205/"
-					},
-					"response": []
-				},
-				{
-					"name": "Update Shift",
-					"request": {
-						"method": "PUT",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"thursday\": [\n        \"08:00 - 13:00\",\n        \"14:00 - 19:00\"\n    ],\n    \"calendar\": 123\n\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_user}}/api/jobs/shifts/205/"
-					},
-					"response": []
-				},
-				{
-					"name": "create shift agaisnt date",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"employee_id\": 10,\n    \"date\": \"2025-02-4\",\n    \"shifts\": [\"09:00 - 13:00\", \"14:00 - 18:00\"]\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_user}}/api/jobs/shifts/create_shift_against_date/"
-					},
-					"response": []
-				},
-				{
-					"name": "Get Shift of Employee",
-					"protocolProfileBehavior": {
-						"disableBodyPruning": true
-					},
-					"request": {
-						"method": "GET",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{base_user}}/api/jobs/shifts/get_shifts_of_employees/",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"shifts",
-								"get_shifts_of_employees",
-								""
-							],
-							"query": [
-								{
-									"key": "employee_id",
-									"value": "9",
-									"disabled": true
-								}
-							]
-						}
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "Skill",
-			"item": [
-				{
-					"name": "Get All SKills",
-					"protocolProfileBehavior": {
-						"disableBodyPruning": true
-					},
-					"request": {
-						"method": "GET",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_user}}/api/users/skill/"
-					},
-					"response": []
-				},
-				{
-					"name": "Create Skill",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n        \"name\": \"New  4th Introduced\",\n        \"description\": \"hello worls\",\n        \"is_active\": true\n    }\n\n",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_user}}/api/users/skill/"
-					},
-					"response": []
-				},
-				{
-					"name": "Delete Skill",
-					"request": {
-						"method": "DELETE",
-						"header": [],
-						"url": "{{base_user}}/api/users/skill/10/"
-					},
-					"response": []
-				},
-				{
-					"name": "Update Skill",
-					"request": {
-						"method": "PUT",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"name\":\"New why\",\n    \"description\":\"Descriptionn is required\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_user}}/api/users/skill/10/"
-					},
-					"response": []
-				},
-				{
-					"name": "Partially update skill",
-					"request": {
-						"method": "PATCH",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"description\":\"Update\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_user}}/api/users/skill/10/"
-					},
-					"response": []
-				},
-				{
-					"name": "Search Skillset",
-					"protocolProfileBehavior": {
-						"disableBodyPruning": true
-					},
-					"request": {
-						"method": "GET",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{base_user}}/api/users/skill/?search=hell",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"users",
-								"skill",
-								""
-							],
-							"query": [
-								{
-									"key": "description",
-									"value": "Update",
-									"disabled": true
-								},
-								{
-									"key": "search",
-									"value": "hell"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Filter Skill",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_user}}/api/users/skill/?name=Plumber,Technician",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"users",
-								"skill",
-								""
-							],
-							"query": [
-								{
-									"key": "name",
-									"value": "Plumber,Technician"
-								}
-							]
-						}
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "Category",
-			"item": [
-				{
-					"name": "Get All Categories with sub categories",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_user}}/api/jobs/category/job-categories"
-					},
-					"response": []
-				},
-				{
-					"name": "Get Sub Categories of a Category",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_user}}/api/jobs/category/job-sub-categories?job_category_id=3",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"category",
-								"job-sub-categories"
-							],
-							"query": [
-								{
-									"key": "job_category_id",
-									"value": "3"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "New Request",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": ""
-					},
-					"response": []
 				}
 			]
 		}
