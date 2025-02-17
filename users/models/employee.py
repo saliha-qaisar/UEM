@@ -74,7 +74,9 @@ class Employee(BaseUser):
         blank=False,  # This makes the field required (cannot be blank)
         unique=True,  # This ensures the number is unique across the table
     )
-    iqama_expiry_date = models.DateField(null=False, blank=False, default=date.today())
+    iqama_expiry_date = models.DateField(
+        null=False, blank=False, default=date(2035, 12, 31)
+    )
     shifts = models.JSONField(default=get_time_table)
 
     objects = EmployeeManager()

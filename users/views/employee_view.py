@@ -2,26 +2,24 @@ from datetime import datetime
 import json
 import os
 import urllib.parse
-import json
-import ast
+
 
 from django.core.cache import cache
 from django.db import transaction
-from rest_framework.parsers import MultiPartParser
 from django.shortcuts import redirect, render
 from django.forms import ValidationError
-from dotenv import load_dotenv
+from django_filters.rest_framework import DjangoFilterBackend
+
+from rest_framework.filters import SearchFilter
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.parsers import MultiPartParser
+from rest_framework.pagination import PageNumberPagination
 
-from jobs.utils.calendar_utility import create_calendar_for_employee
 from jobs.utils.shift_utility import (
-    add_shifts_for_effective_date,
-    convert_shifts_to_24_hour_format,
     check_overlap_shifts,
-    update_shifts_for_effective_date,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
@@ -44,9 +42,9 @@ from users.utils import (
     format_serializer_errors,
 )
 from users.utils.celery_utils import process_csv_worker
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter
 from users.filter_sets import EmployeeFilter
+
+from dotenv import load_dotenv
 
 load_dotenv(override=True)
 
@@ -77,6 +75,12 @@ def validate_employee_request(request):
         raise ValidationError("Effective date cannot be in the past.")
 
 
+class EmployeePagination(PageNumberPagination):
+    page_size = 7
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+
 class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.all()
     serializer_class = EmployeeSerializer
@@ -85,6 +89,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = ["first_name", "last_name", "phone_number", "iqama_number"]
     filterset_class = EmployeeFilter
+    pagination_class = EmployeePagination
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
@@ -170,8 +175,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             effective_date = post_data["effective_date"]
             effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-
-            # updated_timetable = json.loads(post_data["shifts"])
 
             instance = self.get_object()
             post_data["shifts"] = json.dumps(shifts_dict)

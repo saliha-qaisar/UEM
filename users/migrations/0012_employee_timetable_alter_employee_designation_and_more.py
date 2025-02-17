@@ -37,9 +37,4 @@ class Migration(migrations.Migration):
                 to="users.designation",
             ),
         ),
-        migrations.AlterField(
-            model_name="employee",
-            name="iqama_expiry_date",
-            field=models.DateField(default=datetime.date(2025, 2, 10)),
-        ),
     ]

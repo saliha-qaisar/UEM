@@ -8,7 +8,7 @@ from django.core.validators import MinValueValidator
 
 
 def validate_duration(value):
-    if value % 15 != 0:  # 15 minutes = 0.25 hours
+    if value % 15 != 0:
         raise ValidationError("Duration must be a multiple of 15 minutes.")
 
 

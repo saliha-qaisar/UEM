@@ -14,7 +14,19 @@ from .models import (
     Subscription,
     Discount,
     Attachment,
+    CategoryType,
+    AllowedParentType,
+    CategoryUnitPrice,
+    Category,
+    SegregationType,
 )
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ("name", "category_type", "is_active")
+    search_fields = ("category_type", "description")
+    list_filter = ("category_type", "is_active")
 
 
 admin.site.register(Calendar)
@@ -31,3 +43,7 @@ admin.site.register(PackageJobHistory)
 admin.site.register(Subscription)
 admin.site.register(Discount)
 admin.site.register(Attachment)
+admin.site.register(AllowedParentType)
+admin.site.register(CategoryType)
+admin.site.register(CategoryUnitPrice)
+admin.site.register(SegregationType)
