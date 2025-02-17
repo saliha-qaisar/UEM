@@ -18,6 +18,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/healthcheck/", HealthCheckAPIView.as_view(), name="healthcheck"),
     path("api/users/", include("users.urls")),
+    path("api/inventories/", include("inventories.urls")),
     path("api/jobs/", include("jobs.urls")),
     path("api/", include(router.urls)),
     re_path(

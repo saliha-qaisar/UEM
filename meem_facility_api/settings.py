@@ -33,10 +33,11 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "corsheaders",
     "phonenumber_field",
+    'django_filters',
     "users",
+    "inventories",
     "jobs",
     "rest_framework",
-    "django_filters",
     "django_celery_beat",
 ]
 REST_FRAMEWORK = {
