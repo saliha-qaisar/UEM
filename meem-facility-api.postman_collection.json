@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "09f25249-49c7-4699-8ea0-75cb93f2729a",
+		"_postman_id": "2d111491-aa67-4ea8-8e99-c4b881e8ba27",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "28483590"
@@ -867,6 +867,24 @@
 								"url": "{{base_user}}/api/users/employee/auth/"
 							},
 							"response": []
+						},
+						{
+							"name": "Send Auth Link",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\":\"+923164686642\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/employee/sendAuth/"
+							},
+							"response": []
 						}
 					]
 				},
@@ -874,11 +892,88 @@
 					"name": "OTP",
 					"item": [
 						{
-							"name": "otp varify",
+							"name": "otp verify",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\":\"+923164686642\",\n    \"otp\":\"742313\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/OTP/OtpVerify/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Vendor",
+					"item": [
+						{
+							"name": "Create Vendor",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"vendor@example.com\",\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\",\n    \"phone_number\": \"+923008080821\",\n    \"password\": \"SecureP@ssw0rd\",\n    \"date_of_birth\": \"1990-05-15\",\n    \"gender\": \"Male\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/vendor/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Vendor",
 							"request": {
 								"method": "GET",
 								"header": [],
-								"url": ""
+								"url": "{{base_user}}/api/users/vendor/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Vendor By ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/users/vendor/10/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Vendor",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"first_name\":\"222\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/vendor/10/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Vendor",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/users/vendor/1/"
 							},
 							"response": []
 						}
@@ -3349,7 +3444,7 @@
 	"variable": [
 		{
 			"key": "auth_token",
-			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZXhwIjoyNTMwNTk0MDQ0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDk5In0.B5L9piNo_EIktHMXdMgzFjYFZK2FhjWEx3PtQXc51FE",
+			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTIsImV4cCI6MjUzMTg4Njk3MCwicGhvbmVfbnVtYmVyIjoiKzkyMzAxNDM5ODcxMyJ9.2n4AblwXcvMm6HQDhJcfrUDerPuirtENXXKl72Jv-SQ",
 			"type": "string"
 		},
 		{
