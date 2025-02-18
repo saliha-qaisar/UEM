@@ -6,6 +6,7 @@ from users.utils import decode_token
 
 def activate_user(user):
     if user.status != UserStatus.ACTIVE.value:
+        user.is_active = True
         user.status = UserStatus.ACTIVE.value
         user.save(update_fields=["status"])
 
