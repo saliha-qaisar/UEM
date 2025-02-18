@@ -127,7 +127,7 @@ class EmployeeCreationForm(forms.ModelForm):
 
 class ClientCreationForm(forms.ModelForm):
     class Meta:
-        model = Employee
+        model = Client
         exclude = (
             "password",
             "username",
