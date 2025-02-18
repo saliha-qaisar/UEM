@@ -24,6 +24,10 @@ class EmployeeSerializer(serializers.Serializer):
     base_salary = serializers.DecimalField(
         max_digits=10, decimal_places=2, required=False
     )
+    payment_type = serializers.CharField(max_length=30, required=False)
+    payment_type_additional_pay = serializers.DecimalField(
+        max_digits=10, decimal_places=2, required=False
+    )
     designation = serializers.CharField(max_length=255, required=False)
     reporting_to = serializers.IntegerField(required=False)
     iqama_number = serializers.CharField(max_length=255, required=False)
@@ -160,6 +164,8 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "base_salary",
+            "payment_type",
+            "payment_type_additional_pay",
             "designation",
             "reporting_to",
             "effective_date",

@@ -11,7 +11,7 @@ class InventoryDispute(Timestamp):
     """
 
     inventory_invoice = models.ForeignKey(
-        InventoryInvoice, on_delete=models.CASCADE, related_name='disputes'
+        InventoryInvoice, on_delete=models.CASCADE, related_name="disputes"
     )
     dispute_date = models.DateField()
     dispute_reason = models.TextField()

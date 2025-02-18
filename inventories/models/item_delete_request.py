@@ -10,7 +10,7 @@ class ItemDeleteRequest(Timestamp):
     """
 
     item_instance = models.ForeignKey(
-        ItemInstance, on_delete=models.CASCADE, related_name='delete_requests'
+        ItemInstance, on_delete=models.CASCADE, related_name="delete_requests"
     )
     reason = models.TextField()
     status = models.CharField(

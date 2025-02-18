@@ -256,7 +256,6 @@ class CategoryViewSet(ModelViewSet):
                 for items in seggregation_type_ids_to_delete:
                     if items:
                         for instance in items:
-                            print("here the id", instance)
 
                             segregation_type_id = instance
                             try:

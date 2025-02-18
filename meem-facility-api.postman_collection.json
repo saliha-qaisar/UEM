@@ -1,9 +1,9 @@
 {
 	"info": {
-		"_postman_id": "09f25249-49c7-4699-8ea0-75cb93f2729a",
+		"_postman_id": "475d2237-b2c3-464f-8c82-cc67dd727b90",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "28483590"
+		"_exporter_id": "29426324"
 	},
 	"item": [
 		{
@@ -146,7 +146,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398711\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014398712\",\n    \"first_name\": \"usama_2\",\n    \"last_name\": \"bilal\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -253,7 +253,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"username\": \"isqqaisar_1@gmail.com\",\n    \"password\": \"Dev123456$\"\n}",
+									"raw": "{\n    \"username\": \"isqqaisar@gmail.com\",\n    \"password\": \"Dev123456$\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -311,7 +311,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014147406\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923095656666\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -367,22 +367,22 @@
 									"formdata": [
 										{
 											"key": "shifts",
-											"value": "{\n        \"monday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+											"value": "{\n        \"monday\": [\n            \"8:00AM - 12:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
 											"type": "text"
 										},
 										{
 											"key": "phone_number",
-											"value": "+923094147419",
+											"value": "+923094147411",
 											"type": "text"
 										},
 										{
 											"key": "base_salary",
-											"value": "222",
+											"value": "90",
 											"type": "text"
 										},
 										{
 											"key": "first_name",
-											"value": "Saliha_qa_11",
+											"value": "Saliha_qa_02",
 											"type": "text"
 										},
 										{
@@ -414,31 +414,35 @@
 										{
 											"key": "skills",
 											"value": "2",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "type",
 											"value": "Contractor",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "per_job_pay",
 											"value": "",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "per_hour_pay",
 											"value": "",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "iqama_number",
-											"value": "1271108079",
+											"value": "1091091092",
 											"type": "text"
 										},
 										{
 											"key": "iqama_expiry_date",
-											"value": "2025-10-09",
+											"value": "2029-09-10",
 											"type": "text"
 										},
 										{
@@ -452,10 +456,20 @@
 											"type": "text"
 										},
 										{
-											"key": "skills",
-											"value": "",
+											"key": "email",
+											"value": "worker@gmail.com",
 											"type": "text",
 											"disabled": true
+										},
+										{
+											"key": "payment_type",
+											"value": "Monthly",
+											"type": "text"
+										},
+										{
+											"key": "payment_type_additional_pay",
+											"value": "",
+											"type": "text"
 										}
 									]
 								},
@@ -876,9 +890,18 @@
 						{
 							"name": "otp varify",
 							"request": {
-								"method": "GET",
+								"method": "POST",
 								"header": [],
-								"url": ""
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923014398712\",\n    \"otp\": \"904860\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/OTP/OtpVerify/"
 							},
 							"response": []
 						}
@@ -1627,7 +1650,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/categorytype/get_all_hierarchy/"
+						"url": "{{base_user}}/api/jobs/categorytype/get_all_herarchy/"
 					},
 					"response": []
 				}
@@ -1887,7 +1910,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n        \"name\": \"Electric Kitchen Cleaninng\",\n        \"description\": \"hello world\",\n        \"is_active\": true\n    }\n\n",
+							"raw": "{\n        \"name\": \"Electric g\",\n        \"description\": \"hello world\",\n        \"is_active\": true\n    }\n\n",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2062,12 +2085,12 @@
 							"formdata": [
 								{
 									"key": "name",
-									"value": "Saliha-Electric",
+									"value": "New Added",
 									"type": "text"
 								},
 								{
 									"key": "children[0][name]",
-									"value": "Saliha-Electric-sub-1",
+									"value": "New Added Sub",
 									"type": "text"
 								},
 								{
@@ -2077,7 +2100,7 @@
 								},
 								{
 									"key": "children[0][type][0][name]",
-									"value": "Saliha-Electric-sub-type-1",
+									"value": "New Added -sub-type-1",
 									"type": "text"
 								},
 								{
@@ -2102,7 +2125,7 @@
 								},
 								{
 									"key": "children[0][type][1][name]",
-									"value": "Saliha-Electric-sub-type-2",
+									"value": "New Added -sub-type-2",
 									"type": "text"
 								},
 								{
@@ -2128,26 +2151,26 @@
 								{
 									"key": "children[0][images][0]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.02.04 PM.png"
+									"src": "/Users/dev/Downloads/20241024_000617.jpg"
 								},
 								{
 									"key": "children[0][images][1]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+									"src": "/Users/dev/Downloads/August.jpg"
 								},
 								{
 									"key": "children[1][images][0]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+									"src": "/Users/dev/Downloads/BMW.jpg"
 								},
 								{
 									"key": "children[1][images][1]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+									"src": "/Users/dev/Downloads/CAR.jpg"
 								},
 								{
 									"key": "children[1][name]",
-									"value": "Saliha-Lounge Cleaning-Electrical-sub-2",
+									"value": "New Added -sub-2",
 									"type": "text"
 								},
 								{
@@ -2157,7 +2180,7 @@
 								},
 								{
 									"key": "children[1][type][0][name]",
-									"value": "Saliha-Lounge-sub-type-2",
+									"value": "New Added -sub sub-type-1",
 									"type": "text"
 								},
 								{
@@ -3354,7 +3377,7 @@
 		},
 		{
 			"key": "base_user",
-			"value": "http://localhost:8001",
+			"value": "http://localhost:8000",
 			"type": "string"
 		}
 	]
