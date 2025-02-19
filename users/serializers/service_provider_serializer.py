@@ -25,13 +25,17 @@ class ServiceProviderSerializer(EmployeeSerializer):
 
     class Meta:
         model = ServiceProvider
-        fields = list(EmployeeSerializer().get_fields().keys()) + [
-            "workload_limit",
-            "company_name",
-            "vat_number",
-            "iban_number",
-            "company_registration_number",
-        ]
+        fields = (
+            list(EmployeeSerializer().get_fields().keys())
+            + ["current_effective_date", "previous_effective_date"]
+            + [
+                "workload_limit",
+                "company_name",
+                "vat_number",
+                "iban_number",
+                "company_registration_number",
+            ]
+        )
 
 
 class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
