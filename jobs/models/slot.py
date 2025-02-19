@@ -9,10 +9,8 @@ class Slot(Timestamp):
     Model to represent time slots for a specific sub-category, including employees assigned to the slot.
     """
 
-    # TODO: After NEW Flow adjust slots to be associated with seggregations
-
-    sub_category = models.ForeignKey(
-        "Category", on_delete=models.CASCADE, related_name="slots"
+    segregation_type = models.ForeignKey(
+        "SegregationType", on_delete=models.CASCADE, related_name="slots"
     )
     start_time = models.TimeField()
     end_time = models.TimeField()
