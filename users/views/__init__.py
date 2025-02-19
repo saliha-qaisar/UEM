@@ -4,7 +4,7 @@ from .coordinator_view import CoordinatorViewSet
 from .employee_view import (
     EmployeeViewSet,
     validate_employee_request,
-    EmployeePagination,
+    CustomPagination,
 )
 from .healthcheck_api_view import HealthCheckAPIView
 from .vendor_view import VendorViewSet

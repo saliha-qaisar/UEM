@@ -5,7 +5,7 @@ import urllib.parse
 
 
 from django.core.cache import cache
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.shortcuts import redirect, render
 from django.forms import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
@@ -75,8 +75,8 @@ def validate_employee_request(request):
         raise ValidationError("Effective date cannot be in the past.")
 
 
-class EmployeePagination(PageNumberPagination):
-    page_size = 50
+class CustomPagination(PageNumberPagination):
+    page_size = 7
     page_size_query_param = "page_size"
     max_page_size = 100
 
@@ -89,7 +89,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = ["first_name", "last_name", "phone_number", "iqama_number"]
     filterset_class = EmployeeFilter
-    pagination_class = EmployeePagination
+    pagination_class = CustomPagination
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:

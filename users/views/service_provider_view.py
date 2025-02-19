@@ -2,6 +2,8 @@ from datetime import datetime
 from django.db import transaction
 import json
 from django.forms import ValidationError
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from jobs.models.attachment import Attachment
@@ -10,7 +12,6 @@ from users.permissions import (
     IsserviceProviderActive,
     CanUpdateOrDeleteServiceprovider,
     CanCreateOrViewAllServiceprovider,
-    CanViewOffboardedServiceprovider,
 )
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.constants.user import EMPLOYEE_PUBLIC_ACTIONS
@@ -21,12 +22,13 @@ from users.serializers import (
     ServiceProviderRegistrationSerializer,
 )
 from users.utils import format_serializer_errors
-from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
+from users.utils.serializers_utility import format_service_provider_serializer_errors
 from users.utils.user_utility import get_user_from_token
-from users.views import validate_employee_request, EmployeePagination
+from users.views import validate_employee_request, CustomPagination
+from users.filter_sets import ServiceProviderFilter
 
 
 def save_attachments_for_service_provider(attachments_files, service_provider, user):
@@ -75,7 +77,19 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
     serializer_class = ServiceProviderSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
-    pagination_class = EmployeePagination
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    filterset_class = ServiceProviderFilter
+    search_fields = [
+        "workload_limit",
+        "company_name",
+        "vat_number",
+        "iban_number",
+        "company_registration_number",
+        "first_name",
+        "last_name",
+        "phone_number",
+    ]
+    pagination_class = CustomPagination
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
@@ -128,7 +142,11 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         status=status.HTTP_201_CREATED,
                     )
                 return Response(
-                    {"error": format_serializer_errors(serializer=serializer)},
+                    {
+                        "error": format_service_provider_serializer_errors(
+                            serializer=serializer
+                        )
+                    },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         except Exception as e:
@@ -178,7 +196,11 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         status=status.HTTP_200_OK,
                     )
                 return Response(
-                    {"error": format_serializer_errors(serializer=serializer)},
+                    {
+                        "error": format_service_provider_serializer_errors(
+                            serializer=serializer
+                        )
+                    },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         except Exception as e:
@@ -240,7 +262,11 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_200_OK,
                 )
             return Response(
-                {"error": format_serializer_errors(serializer=serializer)},
+                {
+                    "error": format_service_provider_serializer_errors(
+                        serializer=serializer
+                    )
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
