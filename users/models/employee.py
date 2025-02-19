@@ -167,7 +167,8 @@ class Employee(BaseUser):
         Raises:
             ValidationError: If any validation check fails, such as when the phone number is not present.
         """
-        if self._get_user_type() != UserTypes.SERVICE_PROVIDER:
+
+        if self.__class__.__name__ != "ServiceProvider":
             if self.iqama_number == None or self.iqama_number == "":
                 raise ValidationError("Please Add iqama number")
             if self.iqama_expiry_date == None or self.iqama_expiry_date == "":
