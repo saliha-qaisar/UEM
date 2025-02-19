@@ -1,7 +1,10 @@
 from datetime import datetime
+from django.db import transaction
 import json
+from django.forms import ValidationError
 from rest_framework import status, viewsets
 from rest_framework.response import Response
+from jobs.models.attachment import Attachment
 from users.permissions import (
     CustomUserPermission,
     IsserviceProviderActive,
@@ -22,7 +25,32 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
+from users.utils.user_utility import get_user_from_token
 from users.views import validate_employee_request, EmployeePagination
+
+
+def save_attachments_for_service_provider(attachments_files, service_provider, user):
+    """
+    Function to save attachments for a service provider
+    This can be reused across create, update, and partial_update methods.
+    """
+    try:
+
+        attachments = []
+        for file in attachments_files:
+
+            attachments.append(
+                Attachment(
+                    service_provider=service_provider, media=file, upload_by=user
+                )
+            )
+
+        if attachments:
+            Attachment.objects.bulk_create(attachments)
+    except Exception as e:
+        return ValidationError(
+            f"Error Occured while trying to save attachments while Adding Attachments"
+        )
 
 
 class ServiceProviderViewSet(viewsets.ModelViewSet):
@@ -54,30 +82,40 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         try:
-            post_data = request.POST.copy()
-            validate_employee_request(post_data)
-            shifts_string = post_data["shifts"]
-            if shifts_string:
-                shifts_dict = json.loads(shifts_string)
-            effective_date = post_data["effective_date"]
-            effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-            post_data["shifts"] = json.dumps(shifts_dict)
+            with transaction.atomic():
+                post_data = request.POST.copy()
+                attachments = request.FILES.getlist("attachment")
+                validate_employee_request(post_data)
+                shifts_string = post_data["shifts"]
+                if shifts_string:
+                    shifts_dict = json.loads(shifts_string)
+                effective_date = post_data["effective_date"]
+                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                post_data["shifts"] = json.dumps(shifts_dict)
 
-            serializer = ServiceProviderRegistrationSerializer(data=request.data)
-            if serializer.is_valid():
-                serializer.save()
+                serializer = ServiceProviderRegistrationSerializer(data=post_data)
+                if serializer.is_valid():
+                    serializer.save()
+                    service_provider = serializer.instance
+                    user = get_user_from_token(request)
+                    save_attachments_for_service_provider(
+                        attachments_files=attachments,
+                        service_provider=service_provider,
+                        user=user,
+                    )
+                    return Response(
+                        {
+                            "details": "Service Provider account created successfully",
+                            "data": serializer.data,
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
                 return Response(
-                    {
-                        "details": "Service Provider account created successfully",
-                        "data": serializer.data,
-                    },
-                    status=status.HTTP_201_CREATED,
+                    {"error": format_serializer_errors(serializer=serializer)},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
-            return Response(
-                {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
         except Exception as e:
+            transaction.set_rollback(True)
             return Response(
                 {"error": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
