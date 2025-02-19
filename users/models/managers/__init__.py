@@ -2,3 +2,4 @@ from .user_manager import UserManager
 from .employee_manager import EmployeeManager
 from .coordinator_manager import CoordinatorManager
 from .client_manager import ClientManager
+from .serviceprovider_manager import ServiceProviderManager

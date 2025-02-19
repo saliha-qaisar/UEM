@@ -101,6 +101,7 @@ class Employee(BaseUser):
     class Meta:
         verbose_name = "Employee"
         verbose_name_plural = "Employees"
+        db_table = "employee"
         constraints = [
             models.UniqueConstraint(
                 fields=["iqama_number"],
@@ -275,3 +276,7 @@ class Employee(BaseUser):
             raise ValidationError(
                 f"An error occurred while creating the employee account.{str(e)}",
             )
+
+    def _get_employee_type(self):
+        if hasattr(self, "serviceprovider"):
+            return True

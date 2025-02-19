@@ -76,13 +76,13 @@ def validate_employee_request(request):
 
 
 class EmployeePagination(PageNumberPagination):
-    page_size = 7
+    page_size = 50
     page_size_query_param = "page_size"
     max_page_size = 100
 
 
 class EmployeeViewSet(viewsets.ModelViewSet):
-    queryset = Employee.objects.all()
+    queryset = Employee.objects.filter(serviceprovider__isnull=True)
     serializer_class = EmployeeSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]

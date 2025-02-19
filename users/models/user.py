@@ -71,17 +71,18 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         """
         Returns user type of created user.
         """
-        from users.models import Client, Employee, Coordinator, ServiceProvider
 
         if self.is_superuser:
             return UserTypes.ADMIN
-        elif isinstance(self, ServiceProvider):
+        elif hasattr(self, UserTypes.EMPLOYEE) and hasattr(
+            self.employee, UserTypes.SERVICE_PROVIDER
+        ):
             return UserTypes.SERVICE_PROVIDER
-        elif isinstance(self, Employee):
+        elif hasattr(self, UserTypes.EMPLOYEE):
             return UserTypes.EMPLOYEE
-        elif isinstance(self, Coordinator):
+        elif hasattr(self, UserTypes.COORDINATOR):
             return UserTypes.COORDINATOR
-        elif isinstance(self, Client):
+        elif hasattr(self, UserTypes.CLIENT):
             return UserTypes.CLIENT
 
         else:

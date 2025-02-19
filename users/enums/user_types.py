@@ -11,4 +11,4 @@ class UserTypes(StrEnum):
     COORDINATOR = "coordinator"
     CLIENT = "client"
     UNKNOWN = "unknown"
-    SERVICE_PROVIDER = "ServiceProvider"
+    SERVICE_PROVIDER = "serviceprovider"
