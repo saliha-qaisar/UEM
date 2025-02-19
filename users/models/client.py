@@ -1,5 +1,3 @@
-from django.core.exceptions import ValidationError
-
 from users.models.managers import ClientManager
 from users.models.user import BaseUser
 

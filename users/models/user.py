@@ -60,7 +60,6 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         return f"{self.phone_number} - {self.first_name} {self.last_name}"
 
     def save(self, *args, **kwargs):
-        self.is_active = self.status == UserStatus.ACTIVE.value
         if self.is_superuser:
             self.is_active = True
 
