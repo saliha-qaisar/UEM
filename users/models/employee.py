@@ -125,11 +125,11 @@ class Employee(BaseUser):
 
         if current_history:
             current_history = History.get_object_from_dict(current_history)
-            current_history.end_date = date.today()
+            current_history.end_date = datetime.today()
             history["previous"].append(current_history.to_dict())
 
         history["current"] = History(
-            id=new_id, start_date=date.today(), end_date=None
+            id=new_id, start_date=datetime.today(), end_date=None
         ).to_dict()
 
         return history
@@ -146,7 +146,10 @@ class Employee(BaseUser):
             dict: The updated history dictionary.
         """
 
-        new_date = datetime.strptime(new_id, "%Y-%m-%d").date()
+        new_date = datetime.combine(
+            datetime.strptime(new_id, "%Y-%m-%d").date(), datetime.now().time()
+        )
+
         current_history = history.get("current")
 
         if current_history:
@@ -217,6 +220,7 @@ class Employee(BaseUser):
             ValidationError: If any validation check fails.
         """
         creation = True
+
         if self.pk:
             creation = False
             previous_instance = Employee.objects.get_employee_by_id(self.pk)
@@ -238,7 +242,10 @@ class Employee(BaseUser):
                     self.reporting_history,
                     self.reporting_to.id if self.reporting_to else None,
                 )
-            if previous_instance.effective_date != self.effective_date:
+            if (
+                previous_instance.effective_date != self.effective_date
+                or previous_instance.shifts != self.shifts
+            ):
                 self.effective_date_history = self.update_effective_date_history(
                     self.effective_date_history,
                     self.effective_date.isoformat() if self.effective_date else None,

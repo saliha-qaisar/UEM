@@ -218,17 +218,17 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             shifts = []
             post_data = request.POST.copy()
             effective_date = post_data.get("effective_date", None)
-            shifts = post_data.get("shifts", [])
+            shifts = (
+                json.loads(post_data.get("shifts", []))
+                if isinstance(post_data.get("shifts", []), str)
+                else post_data.get("shifts", [])
+            )
             profile_pic = request.FILES.get("profile_picture", None)
             if profile_pic != None:
                 post_data["profile_picture"] = profile_pic
-            if effective_date == None and shifts != []:
+            if bool(effective_date) != bool(shifts):
                 raise ValidationError(
-                    "Effective date is required if you want to update shifts."
-                )
-            if effective_date != None and shifts == []:
-                raise ValidationError(
-                    "Shifts are required if you want to update effective date."
+                    "Effective date and shifts must be provided together."
                 )
             if effective_date != None:
                 effective_date = datetime.strptime(effective_date, "%Y-%m-%d")

@@ -53,6 +53,23 @@ def save_attachments_for_service_provider(attachments_files, service_provider, u
         )
 
 
+def delete_attachments_of_service_provider(service_provider):
+    """
+    Function to delete attachments for a job category.
+    This can be reused across create, update, and partial_update methods.
+    """
+    try:
+
+        attachments = Attachment.objects.filter(service_provider=service_provider).all()
+        for attachment in attachments:
+            attachment.delete()
+
+    except Exception as e:
+        return Exception(
+            f"Error occured while deleting the attachments for subcategory {service_provider}"
+        )
+
+
 class ServiceProviderViewSet(viewsets.ModelViewSet):
     queryset = ServiceProvider.objects.all()
     serializer_class = ServiceProviderSerializer
@@ -118,5 +135,118 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             transaction.set_rollback(True)
             return Response(
                 {"error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    def update(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                post_data = request.POST.copy()
+                validate_employee_request(post_data)
+                shifts_string = post_data["shifts"]
+                post_data.pop("shifts")
+                shifts_dict = {}
+
+                if shifts_string:
+                    shifts_dict = json.loads(shifts_string)
+
+                effective_date = post_data["effective_date"]
+                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+
+                instance = self.get_object()
+                post_data["shifts"] = json.dumps(shifts_dict)
+                attachments = request.FILES.getlist("attachment", None)
+
+                serializer = ServiceProviderSerializer(instance, data=post_data)
+                if serializer.is_valid():
+                    serializer.save()
+                    service_provider = serializer.instance
+                    delete_attachments_of_service_provider(
+                        service_provider=service_provider
+                    )
+                    user = get_user_from_token(request)
+                    save_attachments_for_service_provider(
+                        attachments_files=attachments,
+                        service_provider=service_provider,
+                        user=user,
+                    )
+                    return Response(
+                        {
+                            "details": "Service Provider account Updated successfully",
+                            "data": serializer.data,
+                        },
+                        status=status.HTTP_200_OK,
+                    )
+                return Response(
+                    {"error": format_serializer_errors(serializer=serializer)},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        except Exception as e:
+            transaction.set_rollback(True)
+            return Response(
+                {
+                    "error": f"An error occurred while  updating the service provider account.{str(e)}"
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    def partial_update(self, request, *args, **kwargs):
+        try:
+            shifts = []
+            post_data = request.POST.copy()
+            effective_date = post_data.get("effective_date", None)
+            shifts = (
+                json.loads(post_data.get("shifts", []))
+                if isinstance(post_data.get("shifts", []), str)
+                else post_data.get("shifts", [])
+            )
+            attachments = request.FILES.getlist("attachment", None)
+
+            if bool(effective_date) != bool(shifts):
+                raise ValidationError(
+                    "Effective date and shifts must be provided together."
+                )
+            if effective_date != None:
+                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                if effective_date < datetime.now():
+                    raise ValidationError("Effective date cannot be in the past.")
+            if shifts != []:
+                post_data.pop("shifts")
+
+                post_data["shifts"] = json.dumps(shifts)
+            instance = self.get_object()
+
+            serializer = ServiceProviderSerializer(
+                instance, data=post_data, partial=True
+            )
+            if serializer.is_valid():
+                serializer.update(instance, validated_data=post_data, partial=True)
+                service_provider = serializer.instance
+                if attachments:
+                    delete_attachments_of_service_provider(
+                        service_provider=service_provider
+                    )
+                    user = get_user_from_token(request)
+                    save_attachments_for_service_provider(
+                        attachments_files=attachments,
+                        service_provider=service_provider,
+                        user=user,
+                    )
+                return Response(
+                    {
+                        "details": "Service Provider account Partially updated successfully.",
+                        "data": serializer.data,
+                    },
+                    status=status.HTTP_200_OK,
+                )
+            return Response(
+                {"error": format_serializer_errors(serializer=serializer)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except Exception as e:
+            return Response(
+                {
+                    "error": f"An error occurred while partially updating the service provider account.{str(e)}",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 
 @dataclass
@@ -7,8 +7,8 @@ class History:
     """Class to represent history of an employee."""
 
     id: int
-    start_date: date
-    end_date: date = None
+    start_date: datetime
+    end_date: datetime = None
 
     def to_dict(self):
         """
@@ -44,8 +44,10 @@ class History:
         """
         return cls(
             id=data.get("id", None),
-            start_date=date.fromisoformat(data.get("start_date", None)),
-            end_date=date.fromisoformat(data["end_date"]) if data["end_date"] else None,
+            start_date=datetime.fromisoformat(data.get("start_date", None)),
+            end_date=(
+                datetime.fromisoformat(data["end_date"]) if data["end_date"] else None
+            ),
         )
 
     @classmethod
