@@ -2575,13 +2575,79 @@
 								"method": "POST",
 								"header": [],
 								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"name\": \"Ergonomic Office Chair 2\",\n  \"description\": \"A comfortable office chair with lumbar support.\",\n  \"type\": \"Stock\",\n  \"sub_category\": 1,\n  \"manufacturer\": \"OfficeComfort\",\n  \"purchase_price\": 120.50,\n  \"selling_price\": 180.75,\n  \"measurement_unit\": \"pcs\",\n  \"is_consumable\": false,\n    \"barcode\": \"1234567890123\"\n\n}",
-									"options": {
-										"raw": {
-											"language": "json"
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "image",
+											"type": "file",
+											"src": "postman-cloud:///1efe9f24-5735-4b00-9338-da14a22116a7"
+										},
+										{
+											"key": "name",
+											"value": "This is another item",
+											"type": "text"
+										},
+										{
+											"key": "description",
+											"value": "This is item description",
+											"type": "text"
+										},
+										{
+											"key": "type",
+											"value": "Stock",
+											"type": "text"
+										},
+										{
+											"key": "quantity",
+											"value": "10",
+											"type": "text"
+										},
+										{
+											"key": "manufacturer",
+											"value": "OfficeComfort",
+											"type": "text"
+										},
+										{
+											"key": "purchase_price",
+											"value": "120",
+											"type": "text"
+										},
+										{
+											"key": "selling_price",
+											"value": "1111",
+											"type": "text"
+										},
+										{
+											"key": "measurement_unit",
+											"value": "pcs",
+											"type": "text"
+										},
+										{
+											"key": "is_consumable",
+											"value": "false",
+											"type": "text"
+										},
+										{
+											"key": "barcode",
+											"value": "1231231231253",
+											"type": "text"
+										},
+										{
+											"key": "warranty",
+											"value": "2025-02-22",
+											"type": "text"
+										},
+										{
+											"key": "category",
+											"value": "1",
+											"type": "text"
+										},
+										{
+											"key": "vendor",
+											"value": "3",
+											"type": "text"
 										}
-									}
+									]
 								},
 								"url": "{{base_user}}/api/inventories/item/"
 							},
@@ -3128,74 +3194,6 @@
 									}
 								},
 								"url": "{{base_user}}/api/inventories/item-category/"
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "ItemSubcategory",
-					"item": [
-						{
-							"name": "Get All Item Sub Category",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": "{{base_user}}/api/inventories/item-subcategory/"
-							},
-							"response": []
-						},
-						{
-							"name": "Get Item Sub Category By Id",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
-							},
-							"response": []
-						},
-						{
-							"name": "Update Item Subcategory",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"description\":\"mujhy maaf kr dooo\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
-							},
-							"response": []
-						},
-						{
-							"name": "Delete Item Subcategory",
-							"request": {
-								"method": "DELETE",
-								"header": [],
-								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
-							},
-							"response": []
-						},
-						{
-							"name": "Create Item Sub category",
-							"request": {
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"name\": \"Office Chairs 1\",\n  \"description\": \"Ergonomic chairs suitable for office use.\",\n  \"category\": 2\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "{{base_user}}/api/inventories/item-subcategory/"
 							},
 							"response": []
 						}
