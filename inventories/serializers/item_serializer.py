@@ -1,6 +1,8 @@
 from rest_framework import serializers
 from inventories.models import Item, ItemInstance, Inventory
 from inventories.enums import ItemStatus
+from users.models.vendor import Vendor
+from users.serializers import VendorSerializer
 from django.db import transaction
 
 
@@ -11,10 +13,31 @@ class ItemSerializer(serializers.ModelSerializer):
 
     vendor = serializers.IntegerField(write_only=True)
     image = serializers.ImageField(required=False)
+    vendors = serializers.SerializerMethodField()
 
     class Meta:
         model = Item
         fields = "__all__"
+
+    def get_vendors(self, obj):
+        """
+        Retrieve a list of vendors and their inventory quantities for this item.
+        """
+        inventories = Inventory.objects.filter(items__item=obj).distinct()
+
+        vendors = []
+        for inventory in inventories:
+            item_instances_count = obj.instances.filter(
+                inventory=inventory, status=ItemStatus.UNASSIGNED
+            ).count()
+            vendors.append(
+                {
+                    "detail": VendorSerializer(inventory.vendor).data,
+                    "quantity": item_instances_count,
+                }
+            )
+
+        return vendors
 
     def create(self, validated_data):
         """
@@ -45,55 +68,73 @@ class ItemSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         """
-        Updates an existing item and handles the logic for adjusting its instances.
+        Updates an existing item and adjusts its instances **only for the given vendor's inventory**.
 
-        - If quantity increases, new instances are added with correct serial numbers.
-        - If a vendor is provided, instances are assigned to its inventory.
-        - If no vendor is provided, assigns instances to an existing inventory from the item’s instances.
+        - If quantity increases, new instances are added for the vendor.
+        - If quantity decreases, instances are removed **only from the vendor's inventory**.
+        - Serial numbers are generated **based on the item**, not the inventory.
+        - Updates the item's total quantity while excluding assigned instances.
         """
 
-        new_quantity = validated_data.get("quantity", instance.quantity)
-        current_quantity = instance.quantity
-        vendor = validated_data.pop("vendor", None)
+        vendor_id = validated_data.pop("vendor", None)
+        if not vendor_id:
+            raise serializers.ValidationError("Please specify a vendor.")
 
-        if vendor:
-            inventory = Inventory.objects.get(vendor=vendor)
-        else:
-            raise serializers.ValidationError("Please add vendor")
+        try:
+            vendor = Vendor.objects.get(id=vendor_id)
+        except Vendor.DoesNotExist:
+            raise serializers.ValidationError("Invalid vendor ID provided.")
 
-        if new_quantity > current_quantity:
-            existing_serials = instance.instances.values_list(
-                "serial_number", flat=True
-            )
-            existing_numbers = [
-                int(serial.split("-")[-1])
-                for serial in existing_serials
-                if serial.split("-")[-1].isdigit()
-            ]
-            last_index = max(existing_numbers, default=-1) + 1
+        inventory, _ = Inventory.objects.get_or_create(vendor=vendor)
+
+        vendor_current_quantity = instance.instances.filter(
+            inventory=inventory, status=ItemStatus.UNASSIGNED
+        ).count()
+
+        new_quantity = validated_data.get("quantity", vendor_current_quantity)
+
+        existing_serials = ItemInstance.objects.filter(item=instance).values_list(
+            "serial_number", flat=True
+        )
+        existing_numbers = [
+            int(serial.split("-")[-1])
+            for serial in existing_serials
+            if serial.split("-")[-1].isdigit()
+        ]
+        last_index = max(existing_numbers, default=-1) + 1
+
+        if new_quantity > vendor_current_quantity:
             new_instances = [
                 ItemInstance(
                     item=instance,
                     serial_number=f"{instance.barcode}-{last_index + i}",
                     status=ItemStatus.UNASSIGNED,
-                    inventory=inventory if inventory else None,
+                    inventory=inventory,
                 )
-                for i in range(new_quantity - current_quantity)
+                for i in range(new_quantity - vendor_current_quantity)
             ]
             ItemInstance.objects.bulk_create(new_instances)
 
-        elif new_quantity < current_quantity:
+        elif new_quantity < vendor_current_quantity:
+            remove_count = vendor_current_quantity - new_quantity
 
             unassigned_instances = instance.instances.filter(
-                status=ItemStatus.UNASSIGNED
-            )[: current_quantity - new_quantity]
+                inventory=inventory, status=ItemStatus.UNASSIGNED
+            ).order_by("id")[:remove_count]
 
-            if unassigned_instances.count() < (current_quantity - new_quantity):
+            if unassigned_instances.count() < remove_count:
                 raise serializers.ValidationError(
-                    "Not enough unassigned instances to soft delete."
+                    "Not enough unassigned instances in this vendor's inventory to delete."
                 )
 
-            for item_instance in unassigned_instances:
-                item_instance.delete()
+            ItemInstance.objects.filter(
+                id__in=unassigned_instances.values_list("id", flat=True)
+            ).delete()
 
-        return super().update(instance, validated_data)
+        updated_total_quantity = instance.instances.filter(
+            status=ItemStatus.UNASSIGNED
+        ).count()
+        validated_data["quantity"] = updated_total_quantity
+
+        instance = super().update(instance, validated_data)
+        return instance
