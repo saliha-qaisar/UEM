@@ -16,20 +16,20 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         model = PurchaseOrder
         fields = "__all__"
 
-    def validate_line_items(self, value):
+    def generate_serial_numbers(self, item, quantity):
         """
-        Validates that all serial numbers in line items are unique across the request.
+        Generates unique serial numbers for a given item.
+        Ensures numbering continues from the highest existing serial number.
         """
-        all_serial_numbers = []
-        for line_item in value:
-            all_serial_numbers.extend(line_item.get('serial_numbers', []))
+        existing_serials = item.instances.values_list("serial_number", flat=True)
+        existing_numbers = [
+            int(serial.split("-")[-1])
+            for serial in existing_serials
+            if serial.split("-")[-1].isdigit()
+        ]
+        last_index = max(existing_numbers, default=-1) + 1
 
-        if len(all_serial_numbers) != len(set(all_serial_numbers)):
-            raise serializers.ValidationError(
-                "Duplicate serial numbers found in the request."
-            )
-
-        return value
+        return [f"{item.barcode}-{last_index + i}" for i in range(quantity)]
 
     def handle_delivered_status(self, instance):
         """
@@ -46,11 +46,12 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
             item.quantity += line_item.quantity
             item.save()
 
+            serial_numbers = self.generate_serial_numbers(item, line_item.quantity)
+
             instances = [
                 ItemInstance(
                     item=item,
-                    serial_number=line_item.serial_numbers[i],
-                    warranty=line_item.warranty[i],
+                    serial_number=serial_numbers[i],
                     inventory=inventory,
                 )
                 for i in range(line_item.quantity)

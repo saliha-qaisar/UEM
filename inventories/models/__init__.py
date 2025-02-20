@@ -8,9 +8,7 @@ from .inventory_invoice import InventoryInvoice
 from .order_line_item import OrderLineItem
 from .item_instance import ItemInstance
 from .inventory_payment import InventoryPayment
-from .item_delete_request import ItemDeleteRequest
 from .item_category import ItemCategory
-from .item_subcategory import ItemSubcategory
 from .return_line_item import ReturnLineItem
 from .return_order import ReturnOrder
 from .return_order_invoice import ReturnOrderInvoice

@@ -19,32 +19,9 @@ class OrderLineItem(Timestamp):
     )
     quantity = models.IntegerField(validators=[MinValueValidator(0)])
     line_total = models.FloatField(validators=[MinValueValidator(0.0)])
-    serial_numbers = ArrayField(models.CharField(max_length=100), default=list)
-    warranty = ArrayField(models.DateField(), default=list)
 
     class Meta:
         ordering = ["-created_at"]
-
-    def clean(self):
-        """
-        Validates that the quantity matches the number of serial numbers and that all serial numbers are unique.
-
-        Raises:
-            ValidationError: If the quantity does not match the number of serial numbers, or if the serial numbers are not unique.
-        """
-        if self.quantity != len(self.serial_numbers):
-            raise ValidationError(
-                "The number of serial numbers must match the quantity.",
-            )
-
-        if len(self.serial_numbers) != len(set(self.serial_numbers)):
-            raise ValidationError("Serial numbers must be unique.")
-
-        if self.quantity != len(self.warranty):
-            raise ValidationError(
-                "The number of warranties must match the quantity.",
-            )
-        super().clean()
 
     def save(self, *args, **kwargs):
 

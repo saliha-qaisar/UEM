@@ -9,7 +9,6 @@ from .order_line_item_serializer import OrderLineItemSerializer
 from .purchase_order_serializer import PurchaseOrderSerializer
 from .item_instance_serializer import ItemInstanceSerializer
 from .item_category_serializer import ItemCategorySerializer
-from .item_subcategory_serializer import ItemSubcategorySerializer
 from .return_line_item_serializer import ReturnLineItemSerializer
 from .return_order_invoice_serializer import ReturnOrderInvoiceSerializer
 from .return_order_serializer import ReturnOrderSerializer
