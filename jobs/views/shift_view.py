@@ -8,7 +8,7 @@ from rest_framework import status
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.models import Employee
-
+from jobs.enums import ShiftResponse
 from jobs.models import Shift, Calendar
 from jobs.serializers import ShiftSerializer
 from jobs.utils import get_shift_for_employee_on_date, map_date_to_week
@@ -65,7 +65,7 @@ class ShiftViewSet(ModelViewSet):
             return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
         except (TypeError, ValueError):
             return Response(
-                {"error": "Please Provide date in valid format. Use YYYY-MM-DD."},
+                {"error": ShiftResponse.SHIFT_400_VALID_FORMAT},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -114,7 +114,7 @@ class ShiftViewSet(ModelViewSet):
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except (TypeError, ValueError):
             return Response(
-                {"error": "Please Provide date in valid format. Use YYYY-MM-DD."},
+                {"error": ShiftResponse.SHIFT_400_VALID_FORMAT},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -142,7 +142,7 @@ class ShiftViewSet(ModelViewSet):
 
             except (TypeError, ValueError):
                 return Response(
-                    {"error": "Please Provide date in valid format. Use YYYY-MM-DD."},
+                    {"error": ShiftResponse.SHIFT_400_VALID_FORMAT},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 

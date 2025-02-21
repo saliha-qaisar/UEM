@@ -3,7 +3,8 @@ from django.core.validators import MinValueValidator
 from datetime import date
 
 from django.forms import ValidationError
-from users.models import Timestamp, Client
+from users.models.timestamp import Timestamp
+from users.models.client import Client
 from .plan import Plan
 
 

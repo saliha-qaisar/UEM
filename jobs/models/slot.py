@@ -1,8 +1,7 @@
 from datetime import date, datetime
 from django.db import models
 from django.forms import ValidationError
-from users.models import Employee, Timestamp
-from .job_sub_category import JobSubcategory
+from users.models.timestamp import Timestamp
 
 
 class Slot(Timestamp):
@@ -10,13 +9,17 @@ class Slot(Timestamp):
     Model to represent time slots for a specific sub-category, including employees assigned to the slot.
     """
 
+    # TODO: After NEW Flow adjust slots to be associated with seggregations
+
     sub_category = models.ForeignKey(
-        JobSubcategory, on_delete=models.CASCADE, related_name="slots"
+        "Category", on_delete=models.CASCADE, related_name="slots"
     )
     start_time = models.TimeField()
     end_time = models.TimeField()
     date = models.DateField()
-    employees = models.ManyToManyField(Employee, related_name="slots", blank=True)
+    employees = models.ManyToManyField(
+        "users.Employee", related_name="slots", blank=True
+    )
 
     def __str__(self):
         return f"{self.sub_category} - {self.date} {self.start_time} - {self.end_time}"

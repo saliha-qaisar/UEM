@@ -1,6 +1,6 @@
 from django.db import models
 
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 from jobs.models import JobCategory
 from jobs.enums import JobType, JOB_TYPE_CHOICES
 from django.core.exceptions import ValidationError
@@ -8,7 +8,7 @@ from django.core.validators import MinValueValidator
 
 
 def validate_duration(value):
-    if value % 15 != 0:  # 15 minutes = 0.25 hours
+    if value % 15 != 0:
         raise ValidationError("Duration must be a multiple of 15 minutes.")
 
 

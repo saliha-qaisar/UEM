@@ -7,4 +7,4 @@ class AttachmentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Attachment
-        fields = ["job", "media", "upload_by"]
+        fields = ["job", "media", "upload_by", "category"]

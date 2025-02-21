@@ -1,9 +1,9 @@
 {
 	"info": {
-		"_postman_id": "9ce38b3c-b5c6-41bb-b64d-d19d500bfe6a",
+		"_postman_id": "09f25249-49c7-4699-8ea0-75cb93f2729a",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "24503488"
+		"_exporter_id": "28483590"
 	},
 	"item": [
 		{
@@ -113,7 +113,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923011002243\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014398711\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -146,7 +146,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398726\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014398711\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -160,18 +160,9 @@
 						{
 							"name": "Get Client By ID",
 							"request": {
-								"auth": {
-									"type": "noauth"
-								},
 								"method": "GET",
-								"header": [
-									{
-										"key": "Authorization",
-										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
-										"type": "text"
-									}
-								],
-								"url": "{{base_user}}/api/users/client/4"
+								"header": [],
+								"url": "{{base_user}}/api/users/client/"
 							},
 							"response": []
 						}
@@ -262,7 +253,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"username\": \"coordinator@gmail.com\",\n    \"password\": \"Abcd1234@\"\n}",
+									"raw": "{\n    \"username\": \"isqqaisar_1@gmail.com\",\n    \"password\": \"Dev123456$\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -320,7 +311,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923011002243\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014147406\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -333,21 +324,42 @@
 							"response": []
 						},
 						{
-							"name": "Employee Signup",
+							"name": "OTP Verify Employee",
 							"request": {
-								"auth": {
-									"type": "noauth"
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923098685028\",\n    \"otp\": \"337915\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
 								},
+								"url": "http://localhost:8000/api/users/employee/otpVerify/",
+								"description": "Generated from cURL: curl -X POST http://localhost:8000/verify/worker/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"phone_number\": \"1234567890\",\n           \"otp\": \"123456\"\n         }'\n"
+							},
+							"response": []
+						},
+						{
+							"name": "Employee Signup",
+							"protocolProfileBehavior": {
+								"disabledSystemHeaders": {
+									"content-type": true
+								}
+							},
+							"request": {
 								"method": "POST",
 								"header": [
 									{
 										"key": "Content-Type",
 										"value": "multipart/form-data; boundary=<calculated when request is sent>"
-									},
-									{
-										"key": "Authorization",
-										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
-										"type": "text"
 									}
 								],
 								"body": {
@@ -360,7 +372,7 @@
 										},
 										{
 											"key": "phone_number",
-											"value": "+923011002244",
+											"value": "+923094147419",
 											"type": "text"
 										},
 										{
@@ -370,28 +382,29 @@
 										},
 										{
 											"key": "first_name",
-											"value": "Hammad",
+											"value": "Saliha_qa_11",
 											"type": "text"
 										},
 										{
 											"key": "last_name",
-											"value": "Baig",
+											"value": "Qaisar",
 											"type": "text"
 										},
 										{
 											"key": "gender",
-											"value": "Male",
+											"value": "Female",
 											"type": "text"
 										},
 										{
 											"key": "effective_date",
-											"value": "2025-08-01",
+											"value": "2025-12-06",
 											"type": "text"
 										},
 										{
 											"key": "designation",
 											"value": "1",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "reporting_to",
@@ -420,7 +433,7 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "1072106095",
+											"value": "1271108079",
 											"type": "text"
 										},
 										{
@@ -431,7 +444,18 @@
 										{
 											"key": "profile_picture",
 											"type": "file",
-											"src": "/Users/dev/Downloads/BMW.jpg"
+											"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.08.36 PM.png"
+										},
+										{
+											"key": "skills",
+											"value": "[1,2]",
+											"type": "text"
+										},
+										{
+											"key": "skills",
+											"value": "",
+											"type": "text",
+											"disabled": true
 										}
 									]
 								},
@@ -442,18 +466,9 @@
 						{
 							"name": "Get Employee By ID",
 							"request": {
-								"auth": {
-									"type": "noauth"
-								},
 								"method": "GET",
-								"header": [
-									{
-										"key": "Authorization",
-										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
-										"type": "text"
-									}
-								],
-								"url": "{{base_user}}/api/users/employee/3"
+								"header": [],
+								"url": "{{base_user}}/api/users/employee"
 							},
 							"response": []
 						},
@@ -488,18 +503,25 @@
 						{
 							"name": "Get All Employee",
 							"request": {
-								"auth": {
-									"type": "noauth"
-								},
 								"method": "GET",
-								"header": [
-									{
-										"key": "Authorization",
-										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
-										"type": "text"
-									}
-								],
-								"url": "{{base_user}}/api/users/employee"
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/users/employee?page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"employee"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
 							},
 							"response": []
 						},
@@ -519,11 +541,36 @@
 										{
 											"key": "profile_picture",
 											"type": "file",
-											"src": "/Users/dev/Downloads/image (1).png"
+											"src": "/Users/dev/Downloads/image (1).png",
+											"disabled": true
+										},
+										{
+											"key": "skills",
+											"value": "2",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "skills",
+											"value": "1",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "shifts",
+											"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [\"9:00AM - 5:00PM\"],\n        \"sunday\": []\n    }",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "effective_date",
+											"value": "2025-09-03",
+											"type": "text",
+											"disabled": true
 										}
 									]
 								},
-								"url": "{{base_user}}/api/users/employee/5/"
+								"url": "{{base_user}}/api/users/employee/6/"
 							},
 							"response": []
 						},
@@ -556,12 +603,12 @@
 									"formdata": [
 										{
 											"key": "shifts",
-											"value": "{\n        \"monday\": [\n            \"12:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\",\n            \"9:00PM - 11:59PM\"\n            \n        ],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n        ],\n        \"thursday\": [\n        ],\n        \"friday\": [\n        ],\n        \"saturday\": [],\n        \"sunday\": []\n    }",
+											"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [\"9:00AM - 5:00PM\"],\n        \"sunday\": []\n    }",
 											"type": "text"
 										},
 										{
 											"key": "phone_number",
-											"value": "+923098685012",
+											"value": "+923098685079",
 											"type": "text"
 										},
 										{
@@ -571,7 +618,7 @@
 										},
 										{
 											"key": "first_name",
-											"value": "Tester",
+											"value": "saliha",
 											"type": "text"
 										},
 										{
@@ -586,13 +633,14 @@
 										},
 										{
 											"key": "effective_date",
-											"value": "2025-12-30",
+											"value": "2025-10-10",
 											"type": "text"
 										},
 										{
 											"key": "designation",
 											"value": "1",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "reporting_to",
@@ -601,7 +649,7 @@
 										},
 										{
 											"key": "skills",
-											"value": "2",
+											"value": "[2]",
 											"type": "text"
 										},
 										{
@@ -621,7 +669,7 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "8920871892",
+											"value": "8920171800",
 											"type": "text"
 										},
 										{
@@ -631,24 +679,176 @@
 										},
 										{
 											"key": "status",
-											"value": "Inactive",
+											"value": "Active",
 											"type": "text"
 										},
 										{
 											"key": "profile_picture",
 											"type": "file",
-											"src": "/Users/dev/Downloads/cats.jpg"
+											"src": "/Users/dev/Desktop/Screenshot 2024-12-04 at 10.36.20 PM.png"
 										},
 										{
 											"key": "skills",
-											"value": "2",
-											"type": "text"
+											"value": "1",
+											"type": "text",
+											"disabled": true
 										}
 									]
 								},
-								"url": "http://localhost:8000/api/users/employee/35/"
+								"url": "http://localhost:8000/api/users/employee/6/"
 							},
-							"response": []
+							"response": [
+								{
+									"name": "Update Employee",
+									"originalRequest": {
+										"method": "PUT",
+										"header": [],
+										"body": {
+											"mode": "formdata",
+											"formdata": [
+												{
+													"key": "shifts",
+													"value": "{\n        \"monday\": [],\n        \"tuesday\": [\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+													"type": "text"
+												},
+												{
+													"key": "phone_number",
+													"value": "+923098685077",
+													"type": "text"
+												},
+												{
+													"key": "base_salary",
+													"value": "999",
+													"type": "text"
+												},
+												{
+													"key": "first_name",
+													"value": "Tester",
+													"type": "text"
+												},
+												{
+													"key": "last_name",
+													"value": "Update",
+													"type": "text"
+												},
+												{
+													"key": "gender",
+													"value": "Male",
+													"type": "text"
+												},
+												{
+													"key": "effective_date",
+													"value": "2025-10-10",
+													"type": "text"
+												},
+												{
+													"key": "designation",
+													"value": "1",
+													"type": "text"
+												},
+												{
+													"key": "reporting_to",
+													"value": "",
+													"type": "text"
+												},
+												{
+													"key": "skills",
+													"value": "2",
+													"type": "text"
+												},
+												{
+													"key": "type",
+													"value": "Contractor",
+													"type": "text"
+												},
+												{
+													"key": "per_job_pay",
+													"value": "",
+													"type": "text"
+												},
+												{
+													"key": "per_hour_pay",
+													"value": "",
+													"type": "text"
+												},
+												{
+													"key": "iqama_number",
+													"value": "8920171892",
+													"type": "text"
+												},
+												{
+													"key": "iqama_expiry_date",
+													"value": "2026-09-01",
+													"type": "text"
+												},
+												{
+													"key": "status",
+													"value": "Inactive",
+													"type": "text"
+												},
+												{
+													"key": "profile_picture",
+													"type": "file",
+													"src": "/Users/dev/Downloads/cats.jpg"
+												},
+												{
+													"key": "skills",
+													"value": "1",
+													"type": "text"
+												}
+											]
+										},
+										"url": "http://localhost:8000/api/users/employee/7/"
+									},
+									"status": "OK",
+									"code": 200,
+									"_postman_previewlanguage": "json",
+									"header": [
+										{
+											"key": "Date",
+											"value": "Mon, 10 Feb 2025 19:04:11 GMT"
+										},
+										{
+											"key": "Server",
+											"value": "WSGIServer/0.2 CPython/3.12.8"
+										},
+										{
+											"key": "Content-Type",
+											"value": "application/json"
+										},
+										{
+											"key": "Vary",
+											"value": "Accept, origin"
+										},
+										{
+											"key": "Allow",
+											"value": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS"
+										},
+										{
+											"key": "X-Frame-Options",
+											"value": "DENY"
+										},
+										{
+											"key": "Content-Length",
+											"value": "1316"
+										},
+										{
+											"key": "X-Content-Type-Options",
+											"value": "nosniff"
+										},
+										{
+											"key": "Referrer-Policy",
+											"value": "same-origin"
+										},
+										{
+											"key": "Cross-Origin-Opener-Policy",
+											"value": "same-origin"
+										}
+									],
+									"cookie": [],
+									"body": "{\n    \"details\": \"Employee account updated successfully.\",\n    \"data\": {\n        \"id\": 7,\n        \"base_salary\": 999,\n        \"designation\": 1,\n        \"reporting_to\": null,\n        \"current_designation\": {\n            \"id\": 1,\n            \"start_date\": \"2025-02-10\",\n            \"end_date\": null,\n            \"name\": \"Cooer\"\n        },\n        \"previous_designations\": [],\n        \"current_reporting_to\": null,\n        \"previous_reporting_to\": [],\n        \"iqama_number\": \"8920171892\",\n        \"iqama_expiry_date\": \"2026-09-01\",\n        \"effective_date\": \"2025-10-10\",\n        \"current_effective_date\": {\n            \"id\": \"2025-10-10\",\n            \"start_date\": \"2025-10-10\",\n            \"end_date\": null\n        },\n        \"previous_effective_date\": [\n            {\n                \"id\": \"2025-08-01\",\n                \"start_date\": \"2025-08-01\",\n                \"end_date\": \"2025-10-10\"\n            }\n        ],\n        \"skills\": [\n            {\n                \"id\": 2,\n                \"created_at\": \"2025-02-10T11:49:36.719094Z\",\n                \"updated_at\": \"2025-02-10T11:49:36.719109Z\",\n                \"name\": \"Deep Cleanse specialist\",\n                \"description\": \"Electrician\",\n                \"is_active\": true\n            },\n            {\n                \"id\": 1,\n                \"created_at\": \"2025-02-10T11:49:18.406550Z\",\n                \"updated_at\": \"2025-02-10T11:49:18.406565Z\",\n                \"name\": \"Cleaner\",\n                \"description\": \"jdkjd\",\n                \"is_active\": true\n            }\n        ],\n        \"timetable\": {\n            \"monday\": [],\n            \"tuesday\": [],\n            \"wednesday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"thursday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"friday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ],\n            \"saturday\": [],\n            \"sunday\": [\n                \"9:00AM - 1:00PM\",\n                \"2:00PM - 4:00PM\"\n            ]\n        },\n        \"email\": \"\",\n        \"first_name\": \"Tester\",\n        \"last_name\": \"Update\",\n        \"phone_number\": \"+923098685077\",\n        \"profile_picture\": null,\n        \"date_of_birth\": null,\n        \"gender\": \"Male\",\n        \"status\": \"Inactive\"\n    }\n}"
+								}
+							]
 						},
 						{
 							"name": "Auth link",
@@ -676,56 +876,35 @@
 						{
 							"name": "otp varify",
 							"request": {
-								"auth": {
-									"type": "noauth"
-								},
-								"method": "POST",
+								"method": "GET",
 								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398726\",\n    \"otp\": \"964411\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "{{base_user}}/api/users/OTP/OtpVerify/"
+								"url": ""
 							},
 							"response": []
 						}
 					]
 				},
 				{
-					"name": "Me",
+					"name": "Logout User",
 					"request": {
 						"auth": {
-							"type": "noauth"
-						},
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM2Mzc0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.KRGRWu_xZhYnME5axLFj-li1kUXIIrbyczpDY2IX-Eo",
-								"type": "text"
+							"type": "bearer",
+							"bearer": {
+								"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTIsImV4cCI6MjUzMDM1MDU2OSwicGhvbmVfbnVtYmVyIjoiKzkyMzE2NDY4NjY0MSJ9.Zg1er20TlPey_Yqm38GCnl6htF7F9jQ9t3ytpoFiYKM"
 							}
-						],
-						"url": "{{base_user}}/api/users/me/"
+						},
+						"method": "POST",
+						"header": [],
+						"url": "http://localhost:8000/api/users/logout/"
 					},
 					"response": []
 				},
 				{
-					"name": "Logout",
+					"name": "me",
 					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoxNzcwNzM1ODk5LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDExIn0.hzOCmUAdjwdwD2z6qxdnccTRzNzVsqWSEnGccFnXacs",
-								"type": "text"
-							}
-						],
-						"url": "{{base_user}}/api/users/logout/"
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/me/"
 					},
 					"response": []
 				}
@@ -1281,6 +1460,87 @@
 						"url": "{{base_url}}/api/jobs/jobs/"
 					},
 					"response": []
+				},
+				{
+					"name": "Get Jobs against Seggregation Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-type/?job_sub_category_type_id=53",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-type",
+								""
+							],
+							"query": [
+								{
+									"key": "job_sub_category_type_id",
+									"value": "53"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs against Sub Category Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-sub-category/?job_sub_category_id=71",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-sub-category",
+								""
+							],
+							"query": [
+								{
+									"key": "job_sub_category_id",
+									"value": "71"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs against Category",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-category/?job_category_id=63",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"get-jobs-against-category",
+								""
+							],
+							"query": [
+								{
+									"key": "job_category_id",
+									"value": "63"
+								}
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -1293,9 +1553,9 @@
 						"method": "PATCH",
 						"header": [],
 						"url": {
-							"raw": "{{base_url}}/api/jobs/categorytype/4/add_parent_of_a_category/?parent_id=3",
+							"raw": "{{base_user}}/api/jobs/categorytype/4/add_parent_of_a_category/?parent_id=3",
 							"host": [
-								"{{base_url}}"
+								"{{base_user}}"
 							],
 							"path": [
 								"api",
@@ -1326,9 +1586,9 @@
 						"method": "PATCH",
 						"header": [],
 						"url": {
-							"raw": "{{base_url}}/api/jobs/categorytype/4/add_child_of_a_category/?child_id=5",
+							"raw": "{{base_user}}/api/jobs/categorytype/4/add_child_of_a_category/?child_id=5",
 							"host": [
-								"{{base_url}}"
+								"{{base_user}}"
 							],
 							"path": [
 								"api",
@@ -1358,7 +1618,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_url}}/api/jobs/categorytype"
+						"url": "{{base_user}}/api/jobs/categorytype"
 					},
 					"response": []
 				},
@@ -1367,7 +1627,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_url}}/api/jobs/categorytype/get_all_herarchy/"
+						"url": "{{base_user}}/api/jobs/categorytype/get_all_hierarchy/"
 					},
 					"response": []
 				}
@@ -1627,7 +1887,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n        \"name\": \"New  Introduced\",\n        \"description\": \"hello worls\",\n        \"is_active\": true\n    }\n\n",
+							"raw": "{\n        \"name\": \"Electric Kitchen Cleaninng\",\n        \"description\": \"hello world\",\n        \"is_active\": true\n    }\n\n",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1751,6 +2011,1309 @@
 						}
 					},
 					"response": []
+				}
+			]
+		},
+		{
+			"name": "Category",
+			"item": [
+				{
+					"name": "Get All Categories with sub categories",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/job-categories"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Sub Categories of a Category",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/job-sub-categories?job_category_id=71",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"job-sub-categories"
+							],
+							"query": [
+								{
+									"key": "job_category_id",
+									"value": "71"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Catgeory",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Saliha-Electric",
+									"type": "text"
+								},
+								{
+									"key": "children[0][name]",
+									"value": "Saliha-Electric-sub-1",
+									"type": "text"
+								},
+								{
+									"key": "children[0][description]",
+									"value": "kiitchen ceaning skmkksi",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][name]",
+									"value": "Saliha-Electric-sub-type-1",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][job_type]",
+									"value": "Fixed",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][price]",
+									"value": "24",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][number_of_hours]",
+									"value": "8",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][no_of_employees]",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][name]",
+									"value": "Saliha-Electric-sub-type-2",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][price]",
+									"value": "89",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][skills]",
+									"value": "[1,2]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][skills]",
+									"value": "[1]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.02.04 PM.png"
+								},
+								{
+									"key": "children[0][images][1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+								},
+								{
+									"key": "children[1][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+								},
+								{
+									"key": "children[1][images][1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+								},
+								{
+									"key": "children[1][name]",
+									"value": "Saliha-Lounge Cleaning-Electrical-sub-2",
+									"type": "text"
+								},
+								{
+									"key": "children[1][description]",
+									"value": "jsjjskks",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][name]",
+									"value": "Saliha-Lounge-sub-type-2",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][price]",
+									"value": "99",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][skills]",
+									"value": "[2]",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/category/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Category with ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/63/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Category",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/74/"
+					},
+					"response": []
+				},
+				{
+					"name": "Put Category",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Put-Category-3",
+									"type": "text"
+								},
+								{
+									"key": "children[0][id]",
+									"value": "90",
+									"type": "text"
+								},
+								{
+									"key": "children[0][name]",
+									"value": "Put-Category-sub",
+									"type": "text"
+								},
+								{
+									"key": "children[0][description]",
+									"value": "updated description",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][id]",
+									"value": "85",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[0][type][0][name]",
+									"value": "hello-world",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][job_type]",
+									"value": "Fixed",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][price]",
+									"value": "900000",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][number_of_hours]",
+									"value": "4",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][no_of_employees]",
+									"value": "20",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][name]",
+									"value": "print-pyt",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][price]",
+									"value": "80",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][0][skills]",
+									"value": "[3]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][1][skills]",
+									"value": "[4]",
+									"type": "text"
+								},
+								{
+									"key": "children[1][id]",
+									"value": "92",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[1][name]",
+									"value": "new sub 2 -again",
+									"type": "text"
+								},
+								{
+									"key": "children[1][description]",
+									"value": "New Added children Description",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][id]",
+									"value": "86",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[1][type][0][name]",
+									"value": "hello-workd",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][job_type]",
+									"value": "Hourly",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][price]",
+									"value": "876",
+									"type": "text"
+								},
+								{
+									"key": "children[1][type][0][skills]",
+									"value": "[3,4]",
+									"type": "text"
+								},
+								{
+									"key": "children[1][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/child-1-0.png"
+								},
+								{
+									"key": "children[0][type][1][id]",
+									"value": "83",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[0][images][0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/child-0-0.png"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/category/89/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Sub Category",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/del-sub-categories/?sub-category-id=94",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"del-sub-categories",
+								""
+							],
+							"query": [
+								{
+									"key": "sub-category-id",
+									"value": "94"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Inventories",
+			"item": [
+				{
+					"name": "Inventory",
+					"item": [
+						{
+							"name": "Get All Inventories",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Inventory by Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Inventory",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"vendor\":6\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Inventory",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory/1/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Item",
+					"item": [
+						{
+							"name": "Get all items",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Item by id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Item",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Item",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Ergonomic Office Chair 2\",\n  \"description\": \"A comfortable office chair with lumbar support.\",\n  \"type\": \"Stock\",\n  \"sub_category\": 1,\n  \"manufacturer\": \"OfficeComfort\",\n  \"purchase_price\": 120.50,\n  \"selling_price\": 180.75,\n  \"measurement_unit\": \"pcs\",\n  \"is_consumable\": false,\n    \"barcode\": \"1234567890123\"\n\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Item",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"description\":\"New description for item\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item/1/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ItemAssignment",
+					"item": [
+						{
+							"name": "Get All item Assignment",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-assignment/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get One Assignment",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-assignment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Assignment",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"item_instance\":1,\n    \"employee\":2\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item-assignment/"
+							},
+							"response": []
+						},
+						{
+							"name": "DeleteAssignment",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-assignment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "UpdateAssignment",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-assignment/1/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "PurchaseOrder",
+					"item": [
+						{
+							"name": "Get All Purchase Order",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/purchase-order/"
+							},
+							"response": []
+						},
+						{
+							"name": "GetPurchaseOrderById",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/purchase-order/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "UpdatePurchaseOrder",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"status\":\"Delivered\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/purchase-order/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Purchase Order",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/purchase-order/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Purchase Order",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"vendor\": 6,\n  \"procurement\": 1,\n  \"order_date\": \"2024-02-14\",\n  \"total_amount\": 1500.0,\n  \"status\":\"Order Placed\",\n  \"line_items\": [\n    {\n      \"item\": 1,\n      \"quantity\": 3,\n      \"line_total\": 1500.0,\n      \"serial_numbers\": [\"SN12345\", \"SN12346\", \"SN12347\"],\n      \"warranty\": [\"2026-02-14\", \"2026-02-14\", \"2026-02-14\"]\n    }\n  ]\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/purchase-order/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Procurement",
+					"item": [
+						{
+							"name": "Get All Procurement",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/procurement/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Procurement by Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/procurement/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Procurement",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"status\":\"Order Placed\"\n    // In Progress\n    // Dispatched\n    // Delivered\n    // Partially Delivered\n    // Received\n    // Completed\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/procurement/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Procurement",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/procurement/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Procurement",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"date\": \"2024-02-14\",\n  \"department\": \"Procurement\",\n  \"status\": \"Dispatched\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/procurement/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "InventoryDispute",
+					"item": [
+						{
+							"name": "Get All Inventory Dispute",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-dispute/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Inventory Dispute by Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-dispute/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Inventory Dispute",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"status\":\"Closed\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-dispute/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Inventory Dispute",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-dispute/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Inventory Dispute",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"inventory_invoice\": 1,\n  \"dispute_date\": \"2025-02-14\",\n  \"dispute_reason\": \"Incorrect item quantity received\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-dispute/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "InventoryInvoice",
+					"item": [
+						{
+							"name": "Get All Inventory invoice",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-invoice/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Inventory Invoice By Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Inventory invoice",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"status\":\"Failed\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Inventory Invoice",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Inventory Invoice",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"purchase_order\": 1,\n  \"invoice_date\": \"2025-02-14\",\n  \"amount_due\": 1500.50,\n  \"payment_status\": \"Completed\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-invoice/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "OrderLineItem",
+					"item": [
+						{
+							"name": "Get All Order Line Item",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/order-line-item/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Order Line item By id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/order-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Order Line Item",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/order-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Order Line Item",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/order-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Order Line Item",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n      \"item\": 2,\n      \"purchase_order\":1,\n      \"quantity\": 3,\n      \"line_total\": 1500.0,\n      \"serial_numbers\": [\"SN12349\", \"SN12340\", \"SN12343\"],\n      \"warranty\": [\"2026-02-14\", \"2026-02-14\", \"2026-02-14\"]\n    }",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/order-line-item/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "InventoryPayment",
+					"item": [
+						{
+							"name": "Get All Inventory Payment",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-payment/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Inventory Payment by Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Inventory Payment",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"mode\":\"Online payment\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Inventory Payment",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/inventory-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Inventory Payment",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"inventory_invoice\": 1,\n  \"date\": \"2025-02-14\",\n  \"amount\": 500.75,\n  \"mode\": \"Bank Transfer\",\n  \"status\": \"Completed\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-payment/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ItemCategory",
+					"item": [
+						{
+							"name": "Get All Item Category",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-category/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Item Category By Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-category/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Item Category",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"description\":\"bro thak gya hu mai\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item-category/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Item Category",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-category/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Item Category",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Clothing 2\",\n    \"description\": \"Men's and women's clothing including shirts and trousers.\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item-category/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ItemSubcategory",
+					"item": [
+						{
+							"name": "Get All Item Sub Category",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-subcategory/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Item Sub Category By Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Item Subcategory",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"description\":\"mujhy maaf kr dooo\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Item Subcategory",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Item Sub category",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Office Chairs 1\",\n  \"description\": \"Ergonomic chairs suitable for office use.\",\n  \"category\": 2\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/item-subcategory/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ReturnLineItem",
+					"item": [
+						{
+							"name": "Get All Return Line Item",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-line-item/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Return Line Item By Id",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Return Line Item",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Return Line item",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-line-item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Return Line item",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-line-item/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ReturnOrder",
+					"item": [
+						{
+							"name": "Get All Return Order",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Return Order by ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Return Order",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Return Order",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Return Order",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"order_date\": \"2025-02-14\",\n  \"status\": \"Pending\",\n  \"total_amount\": 250.00\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/return-order/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ReturnOrderInvoice",
+					"item": [
+						{
+							"name": "Get All Return Order Invoice",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-invoice/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Return Order Invoice ById",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Return Order Invoice",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Return Order Invoice",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-invoice/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Return Order Invoice",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-invoice/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ReturnOrderPayment",
+					"item": [
+						{
+							"name": "Get All Return Order Payment",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-payment/"
+							},
+							"response": []
+						},
+						{
+							"name": "GetReturnOrderPaymentById",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "UpdateReturnOrderPayment",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete ReturnOrderPayment",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-payment/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Create ReturnOrderPayment",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/return-order-payment/"
+							},
+							"response": []
+						}
+					]
 				}
 			]
 		}

@@ -1,12 +1,25 @@
 import calendar
 from datetime import date, datetime, timedelta
+from dateutil.relativedelta import relativedelta
 
 from django.forms import ValidationError
 from jobs.models import Shift, Calendar
 from django.core.exceptions import ObjectDoesNotExist
+from django.db.models import Max
 
 from jobs.constants import day_mapping, MAX_SHIFTS_MONTH
 from jobs.utils.calendar_utility import get_num_weeks_sunday_start
+from celery import shared_task
+
+ios_day_mapping = {
+    0: "sunday_shifts",
+    1: "monday_shifts",
+    2: "tuesday_shifts",
+    3: "wednesday_shifts",
+    4: "thursday_shifts",
+    5: "friday_shifts",
+    6: "saturday_shifts",
+}
 
 
 def check_overlap_shifts(shifts):
@@ -20,7 +33,6 @@ def check_overlap_shifts(shifts):
     bool: True if the shifts are valid, Otherwise raises a ValidationError.
     """
     for day, shift_list in shifts.items():
-        # Convert each shift time range into a tuple of (start_time, end_time) as datetime objects
         converted_shifts = []
 
         for shift in shift_list:
@@ -29,18 +41,15 @@ def check_overlap_shifts(shifts):
             end_time = datetime.strptime(end, "%I:%M%p")
 
             if end_time < start_time:
-                # If the end time is less than the start time, it means it crosses midnight
                 end_time = end_time.replace(day=start_time.day + 1)
 
             converted_shifts.append((start_time, end_time))
 
-        # Check for overlaps
         for i in range(len(converted_shifts)):
             for j in range(i + 1, len(converted_shifts)):
                 start1, end1 = converted_shifts[i]
                 start2, end2 = converted_shifts[j]
 
-                # Check if there is an overlap
                 if (start1 < end2) and (start2 < end1):
                     raise ValidationError(f"Shifts overlap on {day}")
 
@@ -65,23 +74,21 @@ def convert_shifts_to_24_hour_format(shifts_dict):
         if "AM" in time_str:
             time_str = time_str.replace("AM", "").strip()
             if time_str.startswith("12"):
-                return time_str.replace("12", "00")  # Midnight (12 AM) adjustment
+                return time_str.replace("12", "00")
             else:
                 return time_str
-        else:  # PM case
+        else:
             time_str = time_str.replace("PM", "").strip()
             if time_str.startswith("12"):
-                return time_str  # Noon (12 PM) remains unchanged
+                return time_str
             else:
                 hour, minute = time_str.split(":")
-                hour = str(int(hour) + 12)  # Convert to 24-hour format
+                hour = str(int(hour) + 12)
                 return f"{hour}:{minute}"
 
-    # Create a new dictionary to hold the converted shifts
     converted_shifts = {}
     try:
 
-        # Convert each day's shifts
         for day, shifts in shifts_dict.items():
             converted_shifts[day] = [
                 f"{to_24_hour_format(start)} - {to_24_hour_format(end)}"
@@ -110,11 +117,11 @@ def convert_shifts_to_12_hour_format(shifts_dict):
         hour, minute = map(int, time_str.split(":"))
         suffix = "AM"
         if hour == 0:
-            hour = 12  # Midnight
+            hour = 12
         elif hour >= 12:
             suffix = "PM"
             if hour > 12:
-                hour -= 12  # Convert to 12-hour format
+                hour -= 12
         return f"{hour}:{minute:02}{suffix}"
 
     converted_shifts = {}
@@ -139,7 +146,6 @@ def map_date_to_week(year, month, day):
 
     week = (total_days // 7) + 1
 
-    # Ensuring the week is valid
     weeks_in_month = get_num_weeks_sunday_start(year, month)
 
     if not (1 <= week <= weeks_in_month):
@@ -149,6 +155,33 @@ def map_date_to_week(year, month, day):
         )
 
     return week
+
+
+def calculate_week_of_date(date):
+    # Ensure the input date is a datetime object
+    if isinstance(date, str):
+        date = datetime.strptime(date, "%Y-%m-%d")
+
+    year = date.year
+    month = date.month
+    day = date.day
+
+    # Get the first day of the month and its weekday
+    first_day_of_month = calendar.monthrange(year, month)[0]  # 0=Monday, 6=Sunday
+    num_days_in_month = calendar.monthrange(year, month)[1]
+
+    # Determine adjusted first weekday for Sunday start
+    adjusted_first_weekday = (
+        first_day_of_month + 1
+    ) % 7  # Convert Monday=0 to Sunday=0
+
+    # Calculate the week number
+    # The formula here takes into account the days up to the given date plus days from the previous week
+    week_num = (
+        day + adjusted_first_weekday + 6
+    ) // 7  # +6 ensures we round up correctly
+
+    return week_num
 
 
 def get_shift_for_employee_on_date(
@@ -174,7 +207,7 @@ def get_shift_for_employee_on_date(
         year = given_date.year
         month = given_date.month
         day = given_date.day
-        week = map_date_to_week(year, month, day)
+        week = calculate_week_of_date(given_date)
         filters.update({"year": year, "month": month, "week": week})
     if month:
         filters["month"] = month
@@ -217,8 +250,6 @@ def get_shift_for_employee_on_date(
                 shifts_by_day[employee_name][week_str] = {}
 
             if given_date:
-                # Data for specific Date
-
                 day_of_week = given_date.weekday()
                 day_field = day_mapping[day_of_week]
 
@@ -226,7 +257,6 @@ def get_shift_for_employee_on_date(
                 if shift_data:
                     shifts_by_day[employee_name][week_str][day_field] = shift_data
             else:
-                # if date is not mentioned than data for all Calendar objects based on year or month and in case of absence of these params all the records present in DB.
 
                 for day_field in day_mapping.values():
                     shift_data = getattr(shift, day_field, None)
@@ -241,23 +271,16 @@ def get_shift_for_employee_on_date(
 
 def get_end_date(effective_date, max_month):
     """Calculate the end date based on the effective date and the maximum number of months."""
-    # Start with the effective year and month
     year = effective_date.year
     month = effective_date.month
 
-    # Calculate the target month and year
     month += max_month
 
     if month > 12:
-        year += 1
-        month -= 12
+        month = 12
 
     # If the original effective date is in November or December, the end date should be December 31
-    if effective_date.month in (11, 12):
-        year = effective_date.year  # Stay in the same year
-        month = 12  # Always return December for Nov & Dec effective dates
 
-    # Get the last day of the target month
     last_day = calendar.monthrange(year, month)[1]
     return date(year, month, last_day)
 
@@ -269,6 +292,40 @@ def daterange(start_date, end_date):
 
 
 def add_shifts_for_effective_date(employee, effective_date, shifts_dict):
+    """
+    Add shifts to the Shift model based on the effective date for the relevant weeks within the same year.
+
+    Args:
+        employee: The employee object.
+        effective_date (datetime.date): The date from which shifts are based.
+        shifts_dict (dict): A dictionary containing shifts for each day of the week.
+
+    """
+    try:
+        effective_date = effective_date
+        last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
+
+        for given_date in daterange(effective_date, last_date):
+
+            shift_data = shifts_dict[day_mapping[given_date.weekday()]]
+
+            week = calculate_week_of_date(given_date)
+
+            calendar, _ = Calendar.objects.get_or_create(
+                employee=employee,
+                year=given_date.year,
+                month=given_date.month,
+                week=week,
+            )
+            shift, created = Shift.objects.update_or_create(
+                calendar=calendar,
+                defaults={day_mapping[given_date.weekday()]: shift_data},
+            )
+    except Exception as e:
+        raise ValidationError(f"Error Adding shifts: {str(e)}")
+
+
+def update_shifts_for_effective_date(employee, effective_date, shifts_dict):
     """
     Add shifts to the Shift model based on the effective date for the relevant weeks within the same year.
 
@@ -302,36 +359,54 @@ def add_shifts_for_effective_date(employee, effective_date, shifts_dict):
         raise ValidationError(f"Error updating shifts: {str(e)}")
 
 
-def update_shifts_for_effective_date(employee, effective_date, shifts_dict):
+@shared_task
+def create_employee_shifts():
     """
-    Add shifts to the Shift model based on the effective date for the relevant weeks within the same year.
-
-    Args:
-        employee: The employee object.
-        effective_date (datetime.date): The date from which shifts are based.
-        shifts_dict (dict): A dictionary containing shifts for each day of the week.
-
+    Fetch all employees and create their shifts.
     """
-    try:
-        effective_date = effective_date.date()
-        last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
+    from users.models import Employee
 
-        for given_date in daterange(effective_date, last_date):
+    shift_calendar_ids = Shift.objects.values_list("calendar_id", flat=True).distinct()
 
-            shift_data = shifts_dict[day_mapping[given_date.weekday()]]
+    if not shift_calendar_ids:
+        return "No shifts found in the database."
 
-            week = map_date_to_week(given_date.year, given_date.month, given_date.day)
+    highest_calendar_ids = (
+        Calendar.objects.filter(id__in=shift_calendar_ids)
+        .values("employee")
+        .annotate(max_calendar_id=Max("id"))
+    )
 
-            calendar, _ = Calendar.objects.get_or_create(
-                employee=employee,
-                year=given_date.year,
-                month=given_date.month,
-                week=week,
-            )
-            if shift_data != []:
-                shift, created = Shift.objects.update_or_create(
-                    calendar=calendar,
-                    defaults={day_mapping[given_date.weekday()]: shift_data},
+    if not highest_calendar_ids:
+        return "No matching calendar records found."
+
+    result = Calendar.objects.filter(
+        id__in=[item["max_calendar_id"] for item in highest_calendar_ids]
+    ).values("employee", "id", "year", "month")
+
+    if not result:
+        return "No valid calendar records found for employees."
+
+    current_year = datetime.now().year
+    current_month = datetime.now().month
+    current_date = datetime.now().date()
+    next_month_first_day = current_date.replace(day=1) + relativedelta(months=1)
+
+    for record in result:
+        if record["year"] <= current_year and record["month"] <= current_month:
+            try:
+                employee = Employee.objects.get(id=record["employee"])
+
+                if not hasattr(employee, "shifts") or not employee.shifts:
+                    continue
+
+                shifts_con = convert_shifts_to_24_hour_format(
+                    shifts_dict=employee.shifts
                 )
-    except Exception as e:
-        raise ValidationError(f"Error updating shifts: {str(e)}")
+                add_shifts_for_effective_date(
+                    employee, next_month_first_day, shifts_con
+                )
+            except Employee.DoesNotExist:
+                continue
+
+    return f"Employee shifts added successfully!"

@@ -5,6 +5,7 @@ from users.authentications import UserLoggedInAuthentication
 from rest_framework.permissions import IsAuthenticated
 from users.permissions import CustomUserPermission
 from rest_framework.response import Response
+from users.enums import TaskResponse
 
 
 class TaskStatusViewSet(viewsets.ViewSet):
@@ -26,7 +27,8 @@ class TaskStatusViewSet(viewsets.ViewSet):
 
         if not task_id:
             return Response(
-                {"error": "Task ID is required."}, status=status.HTTP_400_BAD_REQUEST
+                {"error": TaskResponse.TASK_400_QUERY_PARAMS},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         result = AsyncResult(task_id)
@@ -41,6 +43,6 @@ class TaskStatusViewSet(viewsets.ViewSet):
             response_data["error"] = str(result.result)
 
         return Response(
-            {"details": "Task status retrieved successfully.", "data": response_data},
+            {"details": TaskResponse.TASK_200_STATUS_RETERIVE, "data": response_data},
             status=status.HTTP_200_OK,
         )

@@ -8,7 +8,7 @@ class EmployeeResponse(StrEnum):
     """
 
     EMPLOYEE_400_CREATION_ERROR = (
-        "An error occurred while creating the employee account"
+        "An error occurred while creating the employee account."
     )
     EMPLOYEE_400_UPDATION_ERROR = (
         "An error occurred while updating the employee account."
@@ -18,3 +18,10 @@ class EmployeeResponse(StrEnum):
         "Employee account created successfully. Authentication link has been sent."
     )
     EMPLOYEE_200_UPDATION = "Employee account has been successfully updated."
+    EMPLOYEE_400_UNSUPPORTED_DEVICE = "Unsupported Device."
+    EMPLOYEE_400_VERIFYING_LINK = (
+        "Error occurred while verifying the authentication link."
+    )
+    EMPLOYEE_202_BULK_CREATION = "Bulk employee creation started."
+    EMPLOYEE_400_INVALID_FORMAT = "Invalid file type."
+    EMPLOYEE_400_SHEET_REQUIRED = "Sheet is required."

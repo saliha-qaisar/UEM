@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from users.models import Vendor
 from users.serializers import VendorSerializer, VendorRegistrationSerializer
 from users.utils import format_serializer_errors
+from users.enums import VendorResponse
 
 
 class VendorViewSet(viewsets.ModelViewSet):
@@ -17,14 +18,14 @@ class VendorViewSet(viewsets.ModelViewSet):
                 serializer.save()
                 return Response(
                     {
-                        "details": "Vendor account created successfully",
+                        "details": VendorResponse.VENDOR_201_CREATION,
                         "data": serializer.data,
                     },
                     status=status.HTTP_201_CREATED,
                 )
             return Response(
                 {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(

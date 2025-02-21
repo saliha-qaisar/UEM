@@ -2,7 +2,21 @@ import calendar
 import random
 from datetime import date, datetime, timedelta, time
 from django.core.management.base import BaseCommand
-from jobs.models import JobCategory, JobSubcategory, Calendar, Shift, Slot, Booking, Job
+from django.forms import ValidationError
+from jobs.enums import CategoryTypes
+from jobs.models import (
+    JobCategory,
+    JobSubcategory,
+    Calendar,
+    Shift,
+    Slot,
+    Booking,
+    Job,
+    Category,
+    CategoryType,
+    AllowedParentType,
+    CategoryUnitPrice,
+)
 from users.models import Employee, Client
 from django.utils.timezone import now
 from jobs.constants import day_mapping, month_mapping
@@ -46,33 +60,103 @@ class Command(BaseCommand):
     help = "Seed database with sample data for jobs-related models."
 
     def handle(self, *args, **kwargs):
-
-        self.seed_calendars()
+        self.seed_categories_types()
+        # self.seed_job_categories()
+        # self.seed_job_subcategories()
+        # self.seed_job()
+        # self.seed_calendars()
+        # self.seed_shifts()
+        # self.seed_slots()
+        # self.seed_bookings()
         self.stdout.write(self.style.SUCCESS("Successfully seeded database!"))
 
+    def seed_categories_types(self):
+
+        job_category, created = CategoryType.objects.get_or_create(
+            name=CategoryTypes.JOB_CATEGORY.value
+        )
+
+        job_sub_category, created = CategoryType.objects.get_or_create(
+            name=CategoryTypes.JOB_SUB_CATEGORY.value
+        )
+
+        if not AllowedParentType.objects.filter(
+            parent_entity_type=job_category, child_entity_type=job_sub_category
+        ).exists():
+            AllowedParentType.objects.create(
+                parent_entity_type=job_category, child_entity_type=job_sub_category
+            )
+            self.stdout.write(
+                self.style.SUCCESS(f"Set job-category as parent of job-sub-category")
+            )
+
     def seed_job_categories(self):
-        categories = ["Plumbing", "Electrical", "Cleaning", "Carpentry"]
+        """
+        Creates sample Categories, if they don't already exist.
+
+        Currently hard-coded to create the categories:
+        - Plumbing
+        - Electrical
+        - Cleaning
+        - Carpentry
+        """
+        categories = ["Electrical", "Plumbing", "Cleaning", "Carpentry"]
+        category_type, _ = CategoryType.objects.get_or_create(
+            name=Category.JOB_CATEGORY.value
+        )
         for name in categories:
-            JobCategory.objects.get_or_create(name=name)
+            # Check if category already exists
+            if not Category.objects.filter(
+                name=name, category_type=category_type
+            ).exists():
+                category = Category(
+                    name=name,
+                    category_type=category_type,
+                    no_of_employees=1,
+                    is_active=True,
+                )
+                category.save()  # Save manually instead of using get_or_create()
+                print(f"Created: {category}")
 
     def seed_job_subcategories(self):
-        categories = JobCategory.objects.all()
+        categories = list(Category.objects.filter(category_type__name="job-category"))
+        sub_category_type, _ = CategoryType.objects.get_or_create(
+            name="job-sub-category"
+        )
+        price_per_unit = CategoryUnitPrice(
+            title_of_unit="Number of Lights", unit=1, price=50.0
+        )
+
         subcategories = [
-            {"name": "Fix Leaks", "price": 50.0, "duration": 1.0},
-            {"name": "Install Lights", "price": 100.0, "duration": 2.0},
-            {"name": "Deep Cleaning", "price": 150.0, "duration": 3.0},
-            {"name": "Furniture Assembly", "price": 80.0, "duration": 1.5},
+            {"name": "Install Lights", "duration": 30},
+            {"name": "Fix Leaks", "duration": 45},
+            {"name": "Deep Cleaning", "duration": 60},
+            {"name": "Furniture Assembly", "duration": 90},
         ]
 
-        for subcat in subcategories:
-            subcategory, created = JobSubcategory.objects.get_or_create(
-                name=subcat["name"],
-                defaults={
-                    "price": subcat["price"],
-                    "duration": subcat["duration"],
-                },
-            )
-            subcategory.parent_categories.set(random.sample(list(categories), k=2))
+        for i, subcat in enumerate(subcategories):
+            parent_category = categories[i] if i < len(categories) else None
+
+            try:
+                with transaction.atomic():
+                    # Create subcategory
+                    subcategory = Category.objects.create(
+                        name=subcat["name"],
+                        category_type=sub_category_type,
+                        parent_category=parent_category,
+                        duration=subcat["duration"],
+                        no_of_employees=1,
+                        is_active=True,
+                    )
+
+                    # Add price_per_unit before validation kicks in
+                    subcategory.price_per_unit.add(price_per_unit)
+
+                    # Validate and save again
+                    subcategory.full_clean()  # Ensure all validations pass
+                    subcategory.save()  # Save the changes
+            except ValidationError as e:
+                print(f"⚠️ Validation Error for : {e}")
 
     def seed_job(self):
         client = Client.objects.first()

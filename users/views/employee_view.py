@@ -2,25 +2,24 @@ from datetime import datetime
 import json
 import os
 import urllib.parse
-import json
 
 
 from django.core.cache import cache
-from rest_framework.parsers import MultiPartParser
+from django.db import transaction
 from django.shortcuts import redirect, render
 from django.forms import ValidationError
-from dotenv import load_dotenv
+from django_filters.rest_framework import DjangoFilterBackend
+
+from rest_framework.filters import SearchFilter
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.parsers import MultiPartParser
+from rest_framework.pagination import PageNumberPagination
 
-from jobs.utils.calendar_utility import create_calendar_for_employee
 from jobs.utils.shift_utility import (
-    add_shifts_for_effective_date,
-    convert_shifts_to_24_hour_format,
     check_overlap_shifts,
-    update_shifts_for_effective_date,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
@@ -43,9 +42,9 @@ from users.utils import (
     format_serializer_errors,
 )
 from users.utils.celery_utils import process_csv_worker
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter
 from users.filter_sets import EmployeeFilter
+
+from dotenv import load_dotenv
 
 load_dotenv(override=True)
 
@@ -76,6 +75,12 @@ def validate_employee_request(request):
         raise ValidationError("Effective date cannot be in the past.")
 
 
+class EmployeePagination(PageNumberPagination):
+    page_size = 7
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+
 class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.all()
     serializer_class = EmployeeSerializer
@@ -84,6 +89,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = ["first_name", "last_name", "phone_number", "iqama_number"]
     filterset_class = EmployeeFilter
+    pagination_class = EmployeePagination
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
@@ -106,80 +112,64 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
-        try:
-            post_data = request.POST.copy()
-            validate_employee_request(post_data)
+        with transaction.atomic():
+            try:
+                post_data = request.POST.copy()
+                validate_employee_request(post_data)
 
-            shifts_string = post_data["shifts"]
-            post_data.pop("shifts")
-            if shifts_string:
-                shifts_dict = json.loads(shifts_string)
+                shifts_string = post_data["shifts"]
+                if shifts_string:
+                    shifts_dict = json.loads(shifts_string)
 
-            effective_date = post_data["effective_date"]
-            effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-            post_data["profile_picture"] = request.FILES.get("profile_picture", None)
+                effective_date = post_data["effective_date"]
+                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                post_data["profile_picture"] = request.FILES.get(
+                    "profile_picture", None
+                )
+                post_data["shifts"] = json.dumps(shifts_dict)
 
-            serializer = EmployeeRegistrationSerializer(data=post_data)
-            if serializer.is_valid():
-                employee = serializer.save()
+                serializer = EmployeeRegistrationSerializer(data=post_data)
+                if serializer.is_valid():
+                    employee = serializer.save()
+                    auth_link = generate_auth_link(employee)
+                    if os.environ.get("ENVIRONMENT") == "production":
+                        send_auth_link(employee.phone_number, auth_link)
+                        return Response(
+                            {
+                                "details": EmployeeResponse.EMPLOYEE_201_CREATION_AND_AUTH_LINK,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                    else:
+                        return Response(
+                            {
+                                "details": EmployeeResponse.EMPLOYEE_201_CREATION,
+                                "data": serializer.data,
+                                "auth_link": auth_link,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                raise ValidationError(format_serializer_errors(serializer=serializer))
 
-                create_calendar_for_employee(employee, month=effective_date.month)
-                try:
-                    shifts_con = convert_shifts_to_24_hour_format(
-                        shifts_dict=shifts_dict
-                    )
-                    add_shifts_for_effective_date(employee, effective_date, shifts_con)
-                except Exception as e:
-                    employee.delete()
-                    return Response(
-                        {
-                            "error": f"{E}{str(e)}",
-                        },
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-
-                auth_link = generate_auth_link(employee)
-                if os.environ.get("ENVIRONMENT") == "production":
-
-                    send_auth_link(employee.phone_number, auth_link)
-
-                    return Response(
-                        {
-                            "details": EmployeeResponse.EMPLOYEE_201_CREATION_AND_AUTH_LINK,
-                            "data": serializer.data,
-                        },
-                        status=status.HTTP_201_CREATED,
-                    )
-                else:
-
-                    return Response(
-                        {
-                            "details": EmployeeResponse.EMPLOYEE_201_CREATION,
-                            "data": serializer.data,
-                            "auth_link": auth_link,
-                        },
-                        status=status.HTTP_201_CREATED,
-                    )
-            return Response(
-                {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        except Exception as e:
-            employee.delete()
-            return Response(
-                {
-                    "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {str(e)}",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            except Exception as e:
+                transaction.set_rollback(True)
+                return Response(
+                    {
+                        "error": f"{EmployeeResponse.EMPLOYEE_201_CREATION} {str(e)}",
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
     def update(self, request, *args, **kwargs):
         try:
+
             post_data = request.POST.copy()
             validate_employee_request(post_data)
             shifts_string = post_data["shifts"]
             post_data.pop("shifts")
+            shifts_dict = {}
+
             if shifts_string:
                 shifts_dict = json.loads(shifts_string)
 
@@ -187,16 +177,15 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
 
             instance = self.get_object()
+            post_data["shifts"] = json.dumps(shifts_dict)
             post_data["profile_picture"] = request.FILES.get("profile_picture", None)
             serializer = EmployeeSerializer(instance, data=post_data)
             if serializer.is_valid():
-                shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts_dict)
-                update_shifts_for_effective_date(instance, effective_date, shifts_con)
                 serializer.save()
 
                 return Response(
                     {
-                        "details": "Employee account updated successfully.",
+                        "details": EmployeeResponse.EMPLOYEE_200_UPDATION,
                         "data": serializer.data,
                     },
                     status=status.HTTP_200_OK,
@@ -232,24 +221,21 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
             if effective_date != None:
                 effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-                if effective_date <= datetime.now():
+                if effective_date < datetime.now():
                     raise ValidationError("Effective date cannot be in the past.")
+            instance = self.get_object()
+            shifts_dict = {}
 
             if shifts != []:
+
                 post_data.pop("shifts")
                 if shifts:
                     shifts_dict = json.loads(shifts)
 
-            instance = self.get_object()
-            serializer = EmployeeSerializer(instance, data=request.data, partial=True)
+                post_data["shifts"] = json.dumps(shifts_dict)
+            serializer = EmployeeSerializer(instance, data=post_data, partial=True)
             if serializer.is_valid():
-                serializer.save()
-                if shifts != []:
-                    shifts_con = convert_shifts_to_24_hour_format(shifts_dict=shifts)
-                    update_shifts_for_effective_date(
-                        instance, effective_date, shifts_con
-                    )
-
+                serializer.update(instance, validated_data=post_data, partial=True)
                 return Response(
                     {
                         "details": EmployeeResponse.EMPLOYEE_200_UPDATION,
@@ -283,7 +269,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             if user.is_blocked:
                 return Response(
-                    {"error": "You are blocked."}, status=status.HTTP_400_BAD_REQUEST
+                    {"error": UserResponse.USER_400_BLOCKED},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
 
             if user:
@@ -368,7 +355,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
         if not token:
             return Response(
-                {"error": "Token is required."}, status=status.HTTP_400_BAD_REQUEST
+                {"error": UserResponse.USER_401_UNAUTHORIZED},
+                status=status.HTTP_401_UNAUTHORIZED,
             )
 
         try:
@@ -415,12 +403,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
 
             return Response(
-                {"message": "Unsupported device."}, status=status.HTTP_400_BAD_REQUEST
+                {"message": EmployeeResponse.EMPLOYEE_400_UNSUPPORTED_DEVICE},
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
                 {
-                    "error": "Error occurred while verifying the authentication link.",
+                    "error": EmployeeResponse.EMPLOYEE_400_VERIFYING_LINK,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -440,7 +429,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             sheet_file = request.FILES.get("sheet")
             if not sheet_file:
                 return Response(
-                    {"detail": "Sheet file is required."},
+                    {"detail": EmployeeResponse.EMPLOYEE_400_SHEET_REQUIRED},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             allowed_extension = ".csv"
@@ -448,7 +437,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             if file_extension != allowed_extension:
                 return Response(
-                    {"detail": f"Invalid file type. Allowed type: {allowed_extension}"},
+                    {
+                        "detail": f"{EmployeeResponse.EMPLOYEE_400_INVALID_FORMAT} Allowed type: {allowed_extension}"
+                    },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -461,7 +452,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             return Response(
                 {
-                    "details": "Bulk employee creation started.",
+                    "details": EmployeeResponse.EMPLOYEE_202_BULK_CREATION,
                     "data": {"task_id": task.id},
                 },
                 status=status.HTTP_202_ACCEPTED,

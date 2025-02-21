@@ -39,3 +39,8 @@ class UserResponse(StrEnum):
     USER_500_INTERNAL_SERVER_ERROR = (
         "An internal server error occurred. Please try again later."
     )
+    USER_200_OK = "OK."
+    USER_403_OTP_ATTEMPTS = (
+        "Too many failed attempts. Please try again later or contact support."
+    )
+    USER_400_OTP_VERIFY = "An error occurred while verifying the OTP."

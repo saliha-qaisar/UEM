@@ -17,4 +17,7 @@ class CustomUserPermission(BasePermission):
         if request.user.is_superuser:
             return True
 
-        return request.user._get_user_type() == UserTypes.COORDINATOR or obj.id == request.user.id
+        return (
+            request.user._get_user_type() == UserTypes.COORDINATOR
+            or obj.id == request.user.id
+        )

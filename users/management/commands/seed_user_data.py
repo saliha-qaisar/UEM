@@ -82,8 +82,8 @@ class Command(BaseCommand):
 
         employees = [
             {
-                "username": "employee1",
-                "email": "employee1@example.com",
+                "username": "employee10",
+                "email": "employee10@example.com",
                 "first_name": "Charlie",
                 "last_name": "Brown",
                 "phone_number": PhoneNumber.from_string("+1234567892"),
@@ -94,8 +94,8 @@ class Command(BaseCommand):
                 "password": "Abced!@#123",
             },
             {
-                "username": "employee2",
-                "email": "employee2@example.com",
+                "username": "employee12",
+                "email": "employee12@example.com",
                 "first_name": "Diana",
                 "last_name": "Prince",
                 "phone_number": PhoneNumber.from_string("+1234567893"),
