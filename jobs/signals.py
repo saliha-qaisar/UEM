@@ -39,6 +39,6 @@ def setup_periodic_tasks(sender, **kwargs):
             PeriodicTask.objects.get_or_create(
                 crontab=daily_schedule,
                 name="Create Employee Slots",
-                task="jobs.utils.slot_utility.create_slots_for_one_day_next_month",
+                task="jobs.utils.slot_utility.create_slots_for_one_day",
                 defaults={"kwargs": json.dumps({})},
             )

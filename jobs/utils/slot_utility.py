@@ -1,12 +1,19 @@
-from datetime import datetime, timedelta, date, time
-from dateutil.relativedelta import relativedelta
+import os
+from datetime import date, datetime, time, timedelta
+
+from celery import shared_task
+from django.db.models import Q
+from dotenv import load_dotenv
 
 from jobs.models import SegregationType, Slot
-from users.models import Employee
-from celery import shared_task
+
+load_dotenv(override=True)
+
+NO_OF_SLOT_DAYS = int(os.getenv("NO_OF_SLOT_DAYS"))
 
 
-def create_slots_for_next_month():
+def create_slots():
+    from users.models import Employee
     try:
         segregation_types = SegregationType.objects.all()
 
@@ -16,7 +23,7 @@ def create_slots_for_next_month():
 
         slots_created = []
         today_date = date.today()
-        end_date = today_date + relativedelta(months=1)
+        end_date = today_date + timedelta(days=NO_OF_SLOT_DAYS)
 
         for segregation_type in segregation_types:
             matching_employees = Employee.objects.filter(skills__in=segregation_type.skills.all()).distinct()
@@ -57,7 +64,8 @@ def create_slots_for_next_month():
     
 
 @shared_task
-def create_slots_for_one_day_next_month():
+def create_slots_for_one_day():
+    from users.models import Employee
     try:
         segregation_types = SegregationType.objects.all()
 
@@ -66,7 +74,7 @@ def create_slots_for_one_day_next_month():
             return None
 
         slots_created = []
-        target_date = date.today() + relativedelta(months=1) + timedelta(days=1)
+        target_date = date.today() + timedelta(days=NO_OF_SLOT_DAYS + 1)
 
         for segregation_type in segregation_types:
             matching_employees = Employee.objects.filter(skills__in=segregation_type.skills.all()).distinct()
