@@ -185,7 +185,7 @@ def calculate_week_of_date(date):
 
 
 def get_shift_for_employee_on_date(
-    given_date=None, employee=None, month=None, year=None
+    given_date=None, employee=None, month=None, year=None, only_shift=False
 ):
     """
     Given an employee and a date, retrieve the shifts for the specified date.
@@ -262,6 +262,9 @@ def get_shift_for_employee_on_date(
                     shift_data = getattr(shift, day_field, None)
                     if shift_data:
                         shifts_by_day[employee_name][week_str][day_field] = shift_data
+
+            if only_shift:
+                return shift_data
 
     except ObjectDoesNotExist:
         raise ValidationError(f"No shift found for this {employee} in calendar.")
