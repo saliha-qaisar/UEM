@@ -1,5 +1,6 @@
 import os
 from datetime import date, datetime, time, timedelta
+from itertools import combinations
 
 from celery import shared_task
 from django.db.models import Q
@@ -126,3 +127,61 @@ def create_slots_for_one_day():
         print(f"Created {len(slots_created)} slots for the date: {target_date}")
     except Exception as e:
         print(f"An error occurred while creating slots for the next month. {str(e)}")
+
+
+def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
+    end_time = start_time + timedelta(hours=int(no_of_hours))
+
+    start_date, start_time_only = start_time.date(), start_time.time()
+    end_date, end_time_only = end_time.date(), end_time.time()
+
+    base_filter = Q(segregation_type_id=segregation_type_id)
+
+    if start_date == end_date:
+        slots = Slot.objects.filter(
+            base_filter,
+            date=start_date,
+            start_time__gte=start_time_only,
+            end_time__lte=end_time_only
+        )
+
+        if end_time_only != datetime.min.time():
+            slots = slots.exclude(end_time=datetime.min.time())
+
+    else:
+        slots = Slot.objects.filter(
+            base_filter,
+            Q(date=start_date, start_time__gte=start_time_only) |
+            Q(date__gt=start_date, date__lt=end_date) |
+            Q(date=end_date, end_time__lte=end_time_only)
+        )
+
+        if end_time_only == datetime.min.time() or start_time_only > end_time_only:
+            slots = slots.filter(
+                ~Q(end_time=datetime.min.time())
+            )
+    
+    return slots
+
+
+def check_slots_availability(segregation_type_id, start_time, no_of_hours, no_of_employees):
+    slots = get_slots_within_range(segregation_type_id, start_time, no_of_hours)
+    
+    if not slots.exists():
+        return False
+    
+    first_slot = slots.first()
+    first_slot_employees = list(first_slot.employees.values_list("id", flat=True))
+    
+    if len(first_slot_employees) < int(no_of_employees):
+        return False
+    
+    employee_combinations = list(combinations(first_slot_employees, int(no_of_employees)))
+    
+    for combination in employee_combinations:
+        combination_set = set(combination)
+        
+        if all(combination_set.issubset(set(slot.employees.values_list("id", flat=True))) for slot in slots):
+            return True
+    
+    return False

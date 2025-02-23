@@ -15,8 +15,9 @@ class Booking(Timestamp):
     """
 
     job = models.OneToOneField(Job, on_delete=models.CASCADE, related_name="booking")
-    start_time = models.TimeField()
-    end_time = models.TimeField()
+    scheduled_time = models.TimeField()
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
     date = models.DateField(validators=[MinValueValidator(limit_value=date.today)])
 
     def clean(self):
