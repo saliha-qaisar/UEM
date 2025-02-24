@@ -43,7 +43,10 @@ def create_slots():
         end_date = today_date + timedelta(days=NO_OF_SLOT_DAYS)
 
         for segregation_type in segregation_types:
-            matching_employees = Employee.objects.filter(skills__in=segregation_type.skills.all()).distinct()
+            matching_employees = Employee.objects.filter(
+                skills__in=segregation_type.skills.all(),
+                is_active=True
+            ).distinct()
 
             if not matching_employees.exists():
                 print(f"No employees found with matching skills for SegregationType: {segregation_type.name}")
@@ -171,7 +174,7 @@ def check_slots_availability(segregation_type_id, start_time, no_of_hours, no_of
         return False
     
     first_slot = slots.first()
-    first_slot_employees = list(first_slot.employees.values_list("id", flat=True))
+    first_slot_employees = list(first_slot.employees.filter(is_active=True).values_list("id", flat=True))
     
     if len(first_slot_employees) < int(no_of_employees):
         return False
@@ -181,7 +184,7 @@ def check_slots_availability(segregation_type_id, start_time, no_of_hours, no_of
     for combination in employee_combinations:
         combination_set = set(combination)
         
-        if all(combination_set.issubset(set(slot.employees.values_list("id", flat=True))) for slot in slots):
+        if all(combination_set.issubset(set(slot.employees.filter(is_active=True).values_list("id", flat=True))) for slot in slots):
             return True
     
     return False
