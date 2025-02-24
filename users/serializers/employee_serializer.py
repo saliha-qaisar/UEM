@@ -1,5 +1,6 @@
 import json
 from django.core.cache import cache
+from django.forms import ValidationError
 from dotenv import load_dotenv
 from rest_framework import serializers
 
@@ -22,6 +23,10 @@ class EmployeeSerializer(serializers.Serializer):
 
     id = serializers.IntegerField(read_only=True)
     base_salary = serializers.DecimalField(
+        max_digits=10, decimal_places=2, required=False
+    )
+    payment_type = serializers.CharField(max_length=30, required=False)
+    payment_type_additional_pay = serializers.DecimalField(
         max_digits=10, decimal_places=2, required=False
     )
     designation = serializers.CharField(max_length=255, required=False)
@@ -136,18 +141,29 @@ class EmployeeSerializer(serializers.Serializer):
         return representation
 
     def update(self, instance, validated_data, partial=False):
-        skills_data = validated_data.get("skills")
-        if skills_data:
-            skills = json.loads(validated_data.get("skills"))
-            validated_data.pop("skills")
+        skills = []
+        if validated_data.get("skills", None) is not None:
+            skills_data = validated_data.pop("skills", None)
+            if isinstance(skills_data, list) and len(skills_data) == 1:
+                skills_data = skills_data[0]
 
-        # Update fields on the existing instance
+            if skills_data in (None, "", "[]"):
+                skills = []
+            else:
+                try:
+                    skills = json.loads(skills_data)  #
+                except json.JSONDecodeError:
+                    skills = []
+            if skills == []:
+                raise ValidationError(
+                    "Skills can not be empty.At least One skill is required"
+                )
+
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
 
-        # Save the updated instance
         instance.save()
-        if skills_data:
+        if skills != []:
             instance.skills.set(skills)
         return instance
 
@@ -160,6 +176,8 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "base_salary",
+            "payment_type",
+            "payment_type_additional_pay",
             "designation",
             "reporting_to",
             "effective_date",

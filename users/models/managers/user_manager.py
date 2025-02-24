@@ -27,7 +27,7 @@ class UserManager(BaseUserManager):
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         extra_fields.setdefault("is_active", True)
-        extra_fields.setdefault('status', UserStatus.ACTIVE.value)
+        extra_fields.setdefault("status", UserStatus.ACTIVE.value)
         return self.create_user(
             email=email, phone_number=phone_number, password=password, **extra_fields
         )

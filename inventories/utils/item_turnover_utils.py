@@ -16,7 +16,7 @@ def calculate_turnover_rate(start_date, end_date):
 
     assigned_items = ItemAssignment.objects.filter(
         assigned_on__gte=start_date, assigned_on__lte=end_date, job__isnull=False
-    ).select_related('item_instance__item')
+    ).select_related("item_instance__item")
 
     cogs = sum(
         assignment.item_instance.item.purchase_price for assignment in assigned_items

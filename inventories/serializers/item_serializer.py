@@ -30,10 +30,10 @@ class ItemSerializer(serializers.ModelSerializer):
         Returns:
             Item: The updated item instance.
         """
-        new_quantity = validated_data.get('quantity', instance.quantity)
+        new_quantity = validated_data.get("quantity", instance.quantity)
         current_quantity = instance.quantity
         if new_quantity < current_quantity:
-            reason = validated_data.pop('soft_delete_reason', None)
+            reason = validated_data.pop("soft_delete_reason", None)
             if not reason:
                 raise serializers.ValidationError(
                     "A 'soft_delete_reason' is required for soft deletion."
@@ -61,6 +61,6 @@ class ItemSerializer(serializers.ModelSerializer):
             ]
 
             ItemDeleteRequest.objects.bulk_create(soft_delete_requests)
-            validated_data.pop('quantity', None)
+            validated_data.pop("quantity", None)
 
         return super().update(instance, validated_data)

@@ -33,7 +33,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "corsheaders",
     "phonenumber_field",
-    'django_filters',
+    "django_filters",
     "users",
     "inventories",
     "jobs",

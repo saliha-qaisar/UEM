@@ -22,7 +22,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         """
         all_serial_numbers = []
         for line_item in value:
-            all_serial_numbers.extend(line_item.get('serial_numbers', []))
+            all_serial_numbers.extend(line_item.get("serial_numbers", []))
 
         if len(all_serial_numbers) != len(set(all_serial_numbers)):
             raise serializers.ValidationError(
@@ -64,7 +64,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         :param validated_data: Dict of validated data from the serializer.
         :return: The created PurchaseOrder instance.
         """
-        line_items_data = validated_data.pop('line_items', [])
+        line_items_data = validated_data.pop("line_items", [])
         purchase_order = PurchaseOrder.objects.create(**validated_data)
 
         for line_item_data in line_items_data:
@@ -72,7 +72,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
                 purchase_order=purchase_order, **line_item_data
             )
 
-        if validated_data.get('status') == OrderStatus.DELIVERED:
+        if validated_data.get("status") == OrderStatus.DELIVERED:
             self.handle_delivered_status(purchase_order)
 
         return purchase_order
@@ -89,9 +89,9 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         :return: The updated PurchaseOrder instance.
         """
 
-        validated_data.pop('line_items', None)
+        validated_data.pop("line_items", None)
 
-        if validated_data.get('status') == OrderStatus.DELIVERED:
+        if validated_data.get("status") == OrderStatus.DELIVERED:
             self.handle_delivered_status(instance)
 
         instance = super().update(instance, validated_data)
