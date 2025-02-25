@@ -15,10 +15,10 @@ class PurchaseOrder(Timestamp):
         Vendor, on_delete=models.SET_NULL, null=True, related_name="purchase_orders"
     )
     procurement = models.ForeignKey(
-        'Procurement',
+        "Procurement",
         on_delete=models.SET_NULL,
         null=True,
-        related_name='purchase_orders',
+        related_name="purchase_orders",
     )
     order_date = models.DateField()
     status = models.CharField(max_length=100, choices=ORDER_STATUS_CHOICES)
@@ -32,7 +32,7 @@ class PurchaseOrder(Timestamp):
         Update the total amount based on the line items.
         """
         total = (
-            self.line_items.aggregate(models.Sum('line_total'))['line_total__sum']
+            self.line_items.aggregate(models.Sum("line_total"))["line_total__sum"]
             or 0.0
         )
         self.total_amount = total

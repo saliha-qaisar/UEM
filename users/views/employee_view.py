@@ -75,21 +75,21 @@ def validate_employee_request(request):
         raise ValidationError("Effective date cannot be in the past.")
 
 
-class EmployeePagination(PageNumberPagination):
+class CustomPagination(PageNumberPagination):
     page_size = 7
     page_size_query_param = "page_size"
     max_page_size = 100
 
 
 class EmployeeViewSet(viewsets.ModelViewSet):
-    queryset = Employee.objects.all()
+    queryset = Employee.objects.filter(serviceprovider__isnull=True)
     serializer_class = EmployeeSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = ["first_name", "last_name", "phone_number", "iqama_number"]
     filterset_class = EmployeeFilter
-    pagination_class = EmployeePagination
+    pagination_class = CustomPagination
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
@@ -112,54 +112,65 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
-        with transaction.atomic():
-            try:
-                post_data = request.POST.copy()
-                validate_employee_request(post_data)
+        try:
 
-                shifts_string = post_data["shifts"]
-                if shifts_string:
-                    shifts_dict = json.loads(shifts_string)
+            with transaction.atomic():
+                try:
+                    post_data = request.POST.copy()
+                    validate_employee_request(post_data)
 
-                effective_date = post_data["effective_date"]
-                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-                post_data["profile_picture"] = request.FILES.get(
-                    "profile_picture", None
-                )
-                post_data["shifts"] = json.dumps(shifts_dict)
+                    shifts_string = post_data["shifts"]
+                    if shifts_string:
+                        shifts_dict = json.loads(shifts_string)
 
-                serializer = EmployeeRegistrationSerializer(data=post_data)
-                if serializer.is_valid():
-                    employee = serializer.save()
-                    auth_link = generate_auth_link(employee)
-                    if os.environ.get("ENVIRONMENT") == "production":
-                        send_auth_link(employee.phone_number, auth_link)
-                        return Response(
-                            {
-                                "details": "Employee account created successfully. Authentication link has been sent.",
-                                "data": serializer.data,
-                            },
-                            status=status.HTTP_201_CREATED,
-                        )
-                    else:
-                        return Response(
-                            {
-                                "details": "Employee account created successfully.",
-                                "data": serializer.data,
-                                "auth_link": auth_link,
-                            },
-                            status=status.HTTP_201_CREATED,
-                        )
-                raise ValidationError(format_serializer_errors(serializer=serializer))
+                    effective_date = post_data["effective_date"]
+                    effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                    post_data["profile_picture"] = request.FILES.get(
+                        "profile_picture", None
+                    )
+                    post_data["shifts"] = json.dumps(shifts_dict)
 
-            except Exception as e:
-                transaction.set_rollback(True)
-                return Response(
-                    {
-                        "error": f"An error occurred while creating the employee account.{str(e)}",
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+                    serializer = EmployeeRegistrationSerializer(data=post_data)
+                    if serializer.is_valid():
+                        employee = serializer.save()
+                        auth_link = generate_auth_link(employee)
+                        if os.environ.get("ENVIRONMENT") == "production":
+                            send_auth_link(employee.phone_number, auth_link)
+                            return Response(
+                                {
+                                    "details": "Employee account created successfully. Authentication link has been sent.",
+                                    "data": serializer.data,
+                                },
+                                status=status.HTTP_201_CREATED,
+                            )
+                        else:
+                            return Response(
+                                {
+                                    "details": "Employee account created successfully.",
+                                    "data": serializer.data,
+                                    "auth_link": auth_link,
+                                },
+                                status=status.HTTP_201_CREATED,
+                            )
+                    raise ValidationError(
+                        format_serializer_errors(serializer=serializer)
+                    )
+
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {
+                            "error": f"An error occurred while creating the employee account.{str(e)}",
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            return Response(
+                {
+                    "error": f"An error occurred while creating the employee account.{str(e)}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     def update(self, request, *args, **kwargs):
         try:
@@ -207,17 +218,17 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             shifts = []
             post_data = request.POST.copy()
             effective_date = post_data.get("effective_date", None)
-            shifts = post_data.get("shifts", [])
+            shifts = (
+                json.loads(post_data.get("shifts", []))
+                if isinstance(post_data.get("shifts", []), str)
+                else post_data.get("shifts", [])
+            )
             profile_pic = request.FILES.get("profile_picture", None)
             if profile_pic != None:
                 post_data["profile_picture"] = profile_pic
-            if effective_date == None and shifts != []:
+            if bool(effective_date) != bool(shifts):
                 raise ValidationError(
-                    "Effective date is required if you want to update shifts."
-                )
-            if effective_date != None and shifts == []:
-                raise ValidationError(
-                    "Shifts are required if you want to update effective date."
+                    "Effective date and shifts must be provided together."
                 )
             if effective_date != None:
                 effective_date = datetime.strptime(effective_date, "%Y-%m-%d")

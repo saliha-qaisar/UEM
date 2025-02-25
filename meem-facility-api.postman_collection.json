@@ -1,9 +1,9 @@
 {
 	"info": {
-		"_postman_id": "09f25249-49c7-4699-8ea0-75cb93f2729a",
+		"_postman_id": "93401b8d-fe91-4a22-830f-1e0ca4c2854d",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "28483590"
+		"_exporter_id": "29426324"
 	},
 	"item": [
 		{
@@ -146,7 +146,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398711\",\n    \"first_name\": \"usama\",\n    \"last_name\": \"bilal\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014398712\",\n    \"first_name\": \"usama_2\",\n    \"last_name\": \"bilal\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -253,7 +253,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"username\": \"isqqaisar_1@gmail.com\",\n    \"password\": \"Dev123456$\"\n}",
+									"raw": "{\n    \"username\": \"coordinator@gmail.com\",\n    \"password\": \"Dev123456$\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -297,6 +297,465 @@
 					"name": "Employee",
 					"item": [
 						{
+							"name": "Service Provider",
+							"item": [
+								{
+									"name": "Get All Service Provider",
+									"request": {
+										"method": "GET",
+										"header": [],
+										"url": "http://localhost:8000/api/users/service-provider/"
+									},
+									"response": []
+								},
+								{
+									"name": "Service Provider Signup",
+									"protocolProfileBehavior": {
+										"disabledSystemHeaders": {
+											"content-type": true
+										}
+									},
+									"request": {
+										"method": "POST",
+										"header": [
+											{
+												"key": "Content-Type",
+												"value": "multipart/form-data; boundary=<calculated when request is sent>",
+												"disabled": true
+											},
+											{
+												"key": "Content-Type",
+												"value": "multipart/form-data; boundary=<calculated when request is sent>",
+												"type": "text"
+											}
+										],
+										"body": {
+											"mode": "formdata",
+											"formdata": [
+												{
+													"key": "shifts",
+													"value": "{\n        \"monday\": [\n            \"8:00AM - 12:00PM\",\n            \"4:00PM - 7:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+													"type": "text"
+												},
+												{
+													"key": "phone_number",
+													"value": "+923098685003",
+													"type": "text"
+												},
+												{
+													"key": "base_salary",
+													"value": "9000",
+													"type": "text"
+												},
+												{
+													"key": "first_name",
+													"value": "Badar",
+													"type": "text"
+												},
+												{
+													"key": "last_name",
+													"value": "Iqbal",
+													"type": "text"
+												},
+												{
+													"key": "gender",
+													"value": "Male",
+													"type": "text"
+												},
+												{
+													"key": "effective_date",
+													"value": "2025-08-06",
+													"type": "text"
+												},
+												{
+													"key": "reporting_to",
+													"value": "",
+													"type": "text"
+												},
+												{
+													"key": "skills",
+													"value": "[1,2]",
+													"type": "text"
+												},
+												{
+													"key": "payment_type",
+													"value": "Percentage per Job Cost",
+													"type": "text"
+												},
+												{
+													"key": "payment_type_additional_pay",
+													"value": "5",
+													"type": "text"
+												},
+												{
+													"key": "workload_limit",
+													"value": "8",
+													"type": "text"
+												},
+												{
+													"key": "company_name",
+													"value": "Meem Facility-api-2",
+													"type": "text"
+												},
+												{
+													"key": "vat_number",
+													"value": "Ch19800",
+													"type": "text"
+												},
+												{
+													"key": "iban_number",
+													"value": "Ch19800",
+													"type": "text"
+												},
+												{
+													"key": "company_registration_number",
+													"value": "Ch19800",
+													"type": "text"
+												},
+												{
+													"key": "attachment",
+													"type": "file",
+													"src": [
+														"/Users/dev/Downloads/Apple-Pay-Merchant-Integration-Guide.pdf",
+														"/Users/dev/Downloads/August.jpg",
+														"/Users/dev/Downloads/CAR.jpg"
+													]
+												},
+												{
+													"key": "attachment",
+													"type": "file",
+													"src": "/Users/dev/Downloads/BMW.jpg",
+													"disabled": true
+												},
+												{
+													"key": "attachment",
+													"type": "file",
+													"src": "/Users/dev/Downloads/20241024_000617.jpg",
+													"disabled": true
+												}
+											]
+										},
+										"url": "http://localhost:8000/api/users/service-provider/"
+									},
+									"response": []
+								},
+								{
+									"name": "Update Service Provider",
+									"protocolProfileBehavior": {
+										"disabledSystemHeaders": {
+											"content-type": true
+										}
+									},
+									"request": {
+										"method": "PUT",
+										"header": [
+											{
+												"key": "Content-Type",
+												"value": "multipart/form-data; boundary=<calculated when request is sent>",
+												"disabled": true
+											},
+											{
+												"key": "Content-Type",
+												"value": "multipart/form-data; boundary=<calculated when request is sent>",
+												"type": "text"
+											}
+										],
+										"body": {
+											"mode": "formdata",
+											"formdata": [
+												{
+													"key": "shifts",
+													"value": "{\n        \"monday\": [],\n        \"tuesday\": [],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 9:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+													"type": "text"
+												},
+												{
+													"key": "phone_number",
+													"value": "+923098685003",
+													"type": "text"
+												},
+												{
+													"key": "base_salary",
+													"value": "9001",
+													"type": "text"
+												},
+												{
+													"key": "first_name",
+													"value": "Badar-update",
+													"type": "text"
+												},
+												{
+													"key": "last_name",
+													"value": "Iqbal",
+													"type": "text"
+												},
+												{
+													"key": "gender",
+													"value": "Male",
+													"type": "text"
+												},
+												{
+													"key": "effective_date",
+													"value": "2025-09-06",
+													"type": "text"
+												},
+												{
+													"key": "reporting_to",
+													"value": "",
+													"type": "text"
+												},
+												{
+													"key": "skills",
+													"value": "[1]",
+													"type": "text"
+												},
+												{
+													"key": "payment_type",
+													"value": "Percentage per Job Cost",
+													"type": "text"
+												},
+												{
+													"key": "payment_type_additional_pay",
+													"value": "5",
+													"type": "text"
+												},
+												{
+													"key": "workload_limit",
+													"value": "8",
+													"type": "text"
+												},
+												{
+													"key": "company_name",
+													"value": "Meem Facility-api-2",
+													"type": "text"
+												},
+												{
+													"key": "vat_number",
+													"value": "Ch19800",
+													"type": "text"
+												},
+												{
+													"key": "iban_number",
+													"value": "Ch19800",
+													"type": "text"
+												},
+												{
+													"key": "company_registration_number",
+													"value": "Ch19800",
+													"type": "text"
+												},
+												{
+													"key": "attachment",
+													"type": "file",
+													"src": "/Users/dev/Downloads/CAR.jpg"
+												}
+											]
+										},
+										"url": "http://localhost:8000/api/users/service-provider/39/"
+									},
+									"response": []
+								},
+								{
+									"name": "Partial Update Service Provider",
+									"protocolProfileBehavior": {
+										"disabledSystemHeaders": {
+											"content-type": true
+										}
+									},
+									"request": {
+										"method": "PATCH",
+										"header": [
+											{
+												"key": "Content-Type",
+												"value": "multipart/form-data; boundary=<calculated when request is sent>",
+												"disabled": true
+											},
+											{
+												"key": "Content-Type",
+												"value": "multipart/form-data; boundary=<calculated when request is sent>",
+												"type": "text"
+											}
+										],
+										"body": {
+											"mode": "formdata",
+											"formdata": [
+												{
+													"key": "shifts",
+													"value": "{\n        \"monday\": [],\n        \"tuesday\": [],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 9:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "phone_number",
+													"value": "+923098685003",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "base_salary",
+													"value": "9001",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "first_name",
+													"value": "Badar-update",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "last_name",
+													"value": "Iqbal",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "gender",
+													"value": "Male",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "effective_date",
+													"value": "2025-08-06",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "reporting_to",
+													"value": "",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "skills",
+													"value": "",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "payment_type",
+													"value": "Percentage per Job Cost",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "payment_type_additional_pay",
+													"value": "5",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "workload_limit",
+													"value": "8",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "company_name",
+													"value": "Meem Facility-api-updated-2",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "vat_number",
+													"value": "Ch19hjkjdcjjndcfjk0",
+													"type": "text"
+												},
+												{
+													"key": "iban_number",
+													"value": "Ch19800",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "company_registration_number",
+													"value": "Ch19800",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "attachment",
+													"type": "file",
+													"src": "/Users/dev/Downloads/image (1).png",
+													"disabled": true
+												},
+												{
+													"key": "status",
+													"value": "Active",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "shifts",
+													"value": "[]",
+													"type": "text",
+													"disabled": true
+												}
+											]
+										},
+										"url": "http://localhost:8000/api/users/service-provider/40/"
+									},
+									"response": []
+								},
+								{
+									"name": "Filter Query",
+									"request": {
+										"method": "GET",
+										"header": [],
+										"url": {
+											"raw": "http://localhost:8000/api/users/service-provider/?status=Active",
+											"protocol": "http",
+											"host": [
+												"localhost"
+											],
+											"port": "8000",
+											"path": [
+												"api",
+												"users",
+												"service-provider",
+												""
+											],
+											"query": [
+												{
+													"key": "status",
+													"value": "Active"
+												}
+											]
+										}
+									},
+									"response": []
+								},
+								{
+									"name": "Search in Service Provider",
+									"request": {
+										"method": "GET",
+										"header": [],
+										"url": {
+											"raw": "http://localhost:8000/api/users/service-provider/?search=Bad",
+											"protocol": "http",
+											"host": [
+												"localhost"
+											],
+											"port": "8000",
+											"path": [
+												"api",
+												"users",
+												"service-provider",
+												""
+											],
+											"query": [
+												{
+													"key": "search",
+													"value": "Bad"
+												}
+											]
+										}
+									},
+									"response": []
+								}
+							]
+						},
+						{
 							"name": "Employee Login",
 							"request": {
 								"auth": {
@@ -311,7 +770,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014147406\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923098685000\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -367,22 +826,22 @@
 									"formdata": [
 										{
 											"key": "shifts",
-											"value": "{\n        \"monday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+											"value": "{\n        \"monday\": [\n            \"8:00AM - 12:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
 											"type": "text"
 										},
 										{
 											"key": "phone_number",
-											"value": "+923094147419",
+											"value": "+923094147400",
 											"type": "text"
 										},
 										{
 											"key": "base_salary",
-											"value": "222",
+											"value": "90",
 											"type": "text"
 										},
 										{
 											"key": "first_name",
-											"value": "Saliha_qa_11",
+											"value": "Saliha_qa_99",
 											"type": "text"
 										},
 										{
@@ -397,7 +856,7 @@
 										},
 										{
 											"key": "effective_date",
-											"value": "2025-12-06",
+											"value": "2025-11-06",
 											"type": "text"
 										},
 										{
@@ -413,49 +872,63 @@
 										},
 										{
 											"key": "skills",
-											"value": "2",
+											"value": "[1,2]",
 											"type": "text"
 										},
 										{
 											"key": "type",
 											"value": "Contractor",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "per_job_pay",
 											"value": "",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "per_hour_pay",
 											"value": "",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "iqama_number",
-											"value": "1271108079",
+											"value": "1091091100",
 											"type": "text"
 										},
 										{
 											"key": "iqama_expiry_date",
-											"value": "2025-10-09",
+											"value": "2029-09-10",
+											"type": "text"
+										},
+										{
+											"key": "skills",
+											"value": "[12]",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "email",
+											"value": "worker@gmail.com",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "payment_type",
+											"value": "Monthly",
+											"type": "text"
+										},
+										{
+											"key": "payment_type_additional_pay",
+											"value": "",
 											"type": "text"
 										},
 										{
 											"key": "profile_picture",
 											"type": "file",
-											"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.08.36 PM.png"
-										},
-										{
-											"key": "skills",
-											"value": "[1,2]",
-											"type": "text"
-										},
-										{
-											"key": "skills",
-											"value": "",
-											"type": "text",
-											"disabled": true
+											"src": "/Users/dev/Downloads/20241024_000617.jpg"
 										}
 									]
 								},
@@ -506,7 +979,7 @@
 								"method": "GET",
 								"header": [],
 								"url": {
-									"raw": "{{base_user}}/api/users/employee?page=1",
+									"raw": "{{base_user}}/api/users/employee?Page=1",
 									"host": [
 										"{{base_user}}"
 									],
@@ -517,7 +990,7 @@
 									],
 									"query": [
 										{
-											"key": "page",
+											"key": "Page",
 											"value": "1"
 										}
 									]
@@ -618,7 +1091,7 @@
 										},
 										{
 											"key": "first_name",
-											"value": "saliha",
+											"value": "saliha_99",
 											"type": "text"
 										},
 										{
@@ -669,7 +1142,7 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "8920171800",
+											"value": "9201718876",
 											"type": "text"
 										},
 										{
@@ -695,7 +1168,7 @@
 										}
 									]
 								},
-								"url": "http://localhost:8000/api/users/employee/6/"
+								"url": "http://localhost:8000/api/users/employee/38/"
 							},
 							"response": [
 								{
@@ -876,9 +1349,18 @@
 						{
 							"name": "otp varify",
 							"request": {
-								"method": "GET",
+								"method": "POST",
 								"header": [],
-								"url": ""
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\": \"+923098685000\",\n    \"otp\": \"808920\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/OTP/OtpVerify/"
 							},
 							"response": []
 						}
@@ -901,9 +1383,21 @@
 				},
 				{
 					"name": "me",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
 					"request": {
 						"method": "GET",
 						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
 						"url": "{{base_user}}/api/users/me/"
 					},
 					"response": []
@@ -1627,7 +2121,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/categorytype/get_all_hierarchy/"
+						"url": "{{base_user}}/api/jobs/categorytype/get_all_herarchy/"
 					},
 					"response": []
 				}
@@ -1887,7 +2381,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n        \"name\": \"Electric Kitchen Cleaninng\",\n        \"description\": \"hello world\",\n        \"is_active\": true\n    }\n\n",
+							"raw": "{\n        \"name\": \"Electri\",\n        \"description\": \"hello world\",\n        \"is_active\": true\n    }\n\n",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2062,12 +2556,12 @@
 							"formdata": [
 								{
 									"key": "name",
-									"value": "Saliha-Electric",
+									"value": "New Added",
 									"type": "text"
 								},
 								{
 									"key": "children[0][name]",
-									"value": "Saliha-Electric-sub-1",
+									"value": "New Added Sub",
 									"type": "text"
 								},
 								{
@@ -2077,7 +2571,7 @@
 								},
 								{
 									"key": "children[0][type][0][name]",
-									"value": "Saliha-Electric-sub-type-1",
+									"value": "New Added -sub-type-1",
 									"type": "text"
 								},
 								{
@@ -2102,7 +2596,7 @@
 								},
 								{
 									"key": "children[0][type][1][name]",
-									"value": "Saliha-Electric-sub-type-2",
+									"value": "New Added -sub-type-2",
 									"type": "text"
 								},
 								{
@@ -2117,7 +2611,7 @@
 								},
 								{
 									"key": "children[0][type][0][skills]",
-									"value": "[1,2]",
+									"value": "[1,6]",
 									"type": "text"
 								},
 								{
@@ -2128,26 +2622,26 @@
 								{
 									"key": "children[0][images][0]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2024-12-09 at 6.02.04 PM.png"
+									"src": "/Users/dev/Downloads/20241024_000617.jpg"
 								},
 								{
 									"key": "children[0][images][1]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+									"src": "/Users/dev/Downloads/August.jpg"
 								},
 								{
 									"key": "children[1][images][0]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+									"src": "/Users/dev/Downloads/BMW.jpg"
 								},
 								{
 									"key": "children[1][images][1]",
 									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2025-01-08 at 10.39.45 PM.png"
+									"src": "/Users/dev/Downloads/CAR.jpg"
 								},
 								{
 									"key": "children[1][name]",
-									"value": "Saliha-Lounge Cleaning-Electrical-sub-2",
+									"value": "New Added -sub-2",
 									"type": "text"
 								},
 								{
@@ -2157,7 +2651,7 @@
 								},
 								{
 									"key": "children[1][type][0][name]",
-									"value": "Saliha-Lounge-sub-type-2",
+									"value": "New Added -sub sub-type-1",
 									"type": "text"
 								},
 								{
@@ -3354,7 +3848,7 @@
 		},
 		{
 			"key": "base_user",
-			"value": "http://localhost:8001",
+			"value": "http://localhost:8000",
 			"type": "string"
 		}
 	]

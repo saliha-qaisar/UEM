@@ -8,6 +8,7 @@ from users.views import (
     UserViewSet,
     OtpViewSet,
     SkillViewSet,
+    ServiceProviderViewSet,
 )
 
 router = DefaultRouter()
@@ -18,6 +19,7 @@ router.register("vendor", VendorViewSet, basename="vendor")
 router.register("OTP", OtpViewSet, basename="OTP")
 router.register("", UserViewSet, basename="logout")
 router.register("skill", SkillViewSet, basename="skill")
+router.register("service-provider", ServiceProviderViewSet, basename="serviceprovider")
 
 urlpatterns = [
     path("", include(router.urls)),

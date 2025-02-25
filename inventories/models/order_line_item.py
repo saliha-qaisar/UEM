@@ -12,10 +12,10 @@ class OrderLineItem(Timestamp):
     """
 
     item = models.ForeignKey(
-        'Item', on_delete=models.CASCADE, related_name='line_items'
+        "Item", on_delete=models.CASCADE, related_name="line_items"
     )
     purchase_order = models.ForeignKey(
-        PurchaseOrder, on_delete=models.SET_NULL, null=True, related_name='line_items'
+        PurchaseOrder, on_delete=models.SET_NULL, null=True, related_name="line_items"
     )
     quantity = models.IntegerField(validators=[MinValueValidator(0)])
     line_total = models.FloatField(validators=[MinValueValidator(0.0)])

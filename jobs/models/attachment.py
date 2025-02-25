@@ -4,7 +4,6 @@ from django.forms import ValidationError
 from jobs.models.job import Job
 from users.models.timestamp import Timestamp
 from PIL import Image
-
 import magic
 from moviepy.video.io.VideoFileClip import VideoFileClip
 
@@ -23,10 +22,17 @@ class Attachment(Timestamp):
         "users.BaseUser",
         on_delete=models.SET_NULL,
         null=True,
-        related_name="attachments",
+        related_name="attachments_upload",
     )
     category = models.ForeignKey(
         "Category", on_delete=models.CASCADE, null=True, blank=True
+    )
+    service_provider = models.ForeignKey(
+        "users.ServiceProvider",
+        on_delete=models.CASCADE,
+        related_name="attachments",
+        null=True,
+        blank=True,
     )
     metadata = models.JSONField(default=dict, blank=True)
 
@@ -34,11 +40,21 @@ class Attachment(Timestamp):
         """
         String representation of the Attachment object.
         """
-        return f"{os.path.basename(self.media.name)} for {self.job if self.job else self.category}"
+        target = (
+            self.job
+            if self.job
+            else (self.service_provider if self.service_provider else self.category)
+        )
+        return f"{os.path.basename(self.media.name)} for {target}"
 
     def clean_media(self):
         media = self.cleaned_data.get("media")
-        if media.content_type not in ["image/jpeg", "image/png", "video/mp4"]:
+        if media.content_type not in [
+            "image/jpeg",
+            "image/png",
+            "video/mp4",
+            "application/pdf",
+        ]:
             raise ValidationError("Unsupported file type.")
         return media
 
@@ -82,8 +98,17 @@ class Attachment(Timestamp):
         self.metadata = metadata
 
     def clean(self):
-        if self.job is None and self.category is None:
-            raise ValidationError("Job or Category is required.")
+        if (self.job and self.service_provider and self.category) or (
+            not self.job and not self.service_provider and not self.category
+        ):
+            raise ValidationError(
+                "Exactly one of 'Job', 'Employee' or 'Category' is required."
+            )
+        if (
+            self.service_provider is None
+            and self.media.content_type == "application/pdf"
+        ):
+            raise ValidationError("PDF is only allowed in case of Employee")
         return super().clean()
 
     def save(self, *args, **kwargs):
