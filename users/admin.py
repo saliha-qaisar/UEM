@@ -1,7 +1,15 @@
 from datetime import datetime
 from django import forms
 from django.contrib import admin
-from users.models import Client, Employee, Coordinator, Designation, Skill, Vendor
+from users.models import (
+    Client,
+    Employee,
+    Coordinator,
+    Designation,
+    Skill,
+    Vendor,
+    ServiceProvider,
+)
 from django.contrib.auth.password_validation import validate_password
 
 
@@ -125,9 +133,27 @@ class EmployeeCreationForm(forms.ModelForm):
         return instance
 
 
+class ServiceProviderCreationForm(forms.ModelForm):
+    class Meta:
+        model = ServiceProvider
+        exclude = (
+            "password",
+            "username",
+            "email",
+        )
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.set_password(None)
+        instance.username = instance.phone_number
+        if commit:
+            instance.save()
+        return instance
+
+
 class ClientCreationForm(forms.ModelForm):
     class Meta:
-        model = Employee
+        model = Client
         exclude = (
             "password",
             "username",
@@ -152,6 +178,15 @@ class EmployeeAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
 
+class ServiceProviderAdmin(admin.ModelAdmin):
+    form = ServiceProviderCreationForm
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.set_password(None)
+        super().save_model(request, obj, form, change)
+
+
 class ClientAdmin(admin.ModelAdmin):
     form = ClientCreationForm
 
@@ -167,3 +202,4 @@ admin.site.register(Client, ClientAdmin)
 admin.site.register(Vendor)
 admin.site.register(Designation)
 admin.site.register(Skill)
+admin.site.register(ServiceProvider, ServiceProviderAdmin)

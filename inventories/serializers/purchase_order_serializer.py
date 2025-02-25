@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from inventories.models import PurchaseOrder, OrderLineItem, ItemInstance, Inventory
-from inventories.enums import OrderStatus
+from inventories.enums import OrderStatus, ItemStatus
 from inventories.serializers import OrderLineItemSerializer
 
 
@@ -34,7 +34,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
             instances = [
                 ItemInstance(
                     batch=batch,
-                    inventory=inventory,
+                    status=ItemStatus.UNASSIGNED,
                 )
                 for _ in range(line_item.quantity)
             ]
@@ -47,7 +47,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         :param validated_data: Dict of validated data from the serializer.
         :return: The created PurchaseOrder instance.
         """
-        line_items_data = validated_data.pop('line_items', [])
+        line_items_data = validated_data.pop("line_items", [])
         purchase_order = PurchaseOrder.objects.create(**validated_data)
 
         for line_item_data in line_items_data:
@@ -55,7 +55,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
                 purchase_order=purchase_order, **line_item_data
             )
 
-        if validated_data.get('status') == OrderStatus.DELIVERED:
+        if validated_data.get("status") == OrderStatus.DELIVERED:
             self.handle_delivered_status(purchase_order)
 
         return purchase_order
@@ -72,9 +72,9 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         :return: The updated PurchaseOrder instance.
         """
 
-        validated_data.pop('line_items', None)
+        validated_data.pop("line_items", None)
 
-        if validated_data.get('status') == OrderStatus.DELIVERED:
+        if validated_data.get("status") == OrderStatus.DELIVERED:
             self.handle_delivered_status(instance)
 
         instance = super().update(instance, validated_data)

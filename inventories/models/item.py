@@ -24,7 +24,7 @@ class Item(Timestamp):
         null=True,
         blank=True,
     )
-    manufacturer = models.CharField(max_length=100, default=True, blank=True)
+    manufacturer = models.CharField(max_length=100, null=True, blank=True)
     measurement_unit = models.CharField(
         max_length=100, choices=MEASUREMENT_UNIT_CHOICES, null=True, blank=True
     )

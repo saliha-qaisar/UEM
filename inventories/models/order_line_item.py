@@ -13,7 +13,7 @@ class OrderLineItem(Timestamp):
         'Batch', on_delete=models.CASCADE, related_name='line_items'
     )
     purchase_order = models.ForeignKey(
-        PurchaseOrder, on_delete=models.SET_NULL, null=True, related_name='line_items'
+        PurchaseOrder, on_delete=models.SET_NULL, null=True, related_name="line_items"
     )
     line_total = models.FloatField(validators=[MinValueValidator(0.0)])
 

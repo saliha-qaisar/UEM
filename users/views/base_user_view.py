@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
+from users.models.user import BaseUser
 from users.utils import get_user_from_token
 
 load_dotenv()
@@ -41,12 +42,17 @@ class UserViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=["get"])
     def me(self, request):
+
         user = get_user_from_token(request)
 
         if not user:
             return Response(
                 {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
             )
+        user = BaseUser.objects.select_related("employee__serviceprovider").get(
+            id=user.id
+        )
+        user_type = user._get_user_type()
 
         user_data = {
             "id": user.id,
@@ -55,6 +61,7 @@ class UserViewSet(viewsets.ViewSet):
             "first_name": user.first_name,
             "last_name": user.last_name,
             "status": user.status,
+            "user_type": user_type,
         }
 
         return Response(user_data, status=status.HTTP_200_OK)

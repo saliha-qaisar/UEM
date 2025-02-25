@@ -60,7 +60,6 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         return f"{self.phone_number} - {self.first_name} {self.last_name}"
 
     def save(self, *args, **kwargs):
-        self.is_active = self.status == UserStatus.ACTIVE.value
         if self.is_superuser:
             self.is_active = True
 
@@ -71,14 +70,20 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         """
         Returns user type of created user.
         """
+
         if self.is_superuser:
             return UserTypes.ADMIN
+        elif hasattr(self, UserTypes.EMPLOYEE) and hasattr(
+            self.employee, UserTypes.SERVICE_PROVIDER
+        ):
+            return UserTypes.SERVICE_PROVIDER
         elif hasattr(self, UserTypes.EMPLOYEE):
             return UserTypes.EMPLOYEE
         elif hasattr(self, UserTypes.COORDINATOR):
             return UserTypes.COORDINATOR
         elif hasattr(self, UserTypes.CLIENT):
             return UserTypes.CLIENT
+
         else:
             return UserTypes.UNKNOWN
 
@@ -102,5 +107,6 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
             return CoordinatorSerializer
         elif user_type == UserTypes.CLIENT:
             return ClientSerializer
+
         else:
             return BaseUserSerializer
