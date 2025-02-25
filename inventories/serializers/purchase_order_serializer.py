@@ -16,21 +16,6 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         model = PurchaseOrder
         fields = "__all__"
 
-    def generate_serial_numbers(self, item, quantity):
-        """
-        Generates unique serial numbers for a given item.
-        Ensures numbering continues from the highest existing serial number.
-        """
-        existing_serials = item.instances.values_list("serial_number", flat=True)
-        existing_numbers = [
-            int(serial.split("-")[-1])
-            for serial in existing_serials
-            if serial.split("-")[-1].isdigit()
-        ]
-        last_index = max(existing_numbers, default=-1) + 1
-
-        return [f"{item.barcode}-{last_index + i}" for i in range(quantity)]
-
     def handle_delivered_status(self, instance):
         """
         Handles the logic for updating inventory and creating item instances
@@ -39,22 +24,19 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         line_items = instance.line_items.all()
 
         for line_item in line_items:
-            item = line_item.item
+            batch = line_item.batch
 
             inventory, _ = Inventory.objects.get_or_create(vendor=instance.vendor)
 
-            item.quantity += line_item.quantity
-            item.save()
-
-            serial_numbers = self.generate_serial_numbers(item, line_item.quantity)
+            batch.quantity += line_item.quantity
+            batch.save()
 
             instances = [
                 ItemInstance(
-                    item=item,
-                    serial_number=serial_numbers[i],
+                    batch=batch,
                     inventory=inventory,
                 )
-                for i in range(line_item.quantity)
+                for _ in range(line_item.quantity)
             ]
             ItemInstance.objects.bulk_create(instances)
 

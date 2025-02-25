@@ -2580,7 +2580,7 @@
 										{
 											"key": "image",
 											"type": "file",
-											"src": "postman-cloud:///1efe9f24-5735-4b00-9338-da14a22116a7"
+											"src": "/Users/dev/Downloads/images.jpeg"
 										},
 										{
 											"key": "name",
@@ -2608,16 +2608,6 @@
 											"type": "text"
 										},
 										{
-											"key": "purchase_price",
-											"value": "120",
-											"type": "text"
-										},
-										{
-											"key": "selling_price",
-											"value": "1111",
-											"type": "text"
-										},
-										{
 											"key": "measurement_unit",
 											"value": "pcs",
 											"type": "text"
@@ -2629,12 +2619,7 @@
 										},
 										{
 											"key": "barcode",
-											"value": "1231231231253",
-											"type": "text"
-										},
-										{
-											"key": "warranty",
-											"value": "2025-02-22",
+											"value": "123123",
 											"type": "text"
 										},
 										{
@@ -2643,8 +2628,8 @@
 											"type": "text"
 										},
 										{
-											"key": "vendor",
-											"value": "3",
+											"key": "skill_set",
+											"value": "[1,2]",
 											"type": "text"
 										}
 									]
@@ -3407,6 +3392,117 @@
 							"response": []
 						}
 					]
+				},
+				{
+					"name": "Batch",
+					"item": [
+						{
+							"name": "Create Batch and Add Item",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "name",
+											"value": "Item1",
+											"type": "text"
+										},
+										{
+											"key": "category",
+											"value": "1",
+											"type": "text"
+										},
+										{
+											"key": "barcode",
+											"value": "barcode-2",
+											"type": "text"
+										},
+										{
+											"key": "skill_set",
+											"value": "[1,2]",
+											"type": "text"
+										},
+										{
+											"key": "image",
+											"type": "file",
+											"src": "postman-cloud:///1efe9f24-5735-4b00-9338-da14a22116a7"
+										},
+										{
+											"key": "quantity",
+											"value": "20",
+											"type": "text"
+										},
+										{
+											"key": "vendor",
+											"value": "3",
+											"type": "text"
+										},
+										{
+											"key": "warranty",
+											"value": "2025-02-24",
+											"type": "text"
+										},
+										{
+											"key": "purchase_price",
+											"value": "200",
+											"type": "text"
+										},
+										{
+											"key": "selling_price",
+											"value": "215",
+											"type": "text"
+										},
+										{
+											"key": "item",
+											"value": "19",
+											"type": "text",
+											"disabled": true
+										}
+									]
+								},
+								"url": "{{base_user}}/api/inventories/batch/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Batch",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"quantity\":18\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/batch/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get One Batch",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/batch/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Batches",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/batch/"
+							},
+							"response": []
+						}
+					]
 				}
 			]
 		}
@@ -3442,7 +3538,7 @@
 	"variable": [
 		{
 			"key": "auth_token",
-			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTIsImV4cCI6MjUzMTg4Njk3MCwicGhvbmVfbnVtYmVyIjoiKzkyMzAxNDM5ODcxMyJ9.2n4AblwXcvMm6HQDhJcfrUDerPuirtENXXKl72Jv-SQ",
+			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMyNDc0NDYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMTY0Njg2NjQyIn0.adeZYrQ3WkyaRAXTdoY4lTQHl3YP7PvxVbnQBgw-ghg",
 			"type": "string"
 		},
 		{

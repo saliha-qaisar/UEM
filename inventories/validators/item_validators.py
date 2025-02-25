@@ -8,13 +8,11 @@ def validate_image_format(image):
     """
     if not image:
         return
-
     allowed_formats = ["JPEG", "JPG", "PNG"]
 
     try:
         img = Image.open(image)
         img_format = img.format.upper()
-
         if img_format not in allowed_formats:
             raise ValidationError("Only PNG and JPG images are allowed.")
 
@@ -24,5 +22,5 @@ def validate_image_format(image):
                 f"Image size should not exceed {max_width}x{max_height} pixels."
             )
 
-    except Exception:
+    except Exception as e:
         raise ValidationError("Invalid image file.")

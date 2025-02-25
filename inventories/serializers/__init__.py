@@ -13,3 +13,4 @@ from .return_line_item_serializer import ReturnLineItemSerializer
 from .return_order_invoice_serializer import ReturnOrderInvoiceSerializer
 from .return_order_serializer import ReturnOrderSerializer
 from .return_order_payment_serializer import ReturnOrderPaymentSerializer
+from .batch_serializer import BatchSerializer
