@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from users.authentications import UserLoggedInAuthentication
 from users.models.user import BaseUser
 from users.utils import get_user_from_token
+from users.enums import UserResponse
 
 load_dotenv()
 
@@ -37,7 +38,8 @@ class UserViewSet(viewsets.ViewSet):
             cache.delete(f"resend_otp_{user.phone_number}")
 
         return Response(
-            {"details": "Successfully logged out"}, status=status.HTTP_200_OK
+            {"details": UserResponse.USER_205_USER_LOGGED_OUT},
+            status=status.HTTP_205_RESET_CONTENT,
         )
 
     @action(detail=False, methods=["get"])
@@ -47,7 +49,8 @@ class UserViewSet(viewsets.ViewSet):
 
         if not user:
             return Response(
-                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": UserResponse.USER_404_NOT_FOUND},
+                status=status.HTTP_404_NOT_FOUND,
             )
         user = BaseUser.objects.select_related("employee__serviceprovider").get(
             id=user.id

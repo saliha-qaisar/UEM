@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from users.models import Vendor
 from users.serializers import VendorSerializer, VendorRegistrationSerializer
 from users.utils import format_serializer_errors
+from users.enums import VendorResponse
 from users.authentications import UserLoggedInAuthentication
 from users.permissions import CustomUserPermission
 from rest_framework.permissions import IsAuthenticated
@@ -22,7 +23,7 @@ class VendorViewSet(viewsets.ModelViewSet):
                 serializer.save()
                 return Response(
                     {
-                        "details": "Vendor account created successfully",
+                        "details": VendorResponse.VENDOR_201_CREATION,
                         "data": serializer.data,
                     },
                     status=status.HTTP_201_CREATED,
