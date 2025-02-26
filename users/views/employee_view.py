@@ -23,7 +23,7 @@ from jobs.utils.shift_utility import (
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
-from users.enums import GeneralActions
+from users.enums import GeneralActions, UserResponse, EmployeeResponse
 from users.models import Employee
 from users.permissions import (
     CustomUserPermission,
@@ -75,21 +75,21 @@ def validate_employee_request(request):
         raise ValidationError("Effective date cannot be in the past.")
 
 
-class EmployeePagination(PageNumberPagination):
+class CustomPagination(PageNumberPagination):
     page_size = 7
     page_size_query_param = "page_size"
     max_page_size = 100
 
 
 class EmployeeViewSet(viewsets.ModelViewSet):
-    queryset = Employee.objects.all()
+    queryset = Employee.objects.filter(serviceprovider__isnull=True)
     serializer_class = EmployeeSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = ["first_name", "last_name", "phone_number", "iqama_number"]
     filterset_class = EmployeeFilter
-    pagination_class = EmployeePagination
+    pagination_class = CustomPagination
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
@@ -112,54 +112,65 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
-        with transaction.atomic():
-            try:
-                post_data = request.POST.copy()
-                validate_employee_request(post_data)
+        try:
 
-                shifts_string = post_data["shifts"]
-                if shifts_string:
-                    shifts_dict = json.loads(shifts_string)
+            with transaction.atomic():
+                try:
+                    post_data = request.POST.copy()
+                    validate_employee_request(post_data)
 
-                effective_date = post_data["effective_date"]
-                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-                post_data["profile_picture"] = request.FILES.get(
-                    "profile_picture", None
-                )
-                post_data["shifts"] = json.dumps(shifts_dict)
+                    shifts_string = post_data["shifts"]
+                    if shifts_string:
+                        shifts_dict = json.loads(shifts_string)
 
-                serializer = EmployeeRegistrationSerializer(data=post_data)
-                if serializer.is_valid():
-                    employee = serializer.save()
-                    auth_link = generate_auth_link(employee)
-                    if os.environ.get("ENVIRONMENT") == "production":
-                        send_auth_link(employee.phone_number, auth_link)
-                        return Response(
-                            {
-                                "details": "Employee account created successfully. Authentication link has been sent.",
-                                "data": serializer.data,
-                            },
-                            status=status.HTTP_201_CREATED,
-                        )
-                    else:
-                        return Response(
-                            {
-                                "details": "Employee account created successfully.",
-                                "data": serializer.data,
-                                "auth_link": auth_link,
-                            },
-                            status=status.HTTP_201_CREATED,
-                        )
-                raise ValidationError(format_serializer_errors(serializer=serializer))
+                    effective_date = post_data["effective_date"]
+                    effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                    post_data["profile_picture"] = request.FILES.get(
+                        "profile_picture", None
+                    )
+                    post_data["shifts"] = json.dumps(shifts_dict)
 
-            except Exception as e:
-                transaction.set_rollback(True)
-                return Response(
-                    {
-                        "error": f"An error occurred while creating the employee account.{str(e)}",
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+                    serializer = EmployeeRegistrationSerializer(data=post_data)
+                    if serializer.is_valid():
+                        employee = serializer.save()
+                        auth_link = generate_auth_link(employee)
+                        if os.environ.get("ENVIRONMENT") == "production":
+                            send_auth_link(employee.phone_number, auth_link)
+                            return Response(
+                                {
+                                    "details": EmployeeResponse.EMPLOYEE_201_CREATION_AND_AUTH_LINK,
+                                    "data": serializer.data,
+                                },
+                                status=status.HTTP_201_CREATED,
+                            )
+                        else:
+                            return Response(
+                                {
+                                    "details": EmployeeResponse.EMPLOYEE_201_CREATION,
+                                    "data": serializer.data,
+                                    "auth_link": auth_link,
+                                },
+                                status=status.HTTP_201_CREATED,
+                            )
+                    raise ValidationError(
+                        format_serializer_errors(serializer=serializer)
+                    )
+
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {
+                            "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {str(e)}",
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            return Response(
+                {
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {str(e)}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     def update(self, request, *args, **kwargs):
         try:
@@ -185,7 +196,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                 return Response(
                     {
-                        "details": "Employee account updated successfully.",
+                        "details": EmployeeResponse.EMPLOYEE_200_UPDATION,
                         "data": serializer.data,
                     },
                     status=status.HTTP_200_OK,
@@ -197,7 +208,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": f"An error occurred while updating the employee account.{str(e)}",
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -207,17 +218,17 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             shifts = []
             post_data = request.POST.copy()
             effective_date = post_data.get("effective_date", None)
-            shifts = post_data.get("shifts", [])
+            shifts = (
+                json.loads(post_data.get("shifts", []))
+                if isinstance(post_data.get("shifts", []), str)
+                else post_data.get("shifts", [])
+            )
             profile_pic = request.FILES.get("profile_picture", None)
             if profile_pic != None:
                 post_data["profile_picture"] = profile_pic
-            if effective_date == None and shifts != []:
+            if bool(effective_date) != bool(shifts):
                 raise ValidationError(
-                    "Effective date is required if you want to update shifts."
-                )
-            if effective_date != None and shifts == []:
-                raise ValidationError(
-                    "Shifts are required if you want to update effective date."
+                    "Effective date and shifts must be provided together."
                 )
             if effective_date != None:
                 effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
@@ -238,7 +249,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 serializer.update(instance, validated_data=post_data, partial=True)
                 return Response(
                     {
-                        "details": "Employee account Partially updated successfully.",
+                        "details": EmployeeResponse.EMPLOYEE_200_UPDATION,
                         "data": serializer.data,
                     },
                     status=status.HTTP_200_OK,
@@ -250,7 +261,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": f"An error occurred while partially updating the employee account.{str(e)}",
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -269,7 +280,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             if user.is_blocked:
                 return Response(
-                    {"error": "You are blocked."}, status=status.HTTP_400_BAD_REQUEST
+                    {"error": UserResponse.USER_400_BLOCKED},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
 
             if user:
@@ -279,7 +291,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "data": {"phone_number": phone_number},
-                            "details": "OTP is still valid. Please use the existing OTP.",
+                            "details": UserResponse.USER_200_EXISTING_OTP,
                         },
                         status=status.HTTP_200_OK,
                     )
@@ -289,7 +301,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "data": {"phone_number": phone_number},
-                            "details": "OTP sent successfully.",
+                            "details": UserResponse.USER_200_OTP_SENT,
                         },
                         status=status.HTTP_200_OK,
                     )
@@ -298,13 +310,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "data": {"phone_number": phone_number, "otp": otp},
-                            "details": "OTP sent successfully.",
-                        }
+                            "details": UserResponse.USER_200_OTP_SENT,
+                        },
+                        status=status.HTTP_200_OK,
                     )
         except Exception as e:
             return Response(
                 {
-                    "error": "An error occurred during login.",
+                    "error": UserResponse.USER_400_LOGIN_ERROR,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -316,8 +329,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             if not phone_number:
                 return Response(
-                    {"error": "phone_number is required"},
-                    status=status.HTTP_400_BAD_REQUEST,
+                    {"error": UserResponse.USER_401_UNAUTHORIZED},
+                    status=status.HTTP_401_UNAUTHORIZED,
                 )
 
             user = get_user_or_404(phone_number)
@@ -327,13 +340,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 send_auth_link(user.phone_number, auth_link)
 
                 return Response(
-                    {"details": "Authentication link has been sent."},
+                    {"details": UserResponse.USER_200_SEND_AUTH_LINK},
                     status=status.HTTP_200_OK,
                 )
             else:
                 return Response(
                     {
-                        "details": "Authentication link has been sent.",
+                        "details": UserResponse.USER_200_SEND_AUTH_LINK,
                         "data": {"auth_link": auth_link},
                     },
                     status=status.HTTP_200_OK,
@@ -341,7 +354,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": "An error occurred while sending auth link.",
+                    "error": UserResponse.USER_400_AUTH_LINK_ERROR,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -353,7 +366,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
         if not token:
             return Response(
-                {"error": "Token is required."}, status=status.HTTP_400_BAD_REQUEST
+                {"error": UserResponse.USER_401_UNAUTHORIZED},
+                status=status.HTTP_401_UNAUTHORIZED,
             )
 
         try:
@@ -363,15 +377,15 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             if not phone_number:
                 return Response(
-                    {"error": "phone_number is required"},
-                    status=status.HTTP_400_BAD_REQUEST,
+                    {"error": UserResponse.USER_401_UNAUTHORIZED},
+                    status=status.HTTP_401_UNAUTHORIZED,
                 )
 
             cached_token = cache.get(f"auth_token_{employee_id}")
             if not cached_token or cached_token != token:
                 return Response(
-                    {"error": "Invalid or expired token."},
-                    status=status.HTTP_400_BAD_REQUEST,
+                    {"error": UserResponse.USER_401_UNAUTHORIZED},
+                    status=status.HTTP_401_UNAUTHORIZED,
                 )
 
             cache.delete(f"auth_token_{employee_id}")
@@ -400,12 +414,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
 
             return Response(
-                {"message": "Unsupported device."}, status=status.HTTP_400_BAD_REQUEST
+                {"message": EmployeeResponse.EMPLOYEE_400_UNSUPPORTED_DEVICE},
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
                 {
-                    "error": "Error occurred while verifying the authentication link.",
+                    "error": EmployeeResponse.EMPLOYEE_400_VERIFYING_LINK,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -425,7 +440,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             sheet_file = request.FILES.get("sheet")
             if not sheet_file:
                 return Response(
-                    {"detail": "Sheet file is required."},
+                    {"detail": EmployeeResponse.EMPLOYEE_400_SHEET_REQUIRED},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             allowed_extension = ".csv"
@@ -433,7 +448,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             if file_extension != allowed_extension:
                 return Response(
-                    {"detail": f"Invalid file type. Allowed type: {allowed_extension}"},
+                    {
+                        "detail": f"{EmployeeResponse.EMPLOYEE_400_INVALID_FORMAT} Allowed type: {allowed_extension}"
+                    },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -446,7 +463,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             return Response(
                 {
-                    "details": "Bulk employee creation started.",
+                    "details": EmployeeResponse.EMPLOYEE_202_BULK_CREATION,
                     "data": {"task_id": task.id},
                 },
                 status=status.HTTP_202_ACCEPTED,

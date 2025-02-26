@@ -11,7 +11,7 @@ from rest_framework import status
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.utils import format_serializer_errors, get_user_from_token
 
-from jobs.enums import JobType, CategoryTypes
+from jobs.enums import JobType, CategoryTypes, CategoryResponse
 from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
 from jobs.serializers import CategorySerializer, SegregationTypeSerializer
 
@@ -34,140 +34,42 @@ class CategoryViewSet(ModelViewSet):
     serializer_class = CategorySerializer
 
     def create(self, request, *args, **kwargs):
-        with transaction.atomic():
-            try:
-                images_by_child = extract_images(request.FILES)
-
-                job_category, _ = CategoryType.objects.get_or_create(
-                    name=CategoryTypes.JOB_CATEGORY.value
-                )
-                job_sub_category, _ = CategoryType.objects.get_or_create(
-                    name=CategoryTypes.JOB_SUB_CATEGORY.value
-                )
-                request_data = request.POST.copy()
-                data = parse_nested_querydict(request_data)
-                category = None
+        try:
+            with transaction.atomic():
 
                 try:
-                    category = Category.objects.get(name=data["name"].lower())
-                except Category.DoesNotExist:
-                    category_data = {
-                        "name": data["name"].lower(),
-                        "category_type": job_category.id,
-                    }
-                    serializer = CategorySerializer(data=category_data)
-                    if serializer.is_valid():
-                        serializer.save()
-                        category = serializer.instance
-                    else:
-                        raise ValidationError(
-                            f"Category Creation:{format_serializer_errors(serializer=serializer)}"
-                        )
+                    images_by_child = extract_images(request.FILES)
 
-                parent_category = category
-                i = 0
-                category_lookup = {}
-                for i, child in enumerate(data["children"]):
-                    sub_category = {
-                        "name": child["name"].lower(),
-                        "parent_category": parent_category.id,
-                        "category_type": job_sub_category.id,
-                        "description": child["description"],
-                    }
-
-                    sub_category_serializer = CategorySerializer(data=sub_category)
-                    if sub_category_serializer.is_valid():
-                        sub_category_serializer.save()
-                        sub_category = sub_category_serializer.instance
-                        category_lookup[str(i)] = sub_category
-                        for type in child["type"]:
-
-                            price, _created = CategoryUnitPrice.objects.get_or_create(
-                                unit=1, price=type["price"]
-                            )
-                            seggregation_type = {
-                                "skills": type["skills"],
-                                "name": type["name"].lower(),
-                                "category": sub_category.id,
-                                "price_per_unit": [price.id],
-                                "job_type": type["job_type"],
-                            }
-
-                            if seggregation_type["job_type"] == JobType.FIXED.value:
-                                seggregation_type["no_of_hours"] = type[
-                                    "number_of_hours"
-                                ]
-                                seggregation_type["no_of_employees"] = type[
-                                    "no_of_employees"
-                                ]
-
-                            seggregation_serializer = SegregationTypeSerializer(
-                                data=seggregation_type
-                            )
-                            if seggregation_serializer.is_valid():
-                                seggregation_serializer.save()
-                            else:
-                                raise ValidationError(
-                                    f"Type Creation: {format_serializer_errors(
-                                    serializer=seggregation_serializer
-                                )}"
-                                )
-                    else:
-
-                        raise ValidationError(
-                            f"Sub Category Creation:{format_serializer_errors(
-                                    serializer=sub_category_serializer
-                                )}"
-                        )
-                user = get_user_from_token(request)
-                save_attachments(images_by_child, category_lookup, user)
-                category_serializer = CategorySerializer(instance=category)
-
-                return Response(
-                    {
-                        "details": "Category created successfully",
-                        "data": category_serializer.data,
-                    },
-                    status=status.HTTP_201_CREATED,
-                )
-
-            except Exception as e:
-                transaction.set_rollback(True)
-
-                return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-    def update(self, request, *args, **kwargs):
-        with transaction.atomic():
-            seggregation_type_ids_to_delete = []
-            try:
-                images_by_child = extract_images(request.FILES)
-
-                job_sub_category, _ = CategoryType.objects.get_or_create(
-                    name=CategoryTypes.JOB_SUB_CATEGORY.value
-                )
-                request_data = request.POST.copy()
-                data = parse_nested_querydict(request_data)
-                category = self.get_object()
-                serializer = CategorySerializer(instance=category)
-                parent_category = serializer.instance
-
-                if "children" in data and isinstance(data["children"], list):
-                    sub_category_ids_to_delete = extract_deleted_ids(
-                        data["children"], parent_category.children.all()
+                    job_category, _ = CategoryType.objects.get_or_create(
+                        name=CategoryTypes.JOB_CATEGORY.value
                     )
+                    job_sub_category, _ = CategoryType.objects.get_or_create(
+                        name=CategoryTypes.JOB_SUB_CATEGORY.value
+                    )
+                    request_data = request.POST.copy()
+                    data = parse_nested_querydict(request_data)
+                    category = None
 
-                category_lookup = {}
-                for i, child in enumerate(data["children"]):
-                    child_id = child.get("id", None)
-                    sub_category = None
-                    if child_id:
-                        sub_category = Category.objects.get(id=child_id)
-                        sub_category.name = child["name"].lower()
-                        sub_category.description = child["description"]
-                        sub_category.save()
-                        category_lookup[str(i)] = sub_category
-                        delete_attachments(sub_category)
-                    else:
+                    try:
+                        category = Category.objects.get(name=data["name"].lower())
+                    except Category.DoesNotExist:
+                        category_data = {
+                            "name": data["name"].lower(),
+                            "category_type": job_category.id,
+                        }
+                        serializer = CategorySerializer(data=category_data)
+                        if serializer.is_valid():
+                            serializer.save()
+                            category = serializer.instance
+                        else:
+                            raise ValidationError(
+                                f"Category Creation:{format_serializer_errors(serializer=serializer)}"
+                            )
+
+                    parent_category = category
+                    i = 0
+                    category_lookup = {}
+                    for i, child in enumerate(data["children"]):
                         sub_category = {
                             "name": child["name"].lower(),
                             "parent_category": parent_category.id,
@@ -179,6 +81,41 @@ class CategoryViewSet(ModelViewSet):
                         if sub_category_serializer.is_valid():
                             sub_category_serializer.save()
                             sub_category = sub_category_serializer.instance
+                            category_lookup[str(i)] = sub_category
+                            for type in child["type"]:
+
+                                price, _created = (
+                                    CategoryUnitPrice.objects.get_or_create(
+                                        unit=1, price=type["price"]
+                                    )
+                                )
+                                seggregation_type = {
+                                    "skills": type["skills"],
+                                    "name": type["name"].lower(),
+                                    "category": sub_category.id,
+                                    "price_per_unit": [price.id],
+                                    "job_type": type["job_type"],
+                                }
+
+                                if seggregation_type["job_type"] == JobType.FIXED.value:
+                                    seggregation_type["no_of_hours"] = type[
+                                        "number_of_hours"
+                                    ]
+                                    seggregation_type["no_of_employees"] = type[
+                                        "no_of_employees"
+                                    ]
+
+                                seggregation_serializer = SegregationTypeSerializer(
+                                    data=seggregation_type
+                                )
+                                if seggregation_serializer.is_valid():
+                                    seggregation_serializer.save()
+                                else:
+                                    raise ValidationError(
+                                        f"Type Creation: {format_serializer_errors(
+                                        serializer=seggregation_serializer
+                                    )}"
+                                    )
                         else:
 
                             raise ValidationError(
@@ -186,110 +123,192 @@ class CategoryViewSet(ModelViewSet):
                                         serializer=sub_category_serializer
                                     )}"
                             )
-                        category_lookup[str(i)] = sub_category
-                    if "type" in child and isinstance(child["type"], list):
-                        seggregation_type_ids_to_delete.append(
-                            extract_deleted_ids(
-                                child["type"], sub_category.SegregationType.all()
-                            )
-                        )
-                    for type in child["type"]:
-                        type_id = type.get("id", None)
-                        seggregation_type = None
-                        price, _created = CategoryUnitPrice.objects.get_or_create(
-                            unit=1, price=type["price"]
-                        )
-                        if type_id:
-                            seggregation_type = SegregationType.objects.get(id=type_id)
-                            seggregation_type.name = type["name"].lower()
-                            seggregation_type.price = [price.id]
-                            seggregation_type.skills.set(type["skills"])
-                            seggregation_type.job_type = type["job_type"]
-                            if type["job_type"] == JobType.FIXED.value:
-                                seggregation_type.no_of_hours = type["number_of_hours"]
-                                seggregation_type.no_of_employees = type[
-                                    "no_of_employees"
-                                ]
-                            else:
-                                seggregation_type.no_of_hours = 0
-                                seggregation_type.no_of_employees = 0
-                            seggregation_type.save()
+                    user = get_user_from_token(request)
+                    save_attachments(images_by_child, category_lookup, user)
+                    category_serializer = CategorySerializer(instance=category)
 
+                    return Response(
+                        {
+                            "details": CategoryResponse.CATEGORY_201_CREATION,
+                            "data": category_serializer.data,
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
+
+                except Exception as e:
+                    transaction.set_rollback(True)
+
+                    return Response(
+                        {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST
+                    )
+        except Exception as e:
+
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def update(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                seggregation_type_ids_to_delete = []
+                try:
+                    images_by_child = extract_images(request.FILES)
+
+                    job_sub_category, _ = CategoryType.objects.get_or_create(
+                        name=CategoryTypes.JOB_SUB_CATEGORY.value
+                    )
+                    request_data = request.POST.copy()
+                    data = parse_nested_querydict(request_data)
+                    category = self.get_object()
+                    serializer = CategorySerializer(instance=category)
+                    parent_category = serializer.instance
+
+                    if "children" in data and isinstance(data["children"], list):
+                        sub_category_ids_to_delete = extract_deleted_ids(
+                            data["children"], parent_category.children.all()
+                        )
+
+                    category_lookup = {}
+                    for i, child in enumerate(data["children"]):
+                        child_id = child.get("id", None)
+                        sub_category = None
+                        if child_id:
+                            sub_category = Category.objects.get(id=child_id)
+                            sub_category.name = child["name"].lower()
+                            sub_category.description = child["description"]
+                            sub_category.save()
+                            category_lookup[str(i)] = sub_category
+                            delete_attachments(sub_category)
                         else:
-
-                            seggregation_type = {
-                                "skills": type["skills"],
-                                "name": type["name"].lower(),
-                                "category": sub_category.id,
-                                "price_per_unit": [price.id],
-                                "job_type": type["job_type"],
+                            sub_category = {
+                                "name": child["name"].lower(),
+                                "parent_category": parent_category.id,
+                                "category_type": job_sub_category.id,
+                                "description": child["description"],
                             }
 
-                            if seggregation_type["job_type"] == JobType.FIXED.value:
-                                seggregation_type["no_of_hours"] = type[
-                                    "number_of_hours"
-                                ]
-                                seggregation_type["no_of_employees"] = type[
-                                    "no_of_employees"
-                                ]
-
-                            seggregation_serializer = SegregationTypeSerializer(
-                                data=seggregation_type
+                            sub_category_serializer = CategorySerializer(
+                                data=sub_category
                             )
-                            if seggregation_serializer.is_valid():
-                                seggregation_serializer.save()
-                                seggregation_type = seggregation_serializer.instance
+                            if sub_category_serializer.is_valid():
+                                sub_category_serializer.save()
+                                sub_category = sub_category_serializer.instance
+                            else:
+
+                                raise ValidationError(
+                                    f"Sub Category Creation:{format_serializer_errors(
+                                            serializer=sub_category_serializer
+                                        )}"
+                                )
+                            category_lookup[str(i)] = sub_category
+                        if "type" in child and isinstance(child["type"], list):
+                            seggregation_type_ids_to_delete.append(
+                                extract_deleted_ids(
+                                    child["type"], sub_category.SegregationType.all()
+                                )
+                            )
+                        for type in child["type"]:
+                            type_id = type.get("id", None)
+                            seggregation_type = None
+                            price, _created = CategoryUnitPrice.objects.get_or_create(
+                                unit=1, price=type["price"]
+                            )
+                            if type_id:
+                                seggregation_type = SegregationType.objects.get(
+                                    id=type_id
+                                )
+                                seggregation_type.name = type["name"].lower()
+                                seggregation_type.price = [price.id]
+                                seggregation_type.skills.set(type["skills"])
+                                seggregation_type.job_type = type["job_type"]
+                                if type["job_type"] == JobType.FIXED.value:
+                                    seggregation_type.no_of_hours = type[
+                                        "number_of_hours"
+                                    ]
+                                    seggregation_type.no_of_employees = type[
+                                        "no_of_employees"
+                                    ]
+                                else:
+                                    seggregation_type.no_of_hours = 0
+                                    seggregation_type.no_of_employees = 0
+                                seggregation_type.save()
 
                             else:
-                                raise ValidationError(
-                                    f"Type Creation: {format_serializer_errors(
-                                    serializer=seggregation_serializer
-                                )}"
+
+                                seggregation_type = {
+                                    "skills": type["skills"],
+                                    "name": type["name"].lower(),
+                                    "category": sub_category.id,
+                                    "price_per_unit": [price.id],
+                                    "job_type": type["job_type"],
+                                }
+
+                                if seggregation_type["job_type"] == JobType.FIXED.value:
+                                    seggregation_type["no_of_hours"] = type[
+                                        "number_of_hours"
+                                    ]
+                                    seggregation_type["no_of_employees"] = type[
+                                        "no_of_employees"
+                                    ]
+
+                                seggregation_serializer = SegregationTypeSerializer(
+                                    data=seggregation_type
                                 )
-                    delete_attachments(sub_category)
-                for id in sub_category_ids_to_delete:
-                    try:
-                        sub_category = Category.objects.get(id=id)
-                        sub_category.delete()
-                    except Exception as e:
-                        continue
-                for items in seggregation_type_ids_to_delete:
-                    if items:
-                        for instance in items:
-                            print("here the id", instance)
+                                if seggregation_serializer.is_valid():
+                                    seggregation_serializer.save()
+                                    seggregation_type = seggregation_serializer.instance
 
-                            segregation_type_id = instance
-                            try:
-                                segregation_type = SegregationType.objects.get(
-                                    id=segregation_type_id
-                                )
-                                segregation_type.delete()
-                                print(
-                                    f"Deleted segregation type with ID: {segregation_type_id}"
-                                )
-                            except Exception as e:
-                                print(
-                                    f"Segregation type with ID {segregation_type_id} does not exist."
-                                )
+                                else:
+                                    raise ValidationError(
+                                        f"Type Creation: {format_serializer_errors(
+                                        serializer=seggregation_serializer
+                                    )}"
+                                    )
+                        delete_attachments(sub_category)
+                    for id in sub_category_ids_to_delete:
+                        try:
+                            sub_category = Category.objects.get(id=id)
+                            sub_category.delete()
+                        except Exception as e:
+                            continue
+                    for items in seggregation_type_ids_to_delete:
+                        if items:
+                            for instance in items:
 
-                user = get_user_from_token(request)
-                save_attachments(images_by_child, category_lookup, user)
-                parent_category
-                category = Category.objects.get(id=parent_category.id)
-                serializer_new = CategorySerializer(instance=category)
+                                segregation_type_id = instance
+                                try:
+                                    segregation_type = SegregationType.objects.get(
+                                        id=segregation_type_id
+                                    )
+                                    segregation_type.delete()
+                                    print(
+                                        f"Deleted segregation type with ID: {segregation_type_id}"
+                                    )
+                                except Exception as e:
+                                    print(
+                                        f"Segregation type with ID {segregation_type_id} does not exist."
+                                    )
 
-                return Response(
-                    {
-                        "details": "Category Updated successfully",
-                        "data": serializer_new.data,
-                    },
-                    status=status.HTTP_200_OK,
-                )
+                    user = get_user_from_token(request)
+                    save_attachments(images_by_child, category_lookup, user)
+                    parent_category
+                    category = Category.objects.get(id=parent_category.id)
+                    serializer_new = CategorySerializer(instance=category)
 
-            except Exception as e:
-                transaction.set_rollback(True)
+                    return Response(
+                        {
+                            "details": CategoryResponse.CATEGORY_200_UPDATION,
+                            "data": serializer_new.data,
+                        },
+                        status=status.HTTP_200_OK,
+                    )
 
-                return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+                except Exception as e:
+                    transaction.set_rollback(True)
+
+                    return Response(
+                        {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST
+                    )
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     def destroy(self, request, *args, **kwargs):
         try:
@@ -303,7 +322,7 @@ class CategoryViewSet(ModelViewSet):
                 category.delete()
 
                 return Response(
-                    {"details": "Category deleted Successfully"},
+                    {"details": CategoryResponse.CATEGORY_204_DELETION},
                     status=status.HTTP_204_NO_CONTENT,
                 )
         except Exception as e:
@@ -324,7 +343,7 @@ class CategoryViewSet(ModelViewSet):
             category_id = request.query_params.get("job_category_id")
             if not category_id:
                 return Response(
-                    {"error": "job_category_id is required"},
+                    {"error": CategoryResponse.CATEGORY_400_JOB_CATEGORY_ID},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -336,7 +355,8 @@ class CategoryViewSet(ModelViewSet):
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Category.DoesNotExist:
             return Response(
-                {"error": "Category not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": CategoryResponse.CATEGORY_404_NOT_FOUND},
+                status=status.HTTP_404_NOT_FOUND,
             )
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
@@ -355,7 +375,7 @@ class CategoryViewSet(ModelViewSet):
                 sub_category = Category.objects.get(id=sub_catgory_id)
                 sub_category.delete()
                 return Response(
-                    {"details": "Category deleted Successfully"},
+                    {"details": CategoryResponse.CATEGORY_204_DELETION},
                     status=status.HTTP_204_NO_CONTENT,
                 )
         except Exception as e:

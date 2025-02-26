@@ -1,0 +1,14 @@
+from enum import StrEnum
+
+
+class CategoryResponse(StrEnum):
+    """
+    Category response to be used in the `detail` field of the
+    `Response` object returned by the API.
+    """
+
+    CATEGORY_201_CREATION = "Category created successfully."
+    CATEGORY_200_UPDATION = "Category Updated successfully."
+    CATEGORY_204_DELETION = "Category deleted Successfully."
+    CATEGORY_400_JOB_CATEGORY_ID = "job_category_id is required."
+    CATEGORY_404_NOT_FOUND = "Category not found."

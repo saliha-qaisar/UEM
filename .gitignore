@@ -162,3 +162,4 @@ cython_debug/
 #.idea/
 media
 .DS_Store
+item_images

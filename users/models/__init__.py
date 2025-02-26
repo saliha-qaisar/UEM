@@ -7,3 +7,4 @@ from .vendor import Vendor
 from .skill import Skill
 from .timestamp import Timestamp
 from .address import Address
+from .service_provider import ServiceProvider

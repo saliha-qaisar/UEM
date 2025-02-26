@@ -6,7 +6,7 @@ from users.models.managers import UserManager
 class EmployeeManager(UserManager, models.Manager):
     def create_employee(self, phone_number, **extra_fields):
         if not phone_number:
-            raise ValueError("Phone number must be set for Employee")
+            raise ValueError("Phone number must be set for Employee/Service Provider")
 
         user = self.model(phone_number=phone_number, **extra_fields)
         user.set_password(None)

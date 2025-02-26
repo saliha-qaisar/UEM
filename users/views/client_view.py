@@ -27,7 +27,7 @@ from users.authentications import UserLoggedInAuthentication
 from users.constants import CLIENT_PUBLIC_ACTIONS
 from users.models import Client
 from users.permissions import CustomUserPermission
-from users.enums import UserStatus
+from users.enums import UserStatus, UserResponse, ClientResponse
 
 
 RESET_PASSWORD_LIMIT = int(os.getenv("RESET_PASSWORD_LIMIT"))
@@ -105,7 +105,8 @@ class ClientViewSet(viewsets.ModelViewSet):
 
             if user.is_blocked:
                 return Response(
-                    {"error": "You are blocked."}, status=status.HTTP_400_BAD_REQUEST
+                    {"error": UserResponse.USER_400_BLOCKED},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
 
             if user:
@@ -115,7 +116,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "data": {"phone_number": phone_number},
-                            "details": "OTP is still valid. Please use the existing OTP.",
+                            "details": UserResponse.USER_200_EXISTING_OTP,
                         },
                         status=status.HTTP_200_OK,
                     )
@@ -126,7 +127,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "data": {"phone_number": phone_number},
-                            "details": "OTP sent successfully.",
+                            "details": UserResponse.USER_200_OTP_SENT,
                         },
                         status=status.HTTP_200_OK,
                     )
@@ -135,7 +136,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                     return Response(
                         {
                             "data": {"phone_number": phone_number, "otp": otp},
-                            "details": "OTP sent successfully.",
+                            "details": UserResponse.USER_200_OTP_SENT,
                         },
                         status=status.HTTP_200_OK,
                     )
@@ -143,7 +144,7 @@ class ClientViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": f"An error occurred during login. {str(e)}",
+                    "error": f"{UserResponse.USER_400_LOGIN_ERROR}. {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -176,9 +177,7 @@ class ClientViewSet(viewsets.ModelViewSet):
 
             if attempts >= RESET_PASSWORD_LIMIT:
                 return Response(
-                    {
-                        "error": "Too many reset attempts. Please try again after 15 minutes."
-                    },
+                    {"error": UserResponse.USER_429_TOO_MANY_REQUESTS},
                     status=status.HTTP_429_TOO_MANY_REQUESTS,
                 )
 
@@ -187,14 +186,14 @@ class ClientViewSet(viewsets.ModelViewSet):
             try:
                 client = Client.objects.get_client_by_email_or_phone(email_or_phone)
             except Client.DoesNotExist:
-                raise NotFound("Client not found")
+                raise NotFound(UserResponse.USER_404_NOT_FOUND)
 
             if client:
                 cached_otp = cache.get(f"otp_{email_or_phone}")
                 if cached_otp:
                     return Response(
                         {
-                            "details": "OTP is still valid. Please use the existing OTP.",
+                            "details": UserResponse.USER_200_EXISTING_OTP,
                             "data": client,
                         },
                         status=status.HTTP_200_OK,
@@ -210,7 +209,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                     send_phone_otp.apply_async((email_or_phone,))
 
                 return Response(
-                    {"details": "OTP send successfully.", "data": client},
+                    {"details": UserResponse.USER_200_OTP_SENT, "data": client},
                     status=status.HTTP_200_OK,
                 )
 
@@ -260,17 +259,18 @@ class ClientViewSet(viewsets.ModelViewSet):
                         "data": {
                             "reset_token": reset_token,
                         },
-                        "details": "OTP verified successfully.",
+                        "details": UserResponse.USER_200_OTP_VERIFIED,
                     },
                     status=status.HTTP_200_OK,
                 )
             return Response(
-                {"error": "Invalid OTP"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": UserResponse.USER_401_INVALID_OTP},
+                status=status.HTTP_401_UNAUTHORIZED,
             )
         except Exception as e:
             return Response(
-                {"error": "Invalid or expired token."},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"error": UserResponse.USER_401_INVALID_TOKEN},
+                status=status.HTTP_401_UNAUTHORIZED,
             )
 
     @action(detail=False, methods=["post"], url_path="reset-password")

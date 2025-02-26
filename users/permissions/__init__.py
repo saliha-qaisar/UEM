@@ -12,3 +12,9 @@ from .coordinator_permissions import (
     CanUpdateOrDeleteCoordinator,
     CanViewOffboardedCoordinator,
 )
+from .service_provider_permissions import (
+    IsserviceProviderActive,
+    CanCreateOrViewAllServiceprovider,
+    CanUpdateOrDeleteServiceprovider,
+    CanViewOffboardedServiceprovider,
+)

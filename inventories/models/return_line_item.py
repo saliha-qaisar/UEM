@@ -15,10 +15,10 @@ class ReturnLineItem(Timestamp):
         max_length=100, choices=REQUEST_CHOICES, default=RequestStatus.PENDING
     )
     item_instance = models.OneToOneField(
-        ItemInstance, on_delete=models.CASCADE, related_name='return_line_item'
+        ItemInstance, on_delete=models.CASCADE, related_name="return_line_item"
     )
     return_order = models.ForeignKey(
-        ReturnOrder, on_delete=models.CASCADE, related_name='return_line_item'
+        ReturnOrder, on_delete=models.CASCADE, related_name="return_line_item"
     )
 
     class Meta:

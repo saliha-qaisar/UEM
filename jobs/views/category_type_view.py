@@ -5,6 +5,7 @@ from rest_framework.decorators import action
 from jobs.models import CategoryType
 from jobs.serializers import CategoryTypeSerializer
 from rest_framework import status
+from jobs.enums import CategoryTypeResponse
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 
@@ -41,13 +42,14 @@ class CategoryTypeViewSet(ModelViewSet):
 
         if not parent_id:
             return Response(
-                {"error": "parent_id is required"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": CategoryTypeResponse.CATEGORY_TYPE_400_PARENT_ID},
+                status=status.HTTP_400_BAD_REQUEST,
             )
         parent = CategoryType.objects.filter(id=parent_id).first()
 
         if not parent:
             return Response(
-                {"error": "Parent Category not found"},
+                {"error": CategoryTypeResponse.CATEGORY_TYPE_400_PARENT_CATEGORY},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -66,13 +68,14 @@ class CategoryTypeViewSet(ModelViewSet):
 
         if not parent_id:
             return Response(
-                {"error": "child_id is required"}, status=status.HTTP_400_BAD_REQUEST
+                {"error": CategoryTypeResponse.CATEGORY_TYPE_400_CHILD_ID},
+                status=status.HTTP_400_BAD_REQUEST,
             )
         parent = CategoryType.objects.filter(id=parent_id).first()
 
         if not parent:
             return Response(
-                {"error": "child Category not found"},
+                {"error": CategoryTypeResponse.CATEGORY_TYPE_400_CHILD_CATEGORY},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
