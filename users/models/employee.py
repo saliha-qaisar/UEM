@@ -3,13 +3,19 @@ import json
 
 from django.core.exceptions import ValidationError
 from django.db import models
-
+from django.db.models import Q
 from jobs.utils.calendar_utility import create_calendar_for_employee
 from jobs.utils.shift_utility import (
     add_shifts_for_effective_date,
     convert_shifts_to_24_hour_format,
 )
-from users.enums.employee_type import EMPLOYEE_TYPE_CHOICES, EmployeeType
+from users.enums import (
+    EMPLOYEE_TYPE_CHOICES,
+    EmployeeType,
+    EMPLOYEE_PAYMENT_TYPE_CHOICES,
+    EmployeePaymentType,
+    UserTypes,
+)
 from users.models.designation import Designation
 from users.models.managers import EmployeeManager
 from users.models.user import BaseUser
@@ -17,6 +23,7 @@ from users.utils import History
 from django.core.exceptions import ValidationError
 import re
 from users.constants.user import get_time_table
+from django.core.validators import MinValueValidator
 
 
 def validate_iqama_number(value):
@@ -24,6 +31,7 @@ def validate_iqama_number(value):
     Custom validator to ensure the iqama number is exactly
     10 numeric characters.
     """
+
     if not re.match(r"^\d{10}$", value):
         raise ValidationError("Iqama Number must be exactly 10 numeric digits.")
 
@@ -61,21 +69,30 @@ class Employee(BaseUser):
     type = models.CharField(
         max_length=30, choices=EMPLOYEE_TYPE_CHOICES, default=EmployeeType.FULL_TIME
     )
-    base_salary = models.FloatField()
-    per_job_pay = models.FloatField(null=True, blank=True)
-    per_hour_pay = models.FloatField(null=True, blank=True)
+    payment_type = models.CharField(
+        max_length=30,
+        choices=EMPLOYEE_PAYMENT_TYPE_CHOICES,
+        default=EmployeePaymentType.MONTHLY,
+    )
+    base_salary = models.FloatField(
+        null=True, blank=True, default=0.0, validators=[MinValueValidator(0)]
+    )
+    payment_type_additional_pay = models.FloatField(
+        null=True, blank=True, default=0.0, validators=[MinValueValidator(0)]
+    )
     effective_date = models.DateField(null=True, blank=True)
     effective_date_history = models.JSONField(
         default=History.default_history, null=True, blank=True
     )
     iqama_number = models.CharField(
         max_length=50,
-        null=False,  # This makes the field not nullable
-        blank=False,  # This makes the field required (cannot be blank)
-        unique=True,  # This ensures the number is unique across the table
+        unique=True,
+        null=True,
+        blank=True,
     )
     iqama_expiry_date = models.DateField(
-        null=False, blank=False, default=date(2035, 12, 31)
+        null=True,
+        blank=True,
     )
     shifts = models.JSONField(default=get_time_table)
 
@@ -84,6 +101,14 @@ class Employee(BaseUser):
     class Meta:
         verbose_name = "Employee"
         verbose_name_plural = "Employees"
+        db_table = "employee"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["iqama_number"],
+                condition=~Q(iqama_number__in=[None, ""]),
+                name="unique_iqama_number_not_null_or_empty",
+            ),
+        ]
 
     def update_history(self, history, new_id):
         """
@@ -100,11 +125,11 @@ class Employee(BaseUser):
 
         if current_history:
             current_history = History.get_object_from_dict(current_history)
-            current_history.end_date = date.today()
+            current_history.end_date = datetime.today()
             history["previous"].append(current_history.to_dict())
 
         history["current"] = History(
-            id=new_id, start_date=date.today(), end_date=None
+            id=new_id, start_date=datetime.today(), end_date=None
         ).to_dict()
 
         return history
@@ -121,7 +146,10 @@ class Employee(BaseUser):
             dict: The updated history dictionary.
         """
 
-        new_date = datetime.strptime(new_id, "%Y-%m-%d").date()
+        new_date = datetime.combine(
+            datetime.strptime(new_id, "%Y-%m-%d").date(), datetime.now().time()
+        )
+
         current_history = history.get("current")
 
         if current_history:
@@ -142,11 +170,30 @@ class Employee(BaseUser):
         Raises:
             ValidationError: If any validation check fails, such as when the phone number is not present.
         """
+
+        if self.__class__.__name__ != "ServiceProvider":
+            if self.iqama_number == None or self.iqama_number == "":
+                raise ValidationError("Please Add iqama number")
+            if self.iqama_expiry_date == None or self.iqama_expiry_date == "":
+                raise ValidationError("Please Add iqama expiry date")
+            validate_iqama_number(self.iqama_number)
+            validate_iqama_expiry_date(self.iqama_expiry_date)
+
         if self.effective_date == None or self.shifts == []:
             raise ValidationError("Please Add shifts in proper format")
 
-        validate_iqama_number(self.iqama_number)
-        validate_iqama_expiry_date(self.iqama_expiry_date)
+        if self.payment_type == EmployeePaymentType.MONTHLY and (
+            self.base_salary == None or self.base_salary == 0
+        ):
+            raise ValidationError("Please Add Base salary for monthly employee")
+        elif self.payment_type != EmployeePaymentType.MONTHLY and (
+            self.payment_type_additional_pay == None
+            or self.payment_type_additional_pay == 0
+        ):
+            raise ValidationError(
+                "Please Add additional pay/percentage according to selected  payment type"
+            )
+
         if self.reporting_to and self.reporting_to == self:
             raise ValidationError("A reporting_to cannot be its own reporting to.")
 
@@ -173,6 +220,7 @@ class Employee(BaseUser):
             ValidationError: If any validation check fails.
         """
         creation = True
+
         if self.pk:
             creation = False
             previous_instance = Employee.objects.get_employee_by_id(self.pk)
@@ -194,7 +242,10 @@ class Employee(BaseUser):
                     self.reporting_history,
                     self.reporting_to.id if self.reporting_to else None,
                 )
-            if previous_instance.effective_date != self.effective_date:
+            if (
+                previous_instance.effective_date != self.effective_date
+                or previous_instance.shifts != self.shifts
+            ):
                 self.effective_date_history = self.update_effective_date_history(
                     self.effective_date_history,
                     self.effective_date.isoformat() if self.effective_date else None,
@@ -233,3 +284,7 @@ class Employee(BaseUser):
             raise ValidationError(
                 f"An error occurred while creating the employee account.{str(e)}",
             )
+
+    def _get_employee_type(self):
+        if hasattr(self, "serviceprovider"):
+            return True

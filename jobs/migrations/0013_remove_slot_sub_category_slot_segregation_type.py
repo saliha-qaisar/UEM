@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0011_alter_job_segregation_type_and_more"),
+        ("jobs", "0012_attachment_service_provider_and_more"),
     ]
 
     operations = [

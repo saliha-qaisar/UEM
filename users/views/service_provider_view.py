@@ -1,0 +1,294 @@
+from datetime import datetime
+from django.db import transaction
+import json
+from django.forms import ValidationError
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter
+from rest_framework import status, viewsets
+from rest_framework.response import Response
+from jobs.models.attachment import Attachment
+from users.permissions import (
+    CustomUserPermission,
+    IsserviceProviderActive,
+    CanUpdateOrDeleteServiceprovider,
+    CanCreateOrViewAllServiceprovider,
+)
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.constants.user import EMPLOYEE_PUBLIC_ACTIONS
+from users.enums import GeneralActions, ServiceProviderResponse
+from users.models import ServiceProvider
+from users.serializers import (
+    ServiceProviderSerializer,
+    ServiceProviderRegistrationSerializer,
+)
+from users.utils import format_serializer_errors
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.parsers import MultiPartParser
+from users.utils.serializers_utility import format_service_provider_serializer_errors
+from users.utils.user_utility import get_user_from_token
+from users.views import validate_employee_request, CustomPagination
+from users.filter_sets import ServiceProviderFilter
+
+
+def save_attachments_for_service_provider(attachments_files, service_provider, user):
+    """
+    Function to save attachments for a service provider
+    This can be reused across create, update, and partial_update methods.
+    """
+    try:
+
+        attachments = []
+        for file in attachments_files:
+
+            attachments.append(
+                Attachment(
+                    service_provider=service_provider, media=file, upload_by=user
+                )
+            )
+
+        if attachments:
+            Attachment.objects.bulk_create(attachments)
+    except Exception as e:
+        return ValidationError(
+            f"Error Occured while trying to save attachments while Adding Attachments"
+        )
+
+
+def delete_attachments_of_service_provider(service_provider):
+    """
+    Function to delete attachments for a job category.
+    This can be reused across create, update, and partial_update methods.
+    """
+    try:
+
+        attachments = Attachment.objects.filter(service_provider=service_provider).all()
+        for attachment in attachments:
+            attachment.delete()
+
+    except Exception as e:
+        return Exception(
+            f"Error occured while deleting the attachments for subcategory {service_provider}"
+        )
+
+
+class ServiceProviderViewSet(viewsets.ModelViewSet):
+    queryset = ServiceProvider.objects.all()
+    serializer_class = ServiceProviderSerializer
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated, CustomUserPermission]
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    filterset_class = ServiceProviderFilter
+    search_fields = [
+        "workload_limit",
+        "company_name",
+        "vat_number",
+        "iban_number",
+        "company_registration_number",
+        "first_name",
+        "last_name",
+        "phone_number",
+    ]
+    pagination_class = CustomPagination
+
+    def get_permissions(self):
+        if self.action in EMPLOYEE_PUBLIC_ACTIONS:
+            return []
+        if self.action in [GeneralActions.Login]:
+            return [IsserviceProviderActive()]
+        if self.action in [
+            GeneralActions.Retrieve,
+            GeneralActions.List,
+            GeneralActions.CREATE,
+        ]:
+            return [IsAuthenticated(), CanCreateOrViewAllServiceprovider()]
+        elif self.action in [
+            GeneralActions.PARTIAL_UPDATE,
+            GeneralActions.UPDATE,
+            GeneralActions.DESTROY,
+        ]:
+            return [IsAuthenticated(), CanUpdateOrDeleteServiceprovider()]
+
+        return super().get_permissions()
+
+    def create(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                try:
+                    post_data = request.POST.copy()
+                    attachments = request.FILES.getlist("attachment")
+                    validate_employee_request(post_data)
+                    shifts_string = post_data["shifts"]
+                    if shifts_string:
+                        shifts_dict = json.loads(shifts_string)
+                    effective_date = post_data["effective_date"]
+                    effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                    post_data["shifts"] = json.dumps(shifts_dict)
+
+                    serializer = ServiceProviderRegistrationSerializer(data=post_data)
+                    if serializer.is_valid():
+                        serializer.save()
+                        service_provider = serializer.instance
+                        user = get_user_from_token(request)
+                        save_attachments_for_service_provider(
+                            attachments_files=attachments,
+                            service_provider=service_provider,
+                            user=user,
+                        )
+                        return Response(
+                            {
+                                "details": ServiceProviderResponse.SERVICE_PROVIDER_201_CREATION,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                    return Response(
+                        {
+                            "error": format_service_provider_serializer_errors(
+                                serializer=serializer
+                            )
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {str(e)}"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+        except Exception as e:
+            return Response(
+                {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {str(e)}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    def update(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                try:
+                    post_data = request.POST.copy()
+                    validate_employee_request(post_data)
+                    shifts_string = post_data["shifts"]
+                    post_data.pop("shifts")
+                    shifts_dict = {}
+
+                    if shifts_string:
+                        shifts_dict = json.loads(shifts_string)
+
+                    effective_date = post_data["effective_date"]
+                    effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+
+                    instance = self.get_object()
+                    post_data["shifts"] = json.dumps(shifts_dict)
+                    attachments = request.FILES.getlist("attachment", None)
+
+                    serializer = ServiceProviderSerializer(instance, data=post_data)
+                    if serializer.is_valid():
+                        serializer.save()
+                        service_provider = serializer.instance
+                        delete_attachments_of_service_provider(
+                            service_provider=service_provider
+                        )
+                        user = get_user_from_token(request)
+                        save_attachments_for_service_provider(
+                            attachments_files=attachments,
+                            service_provider=service_provider,
+                            user=user,
+                        )
+                        return Response(
+                            {
+                                "details": ServiceProviderResponse.SERVICE_PROVIDER_200_UPDATION,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
+                    return Response(
+                        {
+                            "error": format_service_provider_serializer_errors(
+                                serializer=serializer
+                            )
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {
+                            {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {str(e)}"},
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+        except Exception as e:
+            return Response(
+                {
+                    {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {str(e)}"},
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    def partial_update(self, request, *args, **kwargs):
+        try:
+            shifts = []
+            post_data = request.POST.copy()
+            effective_date = post_data.get("effective_date", None)
+            shifts = (
+                json.loads(post_data.get("shifts", []))
+                if isinstance(post_data.get("shifts", []), str)
+                else post_data.get("shifts", [])
+            )
+            attachments = request.FILES.getlist("attachment", None)
+
+            if bool(effective_date) != bool(shifts):
+                raise ValidationError(
+                    "Effective date and shifts must be provided together."
+                )
+            if effective_date != None:
+                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                if effective_date < datetime.now():
+                    raise ValidationError("Effective date cannot be in the past.")
+            if shifts != []:
+                post_data.pop("shifts")
+
+                post_data["shifts"] = json.dumps(shifts)
+            instance = self.get_object()
+
+            serializer = ServiceProviderSerializer(
+                instance, data=post_data, partial=True
+            )
+            if serializer.is_valid():
+                serializer.update(instance, validated_data=post_data, partial=True)
+                service_provider = serializer.instance
+                if attachments:
+                    delete_attachments_of_service_provider(
+                        service_provider=service_provider
+                    )
+                    user = get_user_from_token(request)
+                    save_attachments_for_service_provider(
+                        attachments_files=attachments,
+                        service_provider=service_provider,
+                        user=user,
+                    )
+                return Response(
+                    {
+                        "details": ServiceProviderResponse.SERVICE_PROVIDER_200_UPDATION_PARTIALLY,
+                        "data": serializer.data,
+                    },
+                    status=status.HTTP_200_OK,
+                )
+            return Response(
+                {
+                    "error": format_service_provider_serializer_errors(
+                        serializer=serializer
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except Exception as e:
+            return Response(
+                {
+                    "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_PARTIAL_UPDATION_ERROR} {str(e)}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )

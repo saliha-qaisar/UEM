@@ -14,7 +14,7 @@ class ReturnOrderPayment(Timestamp):
     return_order_inovice = models.ForeignKey(
         ReturnOrderInvoice,
         on_delete=models.CASCADE,
-        related_name='return_order_payment',
+        related_name="return_order_payment",
     )
     date = models.DateField()
     amount = models.FloatField(validators=[MinValueValidator(0)])
