@@ -7,4 +7,4 @@ class ShiftResponse(StrEnum):
     `Response` object returned by the API.
     """
 
-    SHIFT_400_VALID_FORMAT = "Please Provide date in valid format. Use YYYY-MM-DD."
+    SHIFT_400_INVALID_FORMAT = "Please Provide date in valid format. Use YYYY-MM-DD."

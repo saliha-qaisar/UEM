@@ -65,7 +65,7 @@ class ShiftViewSet(ModelViewSet):
             return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
         except (TypeError, ValueError):
             return Response(
-                {"error": ShiftResponse.SHIFT_400_VALID_FORMAT},
+                {"error": ShiftResponse.SHIFT_400_INVALID_FORMAT},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -114,7 +114,7 @@ class ShiftViewSet(ModelViewSet):
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except (TypeError, ValueError):
             return Response(
-                {"error": ShiftResponse.SHIFT_400_VALID_FORMAT},
+                {"error": ShiftResponse.SHIFT_400_INVALID_FORMAT},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -142,7 +142,7 @@ class ShiftViewSet(ModelViewSet):
 
             except (TypeError, ValueError):
                 return Response(
-                    {"error": ShiftResponse.SHIFT_400_VALID_FORMAT},
+                    {"error": ShiftResponse.SHIFT_400_INVALID_FORMAT},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 

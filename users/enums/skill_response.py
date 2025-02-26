@@ -11,7 +11,7 @@ class SkillResponse(StrEnum):
     SKILL_400_CREATION_ERROR = "An error occurred while creating the skill."
     SKILL_204_DELETION = "Skill deleted successfully."
     SKILL_400_EMPLOYEE_ASSOCIATION = (
-        "employee are associated with this skillset. Please remove all employee first."
+        "Employee are associated with this Skill Set. Please remove all Employee first."
     )
     SKILL_200_UPDATION = "Skill updated successfully."
     SKILL_400_UPDATION_ERROR = "An error occurred while updating the skill."
