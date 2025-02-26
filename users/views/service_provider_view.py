@@ -15,7 +15,7 @@ from users.permissions import (
 )
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.constants.user import EMPLOYEE_PUBLIC_ACTIONS
-from users.enums.user_actions import GeneralActions
+from users.enums import GeneralActions, ServiceProviderResponse
 from users.models import ServiceProvider
 from users.serializers import (
     ServiceProviderSerializer,
@@ -114,100 +114,116 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         try:
             with transaction.atomic():
-                post_data = request.POST.copy()
-                attachments = request.FILES.getlist("attachment")
-                validate_employee_request(post_data)
-                shifts_string = post_data["shifts"]
-                if shifts_string:
-                    shifts_dict = json.loads(shifts_string)
-                effective_date = post_data["effective_date"]
-                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-                post_data["shifts"] = json.dumps(shifts_dict)
+                try:
+                    post_data = request.POST.copy()
+                    attachments = request.FILES.getlist("attachment")
+                    validate_employee_request(post_data)
+                    shifts_string = post_data["shifts"]
+                    if shifts_string:
+                        shifts_dict = json.loads(shifts_string)
+                    effective_date = post_data["effective_date"]
+                    effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                    post_data["shifts"] = json.dumps(shifts_dict)
 
-                serializer = ServiceProviderRegistrationSerializer(data=post_data)
-                if serializer.is_valid():
-                    serializer.save()
-                    service_provider = serializer.instance
-                    user = get_user_from_token(request)
-                    save_attachments_for_service_provider(
-                        attachments_files=attachments,
-                        service_provider=service_provider,
-                        user=user,
-                    )
+                    serializer = ServiceProviderRegistrationSerializer(data=post_data)
+                    if serializer.is_valid():
+                        serializer.save()
+                        service_provider = serializer.instance
+                        user = get_user_from_token(request)
+                        save_attachments_for_service_provider(
+                            attachments_files=attachments,
+                            service_provider=service_provider,
+                            user=user,
+                        )
+                        return Response(
+                            {
+                                "details": ServiceProviderResponse.SERVICE_PROVIDER_201_CREATION,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
                     return Response(
                         {
-                            "details": "Service Provider account created successfully",
-                            "data": serializer.data,
+                            "error": format_service_provider_serializer_errors(
+                                serializer=serializer
+                            )
                         },
-                        status=status.HTTP_201_CREATED,
+                        status=status.HTTP_400_BAD_REQUEST,
                     )
-                return Response(
-                    {
-                        "error": format_service_provider_serializer_errors(
-                            serializer=serializer
-                        )
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {str(e)}"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
         except Exception as e:
-            transaction.set_rollback(True)
             return Response(
-                {"error": str(e)},
+                {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {str(e)}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
     def update(self, request, *args, **kwargs):
         try:
             with transaction.atomic():
-                post_data = request.POST.copy()
-                validate_employee_request(post_data)
-                shifts_string = post_data["shifts"]
-                post_data.pop("shifts")
-                shifts_dict = {}
+                try:
+                    post_data = request.POST.copy()
+                    validate_employee_request(post_data)
+                    shifts_string = post_data["shifts"]
+                    post_data.pop("shifts")
+                    shifts_dict = {}
 
-                if shifts_string:
-                    shifts_dict = json.loads(shifts_string)
+                    if shifts_string:
+                        shifts_dict = json.loads(shifts_string)
 
-                effective_date = post_data["effective_date"]
-                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
+                    effective_date = post_data["effective_date"]
+                    effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
 
-                instance = self.get_object()
-                post_data["shifts"] = json.dumps(shifts_dict)
-                attachments = request.FILES.getlist("attachment", None)
+                    instance = self.get_object()
+                    post_data["shifts"] = json.dumps(shifts_dict)
+                    attachments = request.FILES.getlist("attachment", None)
 
-                serializer = ServiceProviderSerializer(instance, data=post_data)
-                if serializer.is_valid():
-                    serializer.save()
-                    service_provider = serializer.instance
-                    delete_attachments_of_service_provider(
-                        service_provider=service_provider
-                    )
-                    user = get_user_from_token(request)
-                    save_attachments_for_service_provider(
-                        attachments_files=attachments,
-                        service_provider=service_provider,
-                        user=user,
-                    )
+                    serializer = ServiceProviderSerializer(instance, data=post_data)
+                    if serializer.is_valid():
+                        serializer.save()
+                        service_provider = serializer.instance
+                        delete_attachments_of_service_provider(
+                            service_provider=service_provider
+                        )
+                        user = get_user_from_token(request)
+                        save_attachments_for_service_provider(
+                            attachments_files=attachments,
+                            service_provider=service_provider,
+                            user=user,
+                        )
+                        return Response(
+                            {
+                                "details": ServiceProviderResponse.SERVICE_PROVIDER_200_UPDATION,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
                     return Response(
                         {
-                            "details": "Service Provider account Updated successfully",
-                            "data": serializer.data,
+                            "error": format_service_provider_serializer_errors(
+                                serializer=serializer
+                            )
                         },
-                        status=status.HTTP_200_OK,
+                        status=status.HTTP_400_BAD_REQUEST,
                     )
-                return Response(
-                    {
-                        "error": format_service_provider_serializer_errors(
-                            serializer=serializer
-                        )
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {
+                            {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {str(e)}"},
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
         except Exception as e:
-            transaction.set_rollback(True)
             return Response(
                 {
-                    "error": f"An error occurred while  updating the service provider account.{str(e)}"
+                    {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {str(e)}"},
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -256,7 +272,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     )
                 return Response(
                     {
-                        "details": "Service Provider account Partially updated successfully.",
+                        "details": ServiceProviderResponse.SERVICE_PROVIDER_200_UPDATION_PARTIALLY,
                         "data": serializer.data,
                     },
                     status=status.HTTP_200_OK,
@@ -272,7 +288,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": f"An error occurred while partially updating the service provider account.{str(e)}",
+                    "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_PARTIAL_UPDATION_ERROR} {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
