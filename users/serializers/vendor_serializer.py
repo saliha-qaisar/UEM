@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from users.models import Vendor
+from inventories.models import Inventory
 
 
 class VendorSerializer(serializers.ModelSerializer):
@@ -45,4 +46,9 @@ class VendorRegistrationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data["username"] = validated_data["email"]
-        return Vendor.objects.create_user(**validated_data)
+
+        vendor = Vendor.objects.create_user(**validated_data)
+
+        Inventory.objects.create(vendor=vendor)
+
+        return vendor

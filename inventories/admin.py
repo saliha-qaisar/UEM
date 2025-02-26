@@ -11,12 +11,10 @@ from inventories.models import (
     OrderLineItem,
     ItemInstance,
     InventoryPayment,
-    ItemDeleteRequest,
     ReturnLineItem,
     ReturnOrder,
     ReturnOrderInvoice,
     ReturnOrderPayment,
-    ItemSubcategory,
     ItemCategory,
 )
 
@@ -31,10 +29,8 @@ admin.site.register(InventoryDispute)
 admin.site.register(OrderLineItem)
 admin.site.register(ItemInstance)
 admin.site.register(InventoryPayment)
-admin.site.register(ItemDeleteRequest)
 admin.site.register(ReturnLineItem)
 admin.site.register(ReturnOrder)
 admin.site.register(ReturnOrderInvoice)
 admin.site.register(ReturnOrderPayment)
-admin.site.register(ItemSubcategory)
 admin.site.register(ItemCategory)

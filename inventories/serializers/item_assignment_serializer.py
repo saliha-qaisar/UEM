@@ -44,17 +44,17 @@ class ItemAssignmentSerializer(serializers.ModelSerializer):
             previous_status == ItemStatus.UNASSIGNED
             and item_instance.status == ItemStatus.ASSIGNED
         ):
-            item_instance.item.quantity -= 1
+            item_instance.batch.quantity -= 1
         elif (
             previous_status == ItemStatus.ASSIGNED
             and item_instance.status == ItemStatus.UNASSIGNED
         ):
-            item_instance.item.quantity += 1
+            item_instance.batch.quantity += 1
 
-        if item_instance.item.quantity < 0:
+        if item_instance.batch.quantity < 0:
             raise serializers.ValidationError("Item quantity cannot be negative.")
 
-        item_instance.item.save()
+        item_instance.batch.save()
         item_instance.save()
 
         return super().create(validated_data)

@@ -11,7 +11,7 @@ class InventoryPayment(Timestamp):
     """
 
     inventory_invoice = models.ForeignKey(
-        InventoryInvoice, on_delete=models.CASCADE, related_name='payments'
+        InventoryInvoice, on_delete=models.CASCADE, related_name="payments"
     )
     date = models.DateField()
     amount = models.FloatField(default=0, validators=[MinValueValidator(0.0)])

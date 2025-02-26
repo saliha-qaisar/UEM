@@ -2,6 +2,7 @@ from django.db import models
 from users.models.timestamp import Timestamp
 from rest_framework.exceptions import ValidationError
 from inventories.models.item_instance import ItemInstance
+from inventories.models.manager import ItemAssignmentManager
 from users.models import Employee
 from jobs.models import Job
 
@@ -31,6 +32,8 @@ class ItemAssignment(Timestamp):
     assigned_on = models.DateTimeField(auto_now_add=True)
     is_system = models.BooleanField(default=False)
 
+    objects = ItemAssignmentManager()
+
     class Meta:
         ordering = ["-created_at"]
 
@@ -47,10 +50,6 @@ class ItemAssignment(Timestamp):
         if assigned_count != 1:
             raise ValidationError(
                 "An ItemAssignment must be assigned to only one of system, job, or employee."
-            )
-        if self.item_instance.is_soft_deleted():
-            raise ValidationError(
-                "Cannot assign an item instance that has been soft deleted."
             )
 
         super().clean()
