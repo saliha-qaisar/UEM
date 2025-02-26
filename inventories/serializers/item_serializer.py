@@ -1,66 +1,43 @@
 from rest_framework import serializers
-from inventories.models import Item, ItemDeleteRequest
-from inventories.enums import ItemStatus, RequestStatus
+from inventories.models import Item
+from users.serializers import SkillSerializer
+from users.models import Skill
+from inventories.utils import parse_skill_set
 
 
 class ItemSerializer(serializers.ModelSerializer):
     """
-    Serializer for the Item model.
+    Serializer for the Item model including skill_set.
     """
 
-    soft_delete_reason = serializers.CharField(write_only=True, required=False)
+    skill_set = SkillSerializer(many=True, read_only=True)
+    skill_set = serializers.CharField(write_only=True, required=False)
 
     class Meta:
         model = Item
         fields = "__all__"
 
+    def create(self, validated_data):
+        """
+        Creates an Item instance with skill_set handling.
+        """
+        skill_set = validated_data.pop("skill_set", [])
+
+        item = Item.objects.create(**validated_data)
+        skill_set = parse_skill_set(skill_set) if skill_set else []
+        if skill_set:
+            skills = Skill.objects.filter(id__in=skill_set)
+            item.skill_set.set(skills)
+        return item
+
     def update(self, instance, validated_data):
         """
-        Updates an existing item and handles the logic for soft deleting its instances.
-
-        If the new quantity is less than the current quantity, then the difference
-        is soft deleted. The items to be soft deleted must be unassigned and not
-        have any assignments. If there are not enough unassigned items to soft
-        delete, then a validation error is raised.
-
-        Args:
-            instance (Item): The item instance to update.
-            validated_data (dict): The validated data to use when updating the item.
-
-        Returns:
-            Item: The updated item instance.
+        Updates an existing Item instance with skill_set handling.
         """
-        new_quantity = validated_data.get("quantity", instance.quantity)
-        current_quantity = instance.quantity
-        if new_quantity < current_quantity:
-            reason = validated_data.pop("soft_delete_reason", None)
-            if not reason:
-                raise serializers.ValidationError(
-                    "A 'soft_delete_reason' is required for soft deletion."
-                )
-
-            unassigned_instances = instance.instances.filter(
-                status=ItemStatus.UNASSIGNED,
-                assigned_items__isnull=True,
-            ).exclude(soft_delete_requests__status=RequestStatus.APPROVED)[
-                : current_quantity - new_quantity
-            ]
-
-            if unassigned_instances.count() < (current_quantity - new_quantity):
-                raise serializers.ValidationError(
-                    "Not enough unassigned instances to soft delete."
-                )
-
-            soft_delete_requests = [
-                ItemDeleteRequest(
-                    item_instance=instance,
-                    reason=reason,
-                    status=RequestStatus.PENDING,
-                )
-                for instance in unassigned_instances
-            ]
-
-            ItemDeleteRequest.objects.bulk_create(soft_delete_requests)
-            validated_data.pop("quantity", None)
-
-        return super().update(instance, validated_data)
+        skill_set = validated_data.pop("skill_set", None)
+        instance = super().update(instance, validated_data)
+        skill_set = parse_skill_set(skill_set) if skill_set else []
+        if skill_set:
+            skills = Skill.objects.filter(id__in=skill_set)
+            instance.skill_set.set(skills)
+        return instance

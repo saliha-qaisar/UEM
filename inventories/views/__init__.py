@@ -12,4 +12,4 @@ from .return_order_view import ReturnOrderViewSet
 from .return_line_item_view import ReturnLineItemViewSet
 from .return_order_payment_view import ReturnOrderPaymentViewSet
 from .return_order_invoice_view import ReturnOrderInvoiceViewSet
-from .item_subcategory_view import ItemSubcategoryViewSet
+from .batch_view import BatchViewSet
