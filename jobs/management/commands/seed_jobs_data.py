@@ -17,7 +17,7 @@ from jobs.models import (
     AllowedParentType,
     CategoryUnitPrice,
 )
-from jobs.utils.slot_utility import create_slots
+from jobs.utils.slot_utility import check_slots_availability, create_slots
 from users.models import Employee, Client
 from django.utils.timezone import now
 from jobs.constants import day_mapping, month_mapping
@@ -258,7 +258,14 @@ class Command(BaseCommand):
                 shift.save()
 
     def seed_slots(self):
-        create_slots()
+        # create_slots()
+        checker = check_slots_availability(
+            segregation_type_id=1,
+            start_time="2025-02-26T21:00:00",
+            no_of_hours=2,
+            no_of_employees=8,
+        )
+        print(checker)
 
     def seed_bookings(self):
         slot = Slot.objects.first()

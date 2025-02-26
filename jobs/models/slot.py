@@ -16,7 +16,7 @@ class Slot(Timestamp):
     end_time = models.TimeField()
     date = models.DateField()
     employees = models.ManyToManyField(
-        "users.Employee", related_name="slots", blank=True
+        "users.Employee", through="SlotEmployee", related_name="slots", blank=True
     )
 
     def __str__(self):
@@ -41,3 +41,16 @@ class Slot(Timestamp):
             if duration % 15 != 0:
                 raise ValidationError("Slot duration must be a multiple of 15 minutes.")
             return super().clean()
+
+
+class SlotEmployee(models.Model):
+    """
+    Model to associate employees with slots and include additional fields.
+    """
+
+    slot = models.ForeignKey(Slot, on_delete=models.CASCADE)
+    employee = models.ForeignKey("users.Employee", on_delete=models.CASCADE)
+    job_count = models.PositiveIntegerField(default=1)
+
+    def __str__(self):
+        return f"{self.employee} in {self.slot} (Jobs: {self.job_count})"

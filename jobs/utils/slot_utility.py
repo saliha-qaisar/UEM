@@ -1,16 +1,19 @@
 import os
 from datetime import date, datetime, time, timedelta
 from itertools import combinations
-from django.db.models import Count
+from django.db.models import Count, Sum, Prefetch
 
 from celery import shared_task
 from django.db.models import Q
 from dotenv import load_dotenv
 
 from jobs.models import SegregationType, Slot
+from jobs.models.slot import SlotEmployee
 from jobs.utils import get_shift_for_employee_on_date
 from dateutil.relativedelta import relativedelta
 from collections import deque
+from users.enums import UserTypes
+
 
 load_dotenv(override=True)
 
@@ -51,7 +54,7 @@ def calculate_end_time(number_of_hours):
 
 
 def create_slots():
-    from users.models import Employee
+    from users.models import Employee, ServiceProvider
 
     try:
         segregation_types = SegregationType.objects.all()
@@ -61,7 +64,7 @@ def create_slots():
             return None
 
         slots_created = []
-        today_date = date(2025, 2, 25)
+        today_date = date(2025, 2, 26)
         end_date = today_date + timedelta(days=NO_OF_SLOT_DAYS)
 
         for segregation_type in segregation_types:
@@ -111,8 +114,17 @@ def create_slots():
                             slot_end_time,
                             current_date,
                         )
-
-                    slot.employees.set(valid_employees)
+                    for employee in valid_employees:
+                        job_count = 1
+                        if employee._get_user_type() == UserTypes.SERVICE_PROVIDER:
+                            job_count = ServiceProvider.objects.get(
+                                id=employee.id
+                            ).workload_limit
+                        SlotEmployee.objects.update_or_create(
+                            slot=slot,
+                            employee=employee,
+                            defaults={"job_count": job_count},
+                        )
 
                     slots_created.append(slot)
                     current_time += slot_duration
@@ -184,6 +196,9 @@ def create_slots_for_one_day():
 
 
 def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
+    start_time = datetime.fromisoformat(
+        start_time
+    )  # Assuming format is "YYYY-MM-DDTHH:MM:SS"
     end_time = start_time + timedelta(hours=int(no_of_hours))
 
     start_date, start_time_only = start_time.date(), start_time.time()
@@ -197,7 +212,7 @@ def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
             date=start_date,
             start_time__gte=start_time_only,
             end_time__lte=end_time_only,
-        )
+        ).annotate(employee_count=Sum("slotemployee__job_count"))
 
         if end_time_only != datetime.min.time():
             slots = slots.exclude(end_time=datetime.min.time())
@@ -208,8 +223,7 @@ def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
             Q(date=start_date, start_time__gte=start_time_only)
             | Q(date__gt=start_date, date__lt=end_date)
             | Q(date=end_date, end_time__lte=end_time_only),
-        )
-
+        ).annotate(employee_count=Sum("slotemployee__job_count"))
         if end_time_only == datetime.min.time() or start_time_only > end_time_only:
             slots = slots.filter(~Q(end_time=datetime.min.time()))
 
@@ -230,7 +244,7 @@ def check_slots_availability(
         first_slot.employees.filter(is_active=True).values_list("id", flat=True)
     )
 
-    if len(first_slot_employees) < int(no_of_employees):
+    if slots.first().employee_count < int(no_of_employees):
         return False
 
     employee_combinations = list(
@@ -257,8 +271,15 @@ def get_all_available_slots_with_spillage_against_date(
     slots = []
     slots_with_employees_current_date = (
         Slot.objects.filter(date=date, segregation_type=segregation_type)
-        .annotate(employee_count=Count("employees"))
+        .annotate(employee_count=Sum("slotemployee__job_count"))
         .filter(employee_count__gte=no_of_employees)
+        .prefetch_related(
+            Prefetch(
+                "slotemployee_set",  # Use the related_name for the through table
+                queryset=SlotEmployee.objects.all(),  # Fetch all related SlotEmployee records
+                to_attr="slot_employees",  # Store the results in a list attribute
+            )
+        )
     )
     date_obj = datetime.strptime(date, "%Y-%m-%d")
     spillage_date = date_obj + relativedelta(days=1)
@@ -266,60 +287,119 @@ def get_all_available_slots_with_spillage_against_date(
     end_time = calculate_end_time(no_of_hours)
     slots_with_employees_spillage = (
         Slot.objects.filter(date=spillage_date, segregation_type=segregation_type)
-        .annotate(employee_count=Count("employees"))
+        .annotate(employee_count=Sum("slotemployee__job_count"))
         .filter(employee_count__gte=no_of_employees)
-        .filter(end_time__lte=end_time)  # Adding the condition for end_time
+        .filter(end_time__lte=end_time)
         .exclude(end_time="00:00:00")
+        .prefetch_related(
+            Prefetch(
+                "slotemployee_set",  # Use the related_name for the through table
+                queryset=SlotEmployee.objects.all(),  # Fetch all related SlotEmployee records
+                to_attr="slot_employees",  # Store the results in a list attribute
+            )
+        )
     )
 
-    print(slots_with_employees_current_date)
     combined_slots = list(slots_with_employees_current_date) + list(
         slots_with_employees_spillage
     )
+
     valid_ranges = find_valid_time_ranges(combined_slots, no_of_hours, no_of_employees)
-    print("here are the valid ranges", valid_ranges)
 
     return valid_ranges
 
 
 def find_valid_time_ranges(time_slots, required_hours, required_employee_count):
 
-    # Convert hours to minutes
     required_minutes = int(required_hours) * 60
 
-    # Convert time slots to a structured list
     structured_slots = []
     for slot in time_slots:
         base_date = slot.date
         start_time = datetime.combine(base_date, slot.start_time)
         end_time = datetime.combine(base_date, slot.end_time)
-        employee_set = frozenset(emp.id for emp in slot.employees.all())
-        structured_slots.append((start_time, end_time, employee_set))
+        if end_time < start_time:
+            end_time += timedelta(days=1)
+        employee_job_counts = {
+            emp.employee.id: emp.job_count
+            for emp in slot.slot_employees
+            if emp.employee._get_user_type() == "employee"
+        }
+        service_provider_job_counts = {
+            emp.employee.id: emp.job_count
+            for emp in slot.slot_employees
+            if emp.employee._get_user_type() == "serviceprovider"
+        }
+        structured_slots.append(
+            (start_time, end_time, employee_job_counts, service_provider_job_counts)
+        )
 
-    # Sort by start time
     structured_slots.sort(key=lambda x: x[0])
 
-    # Sliding window approach
     window = deque()
+
     total_minutes = 0
     valid_ranges = []
 
-    for start_time, end_time, employee_set in structured_slots:
-        # Remove outdated slots from the window
-        while (
-            window
-            and (start_time - window[0][0]).total_seconds() / 60 >= required_minutes
-        ):
-            old_start, old_end, old_employees = window.popleft()
-            total_minutes -= (old_end - old_start).total_seconds() / 60
+    for (
+        start_time,
+        end_time,
+        employee_job_counts,
+        service_provider_job_counts,
+    ) in structured_slots:
 
-        # Add new slot if employee count matches
-        if len(employee_set) >= int(required_employee_count):
-            window.append((start_time, end_time, employee_set))
+        while window:
+
+            earliest_start, earliest_end, _, _ = window[0]
+            elapsed_time = (start_time - earliest_start).total_seconds() / 60
+
+            if elapsed_time >= required_minutes:
+                window.popleft()
+                total_minutes -= (earliest_end - earliest_start).total_seconds() / 60
+            else:
+                break
+
+        cumulative_job_count_employee = sum(employee_job_counts.values())
+        cumulative_job_count_servicd_provider = sum(
+            service_provider_job_counts.values()
+        )
+
+        if cumulative_job_count_employee >= int(
+            required_employee_count
+        ) or cumulative_job_count_servicd_provider >= int(required_employee_count):
+            window.append(
+                (start_time, end_time, employee_job_counts, service_provider_job_counts)
+            )
             total_minutes += (end_time - start_time).total_seconds() / 60
 
             # Check if total duration meets required time
             if total_minutes >= required_minutes:
-                valid_ranges.append((window[0][0], window[-1][1]))
+                all_employees = {}
+                all_service_provider = {}
+                # import pdb;pdb.set_trace()
+
+                for _, _, job_counts, sp_job_counts in window:
+                    for emp_id, count in job_counts.items():
+                        if emp_id in all_employees:
+
+                            all_employees[emp_id] = min(all_employees[emp_id], count)
+                        else:
+                            all_employees[emp_id] = count
+                    for emp_id, count in sp_job_counts.items():
+                        if emp_id in all_service_provider:
+
+                            all_service_provider[emp_id] = min(
+                                all_service_provider[emp_id], count
+                            )
+                        else:
+                            all_service_provider[emp_id] = count
+                valid_ranges.append(
+                    {
+                        "start_time": window[0][0],
+                        "end_time": window[-1][1],
+                        "employees": all_employees,
+                        "serviceprovider": all_service_provider,
+                    }
+                )
 
     return valid_ranges
