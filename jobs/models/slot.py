@@ -20,11 +20,14 @@ class Slot(Timestamp):
     )
 
     def __str__(self):
-        return f"{self.segregation_type} - {self.date} {self.start_time} - {self.end_time}"
+        return (
+            f"{self.segregation_type} - {self.date} {self.start_time} - {self.end_time}"
+        )
 
     class Meta:
         verbose_name = "Slot"
         verbose_name_plural = "Slots"
+        ordering = ["segregation_type", "date", "start_time"]
 
     def clean(self):
         if self.start_time and self.end_time:

@@ -13,14 +13,14 @@ class SlotSerializer(ModelSerializer):
     def to_representation(self, instance):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
-        from jobs.serializers import JobSubCategorySerializer
+        from jobs.serializers import SegregationTypeSerializer
 
         representation["employees"] = (
             EmployeeSerializer(instance.employees, many=True).data
             if instance.employees
             else None
         )
-        representation["sub_category"] = JobSubCategorySerializer(
-            instance.sub_category
+        representation["segregation_type"] = SegregationTypeSerializer(
+            instance.segregation_type
         ).data
         return representation

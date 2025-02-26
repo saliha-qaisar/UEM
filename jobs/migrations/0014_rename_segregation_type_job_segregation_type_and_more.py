@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0012_remove_slot_sub_category_slot_segregation_type"),
+        ("jobs", "0013_remove_slot_sub_category_slot_segregation_type"),
     ]
 
     operations = [

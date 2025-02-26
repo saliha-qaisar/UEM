@@ -70,13 +70,13 @@ def validate_employee_request(request):
         except ValidationError as e:
             raise e
 
-    effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-    if effective_date < datetime.now():
-        raise ValidationError("Effective date cannot be in the past.")
+    effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
+    if effective_date < datetime.now().date():
+        raise ValidationError(" h.")
 
 
 class CustomPagination(PageNumberPagination):
-    page_size = 7
+    page_size = 100
     page_size_query_param = "page_size"
     max_page_size = 100
 

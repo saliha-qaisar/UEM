@@ -105,33 +105,44 @@ class JobViewSet(ModelViewSet):
                         no_of_hours = segregation_type.no_of_hours
                         no_of_employees = segregation_type.no_of_employees
                         check_slots = check_slots_availability(
-                            segregation_type_id, 
-                            scheduled_time, 
+                            segregation_type_id,
+                            scheduled_time,
                             no_of_hours,
                             no_of_employees,
                         )
 
                         if not check_slots:
-                            raise ValidationError({"error": "No slots found within the given range or insufficient employees available."})
-                        
+                            raise ValidationError(
+                                {
+                                    "error": "No slots found within the given range or insufficient employees available."
+                                }
+                            )
+
                         data["price"] = segregation_type.price_per_unit.first().price
-                            
+
                     else:
                         no_of_hours = data.get("no_of_hours")
                         no_of_employees = data.get("no_of_employees")
 
                         check_slots = check_slots_availability(
-                            segregation_type_id, 
-                            scheduled_time, 
+                            segregation_type_id,
+                            scheduled_time,
                             no_of_hours,
                             no_of_employees,
                         )
 
                         if not check_slots:
-                            raise ValidationError({"error": "No slots found within the given range or insufficient employees available."})
+                            raise ValidationError(
+                                {
+                                    "error": "No slots found within the given range or insufficient employees available."
+                                }
+                            )
 
-                        data["price"] = int(no_of_hours) * int(no_of_employees) * segregation_type.price_per_unit.first().price
-
+                        data["price"] = (
+                            int(no_of_hours)
+                            * int(no_of_employees)
+                            * segregation_type.price_per_unit.first().price
+                        )
 
                     serializer = self.get_serializer(data=data)
 
@@ -141,7 +152,7 @@ class JobViewSet(ModelViewSet):
                             "job": job.id,
                             "scheduled_time": scheduled_time.time(),
                             "start_time": scheduled_time.time(),
-                            "date": scheduled_time.date()
+                            "date": scheduled_time.date(),
                         }
                         booking_serializer = BookingSerializer(data=booking_data)
 
@@ -155,7 +166,9 @@ class JobViewSet(ModelViewSet):
                                 status=status.HTTP_201_CREATED,
                             )
 
-                    raise ValidationError(format_serializer_errors(serializer=serializer))
+                    raise ValidationError(
+                        format_serializer_errors(serializer=serializer)
+                    )
                 except Exception as e:
                     transaction.set_rollback(True)
                     return Response(
