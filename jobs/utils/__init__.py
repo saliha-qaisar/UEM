@@ -21,4 +21,7 @@ from .category_utility import (
     delete_attachments,
 )
 from .segregation_utility import get_segregation_type_or_404
-from .slot_utility import check_slots_availability
+from .slot_utility import (
+    check_slots_availability,
+    get_all_available_slots_with_spillage_against_date,
+)

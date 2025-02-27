@@ -153,13 +153,17 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 except Exception as e:
                     transaction.set_rollback(True)
                     return Response(
-                        {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {str(e)}"},
+                        {
+                            "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {str(e)}"
+                        },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
 
         except Exception as e:
             return Response(
-                {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {str(e)}"},
+                {
+                    "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {str(e)}"
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -215,7 +219,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     transaction.set_rollback(True)
                     return Response(
                         {
-                            {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {str(e)}"},
+                            {
+                                "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {str(e)}"
+                            },
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
@@ -223,7 +229,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    {"error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {str(e)}"},
+                    {
+                        "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {str(e)}"
+                    },
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

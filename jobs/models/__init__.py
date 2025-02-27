@@ -2,7 +2,7 @@ from .calendar import Calendar
 from .job_category import JobCategory
 from .job_sub_category import JobSubcategory
 from .shift import Shift
-from .slot import Slot
+from .slot import Slot, SlotEmployee
 from .job import Job
 from .booking import Booking
 from .package_job import PackageJob

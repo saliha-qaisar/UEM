@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 load_dotenv(override=True)
 
+
 @receiver(post_migrate)
 def setup_periodic_tasks(sender, **kwargs):
     if os.environ.get("ENVIRONMENT") == "production":

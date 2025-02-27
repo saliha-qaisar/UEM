@@ -10,7 +10,7 @@ class Batch(Timestamp):
     Model representing a batch.
     """
 
-    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name='batches')
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="batches")
     warranty = models.DateField()
     inventory = models.ForeignKey(
         Inventory,

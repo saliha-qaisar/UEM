@@ -129,9 +129,8 @@ class Job(Timestamp):
             raise ValidationError(
                 "A job cannot be parent job of some other subscription job or ONE TIME Job."
             )
-        if (
-            self.segregation_type.job_type == JobType.HOURLY.value
-            and (self.no_of_hours is None or self.no_of_employees < 1)
+        if self.segregation_type.job_type == JobType.HOURLY.value and (
+            self.no_of_hours is None or self.no_of_employees < 1
         ):
             raise ValidationError(
                 "An hourly job must have a valid number of hours and at least one employee."

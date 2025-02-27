@@ -17,6 +17,7 @@ from jobs.models import (
     AllowedParentType,
     CategoryUnitPrice,
 )
+from jobs.utils.slot_utility import check_slots_availability, create_slots
 from users.models import Employee, Client
 from django.utils.timezone import now
 from jobs.constants import day_mapping, month_mapping
@@ -61,12 +62,13 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         self.seed_categories_types()
+
         # self.seed_job_categories()
         # self.seed_job_subcategories()
         # self.seed_job()
         # self.seed_calendars()
         # self.seed_shifts()
-        # self.seed_slots()
+        self.seed_slots()
         # self.seed_bookings()
         self.stdout.write(self.style.SUCCESS("Successfully seeded database!"))
 
@@ -256,24 +258,7 @@ class Command(BaseCommand):
                 shift.save()
 
     def seed_slots(self):
-        subcategories = JobSubcategory.objects.all()
-        employees = Employee.objects.all()
-
-        for subcategory in subcategories:
-            for i in range(5):  # Create 5 slots per subcategory
-                start_time = time(9 + i, 0)
-                end_time = time(10 + i, 0)
-                date_slot = date.today() + timedelta(days=i)
-
-                slot, created = Slot.objects.get_or_create(
-                    sub_category=subcategory,
-                    start_time=start_time,
-                    end_time=end_time,
-                    date=date_slot,
-                )
-
-                if created:
-                    slot.employees.set(random.sample(list(employees), k=2))
+        create_slots()
 
     def seed_bookings(self):
         slot = Slot.objects.first()

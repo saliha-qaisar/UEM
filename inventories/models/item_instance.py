@@ -11,7 +11,7 @@ class ItemInstance(Timestamp):
     """
 
     serial_number = models.UUIDField(default=uuid.uuid4, editable=False)
-    batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name='instances')
+    batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name="instances")
     status = models.CharField(
         max_length=100, choices=ITEM_STATUS_CHOICES, default=ItemStatus.UNASSIGNED
     )
