@@ -826,12 +826,12 @@
 									"formdata": [
 										{
 											"key": "shifts",
-											"value": "{\n        \"monday\": [\n            \"8:00AM - 12:00PM\",\n            \"2:00PM - 4:00PM\",\n            \"6:00PM - 7:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+											"value": "{\n        \"monday\": [\n            \"8:00AM - 4:00PM\"],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 8:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"10:00PM - 11:59PM\"\n        ],\n        \"friday\": [\n            \"12:00AM - 4:00AM\",\n            \"6:00PM - 9:00PM\"],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
 											"type": "text"
 										},
 										{
 											"key": "phone_number",
-											"value": "+923094147400",
+											"value": "+923094147406",
 											"type": "text"
 										},
 										{
@@ -841,7 +841,7 @@
 										},
 										{
 											"key": "first_name",
-											"value": "Saliha_qa_99",
+											"value": "Saliha_qa_101_Carpenter_Tech",
 											"type": "text"
 										},
 										{
@@ -856,7 +856,7 @@
 										},
 										{
 											"key": "effective_date",
-											"value": "2025-11-06",
+											"value": "2025-02-25",
 											"type": "text"
 										},
 										{
@@ -872,7 +872,7 @@
 										},
 										{
 											"key": "skills",
-											"value": "[1,2]",
+											"value": "[7,6]",
 											"type": "text"
 										},
 										{
@@ -895,7 +895,7 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "1091091100",
+											"value": "1091091109",
 											"type": "text"
 										},
 										{
@@ -1650,7 +1650,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_url}}/api/jobs/slots"
+						"url": "{{base_user}}/api/jobs/slots"
 					},
 					"response": []
 				},
@@ -1659,7 +1659,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_url}}/api/jobs/slots/21"
+						"url": "{{base_user}}/api/jobs/slots/21"
 					},
 					"response": []
 				},
@@ -1677,7 +1677,7 @@
 								}
 							}
 						},
-						"url": "{{base_url}}/api/jobs/slots"
+						"url": "{{base_user}}/api/jobs/slots"
 					},
 					"response": []
 				},
@@ -1719,6 +1719,49 @@
 								{
 									"key": "employee",
 									"value": null
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Slots against the date",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/slots/get_available_slots_against_date/?number_of_hours=2&number_of_workers=2&segregation_type_id=1&date=2025-02-26&page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"slots",
+								"get_available_slots_against_date",
+								""
+							],
+							"query": [
+								{
+									"key": "number_of_hours",
+									"value": "2"
+								},
+								{
+									"key": "number_of_workers",
+									"value": "2"
+								},
+								{
+									"key": "segregation_type_id",
+									"value": "1"
+								},
+								{
+									"key": "date",
+									"value": "2025-02-26"
+								},
+								{
+									"key": "page",
+									"value": "1"
 								}
 							]
 						}
@@ -2122,6 +2165,24 @@
 						"method": "GET",
 						"header": [],
 						"url": "{{base_user}}/api/jobs/categorytype/get_all_herarchy/"
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\":\"Job Category\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/jobs/categorytype"
 					},
 					"response": []
 				}
@@ -2680,7 +2741,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/category/63/"
+						"url": "{{base_user}}/api/jobs/category/3/"
 					},
 					"response": []
 				},
