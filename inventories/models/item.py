@@ -29,7 +29,7 @@ class Item(Timestamp):
         max_length=100, choices=MEASUREMENT_UNIT_CHOICES, null=True, blank=True
     )
     is_consumable = models.BooleanField(default=False)
-    barcode = models.CharField(max_length=255, unique=True)
+    barcode = models.CharField(max_length=50, unique=True)
     image = models.ImageField(
         upload_to="item_images/",
         null=True,
