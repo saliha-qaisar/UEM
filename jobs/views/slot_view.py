@@ -60,13 +60,6 @@ class SlotViewSet(ModelViewSet):
             slots = get_all_available_slots_with_spillage_against_date(
                 date, no_of_hours, no_of_employees, seggregation_type
             )
-            # page = self.paginate_queryset(slots)
-            # if page is not None:
-            #     serializer = SlotSerializer(page, many=True)
-            #     return self.get_paginated_response(serializer.data)
-
-            # serializer = SlotSerializer(slots, many=True)
-            # return Response(serializer.data)
             return Response(slots)
 
         except Exception as e:
