@@ -6,4 +6,4 @@ from jobs.models import Booking
 class BookingSerializer(ModelSerializer):
     class Meta:
         model = Booking
-        fields = ["id", "job", "start_time", "end_time", "date"]
+        fields = ["id", "job", "scheduled_time", "start_time", "date"]

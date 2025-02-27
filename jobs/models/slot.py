@@ -20,7 +20,7 @@ class Slot(Timestamp):
     )
 
     def __str__(self):
-        return f"{self.sub_category} - {self.date} {self.start_time} - {self.end_time}"
+        return f"{self.segregation_type} - {self.date} {self.start_time} - {self.end_time}"
 
     class Meta:
         verbose_name = "Slot"
