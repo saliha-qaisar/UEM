@@ -5,6 +5,7 @@ from .models import (
     JobCategory,
     JobSubcategory,
     Slot,
+    SlotEmployee,
     Job,
     Booking,
     PackageJob,
@@ -34,6 +35,7 @@ admin.site.register(Shift)
 admin.site.register(JobCategory)
 admin.site.register(JobSubcategory)
 admin.site.register(Slot)
+admin.site.register(SlotEmployee)
 admin.site.register(Job)
 admin.site.register(Booking)
 admin.site.register(PackageJob)

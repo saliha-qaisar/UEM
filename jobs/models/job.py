@@ -7,6 +7,7 @@ from jobs.enums import (
     JOB_OCCURANCE_TYPE_CHOICES,
     JOB_STATUS_CHOICES,
     JobOccuranceType,
+    JobType,
 )
 from users.models.timestamp import Timestamp
 
@@ -38,9 +39,19 @@ class Job(Timestamp):
         max_length=30, choices=JOB_STATUS_CHOICES, default="Pending Scheduling"
     )
     status_updated_at = models.DateTimeField(null=True, blank=True)
-    Segregation_type = models.ForeignKey(
+    segregation_type = models.ForeignKey(
         "SegregationType", on_delete=models.SET_NULL, null=True, related_name="Jobs"
     )
+    no_of_hours = models.IntegerField(
+        null=True, blank=True, validators=[MinValueValidator(0)]
+    )
+    no_of_employees = models.IntegerField(
+        default=0, null=True, blank=True, validators=[MinValueValidator(0)]
+    )
+    address = models.CharField(max_length=256)
+    latitude = models.FloatField(default=0.0)
+    longitude = models.FloatField(default=0.0)
+    price = models.FloatField()
     additional_notes = models.TextField(null=True, blank=True)
     prev_subscribed_job = models.OneToOneField(
         "self",
@@ -118,6 +129,12 @@ class Job(Timestamp):
             raise ValidationError(
                 "A job cannot be parent job of some other subscription job or ONE TIME Job."
             )
+        if self.segregation_type.job_type == JobType.HOURLY.value and (
+            self.no_of_hours is None or self.no_of_employees < 1
+        ):
+            raise ValidationError(
+                "An hourly job must have a valid number of hours and at least one employee."
+            )
 
         super().clean()
 
@@ -146,8 +163,8 @@ class Job(Timestamp):
         )
 
         job_category_type = (
-            self.Segregation_type.name
-            if self.Segregation_type
+            self.segregation_type.name
+            if self.segregation_type
             else "Unknown Job Subcategory"
         )
 

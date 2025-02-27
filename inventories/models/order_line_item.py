@@ -10,7 +10,7 @@ class OrderLineItem(Timestamp):
     """
 
     batch = models.ForeignKey(
-        'Batch', on_delete=models.CASCADE, related_name='line_items'
+        "Batch", on_delete=models.CASCADE, related_name="line_items"
     )
     purchase_order = models.ForeignKey(
         PurchaseOrder, on_delete=models.SET_NULL, null=True, related_name="line_items"

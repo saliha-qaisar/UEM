@@ -16,7 +16,7 @@ class UserResponse(StrEnum):
         "Password reset link sent successfully. Please check your email."
     )
     USER_200_SEND_AUTH_LINK = "Authentication link has been sent."
-    USER_200_LOGIN_SUCCESSFUL = 'Login successful.'
+    USER_200_LOGIN_SUCCESSFUL = "Login successful."
     USER_200_OTP_VERIFIED = "OTP verified successfully."
     USER_200_OTP_SENT = "OTP sent successfully."
     USER_200_EXISTING_OTP = "OTP is still valid. Please use the existing OTP."

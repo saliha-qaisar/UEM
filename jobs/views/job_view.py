@@ -1,3 +1,6 @@
+from django.db import transaction
+
+from rest_framework.exceptions import ValidationError
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
@@ -7,12 +10,16 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 
 from jobs.models import Job
-from jobs.serializers import JobSerializer, AttachmentSerializer
+from jobs.serializers import JobSerializer, AttachmentSerializer, BookingSerializer
 from jobs.utils import (
     get_jobs_by_type,
     get_jobs_against_sub_category,
     get_jobs_against_category,
+    get_segregation_type_or_404,
+    check_slots_availability,
+    convert_epoch_to_datetime,
 )
+from jobs.enums import JobType
 
 from users.utils import format_serializer_errors
 
@@ -78,21 +85,103 @@ class JobViewSet(ModelViewSet):
     )
 
     def create(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                try:
+                    data = request.POST.copy()
+                    segregation_type_id = data.get("segregation_type")
+                    timestamp_ms = data.get("scheduled_time")
 
-        job_data, attachments_data = process_job_data(request=request)
-        job_serializer = self.get_serializer(data=job_data)
-        if job_serializer.is_valid():
-            job = job_serializer.save()
+                    scheduled_time = convert_epoch_to_datetime(timestamp_ms)
 
-            response = save_attachments(attachments_data, job)
-            if response:
-                return response
+                    data.pop("scheduled_time", None)
+                    data["scheduled_time"] = scheduled_time
 
-            return Response(job_serializer.data, status=status.HTTP_201_CREATED)
+                    segregation_type = get_segregation_type_or_404(segregation_type_id)
 
-        else:
+                    job_type = segregation_type.job_type
+
+                    if job_type == JobType.FIXED.value:
+                        no_of_hours = segregation_type.no_of_hours
+                        no_of_employees = segregation_type.no_of_employees
+                        check_slots = check_slots_availability(
+                            segregation_type_id,
+                            scheduled_time,
+                            no_of_hours,
+                            no_of_employees,
+                        )
+
+                        if not check_slots:
+                            raise ValidationError(
+                                {
+                                    "error": "No slots found within the given range or insufficient employees available."
+                                }
+                            )
+
+                        data["price"] = segregation_type.price_per_unit.first().price
+
+                    else:
+                        no_of_hours = data.get("no_of_hours")
+                        no_of_employees = data.get("no_of_employees")
+
+                        check_slots = check_slots_availability(
+                            segregation_type_id,
+                            scheduled_time,
+                            no_of_hours,
+                            no_of_employees,
+                        )
+
+                        if not check_slots:
+                            raise ValidationError(
+                                {
+                                    "error": "No slots found within the given range or insufficient employees available."
+                                }
+                            )
+
+                        data["price"] = (
+                            int(no_of_hours)
+                            * int(no_of_employees)
+                            * segregation_type.price_per_unit.first().price
+                        )
+
+                    serializer = self.get_serializer(data=data)
+
+                    if serializer.is_valid():
+                        job = serializer.save()
+                        booking_data = {
+                            "job": job.id,
+                            "scheduled_time": scheduled_time.time(),
+                            "start_time": scheduled_time.time(),
+                            "date": scheduled_time.date(),
+                        }
+                        booking_serializer = BookingSerializer(data=booking_data)
+
+                        if booking_serializer.is_valid():
+                            booking_serializer.save()
+                            return Response(
+                                {
+                                    "details": "Job created successfully.",
+                                    "data": serializer.data,
+                                },
+                                status=status.HTTP_201_CREATED,
+                            )
+
+                    raise ValidationError(
+                        format_serializer_errors(serializer=serializer)
+                    )
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {
+                            "error": f"An error occurred while creating the job.{str(e)}",
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
             return Response(
-                {"error": format_serializer_errors(serializer=job_serializer)},
+                {
+                    "error": f"An error occurred while scheduling the job.{str(e)}",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

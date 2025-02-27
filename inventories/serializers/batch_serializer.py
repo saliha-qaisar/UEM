@@ -62,7 +62,7 @@ class BatchSerializer(serializers.ModelSerializer):
                     if skill_set:
                         item.skill_set.set(skill_set)
 
-                quantity = validated_data.get('quantity', 0)
+                quantity = validated_data.get("quantity", 0)
                 vendor_id = validated_data.pop("vendor", None)
 
                 vendor = Vendor.objects.get(pk=vendor_id)

@@ -51,6 +51,9 @@ def create_employee_calendars():
     employees = Employee.objects.all()
 
     for employee in employees:
+        if not employee.is_active:
+            continue
+
         for month in range(1, 13):
             weeks_in_month = get_num_weeks_sunday_start(year, month)
             for week in range(1, weeks_in_month + 1):

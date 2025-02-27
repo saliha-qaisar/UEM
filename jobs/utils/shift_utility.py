@@ -400,6 +400,9 @@ def create_employee_shifts():
             try:
                 employee = Employee.objects.get(id=record["employee"])
 
+                if not employee.is_active:
+                    continue
+
                 if not hasattr(employee, "shifts") or not employee.shifts:
                     continue
 
