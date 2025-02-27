@@ -11,7 +11,7 @@ from jobs.models import SegregationType, Slot
 from jobs.models.slot import SlotEmployee
 from jobs.utils import get_shift_for_employee_on_date
 from dateutil.relativedelta import relativedelta
-from collections import deque
+from collections import defaultdict, deque
 from users.enums import UserTypes
 
 
@@ -196,9 +196,6 @@ def create_slots_for_one_day():
 
 
 def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
-    start_time = datetime.fromisoformat(
-        start_time
-    )  # Assuming format is "YYYY-MM-DDTHH:MM:SS"
     end_time = start_time + timedelta(hours=int(no_of_hours))
 
     start_date, start_time_only = start_time.date(), start_time.time()
@@ -212,7 +209,13 @@ def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
             date=start_date,
             start_time__gte=start_time_only,
             end_time__lte=end_time_only,
-        ).annotate(employee_count=Sum("slotemployee__job_count"))
+        ).prefetch_related(
+            Prefetch(
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
+            )
+        )
 
         if end_time_only != datetime.min.time():
             slots = slots.exclude(end_time=datetime.min.time())
@@ -223,7 +226,13 @@ def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
             Q(date=start_date, start_time__gte=start_time_only)
             | Q(date__gt=start_date, date__lt=end_date)
             | Q(date=end_date, end_time__lte=end_time_only),
-        ).annotate(employee_count=Sum("slotemployee__job_count"))
+        ).prefetch_related(
+            Prefetch(
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
+            )
+        )
         if end_time_only == datetime.min.time() or start_time_only > end_time_only:
             slots = slots.filter(~Q(end_time=datetime.min.time()))
 
@@ -239,28 +248,24 @@ def check_slots_availability(
     if not slots.exists():
         return False
 
-    first_slot = slots.first()
-    first_slot_employees = list(
-        first_slot.employees.filter(is_active=True).values_list("id", flat=True)
-    )
+    slot_employees_list = [
+        {se.employee.id for se in slot.slot_employees if se.employee.is_active}
+        for slot in slots
+    ]
+    employee_job_counts = {}
+    common_employees = set.intersection(*slot_employees_list)
 
-    if slots.first().employee_count < int(no_of_employees):
-        return False
-
-    employee_combinations = list(
-        combinations(first_slot_employees, int(no_of_employees))
-    )
-
-    for combination in employee_combinations:
-        combination_set = set(combination)
-
-        if all(
-            combination_set.issubset(
-                set(slot.employees.filter(is_active=True).values_list("id", flat=True))
-            )
+    for emp_id in common_employees:
+        employee_job_counts[emp_id] = min(
+            se.job_count
             for slot in slots
-        ):
-            return True
+            for se in slot.slot_employees
+            if se.employee.id == emp_id
+        )
+    total_employee_jobs = sum(employee_job_counts.values())
+
+    if total_employee_jobs < int(no_of_employees):
+        return False
 
     return False
 
@@ -275,9 +280,9 @@ def get_all_available_slots_with_spillage_against_date(
         .filter(employee_count__gte=no_of_employees)
         .prefetch_related(
             Prefetch(
-                "slotemployee_set",  # Use the related_name for the through table
-                queryset=SlotEmployee.objects.all(),  # Fetch all related SlotEmployee records
-                to_attr="slot_employees",  # Store the results in a list attribute
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
             )
         )
     )
@@ -293,9 +298,9 @@ def get_all_available_slots_with_spillage_against_date(
         .exclude(end_time="00:00:00")
         .prefetch_related(
             Prefetch(
-                "slotemployee_set",  # Use the related_name for the through table
-                queryset=SlotEmployee.objects.all(),  # Fetch all related SlotEmployee records
-                to_attr="slot_employees",  # Store the results in a list attribute
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
             )
         )
     )
@@ -372,33 +377,42 @@ def find_valid_time_ranges(time_slots, required_hours, required_employee_count):
             )
             total_minutes += (end_time - start_time).total_seconds() / 60
 
-            # Check if total duration meets required time
-            if total_minutes >= required_minutes:
-                all_employees = {}
-                all_service_provider = {}
-                # import pdb;pdb.set_trace()
+        if total_minutes >= required_minutes:
+            all_employees = {}
+            all_service_providers = {}
 
-                for _, _, job_counts, sp_job_counts in window:
-                    for emp_id, count in job_counts.items():
-                        if emp_id in all_employees:
+            common_employees = set(window[0][2].keys())
+            common_service_providers = set(window[0][3].keys())
 
-                            all_employees[emp_id] = min(all_employees[emp_id], count)
-                        else:
-                            all_employees[emp_id] = count
-                    for emp_id, count in sp_job_counts.items():
-                        if emp_id in all_service_provider:
+            for _, _, job_counts, sp_job_counts in window:
+                common_employees &= set(job_counts.keys())
+                common_service_providers &= set(sp_job_counts.keys())
 
-                            all_service_provider[emp_id] = min(
-                                all_service_provider[emp_id], count
-                            )
-                        else:
-                            all_service_provider[emp_id] = count
+            for _, _, job_counts, sp_job_counts in window:
+                for emp_id in common_employees:
+                    all_employees[emp_id] = min(
+                        all_employees.get(emp_id, float("inf")),
+                        job_counts.get(emp_id, 0),
+                    )
+
+                for sp_id in common_service_providers:
+                    all_service_providers[sp_id] = min(
+                        all_service_providers.get(sp_id, float("inf")),
+                        sp_job_counts.get(sp_id, 0),
+                    )
+
+            total_valid_employee_count = sum(all_employees.values())
+            total_valid_service_provider_count = sum(all_service_providers.values())
+
+            if total_valid_employee_count >= int(
+                required_employee_count
+            ) or total_valid_service_provider_count >= int(required_employee_count):
                 valid_ranges.append(
                     {
                         "start_time": window[0][0],
                         "end_time": window[-1][1],
                         "employees": all_employees,
-                        "serviceprovider": all_service_provider,
+                        "serviceproviders": all_service_providers,
                     }
                 )
 

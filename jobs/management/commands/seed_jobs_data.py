@@ -61,7 +61,7 @@ class Command(BaseCommand):
     help = "Seed database with sample data for jobs-related models."
 
     def handle(self, *args, **kwargs):
-        # self.seed_categories_types()
+        self.seed_categories_types()
 
         # self.seed_job_categories()
         # self.seed_job_subcategories()
@@ -258,14 +258,7 @@ class Command(BaseCommand):
                 shift.save()
 
     def seed_slots(self):
-        # create_slots()
-        checker = check_slots_availability(
-            segregation_type_id=1,
-            start_time="2025-02-26T21:00:00",
-            no_of_hours=2,
-            no_of_employees=8,
-        )
-        print(checker)
+        create_slots()
 
     def seed_bookings(self):
         slot = Slot.objects.first()
