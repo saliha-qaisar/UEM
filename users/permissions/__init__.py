@@ -18,3 +18,5 @@ from .service_provider_permissions import (
     CanUpdateOrDeleteServiceprovider,
     CanViewOffboardedServiceprovider,
 )
+
+from .vendor_permission import VendorPermission

@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "93401b8d-fe91-4a22-830f-1e0ca4c2854d",
+		"_postman_id": "2d111491-aa67-4ea8-8e99-c4b881e8ba27",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -1340,6 +1340,24 @@
 								"url": "{{base_user}}/api/users/employee/auth/"
 							},
 							"response": []
+						},
+						{
+							"name": "Send Auth Link",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\":\"+923164686642\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/employee/sendAuth/"
+							},
+							"response": []
 						}
 					]
 				},
@@ -1347,7 +1365,48 @@
 					"name": "OTP",
 					"item": [
 						{
-							"name": "otp varify",
+							"name": "otp verify",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"phone_number\":\"+923164686642\",\n    \"otp\":\"742313\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/OTP/OtpVerify/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Vendor",
+					"item": [
+						{
+							"name": "Create Vendor",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"vendor@example.com\",\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\",\n    \"phone_number\": \"+923008080821\",\n    \"password\": \"SecureP@ssw0rd\",\n    \"date_of_birth\": \"1990-05-15\",\n    \"gender\": \"Male\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/users/vendor/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Vendor",
 							"request": {
 								"method": "POST",
 								"header": [],
@@ -3035,13 +3094,64 @@
 								"method": "POST",
 								"header": [],
 								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"name\": \"Ergonomic Office Chair 2\",\n  \"description\": \"A comfortable office chair with lumbar support.\",\n  \"type\": \"Stock\",\n  \"sub_category\": 1,\n  \"manufacturer\": \"OfficeComfort\",\n  \"purchase_price\": 120.50,\n  \"selling_price\": 180.75,\n  \"measurement_unit\": \"pcs\",\n  \"is_consumable\": false,\n    \"barcode\": \"1234567890123\"\n\n}",
-									"options": {
-										"raw": {
-											"language": "json"
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "image",
+											"type": "file",
+											"src": "/Users/dev/Downloads/images.jpeg"
+										},
+										{
+											"key": "name",
+											"value": "This is another item",
+											"type": "text"
+										},
+										{
+											"key": "description",
+											"value": "This is item description",
+											"type": "text"
+										},
+										{
+											"key": "type",
+											"value": "Stock",
+											"type": "text"
+										},
+										{
+											"key": "quantity",
+											"value": "10",
+											"type": "text"
+										},
+										{
+											"key": "manufacturer",
+											"value": "OfficeComfort",
+											"type": "text"
+										},
+										{
+											"key": "measurement_unit",
+											"value": "pcs",
+											"type": "text"
+										},
+										{
+											"key": "is_consumable",
+											"value": "false",
+											"type": "text"
+										},
+										{
+											"key": "barcode",
+											"value": "123123",
+											"type": "text"
+										},
+										{
+											"key": "category",
+											"value": "1",
+											"type": "text"
+										},
+										{
+											"key": "skill_set",
+											"value": "[1,2]",
+											"type": "text"
 										}
-									}
+									]
 								},
 								"url": "{{base_user}}/api/inventories/item/"
 							},
@@ -3594,74 +3704,6 @@
 					]
 				},
 				{
-					"name": "ItemSubcategory",
-					"item": [
-						{
-							"name": "Get All Item Sub Category",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": "{{base_user}}/api/inventories/item-subcategory/"
-							},
-							"response": []
-						},
-						{
-							"name": "Get Item Sub Category By Id",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
-							},
-							"response": []
-						},
-						{
-							"name": "Update Item Subcategory",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"description\":\"mujhy maaf kr dooo\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
-							},
-							"response": []
-						},
-						{
-							"name": "Delete Item Subcategory",
-							"request": {
-								"method": "DELETE",
-								"header": [],
-								"url": "{{base_user}}/api/inventories/item-subcategory/1/"
-							},
-							"response": []
-						},
-						{
-							"name": "Create Item Sub category",
-							"request": {
-								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"name\": \"Office Chairs 1\",\n  \"description\": \"Ergonomic chairs suitable for office use.\",\n  \"category\": 2\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": "{{base_user}}/api/inventories/item-subcategory/"
-							},
-							"response": []
-						}
-					]
-				},
-				{
 					"name": "ReturnLineItem",
 					"item": [
 						{
@@ -3869,6 +3911,117 @@
 							"response": []
 						}
 					]
+				},
+				{
+					"name": "Batch",
+					"item": [
+						{
+							"name": "Create Batch and Add Item",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "name",
+											"value": "Item1",
+											"type": "text"
+										},
+										{
+											"key": "category",
+											"value": "1",
+											"type": "text"
+										},
+										{
+											"key": "barcode",
+											"value": "barcode-2",
+											"type": "text"
+										},
+										{
+											"key": "skill_set",
+											"value": "[1,2]",
+											"type": "text"
+										},
+										{
+											"key": "image",
+											"type": "file",
+											"src": "postman-cloud:///1efe9f24-5735-4b00-9338-da14a22116a7"
+										},
+										{
+											"key": "quantity",
+											"value": "20",
+											"type": "text"
+										},
+										{
+											"key": "vendor",
+											"value": "3",
+											"type": "text"
+										},
+										{
+											"key": "warranty",
+											"value": "2025-02-24",
+											"type": "text"
+										},
+										{
+											"key": "purchase_price",
+											"value": "200",
+											"type": "text"
+										},
+										{
+											"key": "selling_price",
+											"value": "215",
+											"type": "text"
+										},
+										{
+											"key": "item",
+											"value": "19",
+											"type": "text",
+											"disabled": true
+										}
+									]
+								},
+								"url": "{{base_user}}/api/inventories/batch/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Batch",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"quantity\":18\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/batch/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get One Batch",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/batch/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Batches",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/batch/"
+							},
+							"response": []
+						}
+					]
 				}
 			]
 		}
@@ -3904,7 +4057,7 @@
 	"variable": [
 		{
 			"key": "auth_token",
-			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZXhwIjoyNTMwNTk0MDQ0LCJwaG9uZV9udW1iZXIiOiIrOTIzMDk4Njg1MDk5In0.B5L9piNo_EIktHMXdMgzFjYFZK2FhjWEx3PtQXc51FE",
+			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMyNDc0NDYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMTY0Njg2NjQyIn0.adeZYrQ3WkyaRAXTdoY4lTQHl3YP7PvxVbnQBgw-ghg",
 			"type": "string"
 		},
 		{

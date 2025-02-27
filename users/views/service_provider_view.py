@@ -15,7 +15,7 @@ from users.permissions import (
 )
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.constants.user import EMPLOYEE_PUBLIC_ACTIONS
-from users.enums.user_actions import GeneralActions
+from users.enums import GeneralActions, ServiceProviderResponse
 from users.models import ServiceProvider
 from users.serializers import (
     ServiceProviderSerializer,
@@ -137,7 +137,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         )
                         return Response(
                             {
-                                "details": "Service Provider account created successfully",
+                                "details": ServiceProviderResponse.SERVICE_PROVIDER_201_CREATION,
                                 "data": serializer.data,
                             },
                             status=status.HTTP_201_CREATED,
@@ -153,13 +153,17 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 except Exception as e:
                     transaction.set_rollback(True)
                     return Response(
-                        {"error": str(e)},
+                        {
+                            "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {str(e)}"
+                        },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
 
         except Exception as e:
             return Response(
-                {"error": str(e)},
+                {
+                    "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {str(e)}"
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -198,7 +202,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         )
                         return Response(
                             {
-                                "details": "Service Provider account Updated successfully",
+                                "details": ServiceProviderResponse.SERVICE_PROVIDER_200_UPDATION,
                                 "data": serializer.data,
                             },
                             status=status.HTTP_200_OK,
@@ -215,7 +219,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     transaction.set_rollback(True)
                     return Response(
                         {
-                            "error": f"An error occurred while  updating the service provider account.{str(e)}"
+                            {
+                                "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {str(e)}"
+                            },
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
@@ -223,7 +229,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": f"An error occurred while  updating the service provider account.{str(e)}"
+                    {
+                        "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {str(e)}"
+                    },
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -272,7 +280,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     )
                 return Response(
                     {
-                        "details": "Service Provider account Partially updated successfully.",
+                        "details": ServiceProviderResponse.SERVICE_PROVIDER_200_UPDATION_PARTIALLY,
                         "data": serializer.data,
                     },
                     status=status.HTTP_200_OK,
@@ -288,7 +296,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": f"An error occurred while partially updating the service provider account.{str(e)}",
+                    "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_PARTIAL_UPDATION_ERROR} {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

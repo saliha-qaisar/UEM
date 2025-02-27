@@ -1,12 +1,13 @@
+from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework import viewsets
-from inventories.models import ItemSubcategory
-from inventories.serializers import ItemSubcategorySerializer
+from inventories.models import Batch
+from inventories.serializers import BatchSerializer
 from rest_framework.permissions import IsAuthenticated
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 
 
-class ItemSubcategoryViewSet(viewsets.ModelViewSet):
+class BatchViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
-    queryset = ItemSubcategory.objects.all()
-    serializer_class = ItemSubcategorySerializer
+    queryset = Batch.objects.all()
+    serializer_class = BatchSerializer

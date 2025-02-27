@@ -11,7 +11,7 @@ from rest_framework import status
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.utils import format_serializer_errors, get_user_from_token
 
-from jobs.enums import JobType, CategoryTypes
+from jobs.enums import JobType, CategoryTypes, CategoryResponse
 from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
 from jobs.serializers import CategorySerializer, SegregationTypeSerializer
 
@@ -129,7 +129,7 @@ class CategoryViewSet(ModelViewSet):
 
                     return Response(
                         {
-                            "details": "Category created successfully",
+                            "details": CategoryResponse.CATEGORY_201_CREATION,
                             "data": category_serializer.data,
                         },
                         status=status.HTTP_201_CREATED,
@@ -295,7 +295,7 @@ class CategoryViewSet(ModelViewSet):
 
                     return Response(
                         {
-                            "details": "Category Updated successfully",
+                            "details": CategoryResponse.CATEGORY_200_UPDATION,
                             "data": serializer_new.data,
                         },
                         status=status.HTTP_200_OK,
@@ -322,7 +322,7 @@ class CategoryViewSet(ModelViewSet):
                 category.delete()
 
                 return Response(
-                    {"details": "Category deleted Successfully"},
+                    {"details": CategoryResponse.CATEGORY_204_DELETION},
                     status=status.HTTP_204_NO_CONTENT,
                 )
         except Exception as e:
@@ -343,7 +343,7 @@ class CategoryViewSet(ModelViewSet):
             category_id = request.query_params.get("job_category_id")
             if not category_id:
                 return Response(
-                    {"error": "job_category_id is required"},
+                    {"error": CategoryResponse.CATEGORY_400_JOB_CATEGORY_ID},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -355,7 +355,8 @@ class CategoryViewSet(ModelViewSet):
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Category.DoesNotExist:
             return Response(
-                {"error": "Category not found"}, status=status.HTTP_404_NOT_FOUND
+                {"error": CategoryResponse.CATEGORY_404_NOT_FOUND},
+                status=status.HTTP_404_NOT_FOUND,
             )
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
@@ -374,7 +375,7 @@ class CategoryViewSet(ModelViewSet):
                 sub_category = Category.objects.get(id=sub_catgory_id)
                 sub_category.delete()
                 return Response(
-                    {"details": "Category deleted Successfully"},
+                    {"details": CategoryResponse.CATEGORY_204_DELETION},
                     status=status.HTTP_204_NO_CONTENT,
                 )
         except Exception as e:

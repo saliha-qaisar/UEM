@@ -4,11 +4,17 @@ from rest_framework.response import Response
 from users.models import Vendor
 from users.serializers import VendorSerializer, VendorRegistrationSerializer
 from users.utils import format_serializer_errors
+from users.enums import VendorResponse
+from users.authentications import UserLoggedInAuthentication
+from users.permissions import VendorPermission
+from rest_framework.permissions import IsAuthenticated
 
 
 class VendorViewSet(viewsets.ModelViewSet):
     queryset = Vendor.objects.all()
     serializer_class = VendorSerializer
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated, VendorPermission]
 
     def create(self, request, *args, **kwargs):
         try:
@@ -17,7 +23,7 @@ class VendorViewSet(viewsets.ModelViewSet):
                 serializer.save()
                 return Response(
                     {
-                        "details": "Vendor account created successfully",
+                        "details": VendorResponse.VENDOR_201_CREATION,
                         "data": serializer.data,
                     },
                     status=status.HTTP_201_CREATED,

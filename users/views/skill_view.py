@@ -12,6 +12,7 @@ from users.utils import format_serializer_errors
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
 from users.filter_sets import SkillFilter
+from users.enums import SkillResponse
 
 
 class SkillViewSet(ModelViewSet):
@@ -31,17 +32,13 @@ class SkillViewSet(ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         try:
-            # Attempt to create the object
             serializer = self.get_serializer(data=request.data)
             if serializer.is_valid():
-                # Save the object using the serializer
                 skill = serializer.save()
                 return Response(
                     {
-                        "details": "Skill created successfully",
-                        "data": self.serializer_class(
-                            skill
-                        ).data,  # Serialize the saved instance
+                        "details": SkillResponse.SKILL_201_CREATION,
+                        "data": self.serializer_class(skill).data,
                     },
                     status=status.HTTP_201_CREATED,
                 )
@@ -52,7 +49,7 @@ class SkillViewSet(ModelViewSet):
                 )
         except Exception as e:
             return Response(
-                {"error": f"An error occurred while creating the skill.{str(e)}"},
+                {"error": f"{SkillResponse.SKILL_400_CREATION_ERROR} {str(e)}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -62,14 +59,14 @@ class SkillViewSet(ModelViewSet):
         if not skill_employees:
             super().destroy(request, *args, **kwargs)
             return Response(
-                {"details": "Skill deleted successfully."},
+                {"details": SkillResponse.SKILL_204_DELETION},
                 status=status.HTTP_204_NO_CONTENT,
             )
         else:
             employee_count = skill.employee_skills.count()
             return Response(
                 {
-                    "error": f"{employee_count} workers are associated with this skillset. Please remove all workers first."
+                    "error": f"{employee_count} {SkillResponse.SKILL_400_EMPLOYEE_ASSOCIATION}"
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -81,7 +78,10 @@ class SkillViewSet(ModelViewSet):
             if serializer.is_valid():
                 serializer.save()
                 return Response(
-                    {"details": "Skill updated successfully.", "data": serializer.data},
+                    {
+                        "details": SkillResponse.SKILL_200_UPDATION,
+                        "data": serializer.data,
+                    },
                     status=status.HTTP_200_OK,
                 )
             return Response(
@@ -90,7 +90,7 @@ class SkillViewSet(ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {"error": f"An error occurred while updating the skill.{str(e)}"},
+                {"error": f"{SkillResponse.SKILL_400_UPDATION_ERROR} {str(e)}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -102,7 +102,7 @@ class SkillViewSet(ModelViewSet):
                 serializer.save()
                 return Response(
                     {
-                        "details": "Skill was partially updated.",
+                        "details": SkillResponse.SKILL_400_PARTIAL_UPDATION,
                         "data": serializer.data,
                     },
                     status=status.HTTP_200_OK,
@@ -113,8 +113,6 @@ class SkillViewSet(ModelViewSet):
             )
         except Exception as e:
             return Response(
-                {
-                    "error": f"An error occurred while partially updating the skill.{str(e)}"
-                },
+                {"error": f"{SkillResponse.SKILL_400_PARTIAL_UPDATION} {str(e)}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )

@@ -10,3 +10,6 @@ from .recurrance_pattern import ReccurancePattern, RECURRANCE_PATTERN_CHOICES
 from .fix_package_type import FixPackageType, FIX_PACKAGE_TYPE_CHOICES
 from .jobs_actions import JobActions
 from .categories_type import CategoryTypes
+from .category_type_response import CategoryTypeResponse
+from .category_response import CategoryResponse
+from .shift_response import ShiftResponse
