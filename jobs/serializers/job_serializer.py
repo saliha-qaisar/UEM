@@ -31,7 +31,7 @@ class JobSerializer(ModelSerializer):
             SegregationTypeSerializer,
         )
 
-        representation["Segregation_type"] = SegregationTypeSerializer(
-            instance.Segregation_type
+        representation["segregation_type"] = SegregationTypeSerializer(
+            instance.segregation_type
         ).data
         return representation
