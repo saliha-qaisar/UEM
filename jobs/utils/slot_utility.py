@@ -310,8 +310,9 @@ def get_all_available_slots_with_spillage_against_date(
     )
 
     valid_ranges = find_valid_time_ranges(combined_slots, no_of_hours, no_of_employees)
+    valid_time_ranges = filter_future_slots(slots=valid_ranges)
 
-    return valid_ranges
+    return valid_time_ranges
 
 
 def find_valid_time_ranges(time_slots, required_hours, required_employee_count):
@@ -417,3 +418,15 @@ def find_valid_time_ranges(time_slots, required_hours, required_employee_count):
                 )
 
     return valid_ranges
+
+
+def filter_future_slots(slots):
+    current_datetime = datetime.now() + timedelta(minutes=30)
+    future_slots = []
+    for slot in slots:
+        start_datetime = slot["start_time"]
+
+        if start_datetime > current_datetime:
+            future_slots.append(slot)
+
+    return future_slots
