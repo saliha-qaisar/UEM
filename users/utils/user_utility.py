@@ -37,3 +37,10 @@ def get_user_from_token(request):
 
     except Exception as e:
         raise ValidationError(f"An error occurred while processing the token. {str(e)}")
+
+
+def get_user_by_id(id):
+    try:
+        return BaseUser.objects.get(pk=id)
+    except BaseUser.DoesNotExist:
+        raise ValidationError({"error": "No user found with this id."})

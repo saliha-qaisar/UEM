@@ -64,7 +64,7 @@ def create_slots():
             return None
 
         slots_created = []
-        today_date = date(2025, 2, 26)
+        today_date = date.today()
         end_date = today_date + timedelta(days=NO_OF_SLOT_DAYS)
 
         for segregation_type in segregation_types:
@@ -108,12 +108,7 @@ def create_slots():
                             )
                         ]
                     except Exception as e:
-                        print(
-                            f"here stuck in loop {e},",
-                            current_time.time(),
-                            slot_end_time,
-                            current_date,
-                        )
+                        pass
                     for employee in valid_employees:
                         job_count = 1
                         if employee._get_user_type() == UserTypes.SERVICE_PROVIDER:
@@ -138,7 +133,7 @@ def create_slots():
 
 @shared_task
 def create_slots_for_one_day():
-    from users.models import Employee
+    from users.models import Employee,ServiceProvider
 
     try:
         segregation_types = SegregationType.objects.all()
@@ -177,15 +172,32 @@ def create_slots_for_one_day():
                     end_time=slot_end_time,
                     date=target_date,
                 )
+                if created:
+                    print(f"Created a slot with start time {start_time} and end time {end_time}")
 
-                valid_employees = [
-                    emp
-                    for emp in matching_employees
-                    if is_within_shift(
-                        emp, current_time.time(), slot_end_time, target_date
+                valid_employees = []
+                try:
+
+                    valid_employees = [
+                        emp
+                        for emp in matching_employees
+                        if is_within_shift(
+                            emp, current_time.time(), slot_end_time, target_date
+                        )
+                    ]
+                except Exception as e:
+                    pass
+                for employee in valid_employees:
+                    job_count = 1
+                    if employee._get_user_type() == UserTypes.SERVICE_PROVIDER:
+                        job_count = ServiceProvider.objects.get(
+                            id=employee.id
+                        ).workload_limit
+                    SlotEmployee.objects.update_or_create(
+                        slot=slot,
+                        employee=employee,
+                        defaults={"job_count": job_count},
                     )
-                ]
-                slot.employees.set(valid_employees)
 
                 slots_created.append(slot)
                 current_time += slot_duration
@@ -264,8 +276,8 @@ def check_slots_availability(
         )
     total_employee_jobs = sum(employee_job_counts.values())
 
-    if total_employee_jobs < int(no_of_employees):
-        return False
+    if total_employee_jobs >= int(no_of_employees):
+        return True
 
     return False
 
