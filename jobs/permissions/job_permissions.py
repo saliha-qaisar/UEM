@@ -6,9 +6,12 @@ from users.enums import UserTypes
 class IsAdminOrCoordinatorOrClinetItself(BasePermission):
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
-            if request.user.is_superuser or request.user._get_user_type() == UserTypes.COORDINATOR:
+            if (
+                request.user.is_superuser
+                or request.user._get_user_type() == UserTypes.COORDINATOR
+            ):
                 return True
-            
+
             user = request.user
 
             client_id = request.data.get("client")
@@ -29,9 +32,12 @@ class CanViewOrFilterClientJobs(BasePermission):
 
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
-            if request.user.is_superuser or request.user._get_user_type() == UserTypes.COORDINATOR:
+            if (
+                request.user.is_superuser
+                or request.user._get_user_type() == UserTypes.COORDINATOR
+            ):
                 return True
-            
+
             user = request.user
 
             client_id = request.query_params.get("client_id")
@@ -44,7 +50,10 @@ class CanViewOrFilterClientJobs(BasePermission):
         return False
 
     def has_object_permission(self, request, view, obj):
-        if request.user.is_superuser or request.user._get_user_type() == UserTypes.COORDINATOR:
+        if (
+            request.user.is_superuser
+            or request.user._get_user_type() == UserTypes.COORDINATOR
+        ):
             return True
 
         if str(obj.client.id) == request.query_params.get("client_id"):
@@ -61,14 +70,20 @@ class CanViewEmployeeJobs(BasePermission):
 
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
-            if request.user.is_superuser or request.user._get_user_type() == UserTypes.COORDINATOR:
+            if (
+                request.user.is_superuser
+                or request.user._get_user_type() == UserTypes.COORDINATOR
+            ):
                 return True
 
             user = request.user
 
             employee_id = request.query_params.get("employee_id")
 
-            if user._get_user_type() == UserTypes.EMPLOYEE or user._get_user_type() == UserTypes.SERVICE_PROVIDER:
+            if (
+                user._get_user_type() == UserTypes.EMPLOYEE
+                or user._get_user_type() == UserTypes.SERVICE_PROVIDER
+            ):
                 if not employee_id:
                     raise PermissionDenied("Employee ID is required to access jobs.")
 
@@ -77,7 +92,10 @@ class CanViewEmployeeJobs(BasePermission):
         return False
 
     def has_object_permission(self, request, view, obj):
-        if request.user.is_superuser or request.user._get_user_type() == UserTypes.COORDINATOR:
+        if (
+            request.user.is_superuser
+            or request.user._get_user_type() == UserTypes.COORDINATOR
+        ):
             return True
 
         job_employees = obj.employees.all()

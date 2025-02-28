@@ -11,6 +11,7 @@ from users.authentications.logged_in_authentication import UserLoggedInAuthentic
 from rest_framework import status
 from jobs.utils import get_all_available_slots_with_spillage_against_date
 from users.views import CustomPagination
+from jobs.enums import JobType
 
 
 class SlotViewSet(ModelViewSet):
@@ -48,7 +49,7 @@ class SlotViewSet(ModelViewSet):
             seggregation_type = get_segregation_type_or_404(
                 segregation_type_id=segregation_type_id
             )
-            if seggregation_type.job_type == "FIXED":
+            if seggregation_type.job_type == JobType.FIXED.value:
                 no_of_hours = seggregation_type.no_of_hours
                 no_of_employees = seggregation_type.no_of_employees
             else:

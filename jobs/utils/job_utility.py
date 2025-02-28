@@ -4,8 +4,8 @@ from rest_framework.exceptions import ValidationError
 
 from jobs.enums import JobStatus
 from jobs.constants import (
-    CLIENT_VALID_STATUSES, 
-    EMPLOYEE_PRE_JOB_STATUSES, 
+    CLIENT_VALID_STATUSES,
+    EMPLOYEE_PRE_JOB_STATUSES,
     EMPLOYEE_POST_JOB_STATUSES,
 )
 from jobs.models import Job
@@ -75,7 +75,7 @@ def get_category_hierarchy(job):
     while category:
         category_hierarchy.append(category.name)
         category = category.parent_category
-    
+
     return category_hierarchy
 
 
@@ -97,6 +97,7 @@ def get_employee_jobs_with_pre_job_statuses(employee_id):
         .prefetch_related("employees")
     )
     return jobs
+
 
 def get_employee_jobs_with_post_job_statuses(employee_id):
     employee = get_user_by_id(employee_id)

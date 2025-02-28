@@ -133,7 +133,7 @@ def create_slots():
 
 @shared_task
 def create_slots_for_one_day():
-    from users.models import Employee,ServiceProvider
+    from users.models import Employee, ServiceProvider
 
     try:
         segregation_types = SegregationType.objects.all()
@@ -173,7 +173,9 @@ def create_slots_for_one_day():
                     date=target_date,
                 )
                 if created:
-                    print(f"Created a slot with start time {start_time} and end time {end_time}")
+                    print(
+                        f"Created a slot with start time {start_time} and end time {end_time}"
+                    )
 
                 valid_employees = []
                 try:
@@ -254,29 +256,54 @@ def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
 def check_slots_availability(
     segregation_type_id, start_time, no_of_hours, no_of_employees
 ):
-
     slots = get_slots_within_range(segregation_type_id, start_time, no_of_hours)
 
     if not slots.exists():
         return False
 
     slot_employees_list = [
-        {se.employee.id for se in slot.slot_employees if se.employee.is_active}
+        {
+            se.employee.id: se.job_count
+            for se in slot.slot_employees
+            if se.employee.is_active
+            and se.employee._get_user_type() == UserTypes.EMPLOYEE.value
+        }
         for slot in slots
     ]
-    employee_job_counts = {}
-    common_employees = set.intersection(*slot_employees_list)
-
-    for emp_id in common_employees:
-        employee_job_counts[emp_id] = min(
-            se.job_count
-            for slot in slots
+    slot_service_provider_list = [
+        {
+            se.employee.id: se.job_count
             for se in slot.slot_employees
-            if se.employee.id == emp_id
-        )
-    total_employee_jobs = sum(employee_job_counts.values())
+            if se.employee.is_active
+            and se.employee._get_user_type() == UserTypes.SERVICE_PROVIDER.value
+        }
+        for slot in slots
+    ]
 
-    if total_employee_jobs >= int(no_of_employees):
+    common_emp_keys = set(slot_employees_list[0].keys())
+    for slot in slot_employees_list[1:]:
+        common_emp_keys.intersection_update(slot.keys())
+
+    min_emp_counts = {
+        key: min(slot[key] for slot in slot_employees_list if key in slot)
+        for key in common_emp_keys
+    }
+
+    common_sp_keys = set(slot_service_provider_list[0].keys())
+    for slot in slot_service_provider_list[1:]:
+        common_sp_keys.intersection_update(slot.keys())
+
+    min_sp_counts = {
+        key: min(slot[key] for slot in slot_service_provider_list if key in slot)
+        for key in common_sp_keys
+    }
+
+    total_employee_jobs = sum(min_emp_counts.values())
+    total_sp_jobs = sum(min_sp_counts.values())
+
+    if total_employee_jobs >= int(no_of_employees) or total_sp_jobs >= int(
+        no_of_employees
+    ):
         return True
 
     return False
@@ -322,6 +349,7 @@ def get_all_available_slots_with_spillage_against_date(
     )
 
     valid_ranges = find_valid_time_ranges(combined_slots, no_of_hours, no_of_employees)
+
     valid_time_ranges = filter_future_slots(slots=valid_ranges)
 
     return valid_time_ranges
@@ -341,12 +369,12 @@ def find_valid_time_ranges(time_slots, required_hours, required_employee_count):
         employee_job_counts = {
             emp.employee.id: emp.job_count
             for emp in slot.slot_employees
-            if emp.employee._get_user_type() == "employee"
+            if emp.employee._get_user_type() == UserTypes.EMPLOYEE.value
         }
         service_provider_job_counts = {
             emp.employee.id: emp.job_count
             for emp in slot.slot_employees
-            if emp.employee._get_user_type() == "serviceprovider"
+            if emp.employee._get_user_type() == UserTypes.SERVICE_PROVIDER.value
         }
         structured_slots.append(
             (start_time, end_time, employee_job_counts, service_provider_job_counts)

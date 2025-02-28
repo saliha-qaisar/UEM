@@ -31,8 +31,8 @@ from jobs.utils import (
 from jobs.enums import JobType, JobStatus, JobResponse
 from jobs.filter_sets import JobFilter
 from jobs.permissions import (
-    IsAdminOrCoordinatorOrClinetItself, 
-    CanViewOrFilterClientJobs, 
+    IsAdminOrCoordinatorOrClinetItself,
+    CanViewOrFilterClientJobs,
     CanViewEmployeeJobs,
 )
 from jobs.constants import (
@@ -161,9 +161,7 @@ class JobViewSet(ModelViewSet):
 
                         if not check_slots:
                             raise ValidationError(
-                                {
-                                    "error": JobResponse.JOB_400_INVALID_SLOTS
-                                }
+                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
                             )
 
                         data["price"] = segregation_type.price_per_unit.first().price
@@ -181,9 +179,7 @@ class JobViewSet(ModelViewSet):
 
                         if not check_slots:
                             raise ValidationError(
-                                {
-                                    "error": JobResponse.JOB_400_INVALID_SLOTS
-                                }
+                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
                             )
 
                         data["price"] = (
@@ -255,15 +251,17 @@ class JobViewSet(ModelViewSet):
                         no_of_hours = segregation_type.no_of_hours
                         no_of_employees = segregation_type.no_of_employees
                         check_slots = check_slots_availability(
-                            segregation_type_id, 
-                            scheduled_time, 
+                            segregation_type_id,
+                            scheduled_time,
                             no_of_hours,
                             no_of_employees,
                         )
 
                         if not check_slots:
-                            raise ValidationError({"error": JobResponse.JOB_400_INVALID_SLOTS})
-                        
+                            raise ValidationError(
+                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
+                            )
+
                         data["price"] = segregation_type.price_per_unit.first().price
 
                     else:
@@ -271,16 +269,22 @@ class JobViewSet(ModelViewSet):
                         no_of_employees = data.get("no_of_employees")
 
                         check_slots = check_slots_availability(
-                            segregation_type_id, 
-                            scheduled_time, 
+                            segregation_type_id,
+                            scheduled_time,
                             no_of_hours,
                             no_of_employees,
                         )
 
                         if not check_slots:
-                            raise ValidationError({"error": JobResponse.JOB_400_INVALID_SLOTS})
+                            raise ValidationError(
+                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
+                            )
 
-                        data["price"] = int(no_of_hours) * int(no_of_employees) * segregation_type.price_per_unit.first().price
+                        data["price"] = (
+                            int(no_of_hours)
+                            * int(no_of_employees)
+                            * segregation_type.price_per_unit.first().price
+                        )
 
                     serializer = self.get_serializer(job, data=data, partial=False)
 
@@ -299,7 +303,9 @@ class JobViewSet(ModelViewSet):
                             status=status.HTTP_200_OK,
                         )
 
-                    raise ValidationError(format_serializer_errors(serializer=serializer))
+                    raise ValidationError(
+                        format_serializer_errors(serializer=serializer)
+                    )
                 except Exception as e:
                     return Response(
                         {
@@ -330,50 +336,70 @@ class JobViewSet(ModelViewSet):
                         or data.get("no_of_hours", None)
                         or data.get("no_of_employees", None)
                     ):
-                        segregation_type_id = data.get("segregation_type", job.segregation_type.id)
+                        segregation_type_id = data.get(
+                            "segregation_type", job.segregation_type.id
+                        )
 
                         if data.get("scheduled_time", None):
                             timestamp_ms = data.get("scheduled_time", None)
-                            scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
+                            scheduled_time = convert_epoch_to_datetime(
+                                str(timestamp_ms)
+                            )
                         else:
-                            scheduled_time = datetime.combine(job.booking.date, job.booking.start_time)
+                            scheduled_time = datetime.combine(
+                                job.booking.date, job.booking.start_time
+                            )
 
                         data.pop("scheduled_time", None)
                         data["scheduled_time"] = scheduled_time
 
-                        segregation_type = get_segregation_type_or_404(segregation_type_id)
+                        segregation_type = get_segregation_type_or_404(
+                            segregation_type_id
+                        )
                         job_type = segregation_type.job_type
 
                         if job_type == JobType.FIXED.value:
                             no_of_hours = segregation_type.no_of_hours
                             no_of_employees = segregation_type.no_of_employees
                             check_slots = check_slots_availability(
-                                segregation_type_id, 
-                                scheduled_time, 
+                                segregation_type_id,
+                                scheduled_time,
                                 no_of_hours,
                                 no_of_employees,
                             )
 
                             if not check_slots:
-                                raise ValidationError({"error": JobResponse.JOB_400_INVALID_SLOTS})
-                            
-                            data["price"] = segregation_type.price_per_unit.first().price
+                                raise ValidationError(
+                                    {"error": JobResponse.JOB_400_INVALID_SLOTS}
+                                )
+
+                            data["price"] = (
+                                segregation_type.price_per_unit.first().price
+                            )
 
                         else:
                             no_of_hours = data.get("no_of_hours", job.no_of_hours)
-                            no_of_employees = data.get("no_of_employees", job.no_of_employees)
+                            no_of_employees = data.get(
+                                "no_of_employees", job.no_of_employees
+                            )
 
                             check_slots = check_slots_availability(
-                                segregation_type_id, 
-                                scheduled_time, 
+                                segregation_type_id,
+                                scheduled_time,
                                 no_of_hours,
                                 no_of_employees,
                             )
 
                             if not check_slots:
-                                raise ValidationError({"error": JobResponse.JOB_400_INVALID_SLOTS})
+                                raise ValidationError(
+                                    {"error": JobResponse.JOB_400_INVALID_SLOTS}
+                                )
 
-                            data["price"] = int(no_of_hours) * int(no_of_employees) * segregation_type.price_per_unit.first().price
+                            data["price"] = (
+                                int(no_of_hours)
+                                * int(no_of_employees)
+                                * segregation_type.price_per_unit.first().price
+                            )
 
                     serializer = self.get_serializer(job, data=data, partial=True)
 
@@ -394,7 +420,9 @@ class JobViewSet(ModelViewSet):
                             status=status.HTTP_200_OK,
                         )
 
-                    raise ValidationError(format_serializer_errors(serializer=serializer))
+                    raise ValidationError(
+                        format_serializer_errors(serializer=serializer)
+                    )
                 except Exception as e:
                     return Response(
                         {
@@ -412,7 +440,13 @@ class JobViewSet(ModelViewSet):
 
     def list(self, request, *args, **kwargs):
         try:
-            jobs = self.filter_queryset(self.get_queryset().select_related("segregation_type", "segregation_type__category", "booking").prefetch_related("employees"))
+            jobs = self.filter_queryset(
+                self.get_queryset()
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
+                .prefetch_related("employees")
+            )
 
             job_data = []
             for job in jobs:
@@ -421,13 +455,19 @@ class JobViewSet(ModelViewSet):
                 job_info = {
                     "job_id": job.id,
                     "category": category_hierarchy[1] if category_hierarchy else None,
-                    "subcategory": category_hierarchy[0] if len(category_hierarchy) > 1 else None,
-                    "employees": [employee.first_name for employee in job.employees.all()],
+                    "subcategory": (
+                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                    ),
+                    "employees": [
+                        employee.first_name for employee in job.employees.all()
+                    ],
                     "client_name": job.client.first_name,
                     "client_phone_number": str(job.client.phone_number),
                     "service_type": job.segregation_type.name,
                     "date": job.booking.date if hasattr(job, "booking") else None,
-                    "start_time": job.booking.start_time if hasattr(job, "booking") else None,
+                    "start_time": (
+                        job.booking.start_time if hasattr(job, "booking") else None
+                    ),
                     "status": job.status,
                 }
                 job_data.append(job_info)
@@ -438,22 +478,34 @@ class JobViewSet(ModelViewSet):
 
     def retrieve(self, request, pk=None, *args, **kwargs):
         try:
-            job = get_object_or_404(self.get_queryset().select_related("segregation_type", "segregation_type__category", "booking").prefetch_related("employees"), pk=pk)
+            job = get_object_or_404(
+                self.get_queryset()
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
+                .prefetch_related("employees"),
+                pk=pk,
+            )
             category_hierarchy = get_category_hierarchy(job)
 
             job_info = {
                 "job_id": job.id,
                 "category": category_hierarchy[1] if category_hierarchy else None,
-                "subcategory": category_hierarchy[0] if len(category_hierarchy) > 1 else None,
+                "subcategory": (
+                    category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                ),
                 "employees": [employee.first_name for employee in job.employees.all()],
                 "address": job.address,
                 "employee_count": job.employees.count(),
                 "date": job.booking.date if hasattr(job, "booking") else None,
-                "start_time": job.booking.start_time if hasattr(job, "booking") else None,
+                "start_time": (
+                    job.booking.start_time if hasattr(job, "booking") else None
+                ),
                 "status": job.status,
                 "services_cost": job.price,
                 "estimated_complete_time": (
-                    job.no_of_hours if job.segregation_type.job_type == JobType.HOURLY.value
+                    job.no_of_hours
+                    if job.segregation_type.job_type == JobType.HOURLY.value
                     else job.segregation_type.no_of_hours
                 ),
             }
@@ -520,7 +572,9 @@ class JobViewSet(ModelViewSet):
                     "employee_count": job.employees.count(),
                     "address": job.address,
                     "date": job.booking.date if hasattr(job, "booking") else None,
-                    "start_time": job.booking.start_time if hasattr(job, "booking") else None,
+                    "start_time": (
+                        job.booking.start_time if hasattr(job, "booking") else None
+                    ),
                     "status": job.status,
                 }
                 job_data.append(job_info)
@@ -541,11 +595,15 @@ class JobViewSet(ModelViewSet):
                 job_info = {
                     "job_id": job.id,
                     "category": category_hierarchy[1] if category_hierarchy else None,
-                    "subcategory": category_hierarchy[0] if len(category_hierarchy) > 1 else None,
+                    "subcategory": (
+                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                    ),
                     "employee_count": job.employees.count(),
                     "address": job.address,
                     "date": job.booking.date if hasattr(job, "booking") else None,
-                    "start_time": job.booking.start_time if hasattr(job, "booking") else None,
+                    "start_time": (
+                        job.booking.start_time if hasattr(job, "booking") else None
+                    ),
                     "status": job.status,
                 }
                 job_data.append(job_info)
@@ -567,17 +625,25 @@ class JobViewSet(ModelViewSet):
             job_info = {
                 "job_id": job.id,
                 "category": category_hierarchy[1] if category_hierarchy else None,
-                "subcategory": category_hierarchy[0] if len(category_hierarchy) > 1 else None,
+                "subcategory": (
+                    category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                ),
                 "address": job.address,
                 "status": job.status,
                 "date": job.booking.date if hasattr(job, "booking") else None,
-                "start_time": job.booking.start_time if hasattr(job, "booking") else None,
+                "start_time": (
+                    job.booking.start_time if hasattr(job, "booking") else None
+                ),
                 "estimated_complete_time": (
-                    job.no_of_hours if job.segregation_type.job_type == JobType.HOURLY.value
+                    job.no_of_hours
+                    if job.segregation_type.job_type == JobType.HOURLY.value
                     else job.segregation_type.no_of_hours
                 ),
                 "employees": [
-                    {"first_name": employee.first_name, "phone_number": str(employee.phone_number)}
+                    {
+                        "first_name": employee.first_name,
+                        "phone_number": str(employee.phone_number),
+                    }
                     for employee in job.employees.all()
                 ],
             }
@@ -586,28 +652,40 @@ class JobViewSet(ModelViewSet):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=["get"], url_path="employee-jobs-with-pre-job-statuses")
+    @action(
+        detail=False, methods=["get"], url_path="employee-jobs-with-pre-job-statuses"
+    )
     def employee_jobs_with_pre_job_statuses(self, request):
         try:
-            jobs = get_employee_jobs_with_pre_job_statuses(request.query_params.get("employee_id"))
+            jobs = get_employee_jobs_with_pre_job_statuses(
+                request.query_params.get("employee_id")
+            )
 
             job_data = []
             for job in jobs:
                 if job.segregation_type.job_type == JobType.FIXED.value:
                     price = job.segregation_type.price_per_unit.first().price
                 else:
-                    price = int(job.no_of_hours) * int(job.no_of_employees) * job.segregation_type.price_per_unit.first().price
+                    price = (
+                        int(job.no_of_hours)
+                        * int(job.no_of_employees)
+                        * job.segregation_type.price_per_unit.first().price
+                    )
 
                 category_hierarchy = get_category_hierarchy(job)
                 job_info = {
                     "job_id": job.id,
                     "category": category_hierarchy[1] if category_hierarchy else None,
-                    "subcategory": category_hierarchy[0] if len(category_hierarchy) > 1 else None,
+                    "subcategory": (
+                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                    ),
                     "price": price,
                     "address": job.address,
                     "status": job.status,
                     "date": job.booking.date if hasattr(job, "booking") else None,
-                    "start_time": job.booking.start_time if hasattr(job, "booking") else None,
+                    "start_time": (
+                        job.booking.start_time if hasattr(job, "booking") else None
+                    ),
                 }
                 job_data.append(job_info)
 
@@ -615,7 +693,9 @@ class JobViewSet(ModelViewSet):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=["get"], url_path="employee-jobs-with-post-job-statuses")
+    @action(
+        detail=False, methods=["get"], url_path="employee-jobs-with-post-job-statuses"
+    )
     def employee_jobs_with_post_job_statuses(self, request):
         try:
             employee_id = request.query_params.get("employee_id")
@@ -625,21 +705,36 @@ class JobViewSet(ModelViewSet):
             for job in jobs:
                 earning = None
                 job_employee = job.employees.filter(id=employee_id).first()
-                no_of_hours = job.no_of_hours if job.segregation_type.job_type == JobType.HOURLY.value else job.segregation_type.no_of_hours
+                no_of_hours = (
+                    job.no_of_hours
+                    if job.segregation_type.job_type == JobType.HOURLY.value
+                    else job.segregation_type.no_of_hours
+                )
 
                 if job_employee.payment_type == EmployeePaymentType.HOURLY.value:
-                    earning = job_employee.payment_type_additional_pay * int(no_of_hours)
-                elif job_employee.payment_type == EmployeePaymentType.PERCENTAGE_PER_JOB.value:
-                    earning = (job_employee.payment_type_additional_pay * job.price) / 100
+                    earning = job_employee.payment_type_additional_pay * int(
+                        no_of_hours
+                    )
+                elif (
+                    job_employee.payment_type
+                    == EmployeePaymentType.PERCENTAGE_PER_JOB.value
+                ):
+                    earning = (
+                        job_employee.payment_type_additional_pay * job.price
+                    ) / 100
 
                 category_hierarchy = get_category_hierarchy(job)
                 job_info = {
                     "job_id": job.id,
                     "category": category_hierarchy[1] if category_hierarchy else None,
-                    "subcategory": category_hierarchy[0] if len(category_hierarchy) > 1 else None,
+                    "subcategory": (
+                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                    ),
                     "employee_count": job.employees.count(),
                     "status": job.status,
-                    "earnings": earning if job.status == JobStatus.COMPLETED.value else None
+                    "earnings": (
+                        earning if job.status == JobStatus.COMPLETED.value else None
+                    ),
                 }
                 job_data.append(job_info)
 
@@ -660,11 +755,15 @@ class JobViewSet(ModelViewSet):
             job_info = {
                 "job_id": job.id,
                 "category": category_hierarchy[1] if category_hierarchy else None,
-                "subcategory": category_hierarchy[0] if len(category_hierarchy) > 1 else None,
+                "subcategory": (
+                    category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                ),
                 "address": job.address,
                 "status": job.status,
                 "date": job.booking.date if hasattr(job, "booking") else None,
-                "start_time": job.booking.start_time if hasattr(job, "booking") else None,
+                "start_time": (
+                    job.booking.start_time if hasattr(job, "booking") else None
+                ),
             }
 
             return Response({"data": job_info})

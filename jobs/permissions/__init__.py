@@ -1,1 +1,5 @@
-from .job_permissions import IsAdminOrCoordinatorOrClinetItself, CanViewOrFilterClientJobs, CanViewEmployeeJobs
+from .job_permissions import (
+    IsAdminOrCoordinatorOrClinetItself,
+    CanViewOrFilterClientJobs,
+    CanViewEmployeeJobs,
+)
