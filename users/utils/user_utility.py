@@ -41,6 +41,6 @@ def get_user_from_token(request):
 
 def get_user_by_id(id):
     try:
-        return BaseUser.objects.get(pk=id)
+        return BaseUser.objects.get_user_by_id(id)
     except BaseUser.DoesNotExist:
         raise ValidationError({"error": "No user found with this id."})

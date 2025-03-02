@@ -37,3 +37,9 @@ class UserManager(BaseUserManager):
         Retrieve an user by phone number.
         """
         return self.get(phone_number=phone_number)
+
+    def get_user_by_id(self, id):
+        """
+        Retrieve an user by ID.
+        """
+        return self.get(pk=id)

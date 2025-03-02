@@ -17,7 +17,7 @@ from users.enums import UserTypes
 
 load_dotenv(override=True)
 
-NO_OF_SLOT_DAYS = int(os.getenv("NO_OF_SLOT_DAYS"))
+NO_OF_SLOT_DAYS = int(os.getenv("NO_OF_SLOT_DAYS", 30))
 
 
 def is_within_shift(employee, slot_start, slot_end, slot_date):

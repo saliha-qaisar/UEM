@@ -46,6 +46,7 @@ from jobs.constants import (
 from users.utils import format_serializer_errors
 from users.enums import EmployeePaymentType, GeneralActions
 from users.permissions import IsAdminOrSuperAdmin
+from users.views import CustomPagination
 
 
 def process_job_data(request):
@@ -109,6 +110,7 @@ class JobViewSet(ModelViewSet):
     )
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
     filterset_class = JobFilter
+    pagination_class = CustomPagination
 
     def get_permissions(self):
         if self.action in [GeneralActions.CREATE]:

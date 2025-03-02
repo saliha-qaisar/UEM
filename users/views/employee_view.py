@@ -51,6 +51,8 @@ load_dotenv(override=True)
 
 OTP_ATTEMPT_LIMIT = int(os.getenv("OTP_ATTEMPT_LIMIT"))
 OTP_BLOCK_TIME = int(os.getenv("OTP_BLOCK_TIME"))
+PAGE_SIZE = int(os.getenv("PAGE_SIZE", 10))
+MAX_PAGE_SIZE = int(os.getenv("MAX_PAGE_SIZE", 100))
 
 
 def validate_employee_request(request):
@@ -76,9 +78,9 @@ def validate_employee_request(request):
 
 
 class CustomPagination(PageNumberPagination):
-    page_size = 7
+    page_size = PAGE_SIZE
     page_size_query_param = "page_size"
-    max_page_size = 100
+    max_page_size = MAX_PAGE_SIZE
 
 
 class EmployeeViewSet(viewsets.ModelViewSet):
