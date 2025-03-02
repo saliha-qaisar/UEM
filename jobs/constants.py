@@ -1,3 +1,5 @@
+from jobs.enums import JobStatus
+
 day_mapping = {
     0: "monday",
     1: "tuesday",
@@ -33,3 +35,56 @@ month_mapping = {
     12: "december",
 }
 MAX_SHIFTS_MONTH = 3
+
+CLIENT_JOB_PRIVATE_ACTION = [
+    "client_jobs",
+    "filter_client_jobs",
+    "get_client_job",
+]
+
+EMPLOYEE_JOB_PRIVATE_ACTION = [
+    "employee_jobs_with_pre_job_statuses",
+    "employee_jobs_with_post_job_statuses",
+    "get_employee_job",
+]
+
+COORDINATOR_JOB_PRIVATE_ACTION = [
+    "get_jobs_against_type",
+    "get_jobs_against_sub_category",
+    "get_jobs_against_category",
+]
+
+CLIENT_VALID_STATUSES = [
+    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
+    JobStatus.EMPLOYEE_ACCEPTED.value,
+    JobStatus.IN_PROGRESS.value,
+    JobStatus.PENDING_PAYMENT.value,
+    JobStatus.PAID.value,
+    JobStatus.COMPLETED.value,
+    JobStatus.CANCELLED.value,
+]
+
+EMPLOYEE_VALID_STATUSES = [
+    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
+    JobStatus.EMPLOYEE_ACCEPTED.value,
+    JobStatus.IN_PROGRESS.value,
+    JobStatus.PENDING_PAYMENT.value,
+    JobStatus.PAID.value,
+    JobStatus.COMPLETED.value,
+    JobStatus.CANCELLED.value,
+    JobStatus.ESCALATED_TO_COORDINATOR.value,
+]
+
+EMPLOYEE_PRE_JOB_STATUSES = [
+    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
+    JobStatus.EMPLOYEE_ACCEPTED.value,
+    JobStatus.IN_PROGRESS.value,
+]
+
+EMPLOYEE_POST_JOB_STATUSES = [
+    JobStatus.PENDING_PAYMENT.value,
+    JobStatus.PAID.value,
+    JobStatus.COMPLETED.value,
+    JobStatus.CANCELLED.value,
+    JobStatus.ESCALATED_TO_COORDINATOR.value,
+]

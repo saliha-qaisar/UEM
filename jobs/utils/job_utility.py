@@ -2,8 +2,14 @@ from datetime import datetime, timezone
 
 from rest_framework.exceptions import ValidationError
 
-from jobs.enums.job_status import JobStatus
+from jobs.enums import JobStatus
+from jobs.constants import (
+    CLIENT_VALID_STATUSES,
+    EMPLOYEE_PRE_JOB_STATUSES,
+    EMPLOYEE_POST_JOB_STATUSES,
+)
 from jobs.models import Job
+from users.utils import get_user_by_id
 
 
 def get_jobs_by_type(job_sub_category_type_id):
@@ -60,3 +66,44 @@ def convert_epoch_to_datetime(timestamp_ms):
         )
 
     return scheduled_time
+
+
+def get_category_hierarchy(job):
+    category = job.segregation_type.category if job.segregation_type else None
+    category_hierarchy = []
+
+    while category:
+        category_hierarchy.append(category.name)
+        category = category.parent_category
+
+    return category_hierarchy
+
+
+def get_client_jobs(client_id):
+    client = get_user_by_id(client_id)
+    jobs = (
+        Job.objects.filter(client=client, status__in=CLIENT_VALID_STATUSES)
+        .select_related("segregation_type", "segregation_type__category", "booking")
+        .prefetch_related("employees")
+    )
+    return jobs
+
+
+def get_employee_jobs_with_pre_job_statuses(employee_id):
+    employee = get_user_by_id(employee_id)
+    jobs = (
+        Job.objects.filter(employees=employee, status__in=EMPLOYEE_PRE_JOB_STATUSES)
+        .select_related("segregation_type", "segregation_type__category", "booking")
+        .prefetch_related("employees")
+    )
+    return jobs
+
+
+def get_employee_jobs_with_post_job_statuses(employee_id):
+    employee = get_user_by_id(employee_id)
+    jobs = (
+        Job.objects.filter(employees=employee, status__in=EMPLOYEE_POST_JOB_STATUSES)
+        .select_related("segregation_type", "segregation_type__category", "booking")
+        .prefetch_related("employees")
+    )
+    return jobs

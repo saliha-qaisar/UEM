@@ -13,3 +13,4 @@ from .categories_type import CategoryTypes
 from .category_type_response import CategoryTypeResponse
 from .category_response import CategoryResponse
 from .shift_response import ShiftResponse
+from .job_responses import JobResponse

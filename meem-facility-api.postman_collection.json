@@ -1,9 +1,9 @@
 {
 	"info": {
-		"_postman_id": "2d111491-aa67-4ea8-8e99-c4b881e8ba27",
+		"_postman_id": "f5984931-a9a5-435b-82f0-35e184b1b2df",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "29426324"
+		"_exporter_id": "24503488"
 	},
 	"item": [
 		{
@@ -1830,91 +1830,6 @@
 			]
 		},
 		{
-			"name": "JobCategory",
-			"item": [
-				{
-					"name": "GetJobCategory",
-					"protocolProfileBehavior": {
-						"disableBodyPruning": true
-					},
-					"request": {
-						"method": "GET",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \n        \"name\": \"Newwww-from-client\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/jobcategory"
-					},
-					"response": []
-				},
-				{
-					"name": "Create JobCategory",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \n        \"name\": \"Newwww-from-client\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": "{{base_url}}/api/jobs/jobcategory"
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "JobSubCategory",
-			"item": [
-				{
-					"name": "Get JobSubCategory",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_user}}}}/api/jobs/jobsubcategory"
-					},
-					"response": []
-				},
-				{
-					"name": "Get slots of a sub category",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_url}}/api/jobs/jobsubcategory/get_slots_of_sub_categories/?job_sub_category_id=2",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"jobsubcategory",
-								"get_slots_of_sub_categories",
-								""
-							],
-							"query": [
-								{
-									"key": "job_sub_category_id",
-									"value": "2"
-								}
-							]
-						}
-					},
-					"response": []
-				}
-			]
-		},
-		{
 			"name": "Attachments",
 			"item": [
 				{
@@ -1934,11 +1849,19 @@
 				{
 					"name": "Create Jobs",
 					"request": {
+						"auth": {
+							"type": "noauth"
+						},
 						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
 								"value": "multipart/form-data",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwiZXhwIjoxNzcyMjY3MjYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzEyIn0.Snci7XMyLx8UuZ9AFZAwI7PAL74-077NKW5SXtRcD2M",
 								"type": "text"
 							}
 						],
@@ -1959,7 +1882,7 @@
 								},
 								{
 									"key": "status",
-									"value": "Cancelled",
+									"value": "Completed",
 									"type": "text"
 								},
 								{
@@ -1986,73 +1909,51 @@
 								},
 								{
 									"key": "client",
-									"value": "9",
-									"type": "text"
-								},
-								{
-									"key": "job_category",
 									"value": "4",
 									"type": "text"
 								},
 								{
-									"key": "job_subcategory",
-									"value": "2",
-									"type": "text"
-								},
-								{
 									"key": "employees",
-									"value": "7,10",
+									"value": "[2]",
+									"type": "text"
+								},
+								{
+									"key": "segregation_type",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "scheduled_time",
+									"value": "1740736800000",
+									"type": "text"
+								},
+								{
+									"key": "address",
+									"value": "Riyadh",
+									"type": "text"
+								},
+								{
+									"key": "latitude",
+									"value": "3.5",
+									"type": "text"
+								},
+								{
+									"key": "longitude",
+									"value": "1.4",
+									"type": "text"
+								},
+								{
+									"key": "no_of_hours",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "no_of_employees",
+									"value": "1",
 									"type": "text"
 								}
 							]
 						},
-						"url": "{{base_url}}/api/jobs/jobs/"
-					},
-					"response": []
-				},
-				{
-					"name": "Put Jobs",
-					"request": {
-						"method": "PATCH",
-						"header": [],
-						"body": {
-							"mode": "formdata",
-							"formdata": [
-								{
-									"key": "attachments[0][media]",
-									"type": "file",
-									"src": "/Users/dev/Downloads/cats.jpg"
-								},
-								{
-									"key": "attachments[0][upload_by]",
-									"value": "9",
-									"type": "text"
-								},
-								{
-									"key": "status",
-									"value": "Completed",
-									"type": "text"
-								}
-							]
-						},
-						"url": "{{base_url}}/api/jobs/jobs/8/"
-					},
-					"response": []
-				},
-				{
-					"name": "Get Job By id",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{base_url}}/api/jobs/jobs"
-					},
-					"response": []
-				},
-				{
-					"name": "Get Jobs",
-					"request": {
-						"method": "GET",
-						"header": [],
 						"url": "{{base_url}}/api/jobs/jobs/"
 					},
 					"response": []
@@ -2135,6 +2036,240 @@
 								}
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Jobs Of A Client",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6OSwiZXhwIjoxNzcyMTE0OTQ2LCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzY2In0.u8Cl1_DxRndO_G1yUkzXlHL1WaE-sKLVJGxcwjdrkL8",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/client-jobs/?client_id=9",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"client-jobs",
+								""
+							],
+							"query": [
+								{
+									"key": "client_id",
+									"value": "9"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs Of A Client With filters client_id, status, category, start_date, employee_names",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTAsImV4cCI6MTc3MjExNDg4OCwicGhvbmVfbnVtYmVyIjoiKzkyMzAxNDM5ODc2NyJ9.wxmBXoIUBuFhoPfKPoBwgUAHhivAysnJfdhXbVTXccI",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/jobs/filter-client-jobs/?client_id=10&status=cancelled&category=electrician&start_date=2025-02-26&employee_names=Inzamam",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"filter-client-jobs",
+								""
+							],
+							"query": [
+								{
+									"key": "client_id",
+									"value": "10"
+								},
+								{
+									"key": "status",
+									"value": "cancelled"
+								},
+								{
+									"key": "category",
+									"value": "electrician"
+								},
+								{
+									"key": "start_date",
+									"value": "2025-02-26"
+								},
+								{
+									"key": "employee_names",
+									"value": "Inzamam"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs Of An Employee With Pre Job Statuses",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZXhwIjoxNzcyMTc1ODMyLCJwaG9uZV9udW1iZXIiOiIrOTIzMDExMDAyMjQxIn0.qm0obyhgZCsfZY6mrAbshPJC6YvBU1Yi49S04OGGwkQ",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/employee-jobs-with-pre-job-statuses/?employee_id=3",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"employee-jobs-with-pre-job-statuses",
+								""
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "3"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Jobs Of An Employee With Post Job Statuses",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/employee-jobs-with-post-job-statuses/?employee_id=3",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"employee-jobs-with-post-job-statuses",
+								""
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "3"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Specific Job Of A Client",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6OSwiZXhwIjoxNzcyMTE0OTQ2LCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzY2In0.u8Cl1_DxRndO_G1yUkzXlHL1WaE-sKLVJGxcwjdrkL8",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/1/get-client-job/?client_id=9",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"1",
+								"get-client-job",
+								""
+							],
+							"query": [
+								{
+									"key": "client_id",
+									"value": "9"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Jobs For A Coordinator",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZXhwIjoxNzcyMTc1ODMyLCJwaG9uZV9udW1iZXIiOiIrOTIzMDExMDAyMjQxIn0.qm0obyhgZCsfZY6mrAbshPJC6YvBU1Yi49S04OGGwkQ",
+								"type": "text"
+							}
+						],
+						"url": "{{base_user}}/api/jobs/jobs/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Specific Job For An Employee",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZXhwIjoxNzcyMTc1ODMyLCJwaG9uZV9udW1iZXIiOiIrOTIzMDExMDAyMjQxIn0.qm0obyhgZCsfZY6mrAbshPJC6YvBU1Yi49S04OGGwkQ",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/2/get-employee-job/?employee_id=3",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"2",
+								"get-employee-job",
+								""
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "3"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Specific Job For A Coordinator",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/jobs/1/"
 					},
 					"response": []
 				}

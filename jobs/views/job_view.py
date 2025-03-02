@@ -1,4 +1,8 @@
+from datetime import datetime
+
 from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django_filters.rest_framework import DjangoFilterBackend
 
 from rest_framework.exceptions import ValidationError
 from rest_framework.viewsets import ModelViewSet
@@ -7,7 +11,7 @@ from rest_framework.decorators import action
 from rest_framework.parsers import MultiPartParser, FormParser
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from rest_framework.permissions import IsAuthenticated
-from rest_framework import status
+from rest_framework import status, filters
 
 from jobs.models import Job
 from jobs.serializers import JobSerializer, AttachmentSerializer, BookingSerializer
@@ -18,10 +22,31 @@ from jobs.utils import (
     get_segregation_type_or_404,
     check_slots_availability,
     convert_epoch_to_datetime,
+    get_category_hierarchy,
+    get_client_jobs,
+    get_employee_jobs_with_pre_job_statuses,
+    get_employee_jobs_with_post_job_statuses,
+    parse_nested_querydict,
 )
-from jobs.enums import JobType
+from jobs.enums import JobType, JobStatus, JobResponse
+from jobs.filter_sets import JobFilter
+from jobs.permissions import (
+    IsAdminOrCoordinatorOrClinetItself,
+    CanViewOrFilterClientJobs,
+    CanViewEmployeeJobs,
+)
+from jobs.constants import (
+    CLIENT_JOB_PRIVATE_ACTION,
+    EMPLOYEE_JOB_PRIVATE_ACTION,
+    CLIENT_VALID_STATUSES,
+    EMPLOYEE_VALID_STATUSES,
+    COORDINATOR_JOB_PRIVATE_ACTION,
+)
 
 from users.utils import format_serializer_errors
+from users.enums import EmployeePaymentType, GeneralActions
+from users.permissions import IsAdminOrSuperAdmin
+from users.views import CustomPagination
 
 
 def process_job_data(request):
@@ -83,16 +108,41 @@ class JobViewSet(ModelViewSet):
         MultiPartParser,
         FormParser,
     )
+    filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
+    filterset_class = JobFilter
+    pagination_class = CustomPagination
+
+    def get_permissions(self):
+        if self.action in [GeneralActions.CREATE]:
+            return [IsAuthenticated(), IsAdminOrCoordinatorOrClinetItself()]
+        if self.action in [
+            GeneralActions.Retrieve,
+            GeneralActions.List,
+            GeneralActions.PARTIAL_UPDATE,
+            GeneralActions.UPDATE,
+            COORDINATOR_JOB_PRIVATE_ACTION,
+        ]:
+            return [IsAuthenticated(), IsAdminOrSuperAdmin()]
+        if self.action in CLIENT_JOB_PRIVATE_ACTION:
+            return [IsAuthenticated(), CanViewOrFilterClientJobs()]
+        if self.action in EMPLOYEE_JOB_PRIVATE_ACTION:
+            return [IsAuthenticated(), CanViewEmployeeJobs()]
+
+        return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         try:
             with transaction.atomic():
                 try:
                     data = request.POST.copy()
+
+                    if data.get("employees", None):
+                        data.pop("employees")
+
                     segregation_type_id = data.get("segregation_type")
                     timestamp_ms = data.get("scheduled_time")
 
-                    scheduled_time = convert_epoch_to_datetime(timestamp_ms)
+                    scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
 
                     data.pop("scheduled_time", None)
                     data["scheduled_time"] = scheduled_time
@@ -113,9 +163,7 @@ class JobViewSet(ModelViewSet):
 
                         if not check_slots:
                             raise ValidationError(
-                                {
-                                    "error": "No slots found within the given range or insufficient employees available."
-                                }
+                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
                             )
 
                         data["price"] = segregation_type.price_per_unit.first().price
@@ -133,9 +181,7 @@ class JobViewSet(ModelViewSet):
 
                         if not check_slots:
                             raise ValidationError(
-                                {
-                                    "error": "No slots found within the given range or insufficient employees available."
-                                }
+                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
                             )
 
                         data["price"] = (
@@ -160,7 +206,7 @@ class JobViewSet(ModelViewSet):
                             booking_serializer.save()
                             return Response(
                                 {
-                                    "details": "Job created successfully.",
+                                    "details": JobResponse.JOB_201_CREATION,
                                     "data": serializer.data,
                                 },
                                 status=status.HTTP_201_CREATED,
@@ -173,71 +219,302 @@ class JobViewSet(ModelViewSet):
                     transaction.set_rollback(True)
                     return Response(
                         {
-                            "error": f"An error occurred while creating the job.{str(e)}",
+                            "error": f"{JobResponse.JOB_400_CREATION_ERROR} {str(e)}",
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
         except Exception as e:
             return Response(
                 {
-                    "error": f"An error occurred while scheduling the job.{str(e)}",
+                    "error": f"{JobResponse.JOB_400_CREATION_ERROR} {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
     def update(self, request, *args, **kwargs):
-
-        job_data, attachments_data = process_job_data(request=request)
         job = self.get_object()
-        job_serializer = self.get_serializer(job, data=job_data)
-        if job_serializer.is_valid():
+        try:
+            with transaction.atomic():
+                try:
+                    data = request.POST.copy()
+                    data = parse_nested_querydict(data)
+                    segregation_type_id = data.get("segregation_type")
+                    timestamp_ms = data.get("scheduled_time")
 
-            job = job_serializer.save()
-            response = save_attachments(job, attachments_data)
-            if response:
-                return response
-            return Response(job_serializer.data, status=status.HTTP_200_OK)
+                    scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
 
-        else:
+                    data.pop("scheduled_time", None)
+                    data["scheduled_time"] = scheduled_time
+
+                    segregation_type = get_segregation_type_or_404(segregation_type_id)
+                    job_type = segregation_type.job_type
+
+                    if job_type == JobType.FIXED.value:
+                        no_of_hours = segregation_type.no_of_hours
+                        no_of_employees = segregation_type.no_of_employees
+                        check_slots = check_slots_availability(
+                            segregation_type_id,
+                            scheduled_time,
+                            no_of_hours,
+                            no_of_employees,
+                        )
+
+                        if not check_slots:
+                            raise ValidationError(
+                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
+                            )
+
+                        data["price"] = segregation_type.price_per_unit.first().price
+
+                    else:
+                        no_of_hours = data.get("no_of_hours")
+                        no_of_employees = data.get("no_of_employees")
+
+                        check_slots = check_slots_availability(
+                            segregation_type_id,
+                            scheduled_time,
+                            no_of_hours,
+                            no_of_employees,
+                        )
+
+                        if not check_slots:
+                            raise ValidationError(
+                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
+                            )
+
+                        data["price"] = (
+                            int(no_of_hours)
+                            * int(no_of_employees)
+                            * segregation_type.price_per_unit.first().price
+                        )
+
+                    serializer = self.get_serializer(job, data=data, partial=False)
+
+                    if serializer.is_valid():
+                        job = serializer.save()
+                        job.booking.scheduled_time = scheduled_time.time()
+                        job.booking.start_time = scheduled_time.time()
+                        job.booking.date = scheduled_time.date()
+                        job.booking.save()
+
+                        return Response(
+                            {
+                                "details": JobResponse.JOB_200_UPDATION,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
+
+                    raise ValidationError(
+                        format_serializer_errors(serializer=serializer)
+                    )
+                except Exception as e:
+                    return Response(
+                        {
+                            "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {str(e)}",
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
             return Response(
-                {"error": format_serializer_errors(serializer=job_serializer)},
+                {
+                    "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {str(e)}",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
     def partial_update(self, request, *args, **kwargs):
-
-        job_data, attachments_data = process_job_data(request=request)
+        """Partially update a job record (PATCH)"""
         job = self.get_object()
-        job_serializer = self.get_serializer(job, data=job_data, partial=True)
-        if job_serializer.is_valid():
+        try:
+            with transaction.atomic():
+                try:
+                    data = request.POST.copy()
+                    data = parse_nested_querydict(data)
 
-            job = job_serializer.save()
-            response = save_attachments(job, attachments_data)
-            if response:
-                return response
+                    if (
+                        data.get("segregation_type", None)
+                        or data.get("scheduled_time", None)
+                        or data.get("no_of_hours", None)
+                        or data.get("no_of_employees", None)
+                    ):
+                        segregation_type_id = data.get(
+                            "segregation_type", job.segregation_type.id
+                        )
 
-            return Response(job_serializer.data, status=status.HTTP_200_OK)
+                        if data.get("scheduled_time", None):
+                            timestamp_ms = data.get("scheduled_time", None)
+                            scheduled_time = convert_epoch_to_datetime(
+                                str(timestamp_ms)
+                            )
+                        else:
+                            scheduled_time = datetime.combine(
+                                job.booking.date, job.booking.start_time
+                            )
 
-        else:
+                        data.pop("scheduled_time", None)
+                        data["scheduled_time"] = scheduled_time
+
+                        segregation_type = get_segregation_type_or_404(
+                            segregation_type_id
+                        )
+                        job_type = segregation_type.job_type
+
+                        if job_type == JobType.FIXED.value:
+                            no_of_hours = segregation_type.no_of_hours
+                            no_of_employees = segregation_type.no_of_employees
+                            check_slots = check_slots_availability(
+                                segregation_type_id,
+                                scheduled_time,
+                                no_of_hours,
+                                no_of_employees,
+                            )
+
+                            if not check_slots:
+                                raise ValidationError(
+                                    {"error": JobResponse.JOB_400_INVALID_SLOTS}
+                                )
+
+                            data["price"] = (
+                                segregation_type.price_per_unit.first().price
+                            )
+
+                        else:
+                            no_of_hours = data.get("no_of_hours", job.no_of_hours)
+                            no_of_employees = data.get(
+                                "no_of_employees", job.no_of_employees
+                            )
+
+                            check_slots = check_slots_availability(
+                                segregation_type_id,
+                                scheduled_time,
+                                no_of_hours,
+                                no_of_employees,
+                            )
+
+                            if not check_slots:
+                                raise ValidationError(
+                                    {"error": JobResponse.JOB_400_INVALID_SLOTS}
+                                )
+
+                            data["price"] = (
+                                int(no_of_hours)
+                                * int(no_of_employees)
+                                * segregation_type.price_per_unit.first().price
+                            )
+
+                    serializer = self.get_serializer(job, data=data, partial=True)
+
+                    if serializer.is_valid():
+                        job = serializer.save()
+
+                        if data.get("scheduled_time", None):
+                            job.booking.scheduled_time = scheduled_time.time()
+                            job.booking.start_time = scheduled_time.time()
+                            job.booking.date = scheduled_time.date()
+                            job.booking.save()
+
+                        return Response(
+                            {
+                                "details": JobResponse.JOB_200_UPDATION_PARTIALLY,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
+
+                    raise ValidationError(
+                        format_serializer_errors(serializer=serializer)
+                    )
+                except Exception as e:
+                    return Response(
+                        {
+                            "error": f"{JobResponse.JOB_400_PARTIAL_UPDATION_ERROR} {str(e)}",
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
             return Response(
-                {"error": format_serializer_errors(serializer=job_serializer)},
+                {
+                    "error": f"{JobResponse.JOB_400_PARTIAL_UPDATION_ERROR} {str(e)}",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=["get"], url_path="filter")
-    def filter(self, request):
-        """
-        Custom endpoint to filter  by any field.
-        Pass query parameters in the request to filter the data.
-        """
-        queryset = Job.objects.all()
+    def list(self, request, *args, **kwargs):
+        try:
+            jobs = self.filter_queryset(
+                self.get_queryset()
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
+                .prefetch_related("employees")
+            )
 
-        for field, value in request.query_params.items():
-            if hasattr(Job, field):
-                queryset = queryset.filter(**{field: value})
+            job_data = []
+            for job in jobs:
+                category_hierarchy = get_category_hierarchy(job)
 
-        serializer = JobSerializer(queryset, many=True)
-        return Response(serializer.data)
+                job_info = {
+                    "job_id": job.id,
+                    "category": category_hierarchy[1] if category_hierarchy else None,
+                    "subcategory": (
+                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                    ),
+                    "employees": [
+                        employee.first_name for employee in job.employees.all()
+                    ],
+                    "client_name": job.client.first_name,
+                    "client_phone_number": str(job.client.phone_number),
+                    "service_type": job.segregation_type.name,
+                    "date": job.booking.date if hasattr(job, "booking") else None,
+                    "start_time": (
+                        job.booking.start_time if hasattr(job, "booking") else None
+                    ),
+                    "status": job.status,
+                }
+                job_data.append(job_info)
+
+            return Response({"data": job_data})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def retrieve(self, request, pk=None, *args, **kwargs):
+        try:
+            job = get_object_or_404(
+                self.get_queryset()
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
+                .prefetch_related("employees"),
+                pk=pk,
+            )
+            category_hierarchy = get_category_hierarchy(job)
+
+            job_info = {
+                "job_id": job.id,
+                "category": category_hierarchy[1] if category_hierarchy else None,
+                "subcategory": (
+                    category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                ),
+                "employees": [employee.first_name for employee in job.employees.all()],
+                "address": job.address,
+                "employee_count": job.employees.count(),
+                "date": job.booking.date if hasattr(job, "booking") else None,
+                "start_time": (
+                    job.booking.start_time if hasattr(job, "booking") else None
+                ),
+                "status": job.status,
+                "services_cost": job.price,
+                "estimated_complete_time": (
+                    job.no_of_hours
+                    if job.segregation_type.job_type == JobType.HOURLY.value
+                    else job.segregation_type.no_of_hours
+                ),
+            }
+
+            return Response({"data": job_info})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["get"], url_path="get-jobs-against-type")
     def get_jobs_against_type(self, request):
@@ -280,5 +557,217 @@ class JobViewSet(ModelViewSet):
                 {"data": JobSerializer(instance=jobs, many=True).data},
                 status=status.HTTP_200_OK,
             )
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="client-jobs")
+    def client_jobs(self, request):
+        try:
+            jobs = get_client_jobs(request.query_params.get("client_id"))
+
+            job_data = []
+            for job in jobs:
+                category_hierarchy = get_category_hierarchy(job)
+                job_info = {
+                    "job_id": job.id,
+                    "category": category_hierarchy[1] if category_hierarchy else None,
+                    "employee_count": job.employees.count(),
+                    "address": job.address,
+                    "date": job.booking.date if hasattr(job, "booking") else None,
+                    "start_time": (
+                        job.booking.start_time if hasattr(job, "booking") else None
+                    ),
+                    "status": job.status,
+                }
+                job_data.append(job_info)
+
+            return Response({"data": job_data})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="filter-client-jobs")
+    def filter_client_jobs(self, request):
+        try:
+            jobs = get_client_jobs(request.query_params.get("client_id"))
+            filtered_jobs = self.filter_queryset(jobs)
+
+            job_data = []
+            for job in filtered_jobs:
+                category_hierarchy = get_category_hierarchy(job)
+                job_info = {
+                    "job_id": job.id,
+                    "category": category_hierarchy[1] if category_hierarchy else None,
+                    "subcategory": (
+                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                    ),
+                    "employee_count": job.employees.count(),
+                    "address": job.address,
+                    "date": job.booking.date if hasattr(job, "booking") else None,
+                    "start_time": (
+                        job.booking.start_time if hasattr(job, "booking") else None
+                    ),
+                    "status": job.status,
+                }
+                job_data.append(job_info)
+
+            return Response({"data": job_data})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=["get"], url_path="get-client-job")
+    def get_client_job(self, request, pk=None):
+        try:
+            job = self.get_object()
+
+            if job.status not in CLIENT_VALID_STATUSES:
+                return Response({"data": {}})
+
+            category_hierarchy = get_category_hierarchy(job)
+
+            job_info = {
+                "job_id": job.id,
+                "category": category_hierarchy[1] if category_hierarchy else None,
+                "subcategory": (
+                    category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                ),
+                "address": job.address,
+                "status": job.status,
+                "date": job.booking.date if hasattr(job, "booking") else None,
+                "start_time": (
+                    job.booking.start_time if hasattr(job, "booking") else None
+                ),
+                "estimated_complete_time": (
+                    job.no_of_hours
+                    if job.segregation_type.job_type == JobType.HOURLY.value
+                    else job.segregation_type.no_of_hours
+                ),
+                "employees": [
+                    {
+                        "first_name": employee.first_name,
+                        "phone_number": str(employee.phone_number),
+                    }
+                    for employee in job.employees.all()
+                ],
+            }
+
+            return Response({"data": job_info})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False, methods=["get"], url_path="employee-jobs-with-pre-job-statuses"
+    )
+    def employee_jobs_with_pre_job_statuses(self, request):
+        try:
+            jobs = get_employee_jobs_with_pre_job_statuses(
+                request.query_params.get("employee_id")
+            )
+
+            job_data = []
+            for job in jobs:
+                if job.segregation_type.job_type == JobType.FIXED.value:
+                    price = job.segregation_type.price_per_unit.first().price
+                else:
+                    price = (
+                        int(job.no_of_hours)
+                        * int(job.no_of_employees)
+                        * job.segregation_type.price_per_unit.first().price
+                    )
+
+                category_hierarchy = get_category_hierarchy(job)
+                job_info = {
+                    "job_id": job.id,
+                    "category": category_hierarchy[1] if category_hierarchy else None,
+                    "subcategory": (
+                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                    ),
+                    "price": price,
+                    "address": job.address,
+                    "status": job.status,
+                    "date": job.booking.date if hasattr(job, "booking") else None,
+                    "start_time": (
+                        job.booking.start_time if hasattr(job, "booking") else None
+                    ),
+                }
+                job_data.append(job_info)
+
+            return Response({"data": job_data})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False, methods=["get"], url_path="employee-jobs-with-post-job-statuses"
+    )
+    def employee_jobs_with_post_job_statuses(self, request):
+        try:
+            employee_id = request.query_params.get("employee_id")
+            jobs = get_employee_jobs_with_post_job_statuses(employee_id)
+
+            job_data = []
+            for job in jobs:
+                earning = None
+                job_employee = job.employees.filter(id=employee_id).first()
+                no_of_hours = (
+                    job.no_of_hours
+                    if job.segregation_type.job_type == JobType.HOURLY.value
+                    else job.segregation_type.no_of_hours
+                )
+
+                if job_employee.payment_type == EmployeePaymentType.HOURLY.value:
+                    earning = job_employee.payment_type_additional_pay * int(
+                        no_of_hours
+                    )
+                elif (
+                    job_employee.payment_type
+                    == EmployeePaymentType.PERCENTAGE_PER_JOB.value
+                ):
+                    earning = (
+                        job_employee.payment_type_additional_pay * job.price
+                    ) / 100
+
+                category_hierarchy = get_category_hierarchy(job)
+                job_info = {
+                    "job_id": job.id,
+                    "category": category_hierarchy[1] if category_hierarchy else None,
+                    "subcategory": (
+                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                    ),
+                    "employee_count": job.employees.count(),
+                    "status": job.status,
+                    "earnings": (
+                        earning if job.status == JobStatus.COMPLETED.value else None
+                    ),
+                }
+                job_data.append(job_info)
+
+            return Response({"data": job_data})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=["get"], url_path="get-employee-job")
+    def get_employee_job(self, request, pk=None):
+        try:
+            job = self.get_object()
+
+            if job.status not in EMPLOYEE_VALID_STATUSES:
+                return Response({"data": {}})
+
+            category_hierarchy = get_category_hierarchy(job)
+
+            job_info = {
+                "job_id": job.id,
+                "category": category_hierarchy[1] if category_hierarchy else None,
+                "subcategory": (
+                    category_hierarchy[0] if len(category_hierarchy) > 1 else None
+                ),
+                "address": job.address,
+                "status": job.status,
+                "date": job.booking.date if hasattr(job, "booking") else None,
+                "start_time": (
+                    job.booking.start_time if hasattr(job, "booking") else None
+                ),
+            }
+
+            return Response({"data": job_info})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

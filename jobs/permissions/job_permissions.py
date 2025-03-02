@@ -1,0 +1,107 @@
+from rest_framework.permissions import BasePermission
+from rest_framework.exceptions import PermissionDenied
+from users.enums import UserTypes
+
+
+class IsAdminOrCoordinatorOrClinetItself(BasePermission):
+    def has_permission(self, request, view):
+        if request.user and request.user.is_authenticated:
+            if (
+                request.user.is_superuser
+                or request.user._get_user_type() == UserTypes.COORDINATOR
+            ):
+                return True
+
+            user = request.user
+
+            client_id = request.data.get("client")
+            if user._get_user_type() == UserTypes.CLIENT:
+                if not client_id:
+                    raise PermissionDenied("Client ID is required to create the job.")
+
+                return str(user.id) == client_id
+
+        return False
+
+
+class CanViewOrFilterClientJobs(BasePermission):
+    """
+    Permission to allow:
+    - Clients can only view their own jobs.
+    """
+
+    def has_permission(self, request, view):
+        if request.user and request.user.is_authenticated:
+            if (
+                request.user.is_superuser
+                or request.user._get_user_type() == UserTypes.COORDINATOR
+            ):
+                return True
+
+            user = request.user
+
+            client_id = request.query_params.get("client_id")
+            if user._get_user_type() == UserTypes.CLIENT:
+                if not client_id:
+                    raise PermissionDenied("Client ID is required to access jobs.")
+
+                return str(user.id) == client_id
+
+        return False
+
+    def has_object_permission(self, request, view, obj):
+        if (
+            request.user.is_superuser
+            or request.user._get_user_type() == UserTypes.COORDINATOR
+        ):
+            return True
+
+        if str(obj.client.id) == request.query_params.get("client_id"):
+            return True
+
+        return False
+
+
+class CanViewEmployeeJobs(BasePermission):
+    """
+    Permission to allow:
+    - Employees can only view their own jobs.
+    """
+
+    def has_permission(self, request, view):
+        if request.user and request.user.is_authenticated:
+            if (
+                request.user.is_superuser
+                or request.user._get_user_type() == UserTypes.COORDINATOR
+            ):
+                return True
+
+            user = request.user
+
+            employee_id = request.query_params.get("employee_id")
+
+            if (
+                user._get_user_type() == UserTypes.EMPLOYEE
+                or user._get_user_type() == UserTypes.SERVICE_PROVIDER
+            ):
+                if not employee_id:
+                    raise PermissionDenied("Employee ID is required to access jobs.")
+
+                return str(user.id) == employee_id
+
+        return False
+
+    def has_object_permission(self, request, view, obj):
+        if (
+            request.user.is_superuser
+            or request.user._get_user_type() == UserTypes.COORDINATOR
+        ):
+            return True
+
+        job_employees = obj.employees.all()
+
+        for job_employee in job_employees:
+            if job_employee.id == int(request.query_params.get("employee_id")):
+                return True
+
+        return False
