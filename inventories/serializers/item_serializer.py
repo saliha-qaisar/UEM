@@ -3,25 +3,37 @@ from inventories.models import Item
 from users.serializers import SkillSerializer
 from users.models import Skill
 from inventories.utils import parse_skill_set
+from inventories.serializers.batch_serializer import BatchSerializer
+from inventories.serializers.item_category_serializer import ItemCategorySerializer
 
 
 class ItemSerializer(serializers.ModelSerializer):
     """
-    Serializer for the Item model including skill_set.
+    Serializer for the Item model including skill_set, associated batches, and total quantity.
     """
 
     skill_set = SkillSerializer(many=True, read_only=True)
+    category = ItemCategorySerializer(read_only=True)
     skill_set = serializers.CharField(write_only=True, required=False)
+    batches = BatchSerializer(many=True, read_only=True)
+    quantity = serializers.SerializerMethodField()
+    barcode = serializers.CharField(read_only=True)
 
     class Meta:
         model = Item
         fields = "__all__"
 
+    def get_quantity(self, obj):
+        """
+        Returns the total quantity available across all batches for this item.
+        """
+        return sum(batch.quantity for batch in obj.batches.all())
+
     def create(self, validated_data):
         """
         Creates an Item instance with skill_set handling.
         """
-        skill_set = validated_data.pop("skill_set", [])
+        skill_set = validated_data.pop("skill_set", None)
 
         item = Item.objects.create(**validated_data)
         skill_set = parse_skill_set(skill_set) if skill_set else []
