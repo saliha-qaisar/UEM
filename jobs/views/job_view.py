@@ -138,11 +138,17 @@ class JobViewSet(ModelViewSet):
 
                     if data.get("employees", None):
                         data.pop("employees")
+                    
+                    if data.get("status", None):
+                        data.pop("status")
 
                     segregation_type_id = data.get("segregation_type")
                     timestamp_ms = data.get("scheduled_time")
 
                     scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
+                    
+                    if scheduled_time < datetime.now():
+                        raise Exception(JobResponse.JOB_400_INVALID_SCHEDULE_TIME)
 
                     data.pop("scheduled_time", None)
                     data["scheduled_time"] = scheduled_time
@@ -162,15 +168,16 @@ class JobViewSet(ModelViewSet):
                         )
 
                         if not check_slots:
-                            raise ValidationError(
-                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
-                            )
+                            raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
 
                         data["price"] = segregation_type.price_per_unit.first().price
 
                     else:
                         no_of_hours = data.get("no_of_hours")
                         no_of_employees = data.get("no_of_employees")
+
+                        if not no_of_hours or not no_of_employees:
+                            raise Exception(JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED)
 
                         check_slots = check_slots_availability(
                             segregation_type_id,
@@ -180,9 +187,7 @@ class JobViewSet(ModelViewSet):
                         )
 
                         if not check_slots:
-                            raise ValidationError(
-                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
-                            )
+                            raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
 
                         data["price"] = (
                             int(no_of_hours)
@@ -211,6 +216,9 @@ class JobViewSet(ModelViewSet):
                                 },
                                 status=status.HTTP_201_CREATED,
                             )
+                        raise ValidationError(
+                            format_serializer_errors(serializer=booking_serializer)
+                        )
 
                     raise ValidationError(
                         format_serializer_errors(serializer=serializer)
@@ -252,6 +260,10 @@ class JobViewSet(ModelViewSet):
                     if job_type == JobType.FIXED.value:
                         no_of_hours = segregation_type.no_of_hours
                         no_of_employees = segregation_type.no_of_employees
+
+                        if data.get("employees") and len(data.get("employees")) > no_of_hours:
+                            raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
+
                         check_slots = check_slots_availability(
                             segregation_type_id,
                             scheduled_time,
@@ -260,9 +272,7 @@ class JobViewSet(ModelViewSet):
                         )
 
                         if not check_slots:
-                            raise ValidationError(
-                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
-                            )
+                            raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
 
                         data["price"] = segregation_type.price_per_unit.first().price
 
@@ -270,6 +280,12 @@ class JobViewSet(ModelViewSet):
                         no_of_hours = data.get("no_of_hours")
                         no_of_employees = data.get("no_of_employees")
 
+                        if data.get("employees") and len(data.get("employees")) > no_of_hours:
+                            raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
+
+                        if not no_of_hours or not no_of_employees:
+                            raise Exception(JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED)
+
                         check_slots = check_slots_availability(
                             segregation_type_id,
                             scheduled_time,
@@ -278,9 +294,7 @@ class JobViewSet(ModelViewSet):
                         )
 
                         if not check_slots:
-                            raise ValidationError(
-                                {"error": JobResponse.JOB_400_INVALID_SLOTS}
-                            )
+                            raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
 
                         data["price"] = (
                             int(no_of_hours)
@@ -363,6 +377,10 @@ class JobViewSet(ModelViewSet):
                         if job_type == JobType.FIXED.value:
                             no_of_hours = segregation_type.no_of_hours
                             no_of_employees = segregation_type.no_of_employees
+ 
+                            if data.get("employees") and len(data.get("employees")) > no_of_hours:
+                                raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
+
                             check_slots = check_slots_availability(
                                 segregation_type_id,
                                 scheduled_time,
@@ -371,9 +389,7 @@ class JobViewSet(ModelViewSet):
                             )
 
                             if not check_slots:
-                                raise ValidationError(
-                                    {"error": JobResponse.JOB_400_INVALID_SLOTS}
-                                )
+                                raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
 
                             data["price"] = (
                                 segregation_type.price_per_unit.first().price
@@ -385,6 +401,12 @@ class JobViewSet(ModelViewSet):
                                 "no_of_employees", job.no_of_employees
                             )
 
+                            if data.get("employees") and len(data.get("employees")) > no_of_hours:
+                                raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
+
+                            if not no_of_hours or not no_of_employees:
+                                raise Exception(JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED)
+
                             check_slots = check_slots_availability(
                                 segregation_type_id,
                                 scheduled_time,
@@ -393,9 +415,7 @@ class JobViewSet(ModelViewSet):
                             )
 
                             if not check_slots:
-                                raise ValidationError(
-                                    {"error": JobResponse.JOB_400_INVALID_SLOTS}
-                                )
+                                raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
 
                             data["price"] = (
                                 int(no_of_hours)

@@ -49,21 +49,13 @@ def get_jobs_against_category(job_category_type_id):
 
 def convert_epoch_to_datetime(timestamp_ms):
     if not timestamp_ms or not timestamp_ms.isdigit() or len(timestamp_ms) != 13:
-        raise ValidationError(
-            {
-                "error": "Invalid scheduled_time format. It should be a 13-digit integer representing milliseconds since epoch."
-            }
-        )
+        raise Exception("Invalid scheduled_time format. It should be a 13-digit integer representing milliseconds since epoch.")
 
     scheduled_time = datetime.fromtimestamp(int(timestamp_ms) / 1000.0, tz=timezone.utc)
     scheduled_time = scheduled_time.replace(tzinfo=None, microsecond=0)
 
     if scheduled_time.minute % 15 != 0:
-        raise ValidationError(
-            {
-                "error": "scheduled_time must be aligned to a 15-minute interval (e.g., 14:45, 20:00, 1:30)."
-            }
-        )
+        raise Exception("scheduled_time must be aligned to a 15-minute interval (e.g., 14:45, 20:00, 1:30).")
 
     return scheduled_time
 
