@@ -217,7 +217,22 @@ def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
 
     base_filter = Q(segregation_type_id=segregation_type_id)
 
-    if start_date == end_date:
+    if end_time_only == datetime.min.time():
+        end_date = start_date
+
+    if start_date == end_date and end_time_only == datetime.min.time():
+        slots = Slot.objects.filter(
+            base_filter,
+            date=start_date,
+            start_time__gte=start_time_only,
+        ).prefetch_related(
+            Prefetch(
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
+            )
+        )
+    elif start_date == end_date:
         slots = Slot.objects.filter(
             base_filter,
             date=start_date,
@@ -231,9 +246,7 @@ def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
             )
         )
 
-        if end_time_only != datetime.min.time():
-            slots = slots.exclude(end_time=datetime.min.time())
-
+        slots = slots.exclude(end_time=datetime.min.time())
     else:
         slots = Slot.objects.filter(
             base_filter,
@@ -247,8 +260,7 @@ def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
                 to_attr="slot_employees",
             )
         )
-        if end_time_only == datetime.min.time() or start_time_only > end_time_only:
-            slots = slots.filter(~Q(end_time=datetime.min.time()))
+        slots = slots.filter(~Q(date=end_date, end_time=datetime.min.time()))
 
     return slots
 
