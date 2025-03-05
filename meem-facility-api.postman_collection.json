@@ -1849,9 +1849,6 @@
 				{
 					"name": "Create Jobs",
 					"request": {
-						"auth": {
-							"type": "noauth"
-						},
 						"method": "POST",
 						"header": [
 							{
@@ -1909,22 +1906,22 @@
 								},
 								{
 									"key": "client",
-									"value": "4",
+									"value": "6",
 									"type": "text"
 								},
 								{
 									"key": "employees",
-									"value": "[2]",
+									"value": "[3]",
 									"type": "text"
 								},
 								{
 									"key": "segregation_type",
-									"value": "1",
+									"value": "5",
 									"type": "text"
 								},
 								{
 									"key": "scheduled_time",
-									"value": "1740736800000",
+									"value": "1741183200000",
 									"type": "text"
 								},
 								{
@@ -1955,6 +1952,154 @@
 							]
 						},
 						"url": "{{base_url}}/api/jobs/jobs/"
+					},
+					"response": []
+				},
+				{
+					"name": "Job Update",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "Completed",
+									"type": "text"
+								},
+								{
+									"key": "schedule_medium",
+									"value": "One Time",
+									"type": "text"
+								},
+								{
+									"key": "additional_notes",
+									"value": "This job is created from postman to check",
+									"type": "text"
+								},
+								{
+									"key": "client",
+									"value": "6",
+									"type": "text"
+								},
+								{
+									"key": "employees",
+									"value": "[3]",
+									"type": "text"
+								},
+								{
+									"key": "segregation_type",
+									"value": "5",
+									"type": "text"
+								},
+								{
+									"key": "scheduled_time",
+									"value": "1741183200000",
+									"type": "text"
+								},
+								{
+									"key": "address",
+									"value": "Riyadh",
+									"type": "text"
+								},
+								{
+									"key": "latitude",
+									"value": "1.3",
+									"type": "text"
+								},
+								{
+									"key": "longitude",
+									"value": "3.4",
+									"type": "text"
+								},
+								{
+									"key": "no_of_hours",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "no_of_employees",
+									"value": "1",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_url}}/api/jobs/jobs/5/"
+					},
+					"response": []
+				},
+				{
+					"name": "Job Update Partially",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "Completed",
+									"type": "text"
+								},
+								{
+									"key": "schedule_medium",
+									"value": "One Time",
+									"type": "text"
+								},
+								{
+									"key": "additional_notes",
+									"value": "This job is created from postman to check",
+									"type": "text"
+								},
+								{
+									"key": "client",
+									"value": "6",
+									"type": "text"
+								},
+								{
+									"key": "employees",
+									"value": "[3]",
+									"type": "text"
+								},
+								{
+									"key": "segregation_type",
+									"value": "5",
+									"type": "text"
+								},
+								{
+									"key": "scheduled_time",
+									"value": "1741183200000",
+									"type": "text"
+								},
+								{
+									"key": "address",
+									"value": "Riyadh",
+									"type": "text"
+								},
+								{
+									"key": "latitude",
+									"value": "1.3",
+									"type": "text"
+								},
+								{
+									"key": "longitude",
+									"value": "2.3",
+									"type": "text"
+								},
+								{
+									"key": "no_of_hours",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "no_of_employees",
+									"value": "1",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_url}}/api/jobs/jobs/5/"
 					},
 					"response": []
 				},
@@ -2040,20 +2185,20 @@
 					"response": []
 				},
 				{
-					"name": "Get All Jobs Of A Client",
+					"name": "Get Client Jobs",
 					"request": {
 						"method": "GET",
 						"header": [
 							{
 								"key": "Authorization",
-								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6OSwiZXhwIjoxNzcyMTE0OTQ2LCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzY2In0.u8Cl1_DxRndO_G1yUkzXlHL1WaE-sKLVJGxcwjdrkL8",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTAsImV4cCI6MTc3MjExNDg4OCwicGhvbmVfbnVtYmVyIjoiKzkyMzAxNDM5ODc2NyJ9.wxmBXoIUBuFhoPfKPoBwgUAHhivAysnJfdhXbVTXccI",
 								"type": "text"
 							}
 						],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/jobs/client-jobs/?client_id=9",
+							"raw": "{{base_url}}/api/jobs/jobs/client-jobs/?client_id=6&status=Employee Accepted&category=electrician&start_date=2025-02-28&employee_names=employee plumber",
 							"host": [
-								"{{base_user}}"
+								"{{base_url}}"
 							],
 							"path": [
 								"api",
@@ -2065,44 +2210,11 @@
 							"query": [
 								{
 									"key": "client_id",
-									"value": "9"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Get Jobs Of A Client With filters client_id, status, category, start_date, employee_names",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTAsImV4cCI6MTc3MjExNDg4OCwicGhvbmVfbnVtYmVyIjoiKzkyMzAxNDM5ODc2NyJ9.wxmBXoIUBuFhoPfKPoBwgUAHhivAysnJfdhXbVTXccI",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/jobs/jobs/filter-client-jobs/?client_id=10&status=cancelled&category=electrician&start_date=2025-02-26&employee_names=Inzamam",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"jobs",
-								"filter-client-jobs",
-								""
-							],
-							"query": [
-								{
-									"key": "client_id",
-									"value": "10"
+									"value": "6"
 								},
 								{
 									"key": "status",
-									"value": "cancelled"
+									"value": "Employee Accepted"
 								},
 								{
 									"key": "category",
@@ -2110,11 +2222,11 @@
 								},
 								{
 									"key": "start_date",
-									"value": "2025-02-26"
+									"value": "2025-02-28"
 								},
 								{
 									"key": "employee_names",
-									"value": "Inzamam"
+									"value": "employee plumber"
 								}
 							]
 						}
@@ -2122,67 +2234,7 @@
 					"response": []
 				},
 				{
-					"name": "Get Jobs Of An Employee With Pre Job Statuses",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZXhwIjoxNzcyMTc1ODMyLCJwaG9uZV9udW1iZXIiOiIrOTIzMDExMDAyMjQxIn0.qm0obyhgZCsfZY6mrAbshPJC6YvBU1Yi49S04OGGwkQ",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{base_user}}/api/jobs/jobs/employee-jobs-with-pre-job-statuses/?employee_id=3",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"jobs",
-								"employee-jobs-with-pre-job-statuses",
-								""
-							],
-							"query": [
-								{
-									"key": "employee_id",
-									"value": "3"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Get Jobs Of An Employee With Post Job Statuses",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_user}}/api/jobs/jobs/employee-jobs-with-post-job-statuses/?employee_id=3",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"jobs",
-								"employee-jobs-with-post-job-statuses",
-								""
-							],
-							"query": [
-								{
-									"key": "employee_id",
-									"value": "3"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Get Specific Job Of A Client",
+					"name": "Get Client Job",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -2193,7 +2245,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/jobs/1/get-client-job/?client_id=9",
+							"raw": "{{base_user}}/api/jobs/jobs/1/client-job/?client_id=6",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2202,13 +2254,13 @@
 								"jobs",
 								"jobs",
 								"1",
-								"get-client-job",
+								"client-job",
 								""
 							],
 							"query": [
 								{
 									"key": "client_id",
-									"value": "9"
+									"value": "6"
 								}
 							]
 						}
@@ -2231,7 +2283,16 @@
 					"response": []
 				},
 				{
-					"name": "Get Specific Job For An Employee",
+					"name": "Get Specific Job For A Coordinator",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/jobs/1/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Employee Job",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -2242,7 +2303,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/jobs/2/get-employee-job/?employee_id=3",
+							"raw": "{{base_user}}/api/jobs/jobs/1/employee-job/?employee_id=3",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2250,8 +2311,8 @@
 								"api",
 								"jobs",
 								"jobs",
-								"2",
-								"get-employee-job",
+								"1",
+								"employee-job",
 								""
 							],
 							"query": [
@@ -2265,11 +2326,36 @@
 					"response": []
 				},
 				{
-					"name": "Get Specific Job For A Coordinator",
+					"name": "Get Employee Jobs",
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/jobs/1/"
+						"url": {
+							"raw": "{{base_url}}/api/jobs/jobs/employee-jobs?employee_id=3&start_date=2025-03-05&status=postactive",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"employee-jobs"
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "3"
+								},
+								{
+									"key": "start_date",
+									"value": "2025-03-05"
+								},
+								{
+									"key": "status",
+									"value": "postactive"
+								}
+							]
+						}
 					},
 					"response": []
 				}
