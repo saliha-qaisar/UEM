@@ -205,7 +205,7 @@ class JobViewSet(ModelViewSet):
 
                         if booking_serializer.is_valid():
                             booking_serializer.save()
-                            worker_assignment_task(
+                            worker_assignment_task.delay(
                                 job=serializer.data, booking=booking_serializer.data
                             )
                             return Response(

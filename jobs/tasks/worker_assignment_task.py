@@ -1,7 +1,6 @@
 from collections import defaultdict
 from datetime import datetime, timedelta
 from celery import shared_task
-import time
 from jobs.models import SlotEmployee
 from jobs.models.job import Job
 from jobs.utils import (
@@ -13,9 +12,9 @@ from jobs.enums import JobType, JobStatus
 from geopy.distance import geodesic
 
 from users.models import Employee
-
-
+from django.db.models import Prefetch
 from django.db import transaction
+from users.models.address import Address
 
 
 def update_or_remove_employee(slot, employee, decrement=1):
@@ -59,6 +58,7 @@ def append_or_add_employee(job, employee):
         return True
 
 
+@shared_task
 def worker_assignment_task(job, booking):
     radius_km_threshold = 10
     segregation_type_id = job["segregation_type"]["id"]
@@ -86,40 +86,35 @@ def worker_assignment_task(job, booking):
         no_of_hours=number_of_hours,
     )
 
-    targeted_employees = []
-    is_target_employee = True
+    targeted_employees = (
+        slot["employees"]
+        if len(slot["employees"]) >= number_of_employees
+        else slot["serviceproviders"]
+    )
+    is_target_employee = len(slot["employees"]) >= number_of_employees
 
-    if (
-        len(slot["employees"].keys()) > 0
-        and len(slot["employees"].keys()) >= number_of_employees
-    ):
-        targeted_employees = slot["employees"]
-    else:
-        is_target_employee = False
-        targeted_employees = slot["serviceproviders"]
+    employees = Employee.objects.prefetch_related(
+        Prefetch(
+            "addresses",
+            queryset=Address.objects.filter(
+                latitude__isnull=False, longitude__isnull=False
+            ),
+        )
+    ).filter(id__in=map(int, targeted_employees.keys()))
 
-    employee_distances = []
-
-    for i in targeted_employees.keys():
-        emp = Employee.objects.prefetch_related("addresses").get(id=int(i))
-
-        first_address = emp.addresses.first()
-        if (
-            not first_address
-            or first_address.latitude is None
-            or first_address.longitude is None
-        ):
-            print(f"Skipping {emp.id} - {emp.first_name}: Missing location data")
-            continue
-        lat = float(first_address.latitude)
-        lon = float(first_address.longitude)
-
-        emp_location = (lat, lon)
-        kms = geodesic(job_location, emp_location).km
-
-        employee_distances.append((kms, emp))
-
+    employee_distances = [
+        (
+            geodesic(
+                job_location,
+                (emp.addresses.first().latitude, emp.addresses.first().longitude),
+            ).km,
+            emp,
+        )
+        for emp in employees
+        if emp.addresses.exists()
+    ]
     employee_distances.sort(key=lambda x: x[0])
+
     sorted_employees = []
     if len(job_skills) <= 1:
         sorted_employees = employee_distances
@@ -129,8 +124,6 @@ def worker_assignment_task(job, booking):
         for kms, emp in employee_distances:
             chunk_key = (kms // radius_km_threshold) * radius_km_threshold
             distance_chunks[chunk_key].append((kms, emp))
-
-        sorted_employees = []
 
         for chunk in sorted(distance_chunks.keys()):
             employees_in_chunk = distance_chunks[chunk]
@@ -168,7 +161,7 @@ def worker_assignment_task(job, booking):
     combined_slots = slots | buffer_slots
 
     i = 0
-    assigned_employees = {}  # Dictionary to track assigned employees and their counts
+    assigned_employees = {}
     total_assigned_count = 0
     for slot_chunk in combined_slots:
         if is_target_employee:
