@@ -2,8 +2,6 @@ from django.contrib import admin
 from .models import (
     Shift,
     Calendar,
-    JobCategory,
-    JobSubcategory,
     Slot,
     SlotEmployee,
     Job,
@@ -32,8 +30,6 @@ class CategoryAdmin(admin.ModelAdmin):
 
 admin.site.register(Calendar)
 admin.site.register(Shift)
-admin.site.register(JobCategory)
-admin.site.register(JobSubcategory)
 admin.site.register(Slot)
 admin.site.register(SlotEmployee)
 admin.site.register(Job)
