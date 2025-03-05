@@ -9,7 +9,7 @@ from jobs.utils import (
     get_selected_slots_with_employees,
     get_slots_within_range_for_buffer,
 )
-from jobs.enums import JobType
+from jobs.enums import JobType, JobStatus
 from geopy.distance import geodesic
 
 from users.models import Employee
@@ -61,7 +61,6 @@ def append_or_add_employee(job, employee):
 
 def worker_assignment_task(job, booking):
     radius_km_threshold = 10
-
     segregation_type_id = job["segregation_type"]["id"]
 
     start_time = booking["start_time"]
@@ -79,16 +78,15 @@ def worker_assignment_task(job, booking):
         number_of_employees = job["segregation_type"]["no_of_employees"]
 
     job_skills = set(skill["id"] for skill in job["segregation_type"]["skills"])
+    job_location = (job["latitude"], job["longitude"])
 
     slot = get_selected_slots_with_employees(
         segregation_type_id=segregation_type_id,
         start_time=start_datetime,
         no_of_hours=number_of_hours,
     )
-    job_location = (job["latitude"], job["longitude"])
 
     targeted_employees = []
-
     is_target_employee = True
 
     if (
@@ -134,19 +132,21 @@ def worker_assignment_task(job, booking):
 
         sorted_employees = []
 
-    for chunk in sorted(distance_chunks.keys()):
-        employees_in_chunk = distance_chunks[chunk]
+        for chunk in sorted(distance_chunks.keys()):
+            employees_in_chunk = distance_chunks[chunk]
 
-        employee_skill_matches = []
+            employee_skill_matches = []
 
-        for kms, emp in employees_in_chunk:
-            emp_skills = set(emp.skills.values_list("id", flat=True))
-            common_skills_count = len(emp_skills & job_skills)
-            employee_skill_matches.append((common_skills_count, kms, emp))
+            for kms, emp in employees_in_chunk:
+                emp_skills = set(emp.skills.values_list("id", flat=True))
+                common_skills_count = len(emp_skills & job_skills)
+                employee_skill_matches.append((common_skills_count, kms, emp))
 
-        employee_skill_matches.sort(reverse=True, key=lambda x: x[0])
+            employee_skill_matches.sort(reverse=True, key=lambda x: x[0])
 
-        sorted_employees.extend([(kms, emp) for _, kms, emp in employee_skill_matches])
+            sorted_employees.extend(
+                [(kms, emp) for _, kms, emp in employee_skill_matches]
+            )
 
     slots = get_slots_within_range(
         segregation_type_id=segregation_type_id,
@@ -168,14 +168,21 @@ def worker_assignment_task(job, booking):
     combined_slots = slots | buffer_slots
 
     i = 0
+    assigned_employees = {}  # Dictionary to track assigned employees and their counts
+    total_assigned_count = 0
     for slot_chunk in combined_slots:
         if is_target_employee:
             for emp in sorted_employees[:number_of_employees]:
+                is_employee_added = False
                 if i == 0:
-                    append_or_add_employee(job, emp[1])
-                update_or_remove_employee(slot_chunk, emp[1])
+                    is_employee_added = append_or_add_employee(job, emp[1])
+                if is_employee_added:
+                    update_or_remove_employee(slot_chunk, emp[1])
+                    assigned_employees[emp[1].id] = (
+                        assigned_employees.get(emp[1].id, 0) + 1
+                    )
+                    total_assigned_count += 1
         else:
-
             remaining_count = number_of_employees
 
             for emp in sorted_employees:
@@ -184,17 +191,26 @@ def worker_assignment_task(job, booking):
                 assign_count = min(workload, remaining_count)
 
                 if assign_count > 0:
+                    is_employee_added = False
                     if i == 0:
-                        append_or_add_employee(job, emp[1])
+                        is_employee_added = append_or_add_employee(job, emp[1])
 
-                    update_or_remove_employee(
-                        slot_chunk, emp[1], decrement=assign_count
-                    )
-
-                    remaining_count -= assign_count
+                    if is_employee_added:
+                        update_or_remove_employee(
+                            slot_chunk, emp[1], decrement=assign_count
+                        )
+                        assigned_employees[emp_id] = (
+                            assigned_employees.get(emp_id, 0) + assign_count
+                        )
+                        total_assigned_count += assign_count
+                        remaining_count -= assign_count
 
                 if remaining_count == 0:
                     break
         i = i + 1
-
+    print("Total Employee Assignment", assigned_employees)
+    if sum(assigned_employees.values()) < number_of_employees:
+        job = Job.objects.get(id=job["id"])
+        job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+        job.save()
     return "Task Finished"
