@@ -29,7 +29,7 @@ class Item(Timestamp):
         max_length=100, choices=MEASUREMENT_UNIT_CHOICES, null=True, blank=True
     )
     is_consumable = models.BooleanField(default=False)
-    barcode = models.CharField(max_length=50, unique=True)
+    barcode = models.CharField(max_length=50, unique=True, blank=True)
     image = models.ImageField(
         upload_to="item_images/",
         null=True,
@@ -40,3 +40,25 @@ class Item(Timestamp):
 
     class Meta:
         ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        """
+        Saves the item instance.
+
+        If the item does not have a barcode, automatically generates one as a
+        zero-padded number. The number is determined by the id of the last item
+        saved, or 0 if no items have been saved yet. The number is then zero-padded
+        to at least 6 characters.
+        """
+        if not self.barcode:
+            last_item = Item.objects.order_by("-id").first()
+            last_number = (
+                int(last_item.barcode)
+                if last_item and last_item.barcode.isdigit()
+                else 0
+            )
+
+            new_number = last_number + 1
+            self.barcode = str(new_number).zfill(6)
+
+        super().save(*args, **kwargs)

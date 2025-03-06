@@ -27,7 +27,6 @@ def is_within_shift(employee, slot_start, slot_end, slot_date):
     shift_timings = get_shift_for_employee_on_date(
         given_date=slot_date, employee=employee, only_shift=True
     )
-    print("Shift Timing for Employee", employee.first_name, slot_date)
 
     for shift in shift_timings:
         shift_start_str, shift_end_str = shift.split(" - ")
@@ -40,27 +39,33 @@ def is_within_shift(employee, slot_start, slot_end, slot_date):
 
 
 def calculate_end_time(number_of_hours):
-    # Starting from midnight
+
     midnight = datetime.combine(datetime.today(), datetime.min.time())
 
-    # Adding the specified number of hours
     end_time = midnight + timedelta(hours=int(number_of_hours))
 
-    # Subtracting 15 minutes
     end_time_with_deduction = end_time - timedelta(minutes=15)
 
-    # Formatting the end time in 24-hour format (HH:MM:SS)
     return end_time_with_deduction.strftime("%H:%M:%S")
 
 
-def create_slots():
+@shared_task
+def create_slots(segregration_type_ids=None):
     from users.models import Employee, ServiceProvider
 
     try:
-        segregation_types = SegregationType.objects.all()
+        segregation_types = None
+
+        if segregration_type_ids and segregration_type_ids != []:
+
+            segregation_types = SegregationType.objects.filter(
+                id__in=segregration_type_ids
+            )
+        else:
+            segregation_types = SegregationType.objects.all()
 
         if not segregation_types.exists():
-            print("No SegregationType instances found.")
+            print("No SegregationType instances found")
             return None
 
         slots_created = []
@@ -97,6 +102,9 @@ def create_slots():
                         end_time=slot_end_time,
                         date=current_date,
                     )
+                    print(
+                        f"Created Slot for segregation_type {segregation_type.name}: {current_date}:{current_time.time()} - {slot_end_time} "
+                    )
                     valid_employees = []
                     try:
 
@@ -109,7 +117,9 @@ def create_slots():
                         ]
                     except Exception as e:
                         pass
+
                     for employee in valid_employees:
+                        print(f"Valid Employees of slot {employee.first_name} ")
                         job_count = 1
                         if employee._get_user_type() == UserTypes.SERVICE_PROVIDER:
                             job_count = ServiceProvider.objects.get(
