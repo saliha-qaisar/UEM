@@ -217,7 +217,22 @@ def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
 
     base_filter = Q(segregation_type_id=segregation_type_id)
 
-    if start_date == end_date:
+    if end_time_only == datetime.min.time():
+        end_date = start_date
+
+    if start_date == end_date and end_time_only == datetime.min.time():
+        slots = Slot.objects.filter(
+            base_filter,
+            date=start_date,
+            start_time__gte=start_time_only,
+        ).prefetch_related(
+            Prefetch(
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
+            )
+        )
+    elif start_date == end_date:
         slots = Slot.objects.filter(
             base_filter,
             date=start_date,
@@ -231,9 +246,7 @@ def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
             )
         )
 
-        if end_time_only != datetime.min.time():
-            slots = slots.exclude(end_time=datetime.min.time())
-
+        slots = slots.exclude(end_time=datetime.min.time())
     else:
         slots = Slot.objects.filter(
             base_filter,
@@ -247,8 +260,62 @@ def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
                 to_attr="slot_employees",
             )
         )
-        if end_time_only == datetime.min.time() or start_time_only > end_time_only:
-            slots = slots.filter(~Q(end_time=datetime.min.time()))
+        slots = slots.filter(~Q(date=end_date, end_time=datetime.min.time()))
+
+    return slots
+
+
+def get_slots_within_range_for_buffer(segregation_type_id, start_time, end_time):
+
+    start_date, start_time_only = start_time.date(), start_time.time()
+    end_date, end_time_only = end_time.date(), end_time.time()
+
+    base_filter = Q(segregation_type_id=segregation_type_id)
+
+    if end_time_only == datetime.min.time():
+        end_date = start_date
+
+    if start_date == end_date and end_time_only == datetime.min.time():
+        slots = Slot.objects.filter(
+            base_filter,
+            date=start_date,
+            start_time__gte=start_time_only,
+        ).prefetch_related(
+            Prefetch(
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
+            )
+        )
+    elif start_date == end_date:
+        slots = Slot.objects.filter(
+            base_filter,
+            date=start_date,
+            start_time__gte=start_time_only,
+            end_time__lte=end_time_only,
+        ).prefetch_related(
+            Prefetch(
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
+            )
+        )
+
+        slots = slots.exclude(end_time=datetime.min.time())
+    else:
+        slots = Slot.objects.filter(
+            base_filter,
+            Q(date=start_date, start_time__gte=start_time_only)
+            | Q(date__gt=start_date, date__lt=end_date)
+            | Q(date=end_date, end_time__lte=end_time_only),
+        ).prefetch_related(
+            Prefetch(
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
+            )
+        )
+        slots = slots.filter(~Q(date=end_date, end_time=datetime.min.time()))
 
     return slots
 
@@ -470,3 +537,57 @@ def filter_future_slots(slots):
             future_slots.append(slot)
 
     return future_slots
+
+
+def get_selected_slots_with_employees(segregation_type_id, start_time, no_of_hours):
+    slots = get_slots_within_range(segregation_type_id, start_time, no_of_hours)
+
+    if not slots.exists():
+        return None
+
+    # Get the start time from the first slot and end time from the last slot
+    start_time = slots.first().start_time
+    end_time = slots.last().end_time
+
+    slot_employees_list = [
+        {
+            se.employee.id: se.job_count
+            for se in slot.slot_employees
+            if se.employee.is_active
+            and se.employee._get_user_type() == UserTypes.EMPLOYEE.value
+        }
+        for slot in slots
+    ]
+    slot_service_provider_list = [
+        {
+            se.employee.id: se.job_count
+            for se in slot.slot_employees
+            if se.employee.is_active
+            and se.employee._get_user_type() == UserTypes.SERVICE_PROVIDER.value
+        }
+        for slot in slots
+    ]
+    common_emp_keys = set(slot_employees_list[0].keys())
+    for slot in slot_employees_list[1:]:
+        common_emp_keys.intersection_update(slot.keys())
+
+    min_emp_counts = {
+        key: min(slot[key] for slot in slot_employees_list if key in slot)
+        for key in common_emp_keys
+    }
+
+    common_sp_keys = set(slot_service_provider_list[0].keys())
+    for slot in slot_service_provider_list[1:]:
+        common_sp_keys.intersection_update(slot.keys())
+
+    min_sp_counts = {
+        key: min(slot[key] for slot in slot_service_provider_list if key in slot)
+        for key in common_sp_keys
+    }
+
+    return {
+        "start_time": start_time.isoformat(),
+        "end_time": end_time.isoformat(),
+        "employees": min_emp_counts,
+        "serviceproviders": min_sp_counts,
+    }
