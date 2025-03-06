@@ -31,4 +31,5 @@ from .slot_utility import (
     get_slots_within_range,
     get_selected_slots_with_employees,
     get_slots_within_range_for_buffer,
+    create_slots,
 )
