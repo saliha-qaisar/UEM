@@ -8,6 +8,7 @@ from rest_framework.decorators import action
 from rest_framework import status
 
 
+from jobs.utils.slot_utility import create_slots
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.utils import format_serializer_errors, get_user_from_token
 
@@ -36,6 +37,7 @@ class CategoryViewSet(ModelViewSet):
     def create(self, request, *args, **kwargs):
         try:
             with transaction.atomic():
+                created_segregation = []
 
                 try:
                     images_by_child = extract_images(request.FILES)
@@ -110,6 +112,9 @@ class CategoryViewSet(ModelViewSet):
                                 )
                                 if seggregation_serializer.is_valid():
                                     seggregation_serializer.save()
+                                    created_segregation.append(
+                                        seggregation_serializer.instance.id
+                                    )
                                 else:
                                     raise ValidationError(
                                         f"Type Creation: {format_serializer_errors(
@@ -126,6 +131,11 @@ class CategoryViewSet(ModelViewSet):
                     user = get_user_from_token(request)
                     save_attachments(images_by_child, category_lookup, user)
                     category_serializer = CategorySerializer(instance=category)
+
+                    if created_segregation and len(created_segregation) > 0:
+                        transaction.on_commit(
+                            lambda: create_slots.delay(created_segregation)
+                        )
 
                     return Response(
                         {
@@ -148,6 +158,7 @@ class CategoryViewSet(ModelViewSet):
     def update(self, request, *args, **kwargs):
         try:
             with transaction.atomic():
+                created_segregation = []
                 seggregation_type_ids_to_delete = []
                 try:
                     images_by_child = extract_images(request.FILES)
@@ -255,6 +266,7 @@ class CategoryViewSet(ModelViewSet):
                                 if seggregation_serializer.is_valid():
                                     seggregation_serializer.save()
                                     seggregation_type = seggregation_serializer.instance
+                                    created_segregation.append(seggregation_type.id)
 
                                 else:
                                     raise ValidationError(
@@ -292,6 +304,11 @@ class CategoryViewSet(ModelViewSet):
                     parent_category
                     category = Category.objects.get(id=parent_category.id)
                     serializer_new = CategorySerializer(instance=category)
+                    if created_segregation and len(created_segregation) > 0:
+                        print("New added Segregation ids ", created_segregation)
+                        transaction.on_commit(
+                            lambda: create_slots.delay(created_segregation)
+                        )
 
                     return Response(
                         {
