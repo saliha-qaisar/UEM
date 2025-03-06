@@ -31,4 +31,6 @@ from .slot_utility import (
     get_slots_within_range,
     get_selected_slots_with_employees,
     get_slots_within_range_for_buffer,
+    get_seggregations_against_employee,
+    append_employee_in_associated_slots,
 )
