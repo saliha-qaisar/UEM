@@ -24,9 +24,10 @@ from jobs.utils import (
     convert_epoch_to_datetime,
     get_category_hierarchy,
     get_client_jobs,
-    get_employee_jobs_with_pre_job_statuses,
-    get_employee_jobs_with_post_job_statuses,
     parse_nested_querydict,
+    get_employee_jobs,
+    get_employee_earning_against_job,
+    get_job_data,
 )
 from jobs.enums import JobType, JobStatus, JobResponse
 from jobs.filter_sets import JobFilter
@@ -269,7 +270,7 @@ class JobViewSet(ModelViewSet):
 
                         if (
                             data.get("employees")
-                            and len(data.get("employees")) > no_of_hours
+                            and len(data.get("employees")) > no_of_employees
                         ):
                             raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
 
@@ -291,7 +292,7 @@ class JobViewSet(ModelViewSet):
 
                         if (
                             data.get("employees")
-                            and len(data.get("employees")) > no_of_hours
+                            and len(data.get("employees")) > no_of_employees
                         ):
                             raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
 
@@ -394,7 +395,7 @@ class JobViewSet(ModelViewSet):
 
                             if (
                                 data.get("employees")
-                                and len(data.get("employees")) > no_of_hours
+                                and len(data.get("employees")) > no_of_employees
                             ):
                                 raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
 
@@ -420,7 +421,7 @@ class JobViewSet(ModelViewSet):
 
                             if (
                                 data.get("employees")
-                                and len(data.get("employees")) > no_of_hours
+                                and len(data.get("employees")) > no_of_employees
                             ):
                                 raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
 
@@ -606,58 +607,20 @@ class JobViewSet(ModelViewSet):
     def client_jobs(self, request):
         try:
             jobs = get_client_jobs(request.query_params.get("client_id"))
-
-            job_data = []
-            for job in jobs:
-                category_hierarchy = get_category_hierarchy(job)
-                job_info = {
-                    "job_id": job.id,
-                    "category": category_hierarchy[1] if category_hierarchy else None,
-                    "employee_count": job.employees.count(),
-                    "address": job.address,
-                    "date": job.booking.date if hasattr(job, "booking") else None,
-                    "start_time": (
-                        job.booking.start_time if hasattr(job, "booking") else None
-                    ),
-                    "status": job.status,
-                }
-                job_data.append(job_info)
-
-            return Response({"data": job_data})
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-    @action(detail=False, methods=["get"], url_path="filter-client-jobs")
-    def filter_client_jobs(self, request):
-        try:
-            jobs = get_client_jobs(request.query_params.get("client_id"))
             filtered_jobs = self.filter_queryset(jobs)
 
             job_data = []
             for job in filtered_jobs:
                 category_hierarchy = get_category_hierarchy(job)
-                job_info = {
-                    "job_id": job.id,
-                    "category": category_hierarchy[1] if category_hierarchy else None,
-                    "subcategory": (
-                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
-                    ),
-                    "employee_count": job.employees.count(),
-                    "address": job.address,
-                    "date": job.booking.date if hasattr(job, "booking") else None,
-                    "start_time": (
-                        job.booking.start_time if hasattr(job, "booking") else None
-                    ),
-                    "status": job.status,
-                }
+                job_info = get_job_data(job, category_hierarchy)
                 job_data.append(job_info)
 
             return Response({"data": job_data})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=True, methods=["get"], url_path="get-client-job")
-    def get_client_job(self, request, pk=None):
+    @action(detail=True, methods=["get"], url_path="client-job")
+    def client_job(self, request, pk=None):
         try:
             job = self.get_object()
 
@@ -665,129 +628,14 @@ class JobViewSet(ModelViewSet):
                 return Response({"data": {}})
 
             category_hierarchy = get_category_hierarchy(job)
-
-            job_info = {
-                "job_id": job.id,
-                "category": category_hierarchy[1] if category_hierarchy else None,
-                "subcategory": (
-                    category_hierarchy[0] if len(category_hierarchy) > 1 else None
-                ),
-                "address": job.address,
-                "status": job.status,
-                "date": job.booking.date if hasattr(job, "booking") else None,
-                "start_time": (
-                    job.booking.start_time if hasattr(job, "booking") else None
-                ),
-                "estimated_complete_time": (
-                    job.no_of_hours
-                    if job.segregation_type.job_type == JobType.HOURLY.value
-                    else job.segregation_type.no_of_hours
-                ),
-                "employees": [
-                    {
-                        "first_name": employee.first_name,
-                        "phone_number": str(employee.phone_number),
-                    }
-                    for employee in job.employees.all()
-                ],
-            }
+            job_info = get_job_data(job, category_hierarchy)
 
             return Response({"data": job_info})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(
-        detail=False, methods=["get"], url_path="employee-jobs-with-pre-job-statuses"
-    )
-    def employee_jobs_with_pre_job_statuses(self, request):
-        try:
-            jobs = get_employee_jobs_with_pre_job_statuses(
-                request.query_params.get("employee_id")
-            )
-
-            job_data = []
-            for job in jobs:
-                if job.segregation_type.job_type == JobType.FIXED.value:
-                    price = job.segregation_type.price_per_unit.first().price
-                else:
-                    price = (
-                        int(job.no_of_hours)
-                        * int(job.no_of_employees)
-                        * job.segregation_type.price_per_unit.first().price
-                    )
-
-                category_hierarchy = get_category_hierarchy(job)
-                job_info = {
-                    "job_id": job.id,
-                    "category": category_hierarchy[1] if category_hierarchy else None,
-                    "subcategory": (
-                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
-                    ),
-                    "price": price,
-                    "address": job.address,
-                    "status": job.status,
-                    "date": job.booking.date if hasattr(job, "booking") else None,
-                    "start_time": (
-                        job.booking.start_time if hasattr(job, "booking") else None
-                    ),
-                }
-                job_data.append(job_info)
-
-            return Response({"data": job_data})
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-    @action(
-        detail=False, methods=["get"], url_path="employee-jobs-with-post-job-statuses"
-    )
-    def employee_jobs_with_post_job_statuses(self, request):
-        try:
-            employee_id = request.query_params.get("employee_id")
-            jobs = get_employee_jobs_with_post_job_statuses(employee_id)
-
-            job_data = []
-            for job in jobs:
-                earning = None
-                job_employee = job.employees.filter(id=employee_id).first()
-                no_of_hours = (
-                    job.no_of_hours
-                    if job.segregation_type.job_type == JobType.HOURLY.value
-                    else job.segregation_type.no_of_hours
-                )
-
-                if job_employee.payment_type == EmployeePaymentType.HOURLY.value:
-                    earning = job_employee.payment_type_additional_pay * int(
-                        no_of_hours
-                    )
-                elif (
-                    job_employee.payment_type
-                    == EmployeePaymentType.PERCENTAGE_PER_JOB.value
-                ):
-                    earning = (
-                        job_employee.payment_type_additional_pay * job.price
-                    ) / 100
-
-                category_hierarchy = get_category_hierarchy(job)
-                job_info = {
-                    "job_id": job.id,
-                    "category": category_hierarchy[1] if category_hierarchy else None,
-                    "subcategory": (
-                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
-                    ),
-                    "employee_count": job.employees.count(),
-                    "status": job.status,
-                    "earnings": (
-                        earning if job.status == JobStatus.COMPLETED.value else None
-                    ),
-                }
-                job_data.append(job_info)
-
-            return Response({"data": job_data})
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-    @action(detail=True, methods=["get"], url_path="get-employee-job")
-    def get_employee_job(self, request, pk=None):
+    @action(detail=True, methods=["get"], url_path="employee-job")
+    def employee_job(self, request, pk=None):
         try:
             job = self.get_object()
 
@@ -795,21 +643,26 @@ class JobViewSet(ModelViewSet):
                 return Response({"data": {}})
 
             category_hierarchy = get_category_hierarchy(job)
-
-            job_info = {
-                "job_id": job.id,
-                "category": category_hierarchy[1] if category_hierarchy else None,
-                "subcategory": (
-                    category_hierarchy[0] if len(category_hierarchy) > 1 else None
-                ),
-                "address": job.address,
-                "status": job.status,
-                "date": job.booking.date if hasattr(job, "booking") else None,
-                "start_time": (
-                    job.booking.start_time if hasattr(job, "booking") else None
-                ),
-            }
+            job_info = get_job_data(job, category_hierarchy)
 
             return Response({"data": job_info})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="employee-jobs")
+    def employee_jobs(self, request):
+        try:
+            employee_id = request.query_params.get("employee_id")
+            jobs = get_employee_jobs(employee_id)
+            filtered_jobs = self.filter_queryset(jobs)
+            job_data = []
+
+            for job in filtered_jobs:
+                earning = get_employee_earning_against_job(job, employee_id)
+                category_hierarchy = get_category_hierarchy(job)
+                job_info = get_job_data(job, category_hierarchy, earning)
+                job_data.append(job_info)
+
+            return Response({"data": job_data})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

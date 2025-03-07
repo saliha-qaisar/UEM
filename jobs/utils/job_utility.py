@@ -2,14 +2,14 @@ from datetime import datetime, timezone
 
 from rest_framework.exceptions import ValidationError
 
-from jobs.enums import JobStatus
+from jobs.enums import JobStatus, JobType
 from jobs.constants import (
     CLIENT_VALID_STATUSES,
-    EMPLOYEE_PRE_JOB_STATUSES,
-    EMPLOYEE_POST_JOB_STATUSES,
+    EMPLOYEE_VALID_STATUSES,
 )
 from jobs.models import Job
 from users.utils import get_user_by_id
+from users.enums import EmployeePaymentType
 
 
 def get_jobs_by_type(job_sub_category_type_id):
@@ -85,21 +85,63 @@ def get_client_jobs(client_id):
     return jobs
 
 
-def get_employee_jobs_with_pre_job_statuses(employee_id):
+def get_employee_jobs(employee_id):
     employee = get_user_by_id(employee_id)
     jobs = (
-        Job.objects.filter(employees=employee, status__in=EMPLOYEE_PRE_JOB_STATUSES)
+        Job.objects.filter(employees=employee, status__in=EMPLOYEE_VALID_STATUSES)
         .select_related("segregation_type", "segregation_type__category", "booking")
         .prefetch_related("employees")
     )
     return jobs
 
 
-def get_employee_jobs_with_post_job_statuses(employee_id):
-    employee = get_user_by_id(employee_id)
-    jobs = (
-        Job.objects.filter(employees=employee, status__in=EMPLOYEE_POST_JOB_STATUSES)
-        .select_related("segregation_type", "segregation_type__category", "booking")
-        .prefetch_related("employees")
+def get_job_hours(job):
+    return (
+        job.no_of_hours
+        if job.segregation_type.job_type == JobType.HOURLY.value
+        else job.segregation_type.no_of_hours
     )
-    return jobs
+
+
+def get_employee_earning_against_job(job, employee_id):
+    job_employee = job.employees.filter(id=employee_id).first()
+
+    no_of_hours = get_job_hours(job)
+
+    if job_employee.payment_type == EmployeePaymentType.HOURLY.value:
+        earning = job_employee.payment_type_additional_pay * int(no_of_hours)
+    elif job_employee.payment_type == EmployeePaymentType.PERCENTAGE_PER_JOB.value:
+        earning = (job_employee.payment_type_additional_pay * job.price) / 100
+    else:
+        earning = None
+
+    return earning
+
+
+def get_job_data(job, category_hierarchy, earning=None):
+    job_info = {
+        "job_id": job.id,
+        "category": category_hierarchy[1] if category_hierarchy else None,
+        "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
+        "price": job.price,
+        "address": job.address,
+        "status": (
+            "Upcoming"
+            if job.status == JobStatus.EMPLOYEE_ACCEPTED.value
+            or job.status == JobStatus.ESCALATED_TO_COORDINATOR.value
+            else job.status
+        ),
+        "date": job.booking.date if hasattr(job, "booking") else None,
+        "start_time": (job.booking.start_time if hasattr(job, "booking") else None),
+        "employee_count": job.employees.count(),
+        "earnings": (earning if job.status == JobStatus.COMPLETED.value else None),
+        "estimated_complete_time": get_job_hours(job),
+        "employees": [
+            {
+                "first_name": employee.first_name,
+                "phone_number": str(employee.phone_number),
+            }
+            for employee in job.employees.all()
+        ],
+    }
+    return job_info
