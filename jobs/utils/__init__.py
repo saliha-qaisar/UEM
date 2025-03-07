@@ -34,4 +34,6 @@ from .slot_utility import (
     get_seggregations_against_employee,
     append_employee_in_associated_slots,
     create_slots,
+    remove_employee_from_slots,
+    update_slots_and_upcoming_jobs_of_offboarded_employees,
 )

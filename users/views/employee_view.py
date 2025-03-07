@@ -18,12 +18,13 @@ from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
 from rest_framework.pagination import PageNumberPagination
 
-from jobs.utils.shift_utility import (
+from jobs.utils import (
     check_overlap_shifts,
+    update_slots_and_upcoming_jobs_of_offboarded_employees,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
-from users.enums import GeneralActions, UserResponse, EmployeeResponse
+from users.enums import GeneralActions, UserResponse, EmployeeResponse, UserStatus
 from users.models import Employee
 from users.permissions import (
     CustomUserPermission,
@@ -195,6 +196,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             serializer = EmployeeSerializer(instance, data=post_data)
             if serializer.is_valid():
                 serializer.save()
+                if post_data.get("status", None) == UserStatus.OFF_BOARDED.value:
+                    update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
+                        user_id=serializer.instance.id
+                    )
 
                 return Response(
                     {
@@ -248,7 +253,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 post_data["shifts"] = json.dumps(shifts_dict)
             serializer = EmployeeSerializer(instance, data=post_data, partial=True)
             if serializer.is_valid():
+
                 serializer.update(instance, validated_data=post_data, partial=True)
+                if post_data.get("status", None) == UserStatus.OFF_BOARDED.value:
+                    update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
+                        user_id=serializer.instance.id
+                    )
+
                 return Response(
                     {
                         "details": EmployeeResponse.EMPLOYEE_200_UPDATION,

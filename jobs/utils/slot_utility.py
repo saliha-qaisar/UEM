@@ -1,19 +1,18 @@
 import os
 from datetime import date, datetime, time, timedelta
-from itertools import combinations
-from django.db.models import Count, Sum, Prefetch
+
+from django.db.models import Sum, Prefetch
 
 from celery import shared_task
 from django.db.models import Q
 from dotenv import load_dotenv
-
-from jobs.models import SegregationType, Slot
-from jobs.models.slot import SlotEmployee
+from jobs.models import SegregationType, Slot, Job, SlotEmployee
 from jobs.utils import get_shift_for_employee_on_date
 from dateutil.relativedelta import relativedelta
-from collections import defaultdict, deque
+from collections import deque
 from users.enums import UserTypes
-
+from users.utils import get_employee_or_service_provider
+from jobs.enums import JobStatus
 
 load_dotenv(override=True)
 
@@ -615,11 +614,7 @@ def append_employee_in_associated_slots(user_id, user_type):
     try:
         from users.models import Employee, ServiceProvider
 
-        target_emp = None
-        if user_type == UserTypes.EMPLOYEE.value:
-            target_emp = Employee.objects.get(id=user_id)
-        elif user_type == UserTypes.SERVICE_PROVIDER.value:
-            target_emp = ServiceProvider.objects.get(id=user_id)
+        target_emp = get_employee_or_service_provider(user_id)
         segregation_types = get_seggregations_against_employee(target_emp)
 
         today_date = date.today()
@@ -648,42 +643,41 @@ def append_employee_in_associated_slots(user_id, user_type):
                             f"Updating slot for segregation_type {segregation_type} :----- {current_date}: {current_time} - {slot_end_time}----"
                         )
 
-                        slot = Slot.objects.get(
+                        slot = Slot.objects.filter(
                             segregation_type=segregation_type,
                             start_time=current_time.time(),
                             end_time=slot_end_time,
                             date=current_date,
-                        )
-                        valid_employee = None
-                        try:
+                        ).first()
+                        if slot:
+                            valid_employee = None
+                            try:
 
-                            valid_employee = (
-                                target_emp
-                                if is_within_shift(
-                                    target_emp,
-                                    current_time.time(),
-                                    slot_end_time,
-                                    current_date,
+                                valid_employee = (
+                                    target_emp
+                                    if is_within_shift(
+                                        target_emp,
+                                        current_time.time(),
+                                        slot_end_time,
+                                        current_date,
+                                    )
+                                    else None
                                 )
-                                else None
-                            )
-
-                        except Exception as e:
-                            pass
-                        if valid_employee:
-                            job_count = 1
-                            if (
-                                valid_employee._get_user_type()
-                                == UserTypes.SERVICE_PROVIDER
-                            ):
-                                job_count = valid_employee.workload_limit
-                            SlotEmployee.objects.update_or_create(
-                                slot=slot,
-                                employee=valid_employee,
-                                defaults={"job_count": job_count},
-                            )
-
-                        slots_created.append(slot)
+                            except Exception as e:
+                                pass
+                            if valid_employee:
+                                job_count = 1
+                                if (
+                                    valid_employee._get_user_type()
+                                    == UserTypes.SERVICE_PROVIDER
+                                ):
+                                    job_count = valid_employee.workload_limit
+                                SlotEmployee.objects.update_or_create(
+                                    slot=slot,
+                                    employee=valid_employee,
+                                    defaults={"job_count": job_count},
+                                )
+                            slots_created.append(slot)
                         current_time += slot_duration
 
                     current_date += timedelta(days=1)
@@ -694,3 +688,87 @@ def append_employee_in_associated_slots(user_id, user_type):
             print("Effective date is outside the range.")
     except Exception as e:
         print("An error occured while updating the slots for employee", e)
+
+
+def pop_out_employee_from_slots(slot, employee):
+    try:
+        slot = SlotEmployee.objects.filter(slot=slot, employee=employee)
+        if slot:
+            slot.delete()
+            return True
+        return False
+    except Exception as e:
+        print(f"Failed to remove employee {employee} from slot {slot}")
+
+
+def cancel_and_esclate_jobs_to_coordinator(employee):
+    try:
+        jobs = Job.objects.filter(
+            employees=employee,
+            status__in=[
+                JobStatus.EMPLOYEE_ACCEPTED.value,
+                JobStatus.ESCALATED_TO_COORDINATOR.value,
+            ],
+        )
+        for job in jobs:
+            print(f"Removed employee {employee} from job {job}")
+            job.employees.remove(employee)
+            jobs.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+            job.save()
+    except Exception as e:
+        raise Exception(
+            f"An error occured while trying to cancel jobs from employee{employee}"
+        )
+
+
+def remove_employee_from_slots(employee):
+
+    removed_employee_from_slots = []
+    segregation_types = get_seggregations_against_employee(employee)
+    start_date = date.today()
+    end_date = start_date + timedelta(days=NO_OF_SLOT_DAYS)
+    for segregation_type in segregation_types:
+        slot_duration = timedelta(minutes=15)
+        start_time = time(0, 0)
+        end_time = time(23, 45)
+        current_date = start_date
+        while current_date <= end_date:
+            current_time = datetime.combine(current_date, start_time)
+            end_of_day = datetime.combine(current_date, end_time)
+
+            while current_time <= end_of_day:
+                slot_end_time = (current_time + slot_duration).time()
+                print(
+                    f"Getting slot for segregation_type {segregation_type} :----- {current_date}: {current_time} - {slot_end_time}----"
+                )
+
+                slot = Slot.objects.filter(
+                    segregation_type=segregation_type,
+                    start_time=current_time.time(),
+                    end_time=slot_end_time,
+                    date=current_date,
+                ).first()
+                if slot:
+                    is_removed = pop_out_employee_from_slots(
+                        slot=slot, employee=employee
+                    )
+                    if is_removed:
+                        removed_employee_from_slots.append(slot)
+                current_time += slot_duration
+
+            current_date += timedelta(days=1)
+
+    print(f"Updated {len(removed_employee_from_slots)} slots for the next month.")
+
+
+@shared_task
+def update_slots_and_upcoming_jobs_of_offboarded_employees(user_id):
+    try:
+        employee = get_employee_or_service_provider(user_id)
+        remove_employee_from_slots(employee)
+        cancel_and_esclate_jobs_to_coordinator(employee=employee)
+    except Exception as e:
+        print(
+            "An error occured while updatinng slots and upcoming jobs of offboarded employees",
+            e,
+        )
