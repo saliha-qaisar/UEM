@@ -38,14 +38,12 @@ MAX_SHIFTS_MONTH = 3
 
 CLIENT_JOB_PRIVATE_ACTION = [
     "client_jobs",
-    "filter_client_jobs",
-    "get_client_job",
+    "client_job",
 ]
 
 EMPLOYEE_JOB_PRIVATE_ACTION = [
-    "employee_jobs_with_pre_job_statuses",
-    "employee_jobs_with_post_job_statuses",
-    "get_employee_job",
+    "employee_jobs",
+    "employee_job",
 ]
 
 COORDINATOR_JOB_PRIVATE_ACTION = [
