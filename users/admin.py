@@ -9,6 +9,7 @@ from users.models import (
     Skill,
     Vendor,
     ServiceProvider,
+    Address,
 )
 from django.contrib.auth.password_validation import validate_password
 
@@ -203,3 +204,4 @@ admin.site.register(Vendor)
 admin.site.register(Designation)
 admin.site.register(Skill)
 admin.site.register(ServiceProvider, ServiceProviderAdmin)
+admin.site.register(Address)

@@ -48,6 +48,7 @@ from users.utils import format_serializer_errors
 from users.enums import EmployeePaymentType, GeneralActions
 from users.permissions import IsAdminOrSuperAdmin
 from users.views import CustomPagination
+from jobs.tasks.worker_assignment_task import worker_assignment_task
 
 
 def process_job_data(request):
@@ -210,6 +211,9 @@ class JobViewSet(ModelViewSet):
 
                         if booking_serializer.is_valid():
                             booking_serializer.save()
+                            worker_assignment_task.delay(
+                                job=serializer.data, booking=booking_serializer.data
+                            )
                             return Response(
                                 {
                                     "details": JobResponse.JOB_201_CREATION,

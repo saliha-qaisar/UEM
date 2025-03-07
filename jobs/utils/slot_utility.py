@@ -27,7 +27,6 @@ def is_within_shift(employee, slot_start, slot_end, slot_date):
     shift_timings = get_shift_for_employee_on_date(
         given_date=slot_date, employee=employee, only_shift=True
     )
-    print("Shift Timing for Employee", employee.first_name, slot_date)
 
     for shift in shift_timings:
         shift_start_str, shift_end_str = shift.split(" - ")
@@ -40,27 +39,33 @@ def is_within_shift(employee, slot_start, slot_end, slot_date):
 
 
 def calculate_end_time(number_of_hours):
-    # Starting from midnight
+
     midnight = datetime.combine(datetime.today(), datetime.min.time())
 
-    # Adding the specified number of hours
     end_time = midnight + timedelta(hours=int(number_of_hours))
 
-    # Subtracting 15 minutes
     end_time_with_deduction = end_time - timedelta(minutes=15)
 
-    # Formatting the end time in 24-hour format (HH:MM:SS)
     return end_time_with_deduction.strftime("%H:%M:%S")
 
 
-def create_slots():
+@shared_task
+def create_slots(segregration_type_ids=None):
     from users.models import Employee, ServiceProvider
 
     try:
-        segregation_types = SegregationType.objects.all()
+        segregation_types = None
+
+        if segregration_type_ids and segregration_type_ids != []:
+
+            segregation_types = SegregationType.objects.filter(
+                id__in=segregration_type_ids
+            )
+        else:
+            segregation_types = SegregationType.objects.all()
 
         if not segregation_types.exists():
-            print("No SegregationType instances found.")
+            print("No SegregationType instances found")
             return None
 
         slots_created = []
@@ -97,6 +102,9 @@ def create_slots():
                         end_time=slot_end_time,
                         date=current_date,
                     )
+                    print(
+                        f"Created Slot for segregation_type {segregation_type.name}: {current_date}:{current_time.time()} - {slot_end_time} "
+                    )
                     valid_employees = []
                     try:
 
@@ -109,7 +117,9 @@ def create_slots():
                         ]
                     except Exception as e:
                         pass
+
                     for employee in valid_employees:
+                        print(f"Valid Employees of slot {employee.first_name} ")
                         job_count = 1
                         if employee._get_user_type() == UserTypes.SERVICE_PROVIDER:
                             job_count = ServiceProvider.objects.get(
@@ -211,6 +221,61 @@ def create_slots_for_one_day():
 
 def get_slots_within_range(segregation_type_id, start_time, no_of_hours):
     end_time = start_time + timedelta(hours=int(no_of_hours))
+
+    start_date, start_time_only = start_time.date(), start_time.time()
+    end_date, end_time_only = end_time.date(), end_time.time()
+
+    base_filter = Q(segregation_type_id=segregation_type_id)
+
+    if end_time_only == datetime.min.time():
+        end_date = start_date
+
+    if start_date == end_date and end_time_only == datetime.min.time():
+        slots = Slot.objects.filter(
+            base_filter,
+            date=start_date,
+            start_time__gte=start_time_only,
+        ).prefetch_related(
+            Prefetch(
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
+            )
+        )
+    elif start_date == end_date:
+        slots = Slot.objects.filter(
+            base_filter,
+            date=start_date,
+            start_time__gte=start_time_only,
+            end_time__lte=end_time_only,
+        ).prefetch_related(
+            Prefetch(
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
+            )
+        )
+
+        slots = slots.exclude(end_time=datetime.min.time())
+    else:
+        slots = Slot.objects.filter(
+            base_filter,
+            Q(date=start_date, start_time__gte=start_time_only)
+            | Q(date__gt=start_date, date__lt=end_date)
+            | Q(date=end_date, end_time__lte=end_time_only),
+        ).prefetch_related(
+            Prefetch(
+                "slotemployee_set",
+                queryset=SlotEmployee.objects.all(),
+                to_attr="slot_employees",
+            )
+        )
+        slots = slots.filter(~Q(date=end_date, end_time=datetime.min.time()))
+
+    return slots
+
+
+def get_slots_within_range_for_buffer(segregation_type_id, start_time, end_time):
 
     start_date, start_time_only = start_time.date(), start_time.time()
     end_date, end_time_only = end_time.date(), end_time.time()
@@ -482,3 +547,150 @@ def filter_future_slots(slots):
             future_slots.append(slot)
 
     return future_slots
+
+
+def get_selected_slots_with_employees(segregation_type_id, start_time, no_of_hours):
+    slots = get_slots_within_range(segregation_type_id, start_time, no_of_hours)
+
+    if not slots.exists():
+        return None
+
+    # Get the start time from the first slot and end time from the last slot
+    start_time = slots.first().start_time
+    end_time = slots.last().end_time
+
+    slot_employees_list = [
+        {
+            se.employee.id: se.job_count
+            for se in slot.slot_employees
+            if se.employee.is_active
+            and se.employee._get_user_type() == UserTypes.EMPLOYEE.value
+        }
+        for slot in slots
+    ]
+    slot_service_provider_list = [
+        {
+            se.employee.id: se.job_count
+            for se in slot.slot_employees
+            if se.employee.is_active
+            and se.employee._get_user_type() == UserTypes.SERVICE_PROVIDER.value
+        }
+        for slot in slots
+    ]
+    common_emp_keys = set(slot_employees_list[0].keys())
+    for slot in slot_employees_list[1:]:
+        common_emp_keys.intersection_update(slot.keys())
+
+    min_emp_counts = {
+        key: min(slot[key] for slot in slot_employees_list if key in slot)
+        for key in common_emp_keys
+    }
+
+    common_sp_keys = set(slot_service_provider_list[0].keys())
+    for slot in slot_service_provider_list[1:]:
+        common_sp_keys.intersection_update(slot.keys())
+
+    min_sp_counts = {
+        key: min(slot[key] for slot in slot_service_provider_list if key in slot)
+        for key in common_sp_keys
+    }
+
+    return {
+        "start_time": start_time.isoformat(),
+        "end_time": end_time.isoformat(),
+        "employees": min_emp_counts,
+        "serviceproviders": min_sp_counts,
+    }
+
+
+def get_seggregations_against_employee(target_emp):
+
+    emp_skills = target_emp.skills.all()
+    targeted_segregation_types = SegregationType.objects.filter(skills__in=emp_skills)
+    return targeted_segregation_types
+
+
+@shared_task
+def append_employee_in_associated_slots(user_id, user_type):
+    try:
+        from users.models import Employee, ServiceProvider
+
+        target_emp = None
+        if user_type == UserTypes.EMPLOYEE.value:
+            target_emp = Employee.objects.get(id=user_id)
+        elif user_type == UserTypes.SERVICE_PROVIDER.value:
+            target_emp = ServiceProvider.objects.get(id=user_id)
+        segregation_types = get_seggregations_against_employee(target_emp)
+
+        today_date = date.today()
+        last_date_of_slots = today_date + timedelta(days=NO_OF_SLOT_DAYS)
+
+        if today_date <= target_emp.effective_date <= last_date_of_slots:
+            print("Effective date is within the range.")
+            start_date = target_emp.effective_date
+            end_date = last_date_of_slots
+            slots_created = []
+
+            for segregation_type in segregation_types:
+
+                slot_duration = timedelta(minutes=15)
+                start_time = time(0, 0)
+                end_time = time(23, 45)
+
+                current_date = start_date
+                while current_date <= end_date:
+                    current_time = datetime.combine(current_date, start_time)
+                    end_of_day = datetime.combine(current_date, end_time)
+
+                    while current_time <= end_of_day:
+                        slot_end_time = (current_time + slot_duration).time()
+                        print(
+                            f"Updating slot for segregation_type {segregation_type} :----- {current_date}: {current_time} - {slot_end_time}----"
+                        )
+
+                        slot = Slot.objects.get(
+                            segregation_type=segregation_type,
+                            start_time=current_time.time(),
+                            end_time=slot_end_time,
+                            date=current_date,
+                        )
+                        valid_employee = None
+                        try:
+
+                            valid_employee = (
+                                target_emp
+                                if is_within_shift(
+                                    target_emp,
+                                    current_time.time(),
+                                    slot_end_time,
+                                    current_date,
+                                )
+                                else None
+                            )
+
+                        except Exception as e:
+                            pass
+                        if valid_employee:
+                            job_count = 1
+                            if (
+                                valid_employee._get_user_type()
+                                == UserTypes.SERVICE_PROVIDER
+                            ):
+                                job_count = valid_employee.workload_limit
+                            SlotEmployee.objects.update_or_create(
+                                slot=slot,
+                                employee=valid_employee,
+                                defaults={"job_count": job_count},
+                            )
+
+                        slots_created.append(slot)
+                        current_time += slot_duration
+
+                    current_date += timedelta(days=1)
+
+            print(f"Updated {len(slots_created)} slots for the next month.")
+
+        else:
+            print("Effective date is outside the range.")
+    except Exception as e:
+        print("An error occured while updating the slots for employee", e)

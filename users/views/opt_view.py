@@ -5,12 +5,13 @@ from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from users.enums import UserResponse
+from users.enums import UserResponse, UserTypes
 from users.utils import (
     authenticate_and_generate_token,
     activate_user,
     get_user_or_404,
 )
+from jobs.utils import append_employee_in_associated_slots
 
 load_dotenv()
 
@@ -45,6 +46,14 @@ class OtpViewSet(viewsets.ViewSet):
 
                 activate_user(user)
                 access_token = authenticate_and_generate_token(user)
+
+                user_type = user._get_user_type()
+                if (
+                    user_type == UserTypes.EMPLOYEE
+                    or user_type == UserTypes.SERVICE_PROVIDER
+                ):
+                    append_employee_in_associated_slots.delay(user.id, user_type)
+
                 return Response(
                     {
                         "data": {"access_token": str(access_token)},

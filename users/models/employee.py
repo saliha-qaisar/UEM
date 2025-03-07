@@ -95,6 +95,8 @@ class Employee(BaseUser):
         blank=True,
     )
     shifts = models.JSONField(default=get_time_table)
+    last_live_logtitiude = models.FloatField(default=0.0)
+    last_live_latitude = models.FloatField(default=0.0)
 
     objects = EmployeeManager()
 
