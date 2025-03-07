@@ -202,8 +202,11 @@ def worker_assignment_task(job, booking):
                     break
         i = i + 1
     print("Total Employee Assignment", assigned_employees)
+    job = Job.objects.get(id=job["id"])
     if sum(assigned_employees.values()) < number_of_employees:
-        job = Job.objects.get(id=job["id"])
         job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+        job.save()
+    else:
+        job.status = JobStatus.EMPLOYEE_ACCEPTED.value
         job.save()
     return "Task Finished"

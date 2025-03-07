@@ -140,7 +140,7 @@ class JobViewSet(ModelViewSet):
 
                     if data.get("employees", None):
                         data.pop("employees")
-                    
+
                     if data.get("status", None):
                         data.pop("status")
 
@@ -148,7 +148,7 @@ class JobViewSet(ModelViewSet):
                     timestamp_ms = data.get("scheduled_time")
 
                     scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
-                    
+
                     if scheduled_time < datetime.now():
                         raise Exception(JobResponse.JOB_400_INVALID_SCHEDULE_TIME)
 
@@ -179,7 +179,9 @@ class JobViewSet(ModelViewSet):
                         no_of_employees = data.get("no_of_employees")
 
                         if not no_of_hours or not no_of_employees:
-                            raise Exception(JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED)
+                            raise Exception(
+                                JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED
+                            )
 
                         check_slots = check_slots_availability(
                             segregation_type_id,
@@ -266,7 +268,10 @@ class JobViewSet(ModelViewSet):
                         no_of_hours = segregation_type.no_of_hours
                         no_of_employees = segregation_type.no_of_employees
 
-                        if data.get("employees") and len(data.get("employees")) > no_of_employees:
+                        if (
+                            data.get("employees")
+                            and len(data.get("employees")) > no_of_employees
+                        ):
                             raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
 
                         check_slots = check_slots_availability(
@@ -285,11 +290,16 @@ class JobViewSet(ModelViewSet):
                         no_of_hours = data.get("no_of_hours")
                         no_of_employees = data.get("no_of_employees")
 
-                        if data.get("employees") and len(data.get("employees")) > no_of_employees:
+                        if (
+                            data.get("employees")
+                            and len(data.get("employees")) > no_of_employees
+                        ):
                             raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
 
                         if not no_of_hours or not no_of_employees:
-                            raise Exception(JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED)
+                            raise Exception(
+                                JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED
+                            )
 
                         check_slots = check_slots_availability(
                             segregation_type_id,
@@ -382,8 +392,11 @@ class JobViewSet(ModelViewSet):
                         if job_type == JobType.FIXED.value:
                             no_of_hours = segregation_type.no_of_hours
                             no_of_employees = segregation_type.no_of_employees
- 
-                            if data.get("employees") and len(data.get("employees")) > no_of_employees:
+
+                            if (
+                                data.get("employees")
+                                and len(data.get("employees")) > no_of_employees
+                            ):
                                 raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
 
                             check_slots = check_slots_availability(
@@ -406,11 +419,16 @@ class JobViewSet(ModelViewSet):
                                 "no_of_employees", job.no_of_employees
                             )
 
-                            if data.get("employees") and len(data.get("employees")) > no_of_employees:
+                            if (
+                                data.get("employees")
+                                and len(data.get("employees")) > no_of_employees
+                            ):
                                 raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEES)
 
                             if not no_of_hours or not no_of_employees:
-                                raise Exception(JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED)
+                                raise Exception(
+                                    JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED
+                                )
 
                             check_slots = check_slots_availability(
                                 segregation_type_id,
@@ -631,9 +649,7 @@ class JobViewSet(ModelViewSet):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(
-        detail=False, methods=["get"], url_path="employee-jobs"
-    )
+    @action(detail=False, methods=["get"], url_path="employee-jobs")
     def employee_jobs(self, request):
         try:
             employee_id = request.query_params.get("employee_id")

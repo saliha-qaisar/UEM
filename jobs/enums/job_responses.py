@@ -16,6 +16,10 @@ class JobResponse(StrEnum):
     JOB_201_CREATION = "Job created successfully."
     JOB_200_UPDATION = "Job has been successfully updated."
     JOB_200_UPDATION_PARTIALLY = "Job has been successfully partially updated."
-    JOB_400_HOURS_AND_EMPLOYEES_REQUIRED = "Number of hours and Number of employees are required."
+    JOB_400_HOURS_AND_EMPLOYEES_REQUIRED = (
+        "Number of hours and Number of employees are required."
+    )
     JOB_400_INVALID_SCHEDULE_TIME = "Schedule time cannot be in past."
-    JOB_400_INVALID_EMPLOYEES = "Assigned employees cannot be greater than the number of employees."
+    JOB_400_INVALID_EMPLOYEES = (
+        "Assigned employees cannot be greater than the number of employees."
+    )

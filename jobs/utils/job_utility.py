@@ -49,13 +49,17 @@ def get_jobs_against_category(job_category_type_id):
 
 def convert_epoch_to_datetime(timestamp_ms):
     if not timestamp_ms or not timestamp_ms.isdigit() or len(timestamp_ms) != 13:
-        raise Exception("Invalid scheduled_time format. It should be a 13-digit integer representing milliseconds since epoch.")
+        raise Exception(
+            "Invalid scheduled_time format. It should be a 13-digit integer representing milliseconds since epoch."
+        )
 
     scheduled_time = datetime.fromtimestamp(int(timestamp_ms) / 1000.0, tz=timezone.utc)
     scheduled_time = scheduled_time.replace(tzinfo=None, microsecond=0)
 
     if scheduled_time.minute % 15 != 0:
-        raise Exception("scheduled_time must be aligned to a 15-minute interval (e.g., 14:45, 20:00, 1:30).")
+        raise Exception(
+            "scheduled_time must be aligned to a 15-minute interval (e.g., 14:45, 20:00, 1:30)."
+        )
 
     return scheduled_time
 
@@ -105,19 +109,12 @@ def get_employee_earning_against_job(job, employee_id):
     no_of_hours = get_job_hours(job)
 
     if job_employee.payment_type == EmployeePaymentType.HOURLY.value:
-        earning = job_employee.payment_type_additional_pay * int(
-            no_of_hours
-        )
-    elif (
-        job_employee.payment_type
-        == EmployeePaymentType.PERCENTAGE_PER_JOB.value
-    ):
-        earning = (
-            job_employee.payment_type_additional_pay * job.price
-        ) / 100
+        earning = job_employee.payment_type_additional_pay * int(no_of_hours)
+    elif job_employee.payment_type == EmployeePaymentType.PERCENTAGE_PER_JOB.value:
+        earning = (job_employee.payment_type_additional_pay * job.price) / 100
     else:
         earning = None
-    
+
     return earning
 
 
@@ -125,9 +122,7 @@ def get_job_data(job, category_hierarchy, earning=None):
     job_info = {
         "job_id": job.id,
         "category": category_hierarchy[1] if category_hierarchy else None,
-        "subcategory": (
-            category_hierarchy[0] if len(category_hierarchy) > 1 else None
-        ),
+        "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
         "price": job.price,
         "address": job.address,
         "status": (
@@ -137,13 +132,9 @@ def get_job_data(job, category_hierarchy, earning=None):
             else job.status
         ),
         "date": job.booking.date if hasattr(job, "booking") else None,
-        "start_time": (
-            job.booking.start_time if hasattr(job, "booking") else None
-        ),
+        "start_time": (job.booking.start_time if hasattr(job, "booking") else None),
         "employee_count": job.employees.count(),
-        "earnings": (
-            earning if job.status == JobStatus.COMPLETED.value else None
-        ),
+        "earnings": (earning if job.status == JobStatus.COMPLETED.value else None),
         "estimated_complete_time": get_job_hours(job),
         "employees": [
             {
