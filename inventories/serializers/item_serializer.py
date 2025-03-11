@@ -12,7 +12,7 @@ class ItemSerializer(serializers.ModelSerializer):
     Serializer for the Item model including skill_set, associated batches, and total quantity.
     """
 
-    skill_set = SkillSerializer(many=True, read_only=True)
+    skill_set_details = SkillSerializer(source="skill_set", many=True, read_only=True)
     category = ItemCategorySerializer(read_only=True)
     skill_set = serializers.CharField(write_only=True, required=False)
     batches = BatchSerializer(many=True, read_only=True)
