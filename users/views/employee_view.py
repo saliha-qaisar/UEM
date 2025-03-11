@@ -21,6 +21,7 @@ from rest_framework.pagination import PageNumberPagination
 from jobs.utils import (
     check_overlap_shifts,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
+    update_slots_of_employee_according_to_shifts,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
@@ -200,6 +201,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
                         user_id=serializer.instance.id
                     )
+                if effective_date and post_data["shifts"]:
+                    update_slots_of_employee_according_to_shifts.delay(
+                        emp_id=serializer.instance.id
+                    )
 
                 return Response(
                     {
@@ -238,19 +243,17 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     "Effective date and shifts must be provided together."
                 )
             if effective_date != None:
-                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-                if effective_date < datetime.now():
-                    raise ValidationError("Effective date cannot be in the past.")
+                effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
+                if effective_date < datetime.now().date():
+                    raise ValidationError(
+                        "Effective date cannot be in the past.---------"
+                    )
             instance = self.get_object()
-            shifts_dict = {}
 
             if shifts != []:
 
                 post_data.pop("shifts")
-                if shifts:
-                    shifts_dict = json.loads(shifts)
-
-                post_data["shifts"] = json.dumps(shifts_dict)
+            post_data["shifts"] = json.dumps(shifts)
             serializer = EmployeeSerializer(instance, data=post_data, partial=True)
             if serializer.is_valid():
 
@@ -258,6 +261,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 if post_data.get("status", None) == UserStatus.OFF_BOARDED.value:
                     update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
                         user_id=serializer.instance.id
+                    )
+                if effective_date and post_data["shifts"]:
+                    update_slots_of_employee_according_to_shifts.delay(
+                        emp_id=serializer.instance.id
                     )
 
                 return Response(

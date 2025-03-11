@@ -7,6 +7,7 @@ from celery import shared_task
 from django.db.models import Q
 from dotenv import load_dotenv
 from jobs.models import SegregationType, Slot, Job, SlotEmployee
+
 from jobs.utils import get_shift_for_employee_on_date
 from dateutil.relativedelta import relativedelta
 from collections import deque
@@ -610,9 +611,8 @@ def get_seggregations_against_employee(target_emp):
 
 
 @shared_task
-def append_employee_in_associated_slots(user_id, user_type):
+def append_employee_in_associated_slots(user_id):
     try:
-        from users.models import Employee, ServiceProvider
 
         target_emp = get_employee_or_service_provider(user_id)
         segregation_types = get_seggregations_against_employee(target_emp)
@@ -701,15 +701,21 @@ def pop_out_employee_from_slots(slot, employee):
         print(f"Failed to remove employee {employee} from slot {slot}")
 
 
+def get_upcoming_jobs_of_employee(employee):
+    jobs = Job.objects.filter(
+        employees=employee,
+        status__in=[
+            JobStatus.EMPLOYEE_ACCEPTED.value,
+            JobStatus.ESCALATED_TO_COORDINATOR.value,
+        ],
+    )
+    return jobs
+
+
 def cancel_and_esclate_jobs_to_coordinator(employee):
     try:
-        jobs = Job.objects.filter(
-            employees=employee,
-            status__in=[
-                JobStatus.EMPLOYEE_ACCEPTED.value,
-                JobStatus.ESCALATED_TO_COORDINATOR.value,
-            ],
-        )
+        jobs = get_upcoming_jobs_of_employee(employee)
+
         for job in jobs:
             print(f"Removed employee {employee} from job {job}")
             job.employees.remove(employee)
@@ -770,5 +776,45 @@ def update_slots_and_upcoming_jobs_of_offboarded_employees(user_id):
     except Exception as e:
         print(
             "An error occured while updatinng slots and upcoming jobs of offboarded employees",
+            e,
+        )
+
+
+@shared_task
+def update_slots_of_employee_according_to_shifts(emp_id):
+    try:
+        from jobs.tasks.worker_assignment_task import (
+            append_or_add_employee,
+            update_or_remove_employee,
+        )
+
+        employee = get_employee_or_service_provider(emp_id)
+        remove_employee_from_slots(employee)
+        append_employee_in_associated_slots(emp_id)
+        jobs = get_upcoming_jobs_of_employee(employee=employee)
+        for job in jobs:
+            if job.booking.date >= employee.effective_date:
+
+                slot = Slot.objects.filter(
+                    start_time=job.booking.start_time,
+                    date=job.booking.date,
+                    employees=employee,
+                    segregation_type=job.segregation_type,
+                ).first()
+                if slot:
+                    if employee._get_user_type() == UserTypes.SERVICE_PROVIDER:
+                        workload = employee.workload_limit
+                        # TODO: when wroload assignment to a job is tracked also check here if the workload is enough or you need to esclate it to coordinator.
+                        is_employee_added = append_or_add_employee(job, employee)
+
+                        if is_employee_added:
+                            update_or_remove_employee(slot, employee)
+                else:
+                    job.employees.remove(employee)
+                    job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+                    job.save()
+    except Exception as e:
+        print(
+            "An error occured while updatinng slots and upcoming jobs of  employees if shifts are changed",
             e,
         )

@@ -36,4 +36,5 @@ from .slot_utility import (
     create_slots,
     remove_employee_from_slots,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
+    update_slots_of_employee_according_to_shifts,
 )

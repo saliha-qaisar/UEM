@@ -52,7 +52,7 @@ class OtpViewSet(viewsets.ViewSet):
                     user_type == UserTypes.EMPLOYEE
                     or user_type == UserTypes.SERVICE_PROVIDER
                 ):
-                    append_employee_in_associated_slots.delay(user.id, user_type)
+                    append_employee_in_associated_slots.delay(user.id)
 
                 return Response(
                     {
