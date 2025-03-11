@@ -40,4 +40,4 @@ class Address(Timestamp):
 
         The string representation is a concatenation of the street name, city and country.
         """
-        return f"{self.address}, {self.latitude}, {self.longitude}"
+        return f"{self.address}, {self.latitude}, {self.longitude} {self.user}"

@@ -3,7 +3,7 @@ from .job_category import JobCategory
 from .job_sub_category import JobSubcategory
 from .shift import Shift
 from .slot import Slot, SlotEmployee
-from .job import Job
+from .job import Job, JobEmployee
 from .booking import Booking
 from .package_job import PackageJob
 from .package import Package
