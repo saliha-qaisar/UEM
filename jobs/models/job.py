@@ -12,6 +12,7 @@ from jobs.enums import (
     EMPLOYEE_JOB_STATUS_CHOICES,
 )
 from users.models.timestamp import Timestamp
+from jobs.models.manager import JobManager
 
 
 class JobEmployee(models.Model):
@@ -98,6 +99,8 @@ class Job(Timestamp):
         default=0.0,
     )
     feedback = models.TextField(null=True, blank=True)
+
+    objects = JobManager()
 
     def clean(self):
         """

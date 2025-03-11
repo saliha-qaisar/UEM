@@ -702,26 +702,9 @@ def pop_out_employee_from_slots(slot, employee):
         print(f"Failed to remove employee {employee} from slot {slot}")
 
 
-def get_upcoming_jobs_of_employee(employee):
-    jobs = Job.objects.filter(
-        employees=employee,
-        status__in=[
-            JobStatus.EMPLOYEE_ACCEPTED.value,
-            JobStatus.ESCALATED_TO_COORDINATOR.value,
-        ],
-    ).prefetch_related(
-        Prefetch(
-            "jobemployee_set",
-            queryset=JobEmployee.objects.select_related("employee"),
-            to_attr="assigned_employees",
-        )
-    )
-    return jobs
-
-
 def cancel_and_esclate_jobs_to_coordinator(employee):
     try:
-        jobs = get_upcoming_jobs_of_employee(employee)
+        jobs = Job.objects.get_upcoming_jobs_of_employee(employee)
 
         for job in jobs:
             print(f"Removed employee {employee} from job {job}")
@@ -799,8 +782,7 @@ def update_slots_of_employee_according_to_shifts(emp_id):
         is_target_employee = employee._get_user_type() != UserTypes.SERVICE_PROVIDER
         remove_employee_from_slots(employee)
         append_employee_in_associated_slots(emp_id)
-        jobs = get_upcoming_jobs_of_employee(employee=employee)
-
+        jobs = Job.objects.get_upcoming_jobs_of_employee(employee=employee)
         for job in jobs:
             assigned_employees = {}
             filtered_employee = [
