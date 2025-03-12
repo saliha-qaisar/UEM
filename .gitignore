@@ -163,3 +163,5 @@ cython_debug/
 media
 .DS_Store
 item_images
+staticfiles
+.qodo
