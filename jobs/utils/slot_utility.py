@@ -50,6 +50,25 @@ def calculate_end_time(number_of_hours):
     return end_time_with_deduction.strftime("%H:%M:%S")
 
 
+def get_upcoming_jobs_of_employee(employee):
+
+    jobs = Job.objects.filter(
+        employees=employee,
+        status__in=[
+            JobStatus.EMPLOYEE_ACCEPTED.value,
+            JobStatus.ESCALATED_TO_COORDINATOR.value,
+        ],
+    ).prefetch_related(
+        Prefetch(
+            "jobemployee_set",
+            queryset=JobEmployee.objects.select_related("employee"),
+            to_attr="assigned_employees",
+        )
+    )
+
+    return jobs
+
+
 @shared_task
 def create_slots(segregration_type_ids=None):
     from users.models import Employee, ServiceProvider
@@ -704,7 +723,7 @@ def pop_out_employee_from_slots(slot, employee):
 
 def cancel_and_esclate_jobs_to_coordinator(employee):
     try:
-        jobs = Job.objects.get_upcoming_jobs_of_employee(employee)
+        jobs = get_upcoming_jobs_of_employee(employee)
 
         for job in jobs:
             print(f"Removed employee {employee} from job {job}")
@@ -782,7 +801,7 @@ def update_slots_of_employee_according_to_shifts(emp_id):
         is_target_employee = employee._get_user_type() != UserTypes.SERVICE_PROVIDER
         remove_employee_from_slots(employee)
         append_employee_in_associated_slots(emp_id)
-        jobs = Job.objects.get_upcoming_jobs_of_employee(employee=employee)
+        jobs = get_upcoming_jobs_of_employee(employee=employee)
         for job in jobs:
             assigned_employees = {}
             filtered_employee = [
@@ -801,15 +820,30 @@ def update_slots_of_employee_according_to_shifts(emp_id):
                     start_time=start_datetime,
                     no_of_hours=job.no_of_hours,
                 )
-                all_slots = get_slots_within_range(
+                valid_slots = get_slots_within_range(
                     job.segregation_type.id, start_datetime, job.no_of_hours
                 )
+
                 check_if_employee_is_in_slot = (
                     employee.id in slots["employees"]
                     if is_target_employee
                     else employee.id in slots["serviceproviders"]
                 )
                 if check_if_employee_is_in_slot:
+                    start_buffer_datetime = datetime.combine(
+                        job.booking.date, job.booking.start_time
+                    ) + timedelta(hours=job.no_of_hours)
+                    end_buffer_datetime = start_buffer_datetime + timedelta(minutes=30)
+
+                    buffer_slots = get_slots_within_range_for_buffer(
+                        segregation_type_id=job.segregation_type.id,
+                        start_time=start_buffer_datetime,
+                        end_time=end_buffer_datetime,
+                    )
+                    all_slots = valid_slots | buffer_slots
+
+                    print("ALl slots", all_slots)
+
                     for slot_chunk in all_slots:
                         if is_target_employee:
                             is_employee_added = False
