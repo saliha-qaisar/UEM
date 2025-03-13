@@ -13,7 +13,7 @@ from users.authentications.logged_in_authentication import UserLoggedInAuthentic
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status, filters
 
-from jobs.models import Job
+from jobs.models import Job, JobEmployee
 from jobs.serializers import JobSerializer, AttachmentSerializer, BookingSerializer
 from jobs.utils import (
     get_jobs_by_type,
@@ -49,6 +49,7 @@ from users.enums import EmployeePaymentType, GeneralActions
 from users.permissions import IsAdminOrSuperAdmin
 from users.views import CustomPagination
 from jobs.tasks.worker_assignment_task import worker_assignment_task
+from django.db.models import Prefetch
 
 
 def process_job_data(request):
@@ -490,7 +491,13 @@ class JobViewSet(ModelViewSet):
                 .select_related(
                     "segregation_type", "segregation_type__category", "booking"
                 )
-                .prefetch_related("employees")
+                .prefetch_related(
+                    Prefetch(
+                        "jobemployee_set",
+                        queryset=JobEmployee.objects.select_related("employee"),
+                        to_attr="assigned_employees",
+                    )
+                ),
             )
 
             job_data = []
@@ -504,7 +511,13 @@ class JobViewSet(ModelViewSet):
                         category_hierarchy[0] if len(category_hierarchy) > 1 else None
                     ),
                     "employees": [
-                        employee.first_name for employee in job.employees.all()
+                        {
+                            "id": employee.employee.id,
+                            "name": employee.employee.first_name,
+                            "Count": employee.count,
+                            "Status": employee.status,
+                        }
+                        for employee in job.assigned_employees
                     ],
                     "client_name": job.client.first_name,
                     "client_phone_number": str(job.client.phone_number),
@@ -528,20 +541,33 @@ class JobViewSet(ModelViewSet):
                 .select_related(
                     "segregation_type", "segregation_type__category", "booking"
                 )
-                .prefetch_related("employees"),
+                .prefetch_related(
+                    Prefetch(
+                        "jobemployee_set",
+                        queryset=JobEmployee.objects.select_related("employee"),
+                        to_attr="assigned_employees",
+                    )
+                ),
                 pk=pk,
             )
             category_hierarchy = get_category_hierarchy(job)
-
             job_info = {
                 "job_id": job.id,
                 "category": category_hierarchy[1] if category_hierarchy else None,
                 "subcategory": (
                     category_hierarchy[0] if len(category_hierarchy) > 1 else None
                 ),
-                "employees": [employee.first_name for employee in job.employees.all()],
+                "client_name": job.client.first_name,
+                "employees": [
+                    {
+                        "id": employee.employee.id,
+                        "name": employee.employee.first_name,
+                        "Count": employee.count,
+                        "Status": employee.status,
+                    }
+                    for employee in job.assigned_employees
+                ],
                 "address": job.address,
-                "employee_count": job.employees.count(),
                 "date": job.booking.date if hasattr(job, "booking") else None,
                 "start_time": (
                     job.booking.start_time if hasattr(job, "booking") else None

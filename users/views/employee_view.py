@@ -230,11 +230,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             shifts = []
             post_data = request.POST.copy()
             effective_date = post_data.get("effective_date", None)
-            shifts = (
-                json.loads(post_data.get("shifts", []))
-                if isinstance(post_data.get("shifts", []), str)
-                else post_data.get("shifts", [])
-            )
+            if "shifts" in post_data:
+                shifts = (
+                    json.loads(post_data.get("shifts", []))
+                    if isinstance(post_data.get("shifts", []), str)
+                    else post_data.get("shifts", [])
+                )
+
             profile_pic = request.FILES.get("profile_picture", None)
             if profile_pic != None:
                 post_data["profile_picture"] = profile_pic
@@ -253,7 +255,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             if shifts != []:
 
                 post_data.pop("shifts")
-            post_data["shifts"] = json.dumps(shifts)
+                post_data["shifts"] = json.dumps(shifts)
             serializer = EmployeeSerializer(instance, data=post_data, partial=True)
             if serializer.is_valid():
 

@@ -7,6 +7,10 @@ from rest_framework.filters import SearchFilter
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from jobs.models.attachment import Attachment
+from jobs.utils import (
+    update_slots_and_upcoming_jobs_of_offboarded_employees,
+    update_slots_of_employee_according_to_shifts,
+)
 from users.permissions import (
     CustomUserPermission,
     IsserviceProviderActive,
@@ -29,6 +33,7 @@ from users.utils.serializers_utility import format_service_provider_serializer_e
 from users.utils.user_utility import get_user_from_token
 from users.views import validate_employee_request, CustomPagination
 from users.filter_sets import ServiceProviderFilter
+from users.enums import UserStatus
 
 
 def save_attachments_for_service_provider(attachments_files, service_provider, user):
@@ -191,6 +196,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     if serializer.is_valid():
                         serializer.save()
                         service_provider = serializer.instance
+
                         delete_attachments_of_service_provider(
                             service_provider=service_provider
                         )
@@ -200,6 +206,17 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                             service_provider=service_provider,
                             user=user,
                         )
+                        if (
+                            post_data.get("status", None)
+                            == UserStatus.OFF_BOARDED.value
+                        ):
+                            update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
+                                user_id=serializer.instance.id
+                            )
+                        if effective_date and post_data["shifts"]:
+                            update_slots_of_employee_according_to_shifts.delay(
+                                emp_id=serializer.instance.id
+                            )
                         return Response(
                             {
                                 "details": ServiceProviderResponse.SERVICE_PROVIDER_200_UPDATION,
@@ -241,11 +258,12 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             shifts = []
             post_data = request.POST.copy()
             effective_date = post_data.get("effective_date", None)
-            shifts = (
-                json.loads(post_data.get("shifts", []))
-                if isinstance(post_data.get("shifts", []), str)
-                else post_data.get("shifts", [])
-            )
+            if "shifts" in post_data:
+                shifts = (
+                    json.loads(post_data.get("shifts", []))
+                    if isinstance(post_data.get("shifts", []), str)
+                    else post_data.get("shifts", [])
+                )
             attachments = request.FILES.getlist("attachment", None)
 
             if bool(effective_date) != bool(shifts):
@@ -253,8 +271,8 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     "Effective date and shifts must be provided together."
                 )
             if effective_date != None:
-                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-                if effective_date < datetime.now():
+                effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
+                if effective_date < datetime.now().date():
                     raise ValidationError("Effective date cannot be in the past.")
             if shifts != []:
                 post_data.pop("shifts")
@@ -268,6 +286,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             if serializer.is_valid():
                 serializer.update(instance, validated_data=post_data, partial=True)
                 service_provider = serializer.instance
+
                 if attachments:
                     delete_attachments_of_service_provider(
                         service_provider=service_provider
@@ -277,6 +296,14 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         attachments_files=attachments,
                         service_provider=service_provider,
                         user=user,
+                    )
+                if post_data.get("status", None) == UserStatus.OFF_BOARDED.value:
+                    update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
+                        user_id=serializer.instance.id
+                    )
+                if effective_date and post_data["shifts"]:
+                    update_slots_of_employee_according_to_shifts.delay(
+                        emp_id=serializer.instance.id
                     )
                 return Response(
                     {

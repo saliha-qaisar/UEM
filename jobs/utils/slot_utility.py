@@ -8,6 +8,7 @@ from django.db.models import Q
 from dotenv import load_dotenv
 from jobs.models import SegregationType, Slot, Job, SlotEmployee
 
+from jobs.models.job import JobEmployee
 from jobs.utils import get_shift_for_employee_on_date
 from dateutil.relativedelta import relativedelta
 from collections import deque
@@ -701,24 +702,13 @@ def pop_out_employee_from_slots(slot, employee):
         print(f"Failed to remove employee {employee} from slot {slot}")
 
 
-def get_upcoming_jobs_of_employee(employee):
-    jobs = Job.objects.filter(
-        employees=employee,
-        status__in=[
-            JobStatus.EMPLOYEE_ACCEPTED.value,
-            JobStatus.ESCALATED_TO_COORDINATOR.value,
-        ],
-    )
-    return jobs
-
-
 def cancel_and_esclate_jobs_to_coordinator(employee):
     try:
-        jobs = get_upcoming_jobs_of_employee(employee)
+        jobs = Job.objects.get_upcoming_jobs_of_employee(employee)
 
         for job in jobs:
             print(f"Removed employee {employee} from job {job}")
-            job.employees.remove(employee)
+            JobEmployee.objects.filter(job=job, employee=employee).first().delete()
             jobs.status = JobStatus.ESCALATED_TO_COORDINATOR.value
             job.save()
     except Exception as e:
@@ -789,28 +779,69 @@ def update_slots_of_employee_according_to_shifts(emp_id):
         )
 
         employee = get_employee_or_service_provider(emp_id)
+        is_target_employee = employee._get_user_type() != UserTypes.SERVICE_PROVIDER
         remove_employee_from_slots(employee)
         append_employee_in_associated_slots(emp_id)
-        jobs = get_upcoming_jobs_of_employee(employee=employee)
+        jobs = Job.objects.get_upcoming_jobs_of_employee(employee=employee)
         for job in jobs:
+            assigned_employees = {}
+            filtered_employee = [
+                emp for emp in job.assigned_employees if emp.employee.id == emp_id
+            ]
+            assigned_workload_of_employee = filtered_employee[0].count
+
             if job.booking.date >= employee.effective_date:
+                i = 0
 
-                slot = Slot.objects.filter(
-                    start_time=job.booking.start_time,
-                    date=job.booking.date,
-                    employees=employee,
-                    segregation_type=job.segregation_type,
-                ).first()
-                if slot:
-                    if employee._get_user_type() == UserTypes.SERVICE_PROVIDER:
-                        workload = employee.workload_limit
-                        # TODO: when wroload assignment to a job is tracked also check here if the workload is enough or you need to esclate it to coordinator.
-                        is_employee_added = append_or_add_employee(job, employee)
+                start_datetime = datetime.combine(
+                    job.booking.date, job.booking.start_time
+                )
+                slots = get_selected_slots_with_employees(
+                    segregation_type_id=job.segregation_type.id,
+                    start_time=start_datetime,
+                    no_of_hours=job.no_of_hours,
+                )
+                all_slots = get_slots_within_range(
+                    job.segregation_type.id, start_datetime, job.no_of_hours
+                )
+                check_if_employee_is_in_slot = (
+                    employee.id in slots["employees"]
+                    if is_target_employee
+                    else employee.id in slots["serviceproviders"]
+                )
+                if check_if_employee_is_in_slot:
+                    for slot_chunk in all_slots:
+                        if is_target_employee:
+                            is_employee_added = False
+                            if i == 0:
+                                append_or_add_employee(job, employee)
+                                assigned_employees[employee.id] = 1
+                                update_or_remove_employee(slot_chunk, employee)
 
-                        if is_employee_added:
-                            update_or_remove_employee(slot, employee)
+                        else:
+                            emp_id = employee.id
+                            assignment = employee.workload_limit
+                            if assigned_workload_of_employee <= assignment:
+                                assign_count = min(
+                                    employee.workload_limit,
+                                    assigned_workload_of_employee,
+                                )
+                            else:
+                                job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+                                job.save()
+
+                            if i == 0:
+                                append_or_add_employee(job, employee, assign_count)
+                                assigned_employees[emp_id] = assign_count
+                            update_or_remove_employee(
+                                slot_chunk, employee, decrement=assign_count
+                            )
+
+                    i = i + 1
                 else:
-                    job.employees.remove(employee)
+                    JobEmployee.objects.filter(
+                        job=job, employee=emp_id
+                    ).first().delete()
                     job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
                     job.save()
     except Exception as e:

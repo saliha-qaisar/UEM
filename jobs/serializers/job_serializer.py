@@ -4,7 +4,15 @@ from users.serializers import ClientSerializer, EmployeeSerializer
 from jobs.serializers import (
     AttachmentSerializer,
 )
-from jobs.models import Job
+from jobs.models import Job, JobEmployee
+
+
+class JobEmployeeSerializer(ModelSerializer):
+    employee = EmployeeSerializer()
+
+    class Meta:
+        model = JobEmployee
+        fields = ["employee", "count", "status"]
 
 
 class JobSerializer(ModelSerializer):
@@ -22,11 +30,10 @@ class JobSerializer(ModelSerializer):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
         representation["client"] = ClientSerializer(instance.client).data
-        representation["employees"] = (
-            EmployeeSerializer(instance.employees, many=True).data
-            if instance.employees
-            else None
-        )
+        employees_data = JobEmployee.objects.filter(job=instance)
+        representation["employees"] = JobEmployeeSerializer(
+            employees_data, many=True
+        ).data
         from jobs.serializers.seggregationn_type_serializer import (
             SegregationTypeSerializer,
         )

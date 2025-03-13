@@ -1,8 +1,7 @@
 import django_filters
 from django.db.models import Q
 
-from jobs.constants import (EMPLOYEE_POST_JOB_STATUSES,
-                            EMPLOYEE_PRE_JOB_STATUSES)
+from jobs.constants import EMPLOYEE_POST_JOB_STATUSES, EMPLOYEE_PRE_JOB_STATUSES
 from jobs.enums import JobStatus
 from jobs.models import Job
 
@@ -29,25 +28,33 @@ class JobFilter(django_filters.FilterSet):
         if value.lower() == "active":
             return (
                 queryset.filter(status__in=EMPLOYEE_PRE_JOB_STATUSES)
-                .select_related("segregation_type", "segregation_type__category", "booking")
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
                 .prefetch_related("employees")
             )
         elif value.lower() == "postactive":
             return (
                 queryset.filter(status__in=EMPLOYEE_POST_JOB_STATUSES)
-                .select_related("segregation_type", "segregation_type__category", "booking")
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
                 .prefetch_related("employees")
             )
         elif value.lower() == "upcoming":
             return (
                 queryset.filter(status=JobStatus.EMPLOYEE_ACCEPTED.value)
-                .select_related("segregation_type", "segregation_type__category", "booking")
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
                 .prefetch_related("employees")
             )
         else:
             return (
                 queryset.filter(status=value)
-                .select_related("segregation_type", "segregation_type__category", "booking")
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
                 .prefetch_related("employees")
             )
 
