@@ -213,7 +213,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                             update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
                                 user_id=serializer.instance.id
                             )
-                        if effective_date and post_data["shifts"]:
+                        if (effective_date and post_data["shifts"]) or post_data[
+                            "workload_limit"
+                        ]:
                             update_slots_of_employee_according_to_shifts.delay(
                                 emp_id=serializer.instance.id
                             )
@@ -301,7 +303,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
                         user_id=serializer.instance.id
                     )
-                if effective_date and post_data["shifts"]:
+                if (effective_date and post_data["shifts"]) or post_data[
+                    "workload_limit"
+                ]:
                     update_slots_of_employee_according_to_shifts.delay(
                         emp_id=serializer.instance.id
                     )
