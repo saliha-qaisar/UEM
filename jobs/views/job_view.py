@@ -510,6 +510,7 @@ class JobViewSet(ModelViewSet):
                     "subcategory": (
                         category_hierarchy[0] if len(category_hierarchy) > 1 else None
                     ),
+                    "job_type": job.segregation_type.name,
                     "employees": [
                         {
                             "id": employee.employee.id,
@@ -557,6 +558,7 @@ class JobViewSet(ModelViewSet):
                 "subcategory": (
                     category_hierarchy[0] if len(category_hierarchy) > 1 else None
                 ),
+                "job_type": job.segregation_type.name,
                 "client_name": job.client.first_name,
                 "employees": [
                     {

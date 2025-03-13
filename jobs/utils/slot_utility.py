@@ -97,12 +97,6 @@ def create_slots(segregration_type_ids=None):
                 skills__in=segregation_type.skills.all(), is_active=True
             ).distinct()
 
-            if not matching_employees.exists():
-                print(
-                    f"No employees found with matching skills for SegregationType: {segregation_type.name}"
-                )
-                continue
-
             slot_duration = timedelta(minutes=15)
             start_time = time(0, 0)
             end_time = time(23, 45)
@@ -179,12 +173,6 @@ def create_slots_for_one_day():
             matching_employees = Employee.objects.filter(
                 skills__in=segregation_type.skills.all()
             ).distinct()
-
-            if not matching_employees.exists():
-                print(
-                    f"No employees found with matching skills for SegregationType: {segregation_type.name}"
-                )
-                continue
 
             slot_duration = timedelta(minutes=15)
             start_time = time(0, 0)
@@ -630,12 +618,26 @@ def get_seggregations_against_employee(target_emp):
     return targeted_segregation_types
 
 
+def get_segregations_against_skills(skills_ids):
+    if not skills_ids:
+        return SegregationType.objects.none()
+
+    targeted_segregation_types = SegregationType.objects.filter(
+        skills__in=skills_ids
+    ).distinct()
+    return targeted_segregation_types
+
+
 @shared_task
-def append_employee_in_associated_slots(user_id):
+def append_employee_in_associated_slots(user_id, segregation_type=None):
     try:
+        segregation_types = None
 
         target_emp = get_employee_or_service_provider(user_id)
-        segregation_types = get_seggregations_against_employee(target_emp)
+        if segregation_type == None:
+            segregation_types = get_seggregations_against_employee(target_emp)
+        else:
+            segregation_types = segregation_type
 
         today_date = date.today()
         last_date_of_slots = today_date + timedelta(days=NO_OF_SLOT_DAYS)
@@ -721,9 +723,13 @@ def pop_out_employee_from_slots(slot, employee):
         print(f"Failed to remove employee {employee} from slot {slot}")
 
 
-def cancel_and_esclate_jobs_to_coordinator(employee):
+def cancel_and_esclate_jobs_to_coordinator(employee, delete_jobs=None):
     try:
-        jobs = get_upcoming_jobs_of_employee(employee)
+        jobs = None
+        if delete_jobs == None:
+            jobs = get_upcoming_jobs_of_employee(employee)
+        else:
+            jobs = delete_jobs
 
         for job in jobs:
             print(f"Removed employee {employee} from job {job}")
@@ -736,10 +742,15 @@ def cancel_and_esclate_jobs_to_coordinator(employee):
         )
 
 
-def remove_employee_from_slots(employee):
+def remove_employee_from_slots(employee, segregation_type=None):
 
     removed_employee_from_slots = []
-    segregation_types = get_seggregations_against_employee(employee)
+    segregation_types = None
+    if segregation_type == None:
+        segregation_types = get_seggregations_against_employee(employee)
+    else:
+        segregation_types = segregation_type
+
     start_date = date.today()
     end_date = start_date + timedelta(days=NO_OF_SLOT_DAYS)
     for segregation_type in segregation_types:
@@ -882,4 +893,77 @@ def update_slots_of_employee_according_to_shifts(emp_id):
         print(
             "An error occured while updatinng slots and upcoming jobs of  employees if shifts are changed",
             e,
+        )
+
+
+def get_jobs_of_particular_segregation_and_employee(employee_id, segregation_types):
+    target_emp = get_employee_or_service_provider(employee_id)
+    jobs = Job.objects.filter(
+        employees=target_emp,
+        segregation_type__in=segregation_types,
+    ).prefetch_related(
+        Prefetch(
+            "jobemployee_set",
+            queryset=JobEmployee.objects.select_related("employee"),
+            to_attr="assigned_employees",
+        )
+    )
+
+    return jobs
+
+
+def append_employee_in_segregation_based_on_added_skills(skill_ids, employee_id):
+    target_emp = get_employee_or_service_provider(employee_id)
+    segregation_types = get_segregations_against_skills(skill_ids)
+    employee_skill_ids = set(target_emp.skills.values_list("id", flat=True))
+    valid_segregations = []
+    print("Here are the before segregations", segregation_types)
+    for segregation in segregation_types:
+        segregation_skill_ids = set(segregation.skills.values_list("id", flat=True))
+        common_skills = segregation_skill_ids.intersection(employee_skill_ids) - set(
+            skill_ids
+        )
+        if common_skills:
+            print(
+                f"Segregation {segregation.id} has common skills: {common_skills}, There for employee is already appended in this segregation"
+            )
+        elif not common_skills:
+            valid_segregations.append(segregation)
+    append_employee_in_associated_slots(employee_id, valid_segregations)
+    return segregation_types
+
+
+def delete_employee_in_segregation_based_on_deleted_skills(skill_ids, employee_id):
+    target_emp = get_employee_or_service_provider(employee_id)
+    segregation_types = get_segregations_against_skills(skill_ids)
+    employee_skill_ids = set(target_emp.skills.values_list("id", flat=True))
+    valid_segregations = []
+    print("Here are the before segregations", segregation_types)
+    for segregation in segregation_types:
+        segregation_skill_ids = set(segregation.skills.values_list("id", flat=True))
+        common_skills = segregation_skill_ids.intersection(employee_skill_ids) - set(
+            skill_ids
+        )
+        if common_skills:
+            print(
+                f"Segregation {segregation.id} has common skills: {common_skills}, There for employee is still valid for this segregation"
+            )
+        elif not common_skills:
+            valid_segregations.append(segregation)
+    remove_employee_from_slots(employee_id, valid_segregations)
+    jobs = get_jobs_of_particular_segregation_and_employee(
+        employee_id, valid_segregations
+    )
+    cancel_and_esclate_jobs_to_coordinator(target_emp, jobs)
+
+
+@shared_task
+def append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills(
+    added_skills, deleted_skills, employee_id
+):
+    if added_skills:
+        append_employee_in_segregation_based_on_added_skills(added_skills, employee_id)
+    if deleted_skills:
+        delete_employee_in_segregation_based_on_deleted_skills(
+            deleted_skills, employee_id
         )

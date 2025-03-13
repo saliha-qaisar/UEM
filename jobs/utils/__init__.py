@@ -39,4 +39,6 @@ from .slot_utility import (
     remove_employee_from_slots,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
+    append_employee_in_segregation_based_on_added_skills,
+    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
 )
