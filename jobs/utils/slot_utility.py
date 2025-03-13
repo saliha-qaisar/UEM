@@ -961,9 +961,17 @@ def delete_employee_in_segregation_based_on_deleted_skills(skill_ids, employee_i
 def append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills(
     added_skills, deleted_skills, employee_id
 ):
-    if added_skills:
-        append_employee_in_segregation_based_on_added_skills(added_skills, employee_id)
-    if deleted_skills:
-        delete_employee_in_segregation_based_on_deleted_skills(
-            deleted_skills, employee_id
+    try:
+        if added_skills:
+            append_employee_in_segregation_based_on_added_skills(
+                added_skills, employee_id
+            )
+        if deleted_skills:
+            delete_employee_in_segregation_based_on_deleted_skills(
+                deleted_skills, employee_id
+            )
+        return "Task Executed Successfully"
+    except Exception as e:
+        raise Exception(
+            f"Task failed while updating slots and jobs based on skills update of employee {employee_id}. Error: {str(e)}"
         )

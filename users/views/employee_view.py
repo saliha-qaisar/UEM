@@ -2,7 +2,7 @@ from datetime import datetime
 import json
 import os
 import urllib.parse
-
+from celery import chain
 
 from django.core.cache import cache
 from django.db import transaction
@@ -201,33 +201,28 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             serializer = EmployeeSerializer(instance, data=post_data)
             if serializer.is_valid():
                 serializer.save()
-                current_skill_ids = set(
-                    serializer.instance.skills.values_list("id", flat=True)
-                )
-                newly_added_skills = list(current_skill_ids - previous_skill_ids)
-                deleted_skills = listp(revious_skill_ids - current_skill_ids)
 
                 if post_data.get("status", None) == UserStatus.OFF_BOARDED.value:
                     update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
                         user_id=serializer.instance.id
                     )
-                if (
-                    post_data.get("status", None) != UserStatus.OFF_BOARDED.value
-                    and effective_date
-                    and post_data["shifts"]
-                ):
-                    update_slots_of_employee_according_to_shifts.delay(
-                        emp_id=serializer.instance.id
+                if post_data.get("status", None) != UserStatus.OFF_BOARDED.value:
+                    current_skill_ids = set(
+                        serializer.instance.skills.values_list("id", flat=True)
                     )
-                if (
-                    post_data.get("status", None) != UserStatus.OFF_BOARDED.value
-                    and newly_added_skills
-                ):
-                    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills.delay(
-                        added_skills=newly_added_skills,
-                        deleted_skills=deleted_skills,
-                        employee_id=serializer.instance.id,
-                    )
+                    newly_added_skills = list(current_skill_ids - previous_skill_ids)
+                    deleted_skills = list(previous_skill_ids - current_skill_ids)
+
+                    chain(
+                        update_slots_of_employee_according_to_shifts.si(
+                            serializer.instance.id
+                        ),
+                        append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills.si(
+                            added_skills=newly_added_skills,
+                            deleted_skills=deleted_skills,
+                            employee_id=serializer.instance.id,
+                        ),
+                    ).delay()
                 return Response(
                     {
                         "details": EmployeeResponse.EMPLOYEE_200_UPDATION,
@@ -299,18 +294,37 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     and post_data["shifts"]
                 ):
                     set_shifts = True
-                    update_slots_of_employee_according_to_shifts.delay(
-                        emp_id=serializer.instance.id
-                    )
-                if (
-                    post_data.get("status", None) != UserStatus.OFF_BOARDED.value
-                    and set_skills
-                ):
+
+                if set_shifts and set_skills:
                     current_skill_ids = set(
                         serializer.instance.skills.values_list("id", flat=True)
                     )
                     newly_added_skills = list(current_skill_ids - previous_skill_ids)
                     deleted_skills = list(previous_skill_ids - current_skill_ids)
+
+                    chain(
+                        update_slots_of_employee_according_to_shifts.si(
+                            serializer.instance.id
+                        ),
+                        append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills.si(
+                            added_skills=newly_added_skills,
+                            deleted_skills=deleted_skills,
+                            employee_id=serializer.instance.id,
+                        ),
+                    ).delay()
+
+                elif set_shifts:
+                    update_slots_of_employee_according_to_shifts.delay(
+                        emp_id=serializer.instance.id
+                    )
+
+                elif set_skills:
+                    current_skill_ids = set(
+                        serializer.instance.skills.values_list("id", flat=True)
+                    )
+                    newly_added_skills = list(current_skill_ids - previous_skill_ids)
+                    deleted_skills = list(previous_skill_ids - current_skill_ids)
+
                     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills.delay(
                         added_skills=newly_added_skills,
                         deleted_skills=deleted_skills,
