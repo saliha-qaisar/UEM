@@ -7,7 +7,7 @@ from jobs.constants import (
     CLIENT_VALID_STATUSES,
     EMPLOYEE_VALID_STATUSES,
 )
-from jobs.models import Job
+from jobs.models import Job, JobEmployee
 from users.utils import get_user_by_id
 from users.enums import EmployeePaymentType
 
@@ -85,14 +85,8 @@ def get_client_jobs(client_id):
     return jobs
 
 
-def get_employee_jobs(employee_id):
-    employee = get_user_by_id(employee_id)
-    jobs = (
-        Job.objects.filter(employees=employee, status__in=EMPLOYEE_VALID_STATUSES)
-        .select_related("segregation_type", "segregation_type__category", "booking")
-        .prefetch_related("employees")
-    )
-    return jobs
+def get_jobs_against_job_employees(job_employees):
+    return Job.objects.filter(id__in=job_employees.values_list("job_id", flat=True))
 
 
 def get_job_hours(job):
@@ -145,3 +139,7 @@ def get_job_data(job, category_hierarchy, earning=None):
         ],
     }
     return job_info
+
+
+def get_job_employees_from_employee_id(employee_id):
+    return JobEmployee.objects.filter(employee_id=employee_id).select_related("job")
