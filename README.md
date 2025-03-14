@@ -126,3 +126,17 @@ Start Celery Beat worker using:
 celery -A meem_facility_api beat --loglevel=info
 ```
 ---
+
+### 12. Start Uvicorn Server:
+Start uvicorn server using:
+```bash
+uvicorn meem_facility_api.asgi:application --port 8000
+```
+---
+
+### 13. Make staticfiles folder:
+Now we are using uvicorn it doesn't automatically load static files. We have to load it.
+```bash
+python manage.py collectstatic --noinput
+```
+---

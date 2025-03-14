@@ -11,6 +11,7 @@ from jobs.utils import (
 from jobs.enums import JobType, JobStatus
 from geopy.distance import geodesic
 
+from notifications.models import Notification
 from users.models import Employee
 from django.db.models import Prefetch
 from django.db import transaction
@@ -211,4 +212,15 @@ def worker_assignment_task(job, booking):
     else:
         job.status = JobStatus.EMPLOYEE_ACCEPTED.value
         job.save()
+    
+    employee_ids = assigned_employees.keys()
+    
+    message = f"Job with id {job.id} assign to you"
+
+    notifications = [
+        Notification(recipient_id=employee_id, message=message, is_read=False)
+        for employee_id in employee_ids
+    ]
+
+    Notification.objects.bulk_create(notifications)
     return task_status

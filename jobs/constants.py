@@ -1,4 +1,4 @@
-from jobs.enums import JobStatus
+from jobs.enums import JobStatus, EmployeeJobStatus
 
 day_mapping = {
     0: "monday",
@@ -63,26 +63,22 @@ CLIENT_VALID_STATUSES = [
 ]
 
 EMPLOYEE_VALID_STATUSES = [
-    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
-    JobStatus.EMPLOYEE_ACCEPTED.value,
-    JobStatus.IN_PROGRESS.value,
-    JobStatus.PENDING_PAYMENT.value,
-    JobStatus.PAID.value,
-    JobStatus.COMPLETED.value,
-    JobStatus.CANCELLED.value,
-    JobStatus.ESCALATED_TO_COORDINATOR.value,
+    EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+    EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+    EmployeeJobStatus.IN_PROGRESS.value,
+    EmployeeJobStatus.COMPLETED.value,
+    EmployeeJobStatus.CANCELLED.value,
+    EmployeeJobStatus.ESCALATED_TO_COORDINATOR.value,
 ]
 
 EMPLOYEE_PRE_JOB_STATUSES = [
-    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
-    JobStatus.EMPLOYEE_ACCEPTED.value,
-    JobStatus.IN_PROGRESS.value,
+    EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+    EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+    EmployeeJobStatus.IN_PROGRESS.value,
 ]
 
 EMPLOYEE_POST_JOB_STATUSES = [
-    JobStatus.PENDING_PAYMENT.value,
-    JobStatus.PAID.value,
-    JobStatus.COMPLETED.value,
-    JobStatus.CANCELLED.value,
-    JobStatus.ESCALATED_TO_COORDINATOR.value,
+    EmployeeJobStatus.COMPLETED.value,
+    EmployeeJobStatus.CANCELLED.value,
+    EmployeeJobStatus.ESCALATED_TO_COORDINATOR.value,
 ]
