@@ -12,6 +12,7 @@ class Vendor(BaseUser):
     vat_number = models.CharField(max_length=50)
     crn = models.CharField(max_length=50, unique=True)
     iban = models.CharField(max_length=50)
+    address = models.CharField(max_length=255)
 
     class Meta:
         verbose_name = "Vendor"

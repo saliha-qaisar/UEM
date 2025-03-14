@@ -27,6 +27,7 @@ class VendorSerializer(serializers.ModelSerializer):
             "vat_number",
             "crn",
             "iban",
+            "address",
         ]
 
 
@@ -56,6 +57,7 @@ class VendorRegistrationSerializer(serializers.ModelSerializer):
             "crn",
             "iban",
             "documents",
+            "address",
             "uploaded_documents",
         ]
 
