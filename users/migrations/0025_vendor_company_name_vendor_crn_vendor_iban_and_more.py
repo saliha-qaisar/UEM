@@ -7,9 +7,12 @@ import uuid
 def set_unique_defaults(apps, schema_editor):
     Vendor = apps.get_model("users", "Vendor")
     for vendor in Vendor.objects.all():
+        vendor.iban = f"IBAN_{uuid.uuid4().hex[:8]}"
         vendor.company_name = f"Temp_{uuid.uuid4().hex[:8]}"
         vendor.crn = f"CRN_{uuid.uuid4().hex[:8]}"
-        vendor.save(update_fields=["company_name", "crn"])
+        vendor.vat_number = f"VAT_{uuid.uuid4().hex[:8]}"
+
+        vendor.save(update_fields=["company_name", "crn", "iban", "vat_number"])
 
 
 class Migration(migrations.Migration):
