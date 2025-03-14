@@ -21,8 +21,8 @@ class PurchaseOrder(Timestamp):
     #     null=True,
     #     related_name="purchase_orders",
     # )
-    order_date = models.DateField()
-    expected_delivery_date = models.DateField()
+    order_date = models.DateField(null=True)
+    expected_delivery_date = models.DateField(null=True)
     status = models.CharField(max_length=100, choices=ORDER_STATUS_CHOICES)
     total_amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
     additional_notes = models.TextField(null=True, blank=True)

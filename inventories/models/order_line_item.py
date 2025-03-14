@@ -16,10 +16,12 @@ class OrderLineItem(Timestamp):
     purchase_order = models.ForeignKey(
         PurchaseOrder, on_delete=models.SET_NULL, null=True, related_name="line_items"
     )
-    ordered_quantity = models.IntegerField(validators=[MinValueValidator(0)])
-    receieved_quantity = models.IntegerField(validators=[MinValueValidator(0)])
-    buying_price = models.FloatField(validators=[MinValueValidator(0.0)])
-    markup = models.FloatField(validators=[MinValueValidator(0.0)])
+    ordered_quantity = models.IntegerField(default=0, validators=[MinValueValidator(0)])
+    receieved_quantity = models.IntegerField(
+        default=0, validators=[MinValueValidator(0)]
+    )
+    buying_price = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
+    markup = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
     barcode = models.CharField(max_length=50, null=True, blank=True)
     warranty = models.DateField(null=True, blank=True)
 
