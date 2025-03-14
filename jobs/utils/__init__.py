@@ -13,10 +13,11 @@ from .job_utility import (
     convert_epoch_to_datetime,
     get_category_hierarchy,
     get_client_jobs,
-    get_employee_jobs,
+    get_jobs_against_job_employees,
     get_job_hours,
     get_employee_earning_against_job,
     get_job_data,
+    get_job_employees_from_employee_id,
 )
 from .category_utility import (
     extract_images,
@@ -38,4 +39,7 @@ from .slot_utility import (
     create_slots,
     remove_employee_from_slots,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
+    update_slots_of_employee_according_to_shifts,
+    append_employee_in_segregation_based_on_added_skills,
+    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
 )

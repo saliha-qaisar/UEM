@@ -8,8 +8,31 @@ from jobs.enums import (
     JOB_STATUS_CHOICES,
     JobOccuranceType,
     JobType,
+    EmployeeJobStatus,
+    EMPLOYEE_JOB_STATUS_CHOICES,
 )
 from users.models.timestamp import Timestamp
+
+
+class JobEmployee(models.Model):
+    """
+    Through table for Job and Employee relationship.
+    """
+
+    job = models.ForeignKey("Job", on_delete=models.CASCADE)
+    employee = models.ForeignKey("users.Employee", on_delete=models.CASCADE)
+    count = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    status = models.CharField(
+        max_length=30,
+        choices=EMPLOYEE_JOB_STATUS_CHOICES,
+        default=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+    )
+
+    class Meta:
+        unique_together = ("job", "employee")
+
+    def __str__(self):
+        return f"{self.employee} assigned to {self.job} - Status: {self.status}"
 
 
 class Job(Timestamp):
@@ -21,7 +44,7 @@ class Job(Timestamp):
         "users.Client", on_delete=models.SET_NULL, null=True, blank=True
     )
     employees = models.ManyToManyField(
-        "users.Employee", related_name="employees", blank=True
+        "users.Employee", through="JobEmployee", related_name="jobs"
     )
     subscription = models.ForeignKey(
         "Subscription",

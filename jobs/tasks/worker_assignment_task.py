@@ -2,7 +2,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from celery import shared_task
 from jobs.models import SlotEmployee
-from jobs.models.job import Job
+from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
     get_slots_within_range,
     get_selected_slots_with_employees,
@@ -11,6 +11,7 @@ from jobs.utils import (
 from jobs.enums import JobType, JobStatus
 from geopy.distance import geodesic
 
+from notifications.models import Notification
 from users.models import Employee
 from django.db.models import Prefetch
 from django.db import transaction
@@ -42,7 +43,7 @@ def update_or_remove_employee(slot, employee, decrement=1):
         print("Employee not found in the slot.")
 
 
-def append_or_add_employee(job, employee):
+def append_or_add_employee(job, employee, assign_count=1):
     """
     Add the employee to  the job
 
@@ -50,12 +51,12 @@ def append_or_add_employee(job, employee):
     try:
         with transaction.atomic():
             job = Job.objects.get(id=job["id"])
-            job.employees.add(employee)
-            job.save()
+            JobEmployee.objects.update_or_create(
+                job=job, employee=employee, count=assign_count
+            )
             return True
     except Exception as e:
-        print("An error occured while adding the employees", e)
-        return True
+        return Exception("An error occured while adding the employees", e)
 
 
 @shared_task
@@ -168,13 +169,13 @@ def worker_assignment_task(job, booking):
             for emp in sorted_employees[:number_of_employees]:
                 is_employee_added = False
                 if i == 0:
-                    is_employee_added = append_or_add_employee(job, emp[1])
-                if is_employee_added:
-                    update_or_remove_employee(slot_chunk, emp[1])
+                    append_or_add_employee(job, emp[1])
                     assigned_employees[emp[1].id] = (
                         assigned_employees.get(emp[1].id, 0) + 1
                     )
                     total_assigned_count += 1
+                update_or_remove_employee(slot_chunk, emp[1])
+
         else:
             remaining_count = number_of_employees
 
@@ -184,29 +185,42 @@ def worker_assignment_task(job, booking):
                 assign_count = min(workload, remaining_count)
 
                 if assign_count > 0:
-                    is_employee_added = False
                     if i == 0:
-                        is_employee_added = append_or_add_employee(job, emp[1])
-
-                    if is_employee_added:
-                        update_or_remove_employee(
-                            slot_chunk, emp[1], decrement=assign_count
-                        )
+                        append_or_add_employee(job, emp[1], assign_count)
                         assigned_employees[emp_id] = (
                             assigned_employees.get(emp_id, 0) + assign_count
                         )
                         total_assigned_count += assign_count
-                        remaining_count -= assign_count
+
+                    update_or_remove_employee(
+                        slot_chunk, emp[1], decrement=assign_count
+                    )
+
+                    remaining_count -= assign_count
 
                 if remaining_count == 0:
                     break
         i = i + 1
     print("Total Employee Assignment", assigned_employees)
+    task_status = "Task Finished"
     job = Job.objects.get(id=job["id"])
     if sum(assigned_employees.values()) < number_of_employees:
+        print("Not enough employees assigned")
+        task_status = "Not enough employees assigned, Esclated the job to coordinator"
         job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
         job.save()
     else:
         job.status = JobStatus.EMPLOYEE_ACCEPTED.value
         job.save()
-    return "Task Finished"
+    
+    employee_ids = assigned_employees.keys()
+    
+    message = f"Job with id {job.id} assign to you"
+
+    notifications = [
+        Notification(recipient_id=employee_id, message=message, is_read=False)
+        for employee_id in employee_ids
+    ]
+
+    Notification.objects.bulk_create(notifications)
+    return task_status

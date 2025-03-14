@@ -1,12 +1,18 @@
 from datetime import datetime
 from django.db import transaction
 import json
+from celery import chain
 from django.forms import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from jobs.models.attachment import Attachment
+from jobs.utils import (
+    update_slots_and_upcoming_jobs_of_offboarded_employees,
+    update_slots_of_employee_according_to_shifts,
+    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
+)
 from users.permissions import (
     CustomUserPermission,
     IsserviceProviderActive,
@@ -29,6 +35,7 @@ from users.utils.serializers_utility import format_service_provider_serializer_e
 from users.utils.user_utility import get_user_from_token
 from users.views import validate_employee_request, CustomPagination
 from users.filter_sets import ServiceProviderFilter
+from users.enums import UserStatus
 
 
 def save_attachments_for_service_provider(attachments_files, service_provider, user):
@@ -186,11 +193,15 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     instance = self.get_object()
                     post_data["shifts"] = json.dumps(shifts_dict)
                     attachments = request.FILES.getlist("attachment", None)
+                    previous_skill_ids = set(
+                        instance.skills.values_list("id", flat=True)
+                    )
 
                     serializer = ServiceProviderSerializer(instance, data=post_data)
                     if serializer.is_valid():
                         serializer.save()
                         service_provider = serializer.instance
+
                         delete_attachments_of_service_provider(
                             service_provider=service_provider
                         )
@@ -200,6 +211,38 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                             service_provider=service_provider,
                             user=user,
                         )
+                        if (
+                            post_data.get("status", None)
+                            == UserStatus.OFF_BOARDED.value
+                        ):
+                            update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
+                                user_id=serializer.instance.id
+                            )
+                        if (
+                            post_data.get("status", None)
+                            != UserStatus.OFF_BOARDED.value
+                        ):
+
+                            current_skill_ids = set(
+                                serializer.instance.skills.values_list("id", flat=True)
+                            )
+                            newly_added_skills = list(
+                                current_skill_ids - previous_skill_ids
+                            )
+                            deleted_skills = list(
+                                previous_skill_ids - current_skill_ids
+                            )
+
+                            chain(
+                                update_slots_of_employee_according_to_shifts.si(
+                                    serializer.instance.id
+                                ),
+                                append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills.si(
+                                    added_skills=newly_added_skills,
+                                    deleted_skills=deleted_skills,
+                                    employee_id=serializer.instance.id,
+                                ),
+                            ).delay()
                         return Response(
                             {
                                 "details": ServiceProviderResponse.SERVICE_PROVIDER_200_UPDATION,
@@ -241,11 +284,12 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             shifts = []
             post_data = request.POST.copy()
             effective_date = post_data.get("effective_date", None)
-            shifts = (
-                json.loads(post_data.get("shifts", []))
-                if isinstance(post_data.get("shifts", []), str)
-                else post_data.get("shifts", [])
-            )
+            if "shifts" in post_data:
+                shifts = (
+                    json.loads(post_data.get("shifts", []))
+                    if isinstance(post_data.get("shifts", []), str)
+                    else post_data.get("shifts", [])
+                )
             attachments = request.FILES.getlist("attachment", None)
 
             if bool(effective_date) != bool(shifts):
@@ -253,14 +297,20 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     "Effective date and shifts must be provided together."
                 )
             if effective_date != None:
-                effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-                if effective_date < datetime.now():
+                effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
+                if effective_date < datetime.now().date():
                     raise ValidationError("Effective date cannot be in the past.")
             if shifts != []:
                 post_data.pop("shifts")
 
                 post_data["shifts"] = json.dumps(shifts)
             instance = self.get_object()
+            previous_skill_ids = None
+            set_skills = False
+            set_shifts = False
+            if "skills" in post_data:
+                set_skills = True
+                previous_skill_ids = set(instance.skills.values_list("id", flat=True))
 
             serializer = ServiceProviderSerializer(
                 instance, data=post_data, partial=True
@@ -268,6 +318,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             if serializer.is_valid():
                 serializer.update(instance, validated_data=post_data, partial=True)
                 service_provider = serializer.instance
+
                 if attachments:
                     delete_attachments_of_service_provider(
                         service_provider=service_provider
@@ -277,6 +328,51 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         attachments_files=attachments,
                         service_provider=service_provider,
                         user=user,
+                    )
+                if post_data.get("status", None) == UserStatus.OFF_BOARDED.value:
+                    update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
+                        user_id=serializer.instance.id
+                    )
+                if post_data.get("status", None) != UserStatus.OFF_BOARDED.value and (
+                    (effective_date and post_data["shifts"])
+                    or post_data["workload_limit"]
+                ):
+                    set_shifts = True
+
+                if set_shifts and set_skills:
+                    current_skill_ids = set(
+                        serializer.instance.skills.values_list("id", flat=True)
+                    )
+                    newly_added_skills = list(current_skill_ids - previous_skill_ids)
+                    deleted_skills = list(previous_skill_ids - current_skill_ids)
+
+                    chain(
+                        update_slots_of_employee_according_to_shifts.si(
+                            serializer.instance.id
+                        ),
+                        append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills.si(
+                            added_skills=newly_added_skills,
+                            deleted_skills=deleted_skills,
+                            employee_id=serializer.instance.id,
+                        ),
+                    ).delay()
+
+                elif set_shifts:
+                    update_slots_of_employee_according_to_shifts.delay(
+                        emp_id=serializer.instance.id
+                    )
+
+                elif set_skills:
+                    current_skill_ids = set(
+                        serializer.instance.skills.values_list("id", flat=True)
+                    )
+                    newly_added_skills = list(current_skill_ids - previous_skill_ids)
+                    deleted_skills = list(previous_skill_ids - current_skill_ids)
+
+                    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills.delay(
+                        added_skills=newly_added_skills,
+                        deleted_skills=deleted_skills,
+                        employee_id=serializer.instance.id,
                     )
                 return Response(
                     {
