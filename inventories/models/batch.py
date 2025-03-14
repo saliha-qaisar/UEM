@@ -3,6 +3,7 @@ from users.models.timestamp import Timestamp
 from inventories.models.item import Item
 from inventories.models.inventory import Inventory
 from django.core.validators import MinValueValidator
+from rest_framework.exceptions import ValidationError
 
 
 class Batch(Timestamp):
@@ -22,7 +23,27 @@ class Batch(Timestamp):
     )
     quantity = models.IntegerField(default=0, validators=[MinValueValidator(0.0)])
     purchase_price = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
-    selling_price = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
+    markup = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
 
     class Meta:
         ordering = ["-created_at"]
+
+    def clean(self):
+        """
+        Ensures that the markup is at least the minimum markup specified in the associated Item.
+        """
+        super().clean()
+
+        if self.item and self.markup < self.item.minimum_markup:
+            raise ValidationError(
+                {
+                    "markup": f"Markup ({self.markup}) cannot be less than the minimum markup ({self.item.minimum_markup}) set for this item."
+                }
+            )
+
+    def save(self, *args, **kwargs):
+        """
+        Calls clean() before saving to enforce validation.
+        """
+        self.full_clean()
+        super().save(*args, **kwargs)

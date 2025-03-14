@@ -28,6 +28,7 @@ class Item(Timestamp):
     measurement_unit = models.CharField(
         max_length=100, choices=MEASUREMENT_UNIT_CHOICES, null=True, blank=True
     )
+    minimum_markup = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
     is_consumable = models.BooleanField(default=False)
     barcode = models.CharField(max_length=50, unique=True, blank=True)
     image = models.ImageField(

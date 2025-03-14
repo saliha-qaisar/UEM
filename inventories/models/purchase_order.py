@@ -14,15 +14,18 @@ class PurchaseOrder(Timestamp):
     vendor = models.ForeignKey(
         Vendor, on_delete=models.SET_NULL, null=True, related_name="purchase_orders"
     )
-    procurement = models.ForeignKey(
-        "Procurement",
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name="purchase_orders",
-    )
+    # TODO: I removed this relation becuase there is no UI for it
+    # procurement = models.ForeignKey(
+    #     "Procurement",
+    #     on_delete=models.SET_NULL,
+    #     null=True,
+    #     related_name="purchase_orders",
+    # )
     order_date = models.DateField()
+    expected_delivery_date = models.DateField()
     status = models.CharField(max_length=100, choices=ORDER_STATUS_CHOICES)
     total_amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
+    additional_notes = models.TextField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
