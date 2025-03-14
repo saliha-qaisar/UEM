@@ -8,6 +8,7 @@ from inventories.models import (
 )
 from inventories.enums import OrderStatus, ItemStatus
 from inventories.serializers import OrderLineItemSerializer
+from django.db import transaction
 
 
 class PurchaseOrderSerializer(serializers.ModelSerializer):
@@ -40,6 +41,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
             receieved_quantity = updated_data.get(
                 "receieved_quantity", line_item.receieved_quantity
             )
+            markup = updated_data.get("markup", line_item.markup)
 
             if not barcode:
                 raise ValueError(
@@ -61,7 +63,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
                 inventory=inventory,
                 quantity=receieved_quantity,
                 purchase_price=line_item.buying_price,
-                markup=line_item.markup,
+                markup=markup,
             )
 
             instances = [
@@ -69,7 +71,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
                     batch=batch,
                     status=ItemStatus.UNASSIGNED,
                 )
-                for _ in range(line_item.quantity)
+                for _ in range(receieved_quantity)
             ]
 
             ItemInstance.objects.bulk_create(instances)
@@ -81,16 +83,14 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         :param validated_data: Dict of validated data from the serializer.
         :return: The created PurchaseOrder instance.
         """
-        line_items_data = validated_data.pop("line_items", [])
-        purchase_order = PurchaseOrder.objects.create(**validated_data)
+        with transaction.atomic():
+            line_items_data = validated_data.pop("line_items", [])
+            purchase_order = PurchaseOrder.objects.create(**validated_data)
 
-        for line_item_data in line_items_data:
-            OrderLineItem.objects.create(
-                purchase_order=purchase_order, **line_item_data
-            )
-
-        if validated_data.get("status") == OrderStatus.DELIVERED:
-            self.handle_delivered_status(purchase_order)
+            for line_item_data in line_items_data:
+                OrderLineItem.objects.create(
+                    purchase_order=purchase_order, **line_item_data
+                )
 
         return purchase_order
 

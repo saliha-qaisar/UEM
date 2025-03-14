@@ -1,9 +1,9 @@
 {
 	"info": {
-		"_postman_id": "f5984931-a9a5-435b-82f0-35e184b1b2df",
+		"_postman_id": "9aaa7081-6b20-4cdf-bf88-c11c63dbde78",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "24503488"
+		"_exporter_id": "28483590"
 	},
 	"item": [
 		{
@@ -1391,17 +1391,85 @@
 							"name": "Create Vendor",
 							"request": {
 								"method": "POST",
-								"header": [],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n    \"email\": \"vendor@example.com\",\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\",\n    \"phone_number\": \"+923008080821\",\n    \"password\": \"SecureP@ssw0rd\",\n    \"date_of_birth\": \"1990-05-15\",\n    \"gender\": \"Male\"\n}\n",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMyNDc0NDYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMTY0Njg2NjQyIn0.adeZYrQ3WkyaRAXTdoY4lTQHl3YP7PvxVbnQBgw-ghg"
 									}
+								],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "email",
+											"value": "vendor4@example.com",
+											"type": "text"
+										},
+										{
+											"key": "first_name",
+											"value": "John",
+											"type": "text"
+										},
+										{
+											"key": "last_name",
+											"value": "Doe",
+											"type": "text"
+										},
+										{
+											"key": "phone_number",
+											"value": "+923008080825",
+											"type": "text"
+										},
+										{
+											"key": "password",
+											"value": "SecureP@ssw0rd",
+											"type": "text"
+										},
+										{
+											"key": "date_of_birth",
+											"value": "1990-05-15",
+											"type": "text"
+										},
+										{
+											"key": "gender",
+											"value": "Male",
+											"type": "text"
+										},
+										{
+											"key": "company_name",
+											"value": "Test5",
+											"type": "text"
+										},
+										{
+											"key": "vat_number",
+											"value": "1236",
+											"type": "text"
+										},
+										{
+											"key": "crn",
+											"value": "5670",
+											"type": "text"
+										},
+										{
+											"key": "iban",
+											"value": "1239",
+											"type": "text"
+										},
+										{
+											"key": "documents",
+											"type": "file",
+											"src": [],
+											"disabled": true
+										},
+										{
+											"key": "documents",
+											"type": "file",
+											"src": [],
+											"disabled": true
+										}
+									]
 								},
-								"url": "{{base_user}}/api/users/vendor/"
+								"url": "http://localhost:8000/api/users/vendor/"
 							},
 							"response": []
 						},
@@ -3324,7 +3392,7 @@
 										},
 										{
 											"key": "name",
-											"value": "This is another item",
+											"value": "This is another item 2",
 											"type": "text"
 										},
 										{
@@ -3335,11 +3403,6 @@
 										{
 											"key": "type",
 											"value": "Stock",
-											"type": "text"
-										},
-										{
-											"key": "quantity",
-											"value": "10",
 											"type": "text"
 										},
 										{
@@ -3358,11 +3421,6 @@
 											"type": "text"
 										},
 										{
-											"key": "barcode",
-											"value": "123123",
-											"type": "text"
-										},
-										{
 											"key": "category",
 											"value": "1",
 											"type": "text"
@@ -3370,6 +3428,11 @@
 										{
 											"key": "skill_set",
 											"value": "[1,2]",
+											"type": "text"
+										},
+										{
+											"key": "minimum_markup",
+											"value": "15",
 											"type": "text"
 										}
 									]
@@ -3482,17 +3545,26 @@
 							"name": "UpdatePurchaseOrder",
 							"request": {
 								"method": "PATCH",
-								"header": [],
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4"
+									}
+								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"status\":\"Delivered\"\n}",
+									"raw": "{\n  \"status\": \"Delivered\",\n  \"line_items\": [\n    {\n      \"id\": 9,\n      \"item\": 1,\n      \"ordered_quantity\": 3,\n      \"receieved_quantity\": 3,\n      \"buying_price\": 500.0,\n      \"markup\": 16,\n      \"barcode\": \"SN12345\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "{{base_user}}/api/inventories/purchase-order/1/"
+								"url": "http://localhost:8000/api/inventories/purchase-order/11/"
 							},
 							"response": []
 						},
@@ -3509,17 +3581,26 @@
 							"name": "Create Purchase Order",
 							"request": {
 								"method": "POST",
-								"header": [],
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4"
+									}
+								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"vendor\": 6,\n  \"procurement\": 1,\n  \"order_date\": \"2024-02-14\",\n  \"total_amount\": 1500.0,\n  \"status\":\"Order Placed\",\n  \"line_items\": [\n    {\n      \"item\": 1,\n      \"quantity\": 3,\n      \"line_total\": 1500.0,\n      \"serial_numbers\": [\"SN12345\", \"SN12346\", \"SN12347\"],\n      \"warranty\": [\"2026-02-14\", \"2026-02-14\", \"2026-02-14\"]\n    }\n  ]\n}\n",
+									"raw": "{\n  \"vendor\": 3,\n  \"order_number\":\"P012345\",\n  \"order_date\": \"2024-02-14\",\n  \"expected_delivery_date\": \"2024-02-20\",\n  \"status\": \"Order Placed\",\n  \"line_items\": [\n    {\n      \"item\": 1,\n      \"ordered_quantity\": 3,\n      \"buying_price\": 500.0\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "{{base_user}}/api/inventories/purchase-order/"
+								"url": "http://localhost:8000/api/inventories/purchase-order/"
 							},
 							"response": []
 						}
@@ -3772,17 +3853,26 @@
 							"name": "Create Order Line Item",
 							"request": {
 								"method": "POST",
-								"header": [],
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4"
+									}
+								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n      \"item\": 2,\n      \"purchase_order\":1,\n      \"quantity\": 3,\n      \"line_total\": 1500.0,\n      \"serial_numbers\": [\"SN12349\", \"SN12340\", \"SN12343\"],\n      \"warranty\": [\"2026-02-14\", \"2026-02-14\", \"2026-02-14\"]\n    }",
+									"raw": "{\n      \"item\": 2,\n      \"purchase_order\": 1,\n      \"ordered_quantity\": 3,\n      \"receieved_quantity\": 0,\n      \"buying_price\": 0,\n      \"markup\": 0,\n      \"barcode\": null,\n      \"warranty\": null\n    }",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "{{base_user}}/api/inventories/order-line-item/"
+								"url": "http://localhost:8000/api/inventories/order-line-item/"
 							},
 							"response": []
 						}
@@ -4278,7 +4368,7 @@
 	"variable": [
 		{
 			"key": "auth_token",
-			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMyNDc0NDYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMTY0Njg2NjQyIn0.adeZYrQ3WkyaRAXTdoY4lTQHl3YP7PvxVbnQBgw-ghg",
+			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4",
 			"type": "string"
 		},
 		{

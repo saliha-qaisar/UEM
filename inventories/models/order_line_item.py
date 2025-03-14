@@ -21,19 +21,14 @@ class OrderLineItem(Timestamp):
         default=0, validators=[MinValueValidator(0)]
     )
     buying_price = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
-    markup = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
+    markup = models.FloatField(
+        null=True, blank=True, validators=[MinValueValidator(0.0)]
+    )
     barcode = models.CharField(max_length=50, null=True, blank=True)
     warranty = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
-
-    @property
-    def line_total(self):
-        """
-        Calculate the total cost of this line item.
-        """
-        return self.ordered_quantity * self.buying_price
 
     def clean(self):
         """
@@ -41,7 +36,7 @@ class OrderLineItem(Timestamp):
         """
         super().clean()
 
-        if self.item and self.markup < self.item.minimum_markup:
+        if self.item and self.markup and self.markup < self.item.minimum_markup:
             raise ValidationError(
                 {
                     "markup": f"Markup ({self.markup}) cannot be less than the minimum markup ({self.item.minimum_markup}) set for this item."

@@ -4,6 +4,7 @@ from users.models.vendor import Vendor
 
 from inventories.enums import ORDER_STATUS_CHOICES
 from django.core.validators import MinValueValidator
+from django.db.models import Sum, F, ExpressionWrapper, FloatField
 
 
 class PurchaseOrder(Timestamp):
@@ -21,6 +22,7 @@ class PurchaseOrder(Timestamp):
     #     null=True,
     #     related_name="purchase_orders",
     # )
+    order_number = models.CharField(max_length=50, unique=True)
     order_date = models.DateField(null=True)
     expected_delivery_date = models.DateField(null=True)
     status = models.CharField(max_length=100, choices=ORDER_STATUS_CHOICES)
@@ -33,9 +35,17 @@ class PurchaseOrder(Timestamp):
     def update_total_amount(self):
         """
         Update the total amount based on the line items.
+        It calculates as the sum of (ordered_quantity * buying_price).
         """
         total = (
-            self.line_items.aggregate(models.Sum("line_total"))["line_total__sum"]
+            self.line_items.aggregate(
+                total_amount=Sum(
+                    ExpressionWrapper(
+                        F("ordered_quantity") * F("buying_price"),
+                        output_field=FloatField(),
+                    )
+                )
+            )["total_amount"]
             or 0.0
         )
         self.total_amount = total
