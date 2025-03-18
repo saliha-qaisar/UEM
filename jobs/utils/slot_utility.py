@@ -401,11 +401,11 @@ def check_slots_availability(
 
         for key, required_count in employees.items():
 
-            if key in min_emp_counts and min_sp_counts[key] >= required_count:
+            if (key in min_emp_counts and min_sp_counts[key] >= required_count) or (
+                key in min_sp_counts and min_sp_counts[key] >= required_count
+            ):
                 continue
 
-            elif key in min_sp_counts and min_sp_counts[key] >= required_count:
-                continue
             else:
                 is_valid = False
                 break
@@ -595,10 +595,9 @@ def filter_slots_by_employees(slots, filter_param):
 
         for key, required_count in filter_param.items():
 
-            if key in slot["employees"] and slot["employees"][key] >= required_count:
-                continue
-
-            elif (
+            if (
+                key in slot["employees"] and slot["employees"][key] >= required_count
+            ) or (
                 key in slot["serviceproviders"]
                 and slot["serviceproviders"][key] >= required_count
             ):
