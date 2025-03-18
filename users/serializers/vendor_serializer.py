@@ -48,7 +48,6 @@ class VendorRegistrationSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "phone_number",
-            "password",
             "profile_picture",
             "date_of_birth",
             "gender",
@@ -76,7 +75,7 @@ class VendorRegistrationSerializer(serializers.ModelSerializer):
         documents = validated_data.pop("documents", [])
         validated_data["username"] = validated_data["email"]
 
-        vendor = Vendor.objects.create_user(**validated_data)
+        vendor = Vendor.objects.create_vendor(**validated_data)
 
         Inventory.objects.create(vendor=vendor)
 

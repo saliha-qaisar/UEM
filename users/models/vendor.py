@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from users.models import BaseUser
+from users.models.managers import VendorManager
 
 
 class Vendor(BaseUser):
@@ -13,6 +14,8 @@ class Vendor(BaseUser):
     crn = models.CharField(max_length=50, unique=True)
     iban = models.CharField(max_length=50)
     address = models.CharField(max_length=255)
+
+    objects = VendorManager()
 
     class Meta:
         verbose_name = "Vendor"
