@@ -9,6 +9,7 @@ from users.utils import decode_token
 
 User = get_user_model()
 
+
 class WebSocketJWTAuthMiddleware(BaseMiddleware):
     async def __call__(self, scope, receive, send):
         """Middleware to authenticate WebSocket connections using JWT tokens from query params."""
@@ -19,12 +20,9 @@ class WebSocketJWTAuthMiddleware(BaseMiddleware):
             scope["user"] = await self.get_user_from_token(token)
         else:
             scope["user"] = AnonymousUser()
-        
+
         if isinstance(scope["user"], AnonymousUser):
-            await send({
-                "type": "websocket.close",
-                "code": 403
-            })
+            await send({"type": "websocket.close", "code": 403})
             return
 
         return await super().__call__(scope, receive, send)

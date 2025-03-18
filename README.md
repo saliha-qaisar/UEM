@@ -130,7 +130,7 @@ celery -A meem_facility_api beat --loglevel=info
 ### 12. Start Uvicorn Server:
 Start uvicorn server using:
 ```bash
-uvicorn meem_facility_api.asgi:application --port 8000
+uvicorn meem_facility_api.asgi:application --port 8000 --reload
 ```
 ---
 

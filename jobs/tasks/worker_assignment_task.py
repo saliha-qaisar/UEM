@@ -18,6 +18,32 @@ from django.db import transaction
 from users.models.address import Address
 
 
+def get_combined_slots_with_buffer(
+    segregation_type_id, start_time, date, number_of_hours
+):
+
+    start_datetime = datetime.combine(date, start_time)
+    slots = get_slots_within_range(
+        segregation_type_id=segregation_type_id,
+        start_time=start_datetime,
+        no_of_hours=number_of_hours,
+    )
+    #### Creating Buffer of 30 Minutes
+    start_buffer_datetime = datetime.combine(date, start_time) + timedelta(
+        hours=number_of_hours
+    )
+    end_buffer_datetime = start_buffer_datetime + timedelta(minutes=30)
+
+    buffer_slots = get_slots_within_range_for_buffer(
+        segregation_type_id=segregation_type_id,
+        start_time=start_buffer_datetime,
+        end_time=end_buffer_datetime,
+    )
+
+    combined_slots = slots | buffer_slots
+    return combined_slots
+
+
 def update_or_remove_employee(slot, employee, decrement=1):
     """
     Updates the job count of an employee in a slot.
@@ -212,9 +238,9 @@ def worker_assignment_task(job, booking):
     else:
         job.status = JobStatus.EMPLOYEE_ACCEPTED.value
         job.save()
-    
+
     employee_ids = assigned_employees.keys()
-    
+
     message = f"Job with id {job.id} assign to you"
 
     notifications = [

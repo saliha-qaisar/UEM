@@ -24,7 +24,6 @@ class JobFilter(django_filters.FilterSet):
         names = value.split(",")
         return queryset.filter(employees__first_name__in=names).distinct()
 
-
     class Meta:
         model = Job
         fields = ["status", "start_date", "category", "employee_names"]
@@ -32,7 +31,9 @@ class JobFilter(django_filters.FilterSet):
 
 class EmployeeJobFilter(django_filters.FilterSet):
     status = django_filters.CharFilter(method="filter_by_status")
-    start_date = django_filters.DateFilter(field_name="job__booking__date", lookup_expr="exact")
+    start_date = django_filters.DateFilter(
+        field_name="job__booking__date", lookup_expr="exact"
+    )
 
     def filter_by_status(self, queryset, name, value):
         if value.lower() == "active":

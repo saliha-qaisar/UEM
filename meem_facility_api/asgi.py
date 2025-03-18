@@ -22,11 +22,13 @@ from channels.security.websocket import AllowedHostsOriginValidator
 from notifications.middleware import WebSocketJWTAuthMiddleware
 
 
-application = ProtocolTypeRouter({
-    "http": django_asgi_app,
-    "websocket": AllowedHostsOriginValidator(
-        WebSocketJWTAuthMiddleware(
-            AuthMiddlewareStack(URLRouter(websocket_urlpatterns))
+application = ProtocolTypeRouter(
+    {
+        "http": django_asgi_app,
+        "websocket": AllowedHostsOriginValidator(
+            WebSocketJWTAuthMiddleware(
+                AuthMiddlewareStack(URLRouter(websocket_urlpatterns))
+            ),
         ),
-    ),
-})
+    }
+)

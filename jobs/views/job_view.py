@@ -1,5 +1,5 @@
 from datetime import datetime
-
+from django.db.models import Prefetch
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
@@ -14,6 +14,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import status, filters
 
 from jobs.models import Job, JobEmployee
+from jobs.tasks.worker_assignment_task import get_combined_slots_with_buffer
 from jobs.serializers import JobSerializer, AttachmentSerializer, BookingSerializer
 from jobs.utils import (
     get_jobs_by_type,
@@ -29,6 +30,7 @@ from jobs.utils import (
     get_employee_earning_against_job,
     get_job_data,
     get_job_employees_from_employee_id,
+    get_job_with_job_employees_by_id,
 )
 from jobs.enums import JobType, JobStatus, JobResponse
 from jobs.filter_sets import JobFilter, EmployeeJobFilter
@@ -45,12 +47,17 @@ from jobs.constants import (
     COORDINATOR_JOB_PRIVATE_ACTION,
 )
 
-from users.utils import format_serializer_errors
-from users.enums import EmployeePaymentType, GeneralActions
+from users.utils import format_serializer_errors, get_employee_or_service_provider
+from users.enums import EmployeePaymentType, GeneralActions, UserTypes
 from users.permissions import IsAdminOrSuperAdmin
 from users.views import CustomPagination
-from jobs.tasks.worker_assignment_task import worker_assignment_task
+from jobs.tasks.worker_assignment_task import (
+    update_or_remove_employee,
+    get_combined_slots_with_buffer,
+    worker_assignment_task,
+)
 from django.db.models import Prefetch
+from notifications.models import Notification
 
 
 def process_job_data(request):
@@ -514,6 +521,7 @@ class JobViewSet(ModelViewSet):
                         category_hierarchy[0] if len(category_hierarchy) > 1 else None
                     ),
                     "job_type": job.segregation_type.name,
+                    "prev_job": job.prev_job.id if job.prev_job else None,
                     "employees": [
                         {
                             "id": employee.employee.id,
@@ -562,6 +570,7 @@ class JobViewSet(ModelViewSet):
                     category_hierarchy[0] if len(category_hierarchy) > 1 else None
                 ),
                 "job_type": job.segregation_type.name,
+                "prev_job": job.prev_job.id,
                 "client_name": job.client.first_name,
                 "employees": [
                     {
@@ -686,7 +695,9 @@ class JobViewSet(ModelViewSet):
         try:
             employee_id = request.query_params.get("employee_id")
             job_employees = get_job_employees_from_employee_id(employee_id)
-            filtered_job_employees = EmployeeJobFilter(request.GET, queryset=job_employees).qs
+            filtered_job_employees = EmployeeJobFilter(
+                request.GET, queryset=job_employees
+            ).qs
             filtered_jobs = get_jobs_against_job_employees(filtered_job_employees)
             job_data = []
 
@@ -699,3 +710,158 @@ class JobViewSet(ModelViewSet):
             return Response({"data": job_data})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["post"], url_path="repeat-job")
+    def repeat_jobs(self, request, *args, **kwargs):
+        try:
+
+            job_id = request.data.get("job_id")
+            original_job = get_job_with_job_employees_by_id(int(job_id))
+
+            if not original_job:
+
+                raise ValidationError("Job doesn't exist.")
+
+            if original_job.status != JobStatus.COMPLETED.value:
+
+                raise ValidationError(
+                    "You cannot repeat previous job which is not completed."
+                )
+            filtered_slots_by_employees = {}
+            employees = original_job.job_employees
+            for emp in employees:
+                filtered_slots_by_employees[emp.employee.id] = emp.count
+            if not filtered_slots_by_employees:
+                raise ValidationError("No employees found for the job.")
+
+            timestamp_ms = request.data.get("scheduled_time")
+
+            scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
+
+            if scheduled_time < datetime.now():
+                raise Exception(JobResponse.JOB_400_INVALID_SCHEDULE_TIME)
+
+            check_slots = check_slots_availability(
+                original_job.segregation_type.id,
+                scheduled_time,
+                original_job.no_of_hours,
+                original_job.no_of_employees,
+                with_employees=True,
+                employees=filtered_slots_by_employees,
+            )
+
+            if not check_slots:
+                raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
+            if original_job:
+                with transaction.atomic():
+                    try:
+
+                        new_job = {
+                            "client": original_job.client,
+                            "segregation_type": original_job.segregation_type.id,
+                            "schedule_medium": original_job.schedule_medium,
+                            "status": original_job.status,
+                            "no_of_hours": original_job.no_of_hours,
+                            "no_of_employees": original_job.no_of_employees,
+                            "address": original_job.address,
+                            "latitude": original_job.latitude,
+                            "longitude": original_job.longitude,
+                            "price": original_job.price,
+                            "additional_notes": original_job.additional_notes,
+                        }
+                        serializer = self.get_serializer(data=new_job)
+
+                        if serializer.is_valid():
+                            job = serializer.save()
+
+                            job.prev_job = original_job
+                            job.save()
+                            booking_data = {
+                                "job": job.id,
+                                "scheduled_time": datetime.now().time(),
+                                "start_time": scheduled_time.time(),
+                                "date": scheduled_time.date(),
+                            }
+                            booking_serializer = BookingSerializer(data=booking_data)
+
+                            if booking_serializer.is_valid():
+                                job.status = JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value
+                                job.save(update_fields=["status"])
+                                booking_serializer.save()
+                            else:
+                                raise ValidationError(
+                                    format_serializer_errors(serializer=serializer)
+                                )
+
+                            number_of_hours = (
+                                job.no_of_hours
+                                if job.segregation_type.job_type == JobType.HOURLY.value
+                                else job.segregation_type.no_of_hours
+                            )
+
+                            slots = get_combined_slots_with_buffer(
+                                segregation_type_id=job.segregation_type.id,
+                                date=scheduled_time.date(),
+                                start_time=scheduled_time.time(),
+                                number_of_hours=number_of_hours,
+                            )
+
+                            notifications = []
+
+                            for job_employee in original_job.job_employees:
+
+                                JobEmployee.objects.create(
+                                    job=job,
+                                    employee=job_employee.employee,
+                                    count=job_employee.count,
+                                    status=job_employee.status,
+                                )
+
+                                employee = get_employee_or_service_provider(
+                                    job_employee.employee.id
+                                )
+                                decrement = job_employee.count
+                                for slot in slots:
+                                    update_or_remove_employee(slot, employee, decrement)
+
+                                message = f"Job with id {job.id} assign to you"
+
+                                notifications.append(
+                                    Notification(
+                                        recipient_id=employee.id,
+                                        message=message,
+                                        is_read=False,
+                                    )
+                                )
+
+                            job.status = JobStatus.EMPLOYEE_ACCEPTED.value
+                            job.save()
+                            Notification.objects.bulk_create(notifications)
+                            return Response(
+                                {
+                                    "details": JobResponse.JOB_201_CREATION,
+                                    "data": serializer.data,
+                                },
+                                status=status.HTTP_201_CREATED,
+                            )
+                        else:
+
+                            raise ValidationError(
+                                format_serializer_errors(serializer=serializer)
+                            )
+                    except Exception as e:
+                        transaction.rollback(True)
+                        return Response(
+                            {
+                                "error": f"{JobResponse.JOB_400_CREATION_ERROR} {str(e)}",
+                            },
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
+
+        except Exception as e:
+            return Response(
+                {
+                    "error": f"{JobResponse.JOB_400_CREATION_ERROR} {str(e)}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )

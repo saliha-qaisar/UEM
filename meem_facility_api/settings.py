@@ -165,4 +165,4 @@ CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND")
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 
-ASGI_APPLICATION = 'meem_facility_api.asgi.application'
+ASGI_APPLICATION = "meem_facility_api.asgi.application"
