@@ -9,10 +9,15 @@ from dotenv import load_dotenv
 from jobs.models import SegregationType, Slot, Job, SlotEmployee
 
 from jobs.models.job import JobEmployee
-from jobs.utils import get_shift_for_employee_on_date
+from jobs.utils import (
+    get_shift_for_employee_on_date,
+    filter_jobs_by_segregation_type_and_employees,
+)
 from dateutil.relativedelta import relativedelta
 from collections import deque
+from jobs.utils.segregation_utility import get_segregation_type_or_404
 from users.enums import UserTypes
+
 from users.utils import get_employee_or_service_provider
 from jobs.enums import JobStatus
 
@@ -762,7 +767,11 @@ def append_employee_in_associated_slots(user_id, segregation_type=None):
             print(f"Updated {len(slots_created)} slots for the next month.")
 
         else:
-            print("Effective date is outside the range.")
+            print(
+                "Effective date is outside the range.",
+                target_emp.first_name,
+                target_emp.effective_date,
+            )
     except Exception as e:
         print("An error occured while updating the slots for employee", e)
 
@@ -789,7 +798,7 @@ def cancel_and_esclate_jobs_to_coordinator(employee, delete_jobs=None):
         for job in jobs:
             print(f"Removed employee {employee} from job {job}")
             JobEmployee.objects.filter(job=job, employee=employee).first().delete()
-            jobs.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+            job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
             job.save()
     except Exception as e:
         raise Exception(
@@ -798,48 +807,54 @@ def cancel_and_esclate_jobs_to_coordinator(employee, delete_jobs=None):
 
 
 def remove_employee_from_slots(employee, segregation_type=None):
+    try:
 
-    removed_employee_from_slots = []
-    segregation_types = None
-    if segregation_type == None:
-        segregation_types = get_seggregations_against_employee(employee)
-    else:
-        segregation_types = segregation_type
+        removed_employee_from_slots = []
+        segregation_types = None
+        if segregation_type == None:
+            segregation_types = get_seggregations_against_employee(employee)
+        else:
+            segregation_types = segregation_type
 
-    start_date = date.today()
-    end_date = start_date + timedelta(days=NO_OF_SLOT_DAYS)
-    for segregation_type in segregation_types:
-        slot_duration = timedelta(minutes=15)
-        start_time = time(0, 0)
-        end_time = time(23, 45)
-        current_date = start_date
-        while current_date <= end_date:
-            current_time = datetime.combine(current_date, start_time)
-            end_of_day = datetime.combine(current_date, end_time)
+        start_date = date.today()
+        end_date = start_date + timedelta(days=NO_OF_SLOT_DAYS)
+        for segregation_type in segregation_types:
+            slot_duration = timedelta(minutes=15)
+            start_time = time(0, 0)
+            end_time = time(23, 45)
+            current_date = start_date
+            while current_date <= end_date:
+                current_time = datetime.combine(current_date, start_time)
+                end_of_day = datetime.combine(current_date, end_time)
 
-            while current_time <= end_of_day:
-                slot_end_time = (current_time + slot_duration).time()
-                print(
-                    f"Getting slot for segregation_type {segregation_type} :----- {current_date}: {current_time} - {slot_end_time}----"
-                )
-
-                slot = Slot.objects.filter(
-                    segregation_type=segregation_type,
-                    start_time=current_time.time(),
-                    end_time=slot_end_time,
-                    date=current_date,
-                ).first()
-                if slot:
-                    is_removed = pop_out_employee_from_slots(
-                        slot=slot, employee=employee
+                while current_time <= end_of_day:
+                    slot_end_time = (current_time + slot_duration).time()
+                    print(
+                        f"Getting slot for segregation_type {segregation_type} :----- {current_date}: {current_time} - {slot_end_time}----"
                     )
-                    if is_removed:
-                        removed_employee_from_slots.append(slot)
-                current_time += slot_duration
 
-            current_date += timedelta(days=1)
+                    slot = Slot.objects.filter(
+                        segregation_type=segregation_type,
+                        start_time=current_time.time(),
+                        end_time=slot_end_time,
+                        date=current_date,
+                    ).first()
+                    if slot:
+                        is_removed = pop_out_employee_from_slots(
+                            slot=slot, employee=employee
+                        )
+                        if is_removed:
+                            removed_employee_from_slots.append(slot)
+                    current_time += slot_duration
 
-    print(f"Updated {len(removed_employee_from_slots)} slots for the next month.")
+                current_date += timedelta(days=1)
+
+        print(f"Updated {len(removed_employee_from_slots)} slots for the next month.")
+
+    except Exception as e:
+        raise Exception(
+            f"An error occured while trying to remove employee {employee} from slots {str(e)}"
+        )
 
 
 @shared_task
@@ -1029,4 +1044,124 @@ def append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills(
     except Exception as e:
         raise Exception(
             f"Task failed while updating slots and jobs based on skills update of employee {employee_id}. Error: {str(e)}"
+        )
+
+
+def append_new_employees_in_segregations_based_upon_added_skills(all_segregations):
+    from users.models import Employee
+
+    try:
+
+        for segregation in all_segregations:
+
+            segregation_type = get_segregation_type_or_404(
+                segregation_type_id=segregation["segregation_id"]
+            )
+            segregation_skill_ids = set(
+                segregation_type.skills.values_list("id", flat=True)
+            )
+            if len(segregation.get("new_skills", None)) > 0:
+
+                employees_associated_with_new_skills = Employee.objects.filter(
+                    skills__in=segregation["new_skills"], is_active=True
+                ).distinct()
+
+                added_employees = []
+                for emp in employees_associated_with_new_skills:
+                    employee_skill_ids = set(emp.skills.values_list("id", flat=True))
+
+                    common_skills_in_addition = segregation_skill_ids.intersection(
+                        employee_skill_ids
+                    ) - set(segregation["new_skills"])
+                    if not common_skills_in_addition:
+                        added_employees.append(emp)
+
+                print(
+                    f"FOr Segregation {segregation_type.name} Added employees",
+                    added_employees,
+                )
+
+                for emp in added_employees:
+                    append_employee_in_associated_slots(
+                        user_id=emp.id, segregation_type=[segregation_type]
+                    )
+    except Exception as e:
+        raise Exception(
+            f"An error occured while addinng employees in segregations based upon skills . Error: {str(e)}"
+        )
+
+
+def delete_employee_from_segregations_based_on_deleted_skills_of_segregation(
+    all_segregations,
+):
+    try:
+        from users.models import Employee
+
+        for segregation in all_segregations:
+            segregation_type = get_segregation_type_or_404(
+                segregation_type_id=segregation["segregation_id"]
+            )
+            segregation_skill_ids = set(
+                segregation_type.skills.values_list("id", flat=True)
+            )
+            if len(segregation.get("deleted_skills", None)) > 0:
+                employees_associated_with_deleted_skills = Employee.objects.filter(
+                    skills__in=segregation["deleted_skills"], is_active=True
+                ).distinct()
+
+                deleted_employees = []
+                deleted_jobs = []
+                for emp in employees_associated_with_deleted_skills:
+                    employee_skill_ids = set(emp.skills.values_list("id", flat=True))
+
+                    common_skills_in_deletion = segregation_skill_ids.intersection(
+                        employee_skill_ids
+                    ) - set(segregation["deleted_skills"])
+                    if not common_skills_in_deletion:
+                        deleted_employees.append(emp)
+                        jobs = filter_jobs_by_segregation_type_and_employees(
+                            segregation_type.id, [emp]
+                        )
+                        if jobs:
+                            deleted_jobs.append({"job": jobs, "employee": emp})
+
+                print(
+                    f" For Segregation tupe {segregation_type.name} ----  Deleted employees",
+                    deleted_employees,
+                )
+                print(
+                    f" {segregation_type.name} ----Jobs Associated with those emplloyyes and segregations",
+                    deleted_jobs,
+                )
+                for jobs in deleted_jobs:
+                    cancel_and_esclate_jobs_to_coordinator(
+                        employee=jobs["employee"], delete_jobs=jobs["job"]
+                    )
+
+            for emp in deleted_employees:
+                remove_employee_from_slots(
+                    employee=emp, segregation_type=[segregation_type]
+                )
+
+    except Exception as e:
+        raise Exception(
+            f"An error occured while adding  and deleting employees in/from segregations based upon skills, {str(e)}"
+        )
+
+
+@shared_task
+def append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation(
+    all_segregations,
+):
+    try:
+
+        append_new_employees_in_segregations_based_upon_added_skills(all_segregations)
+        delete_employee_from_segregations_based_on_deleted_skills_of_segregation(
+            all_segregations
+        )
+
+        return "Task Executed Successfully"
+    except Exception as e:
+        raise Exception(
+            f"An error occured while adding  and deleting employees in/from segregations based upon skills"
         )

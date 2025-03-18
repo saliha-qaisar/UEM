@@ -112,6 +112,16 @@ class Employee(BaseUser):
             ),
         ]
 
+    def __str__(self):
+        """
+        String representation of the Employee object.
+        Includes the name, category type, and all associated skills.
+        """
+        skill_names = ", ".join(
+            self.skills.values_list("name", flat=True)
+        )  # Fetch skill names
+        return f"{self.first_name} - {self.phone_number} -  (Skills: {skill_names})"
+
     def update_history(self, history, new_id):
         """
         Updates the history dictionary with the new_id as the new current history and the previous current history as the previous history.

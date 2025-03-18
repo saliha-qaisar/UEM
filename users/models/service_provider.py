@@ -21,7 +21,12 @@ class ServiceProvider(Employee):
         db_table = "service_provider"
 
     def __str__(self):
-        return self.company_name
+        """
+        String representation of the Employee object.
+        Includes the name, category type, and all associated skills.
+        """
+        skill_names = ", ".join(self.skills.values_list("name", flat=True))
+        return f"{self.first_name} - {self.company_name} -  (Skills: {skill_names})"
 
     def save(self, *args, **kwargs) -> None:
         self.full_clean()

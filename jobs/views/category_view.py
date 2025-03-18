@@ -25,6 +25,7 @@ from jobs.utils import (
     parse_nested_querydict,
     extract_deleted_ids,
     delete_attachments,
+    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation,
 )
 
 
@@ -176,6 +177,7 @@ class CategoryViewSet(ModelViewSet):
                         sub_category_ids_to_delete = extract_deleted_ids(
                             data["children"], parent_category.children.all()
                         )
+                    all_updated_segregations_with_skills = []
 
                     category_lookup = {}
                     for i, child in enumerate(data["children"]):
@@ -216,16 +218,44 @@ class CategoryViewSet(ModelViewSet):
                                     child["type"], sub_category.SegregationType.all()
                                 )
                             )
+
                         for type in child["type"]:
+                            previous_skills = None
                             type_id = type.get("id", None)
                             seggregation_type = None
                             price, _created = CategoryUnitPrice.objects.get_or_create(
                                 unit=1, price=type["price"]
                             )
                             if type_id:
+
                                 seggregation_type = SegregationType.objects.get(
                                     id=type_id
                                 )
+                                previous_skills = set(
+                                    seggregation_type.skills.values_list(
+                                        "id", flat=True
+                                    )
+                                )
+                                current_skills = set(type["skills"])
+                                newly_added_skills = list(
+                                    current_skills - previous_skills
+                                )
+                                deleted_skills = list(previous_skills - current_skills)
+
+                                if (
+                                    len(newly_added_skills) > 0
+                                    or len(deleted_skills) > 0
+                                ):
+                                    all_updated_segregations_with_skills.append(
+                                        {
+                                            "segregation_id": type_id,
+                                            "new_skills": newly_added_skills,
+                                            "deleted_skills": deleted_skills,
+                                            "previous_skills": previous_skills,
+                                            "current_skills": current_skills,
+                                        }
+                                    )
+
                                 seggregation_type.name = type["name"].lower()
                                 seggregation_type.price = [price.id]
                                 seggregation_type.skills.set(type["skills"])
@@ -304,10 +334,15 @@ class CategoryViewSet(ModelViewSet):
                     parent_category
                     category = Category.objects.get(id=parent_category.id)
                     serializer_new = CategorySerializer(instance=category)
+
                     if created_segregation and len(created_segregation) > 0:
                         print("New added Segregation ids ", created_segregation)
                         transaction.on_commit(
                             lambda: create_slots.delay(created_segregation)
+                        )
+                    if len(all_updated_segregations_with_skills) > 0:
+                        append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation.delay(
+                            all_updated_segregations_with_skills
                         )
 
                     return Response(

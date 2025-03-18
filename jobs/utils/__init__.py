@@ -17,6 +17,7 @@ from .job_utility import (
     get_job_hours,
     get_employee_earning_against_job,
     get_job_data,
+    filter_jobs_by_segregation_type_and_employees,
     get_job_employees_from_employee_id,
     get_job_with_job_employees_by_id,
 )
@@ -43,4 +44,5 @@ from .slot_utility import (
     update_slots_of_employee_according_to_shifts,
     append_employee_in_segregation_based_on_added_skills,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
+    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation,
 )

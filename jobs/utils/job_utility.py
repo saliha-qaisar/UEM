@@ -142,6 +142,14 @@ def get_job_data(job, category_hierarchy, earning=None):
     return job_info
 
 
+def filter_jobs_by_segregation_type_and_employees(segregation_type_id, employee_ids):
+    jobs = Job.objects.filter(
+        segregation_type_id=segregation_type_id, employees__in=employee_ids
+    ).distinct()
+
+    return jobs
+
+
 def get_job_employees_from_employee_id(employee_id):
     return JobEmployee.objects.filter(employee_id=employee_id).select_related("job")
 
