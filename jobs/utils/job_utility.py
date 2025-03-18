@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from rest_framework.exceptions import ValidationError
 
-from jobs.enums import JobStatus, JobType
+from jobs.enums import JobStatus, JobType, JobResponse, EmployeeJobStatus
 from jobs.constants import (
     CLIENT_VALID_STATUSES,
     EMPLOYEE_VALID_STATUSES,
@@ -10,6 +10,7 @@ from jobs.constants import (
 from jobs.models import Job, JobEmployee
 from users.utils import get_user_by_id
 from users.enums import EmployeePaymentType
+from django.db.models import Prefetch
 
 
 def get_jobs_by_type(job_sub_category_type_id):
@@ -143,3 +144,28 @@ def get_job_data(job, category_hierarchy, earning=None):
 
 def get_job_employees_from_employee_id(employee_id):
     return JobEmployee.objects.filter(employee_id=employee_id).select_related("job")
+
+
+def get_job_with_job_employees_by_id(id):
+
+    job = (
+        Job.objects.filter(id=id)
+        .prefetch_related(
+            Prefetch(
+                "jobemployee_set",
+                queryset=JobEmployee.objects.filter(
+                    status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+                ),
+                to_attr="job_employees",
+            )
+        )
+        .first()
+    )
+
+    if job is None:
+        raise Exception(JobResponse.JOB_404_NOT_FOUND)
+
+    if not hasattr(job, "job_employees"):
+        job.job_employees = []
+
+    return job

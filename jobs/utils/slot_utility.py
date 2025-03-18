@@ -339,7 +339,12 @@ def get_slots_within_range_for_buffer(segregation_type_id, start_time, end_time)
 
 
 def check_slots_availability(
-    segregation_type_id, start_time, no_of_hours, no_of_employees
+    segregation_type_id,
+    start_time,
+    no_of_hours,
+    no_of_employees,
+    with_employees=False,
+    employees=None,
 ):
     slots = get_slots_within_range(segregation_type_id, start_time, no_of_hours)
 
@@ -385,17 +390,32 @@ def check_slots_availability(
 
     total_employee_jobs = sum(min_emp_counts.values())
     total_sp_jobs = sum(min_sp_counts.values())
+    if not with_employees:
 
-    if total_employee_jobs >= int(no_of_employees) or total_sp_jobs >= int(
-        no_of_employees
-    ):
-        return True
+        if total_employee_jobs >= int(no_of_employees) or total_sp_jobs >= int(
+            no_of_employees
+        ):
+            return True
+    else:
+        is_valid = True
+
+        for key, required_count in employees.items():
+
+            if (key in min_emp_counts and min_sp_counts[key] >= required_count) or (
+                key in min_sp_counts and min_sp_counts[key] >= required_count
+            ):
+                continue
+
+            else:
+                is_valid = False
+                break
+        return is_valid
 
     return False
 
 
 def get_all_available_slots_with_spillage_against_date(
-    date, no_of_hours, no_of_employees, segregation_type
+    date, no_of_hours, no_of_employees, segregation_type, job=None
 ):
     slots = []
     slots_with_employees_current_date = (
@@ -436,6 +456,16 @@ def get_all_available_slots_with_spillage_against_date(
     valid_ranges = find_valid_time_ranges(combined_slots, no_of_hours, no_of_employees)
 
     valid_time_ranges = filter_future_slots(slots=valid_ranges)
+
+    if job:
+        filtered_slots_by_employees = {}
+        employees = job.job_employees
+        for emp in employees:
+            filtered_slots_by_employees[emp.employee.id] = emp.count
+        jobs_filtered_slots = filter_slots_by_employees(
+            valid_time_ranges, filtered_slots_by_employees
+        )
+        return jobs_filtered_slots
 
     return valid_time_ranges
 
@@ -555,6 +585,31 @@ def filter_future_slots(slots):
             future_slots.append(slot)
 
     return future_slots
+
+
+def filter_slots_by_employees(slots, filter_param):
+    filtered_slots = []
+
+    for slot in slots:
+        is_valid = True
+
+        for key, required_count in filter_param.items():
+
+            if (
+                key in slot["employees"] and slot["employees"][key] >= required_count
+            ) or (
+                key in slot["serviceproviders"]
+                and slot["serviceproviders"][key] >= required_count
+            ):
+                continue
+            else:
+                is_valid = False
+                break
+
+        if is_valid:
+            filtered_slots.append(slot)
+
+    return filtered_slots
 
 
 def get_selected_slots_with_employees(segregation_type_id, start_time, no_of_hours):

@@ -23,3 +23,4 @@ class JobResponse(StrEnum):
     JOB_400_INVALID_EMPLOYEES = (
         "Assigned employees cannot be greater than the number of employees."
     )
+    JOB_404_NOT_FOUND = "Job of the specified ID was not found."

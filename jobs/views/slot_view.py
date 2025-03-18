@@ -10,7 +10,10 @@ from jobs.serializers import SlotSerializer
 from jobs.utils.segregation_utility import get_segregation_type_or_404
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from rest_framework import status
-from jobs.utils import get_all_available_slots_with_spillage_against_date
+from jobs.utils import (
+    get_all_available_slots_with_spillage_against_date,
+    get_job_with_job_employees_by_id,
+)
 from users.views import CustomPagination
 from jobs.enums import JobType
 
@@ -65,6 +68,7 @@ class SlotViewSet(ModelViewSet):
             no_of_hours = request.query_params.get("number_of_hours", None)
             no_of_employees = request.query_params.get("number_of_workers", None)
             segregation_type_id = request.query_params.get("segregation_type_id", None)
+            job_id = request.query_params.get("job_id", None)
 
             if not date or not segregation_type_id:
 
@@ -84,9 +88,13 @@ class SlotViewSet(ModelViewSet):
                     raise ValidationError(
                         "Number of hours and Number of workers are required in case of Hourly Type Job"
                     )
+            job = None
+            if job_id:
+
+                job = get_job_with_job_employees_by_id(int(job_id))
 
             slots = get_all_available_slots_with_spillage_against_date(
-                date, no_of_hours, no_of_employees, seggregation_type
+                date, no_of_hours, no_of_employees, seggregation_type, job
             )
 
             return Response(slots)

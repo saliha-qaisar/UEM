@@ -1,9 +1,9 @@
 {
 	"info": {
-		"_postman_id": "9aaa7081-6b20-4cdf-bf88-c11c63dbde78",
+		"_postman_id": "02e22517-5974-4467-946f-0b1c15cab84b",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "28483590"
+		"_exporter_id": "29426324"
 	},
 	"item": [
 		{
@@ -1858,7 +1858,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/slots/get_available_slots_against_date/?number_of_hours=2&number_of_workers=2&segregation_type_id=1&date=2025-02-26&page=1",
+							"raw": "{{base_user}}/api/jobs/slots/get_available_slots_against_date/?number_of_hours=1&number_of_workers=1&segregation_type_id=3&date=2025-03-19&page=1",
 							"host": [
 								"{{base_user}}"
 							],
@@ -1872,23 +1872,28 @@
 							"query": [
 								{
 									"key": "number_of_hours",
-									"value": "2"
-								},
-								{
-									"key": "number_of_workers",
-									"value": "2"
-								},
-								{
-									"key": "segregation_type_id",
 									"value": "1"
 								},
 								{
+									"key": "number_of_workers",
+									"value": "1"
+								},
+								{
+									"key": "segregation_type_id",
+									"value": "3"
+								},
+								{
 									"key": "date",
-									"value": "2025-02-26"
+									"value": "2025-03-19"
 								},
 								{
 									"key": "page",
 									"value": "1"
+								},
+								{
+									"key": "job_id",
+									"value": "67",
+									"disabled": true
 								}
 							]
 						}
@@ -1974,37 +1979,38 @@
 								},
 								{
 									"key": "client",
-									"value": "6",
+									"value": "31",
 									"type": "text"
 								},
 								{
 									"key": "employees",
 									"value": "[3]",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "segregation_type",
-									"value": "5",
+									"value": "3",
 									"type": "text"
 								},
 								{
 									"key": "scheduled_time",
-									"value": "1741183200000",
+									"value": "1741857300000",
 									"type": "text"
 								},
 								{
 									"key": "address",
-									"value": "Riyadh",
+									"value": "Allama Iqbal, T",
 									"type": "text"
 								},
 								{
 									"key": "latitude",
-									"value": "3.5",
+									"value": "31.5107859",
 									"type": "text"
 								},
 								{
 									"key": "longitude",
-									"value": "1.4",
+									"value": "74.2880069",
 									"type": "text"
 								},
 								{
@@ -2019,7 +2025,7 @@
 								}
 							]
 						},
-						"url": "{{base_url}}/api/jobs/jobs/"
+						"url": "{{base_user}}/api/jobs/jobs/"
 					},
 					"response": []
 				},
@@ -2424,6 +2430,39 @@
 								}
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "Repeat Jobs",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "job_id",
+									"value": "67",
+									"type": "text"
+								},
+								{
+									"key": "scheduled_time",
+									"value": "1742427900000",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/jobs/repeat-job/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Jobs",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/jobs/"
 					},
 					"response": []
 				}
@@ -3392,7 +3431,7 @@
 										},
 										{
 											"key": "name",
-											"value": "This is another item 2",
+											"value": "This is another item",
 											"type": "text"
 										},
 										{
@@ -4368,7 +4407,7 @@
 	"variable": [
 		{
 			"key": "auth_token",
-			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4",
+			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMyNDc0NDYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMTY0Njg2NjQyIn0.adeZYrQ3WkyaRAXTdoY4lTQHl3YP7PvxVbnQBgw-ghg",
 			"type": "string"
 		},
 		{

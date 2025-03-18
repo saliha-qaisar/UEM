@@ -4,13 +4,18 @@ from django.contrib.auth.models import AnonymousUser
 from notifications.models import Notification
 from asgiref.sync import sync_to_async
 
+
 class JobConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         """Authenticate user and send unread notifications."""
         self.user_id = self.scope["url_route"]["kwargs"]["user_id"]
         self.user = self.scope.get("user", None)
 
-        if not self.user or isinstance(self.user, AnonymousUser) or str(self.user.id) != self.user_id:
+        if (
+            not self.user
+            or isinstance(self.user, AnonymousUser)
+            or str(self.user.id) != self.user_id
+        ):
             await self.close()
             return
 
@@ -39,11 +44,14 @@ class JobConsumer(AsyncWebsocketConsumer):
     def get_unread_notifications(self):
         """Fetch unread notifications for the user."""
         return list(
-            Notification.objects.filter(recipient_id=self.user_id, is_read=False)
-            .values("id", "message", "is_read")
+            Notification.objects.filter(
+                recipient_id=self.user_id, is_read=False
+            ).values("id", "message", "is_read")
         )
 
     @sync_to_async
     def mark_notifications_as_read(self):
         """Mark unread notifications as read."""
-        Notification.objects.filter(recipient_id=self.user_id, is_read=False).update(is_read=True)
+        Notification.objects.filter(recipient_id=self.user_id, is_read=False).update(
+            is_read=True
+        )

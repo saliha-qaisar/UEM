@@ -18,6 +18,7 @@ from .models import (
     CategoryUnitPrice,
     Category,
     SegregationType,
+    JobEmployee,
 )
 
 
@@ -33,6 +34,7 @@ admin.site.register(Shift)
 admin.site.register(Slot)
 admin.site.register(SlotEmployee)
 admin.site.register(Job)
+admin.site.register(JobEmployee)
 admin.site.register(Booking)
 admin.site.register(PackageJob)
 admin.site.register(Package)
