@@ -25,12 +25,13 @@ from jobs.utils import (
     get_category_hierarchy,
     get_client_jobs,
     parse_nested_querydict,
-    get_employee_jobs,
+    get_jobs_against_job_employees,
     get_employee_earning_against_job,
     get_job_data,
+    get_job_employees_from_employee_id,
 )
 from jobs.enums import JobType, JobStatus, JobResponse
-from jobs.filter_sets import JobFilter
+from jobs.filter_sets import JobFilter, EmployeeJobFilter
 from jobs.permissions import (
     IsAdminOrCoordinatorOrClinetItself,
     CanViewOrFilterClientJobs,
@@ -213,6 +214,8 @@ class JobViewSet(ModelViewSet):
                         booking_serializer = BookingSerializer(data=booking_data)
 
                         if booking_serializer.is_valid():
+                            job.status = JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value
+                            job.save(update_fields=["status"])
                             booking_serializer.save()
                             worker_assignment_task.delay(
                                 job=serializer.data, booking=booking_serializer.data
@@ -666,8 +669,9 @@ class JobViewSet(ModelViewSet):
     def employee_job(self, request, pk=None):
         try:
             job = self.get_object()
+            job_employee = JobEmployee.objects.filter(job=job).first()
 
-            if job.status not in EMPLOYEE_VALID_STATUSES:
+            if job_employee.status not in EMPLOYEE_VALID_STATUSES:
                 return Response({"data": {}})
 
             category_hierarchy = get_category_hierarchy(job)
@@ -681,8 +685,9 @@ class JobViewSet(ModelViewSet):
     def employee_jobs(self, request):
         try:
             employee_id = request.query_params.get("employee_id")
-            jobs = get_employee_jobs(employee_id)
-            filtered_jobs = self.filter_queryset(jobs)
+            job_employees = get_job_employees_from_employee_id(employee_id)
+            filtered_job_employees = EmployeeJobFilter(request.GET, queryset=job_employees).qs
+            filtered_jobs = get_jobs_against_job_employees(filtered_job_employees)
             job_data = []
 
             for job in filtered_jobs:

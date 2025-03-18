@@ -13,11 +13,12 @@ from .job_utility import (
     convert_epoch_to_datetime,
     get_category_hierarchy,
     get_client_jobs,
-    get_employee_jobs,
+    get_jobs_against_job_employees,
     get_job_hours,
     get_employee_earning_against_job,
     get_job_data,
     filter_jobs_by_segregation_type_and_employees,
+    get_job_employees_from_employee_id,
 )
 from .category_utility import (
     extract_images,

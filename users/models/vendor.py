@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-
+from django.db import models
 from users.models import BaseUser
 
 
@@ -8,12 +8,18 @@ class Vendor(BaseUser):
     Model representing a vendor.
     """
 
+    company_name = models.CharField(max_length=255, unique=True)
+    vat_number = models.CharField(max_length=50)
+    crn = models.CharField(max_length=50, unique=True)
+    iban = models.CharField(max_length=50)
+    address = models.CharField(max_length=255)
+
     class Meta:
         verbose_name = "Vendor"
         verbose_name_plural = "Vendors"
 
     def clean(self) -> None:
-        """
+        """qui
         Performs custom validations on the vendor's data.
 
         Raises:
