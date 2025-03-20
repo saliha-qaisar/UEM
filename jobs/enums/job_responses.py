@@ -27,3 +27,7 @@ class JobResponse(StrEnum):
     JOB_400_INVALID_Complete_STATUS = (
         "You can not change job status to complete if job is not in progress."
     )
+    JOB_400_INVALID_IN_PROGRESS_STATUS = (
+        "Please Mark your previous job as complete first before Starting a New Job"
+    )
+    JOB_400_Revert_Complete_STATUS = "You cannot revert the status of a completed job to 'In Progress' if a new job has already been started."

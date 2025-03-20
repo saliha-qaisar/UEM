@@ -9,7 +9,10 @@ class CustomUserPermission(BasePermission):
             return True
 
         if view.action == "list":
-            return request.user.is_superuser
+            return (
+                request.user.is_superuser
+                or request.user._get_user_type() == UserTypes.COORDINATOR
+            )
 
         return request.user and request.user.is_authenticated
 

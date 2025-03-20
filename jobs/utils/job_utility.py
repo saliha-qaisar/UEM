@@ -154,6 +154,14 @@ def get_job_employees_from_employee_id(employee_id):
     return JobEmployee.objects.filter(employee_id=employee_id).select_related("job")
 
 
+def get_job_employees_from_employee_id_and_status(employee_id, status):
+    status_filtered_job_employee = JobEmployee.objects.filter(
+        employee=employee_id, status__in=status
+    ).select_related("job")
+    jobs = [job_employee.job for job_employee in status_filtered_job_employee]
+    return jobs
+
+
 def get_job_with_job_employees_by_id(id):
 
     job = (

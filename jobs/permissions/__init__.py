@@ -3,4 +3,5 @@ from .job_permissions import (
     CanViewOrFilterClientJobs,
     CanViewEmployeeJobs,
     CanUpdateJobStatus,
+    CanUpdateFeedback,
 )

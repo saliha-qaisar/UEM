@@ -31,6 +31,7 @@ from jobs.utils import (
     get_job_data,
     get_job_employees_from_employee_id,
     get_job_with_job_employees_by_id,
+    get_job_employees_from_employee_id_and_status,
 )
 from jobs.enums import JobType, JobStatus, JobResponse
 from jobs.filter_sets import JobFilter, EmployeeJobFilter
@@ -39,6 +40,7 @@ from jobs.permissions import (
     CanViewOrFilterClientJobs,
     CanViewEmployeeJobs,
     CanUpdateJobStatus,
+    CanUpdateFeedback,
 )
 from jobs.constants import (
     CLIENT_JOB_PRIVATE_ACTION,
@@ -574,6 +576,7 @@ class JobViewSet(ModelViewSet):
                 "job_type": job.segregation_type.name,
                 "prev_job": job.prev_job.id,
                 "client_name": job.client.first_name,
+                "client_id": job.client.id,
                 "employees": [
                     {
                         "id": employee.employee.id,
@@ -889,10 +892,28 @@ class JobViewSet(ModelViewSet):
                         raise Exception(JobResponse.JOB_400_INVALID_Complete_STATUS)
 
                     user = get_user_from_token(request)
+
                     if (
                         user._get_user_type() == UserTypes.EMPLOYEE.value
                         or user._get_user_type() == UserTypes.SERVICE_PROVIDER.value
                     ):
+                        if user._get_user_type() == UserTypes.EMPLOYEE.value:
+                            if request.data["status"] == JobStatus.IN_PROGRESS.value:
+                                jobs = get_job_employees_from_employee_id_and_status(
+                                    employee_id=user.id,
+                                    status=[JobStatus.IN_PROGRESS.value],
+                                )
+                                if job.status == JobStatus.COMPLETED.value:
+                                    if len(jobs) != 0:
+                                        raise Exception(
+                                            JobResponse.JOB_400_Revert_Complete_STATUS
+                                        )
+
+                                elif jobs:
+                                    raise Exception(
+                                        JobResponse.JOB_400_INVALID_IN_PROGRESS_STATUS
+                                    )
+
                         job_employee = JobEmployee.objects.filter(
                             job=job, employee=user
                         ).update(status=request.data["status"])
@@ -911,6 +932,43 @@ class JobViewSet(ModelViewSet):
                         raise ValidationError(
                             format_serializer_errors(serializer=serializer)
                         )
+                    return Response(serializer.data, status=status.HTTP_200_OK)
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {
+                            "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {str(e)}",
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            return Response(
+                {
+                    "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {str(e)}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="update-feedback-and-rating",
+        permission_classes=[IsAuthenticated, CanUpdateFeedback],
+    )
+    def update_Feedback_and_rating(self, request, pk=None):
+        try:
+
+            with transaction.atomic():
+                try:
+                    job = self.get_object()
+                    serializer = self.get_serializer(
+                        job, data=request.data, partial=True
+                    )
+                    if serializer.is_valid():
+                        serializer.save()
+
+                    else:
+                        raise Exception(format_serializer_errors(serializer=serializer))
                     return Response(serializer.data, status=status.HTTP_200_OK)
                 except Exception as e:
                     transaction.set_rollback(True)

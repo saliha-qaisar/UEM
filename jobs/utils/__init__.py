@@ -20,6 +20,7 @@ from .job_utility import (
     filter_jobs_by_segregation_type_and_employees,
     get_job_employees_from_employee_id,
     get_job_with_job_employees_by_id,
+    get_job_employees_from_employee_id_and_status,
 )
 from .category_utility import (
     extract_images,
