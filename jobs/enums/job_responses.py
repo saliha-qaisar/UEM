@@ -24,3 +24,6 @@ class JobResponse(StrEnum):
         "Assigned employees cannot be greater than the number of employees."
     )
     JOB_404_NOT_FOUND = "Job of the specified ID was not found."
+    JOB_400_INVALID_Complete_STATUS = (
+        "You can not change job status to complete if job is not in progress."
+    )

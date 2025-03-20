@@ -1646,7 +1646,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_url}}/api/jobs/bookings/"
+						"url": "{{base_user}}/api/jobs/bookings/"
 					},
 					"response": []
 				},
@@ -2463,6 +2463,25 @@
 						"method": "GET",
 						"header": [],
 						"url": "{{base_user}}/api/jobs/jobs/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Job Status",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "Completed",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/jobs/70/update-status/"
 					},
 					"response": []
 				}
@@ -3911,7 +3930,7 @@
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/inventories/order-line-item/"
+								"url": "{{base_user}}/api/inventories/order-line-item/"
 							},
 							"response": []
 						}

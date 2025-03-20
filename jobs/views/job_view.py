@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, date
 from django.db.models import Prefetch
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -13,7 +13,7 @@ from users.authentications.logged_in_authentication import UserLoggedInAuthentic
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status, filters
 
-from jobs.models import Job, JobEmployee
+from jobs.models import Job, JobEmployee, Booking
 from jobs.tasks.worker_assignment_task import get_combined_slots_with_buffer
 from jobs.serializers import JobSerializer, AttachmentSerializer, BookingSerializer
 from jobs.utils import (
@@ -38,6 +38,7 @@ from jobs.permissions import (
     IsAdminOrCoordinatorOrClinetItself,
     CanViewOrFilterClientJobs,
     CanViewEmployeeJobs,
+    CanUpdateJobStatus,
 )
 from jobs.constants import (
     CLIENT_JOB_PRIVATE_ACTION,
@@ -50,6 +51,7 @@ from jobs.constants import (
 from users.utils import format_serializer_errors, get_employee_or_service_provider
 from users.enums import EmployeePaymentType, GeneralActions, UserTypes
 from users.permissions import IsAdminOrSuperAdmin
+from users.utils.user_utility import get_user_from_token
 from users.views import CustomPagination
 from jobs.tasks.worker_assignment_task import (
     update_or_remove_employee,
@@ -713,6 +715,7 @@ class JobViewSet(ModelViewSet):
 
     @action(detail=False, methods=["post"], url_path="repeat-job")
     def repeat_jobs(self, request, *args, **kwargs):
+
         try:
 
             job_id = request.data.get("job_id")
@@ -850,7 +853,7 @@ class JobViewSet(ModelViewSet):
                                 format_serializer_errors(serializer=serializer)
                             )
                     except Exception as e:
-                        transaction.rollback(True)
+                        transaction.set_rollback(True)
                         return Response(
                             {
                                 "error": f"{JobResponse.JOB_400_CREATION_ERROR} {str(e)}",
@@ -862,6 +865,65 @@ class JobViewSet(ModelViewSet):
             return Response(
                 {
                     "error": f"{JobResponse.JOB_400_CREATION_ERROR} {str(e)}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="update-status",
+        permission_classes=[IsAuthenticated, CanUpdateJobStatus],
+    )
+    def update_status(self, request, pk=None):
+        try:
+            with transaction.atomic():
+                try:
+                    job = self.get_object()
+
+                    if (
+                        request.data["status"] == JobStatus.COMPLETED.value
+                        and job.status != JobStatus.IN_PROGRESS.value
+                    ):
+
+                        raise Exception(JobResponse.JOB_400_INVALID_Complete_STATUS)
+
+                    user = get_user_from_token(request)
+                    if (
+                        user._get_user_type() == UserTypes.EMPLOYEE.value
+                        or user._get_user_type() == UserTypes.SERVICE_PROVIDER.value
+                    ):
+                        job_employee = JobEmployee.objects.filter(
+                            job=job, employee=user
+                        ).update(status=request.data["status"])
+
+                    serializer = self.get_serializer(
+                        job, data=request.data, partial=True
+                    )
+                    if serializer.is_valid():
+                        serializer.save()
+
+                        if request.data["status"] == JobStatus.COMPLETED.value:
+                            job.booking.end_time = datetime.today().now()
+                            job.booking.save()
+
+                    else:
+                        raise ValidationError(
+                            format_serializer_errors(serializer=serializer)
+                        )
+                    return Response(serializer.data, status=status.HTTP_200_OK)
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {
+                            "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {str(e)}",
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            return Response(
+                {
+                    "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
