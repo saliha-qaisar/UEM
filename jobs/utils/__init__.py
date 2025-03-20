@@ -20,6 +20,8 @@ from .job_utility import (
     filter_jobs_by_segregation_type_and_employees,
     get_job_employees_from_employee_id,
     get_job_with_job_employees_by_id,
+    assign_employees_to_job,
+    get_valid_segregation_and_categories,
 )
 from .category_utility import (
     extract_images,
