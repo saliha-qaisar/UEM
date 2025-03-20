@@ -11,7 +11,7 @@ load_dotenv(override=True)
 
 @receiver(post_migrate)
 def setup_periodic_tasks(sender, **kwargs):
-    if os.environ.get("ENVIRONMENT") == "production":
+    if os.environ.get("ENVIRONMENT") != "development":
         if sender.name == "jobs":
             yearly_schedule, _ = CrontabSchedule.objects.get_or_create(
                 minute="10", hour="19", day_of_month="28", month_of_year="12"
