@@ -5,6 +5,7 @@ from users.models.vendor import Vendor
 from inventories.enums import ORDER_STATUS_CHOICES
 from django.core.validators import MinValueValidator
 from django.db.models import Sum, F, ExpressionWrapper, FloatField
+import uuid
 
 
 class PurchaseOrder(Timestamp):
@@ -22,12 +23,15 @@ class PurchaseOrder(Timestamp):
     #     null=True,
     #     related_name="purchase_orders",
     # )
-    order_number = models.CharField(max_length=50, unique=True)
+
+    order_number = models.AutoField(primary_key=True)
     order_date = models.DateField(null=True)
     expected_delivery_date = models.DateField(null=True)
-    status = models.CharField(max_length=100, choices=ORDER_STATUS_CHOICES)
     total_amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
     additional_notes = models.TextField(null=True, blank=True)
+    status = models.CharField(
+        max_length=100, choices=ORDER_STATUS_CHOICES, default="Pending"
+    )
 
     class Meta:
         ordering = ["-created_at"]

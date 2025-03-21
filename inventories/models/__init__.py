@@ -14,3 +14,4 @@ from .return_order import ReturnOrder
 from .return_order_invoice import ReturnOrderInvoice
 from .return_order_payment import ReturnOrderPayment
 from .batch import Batch
+from users.models.vendor import Vendor

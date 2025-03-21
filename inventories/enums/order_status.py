@@ -6,11 +6,10 @@ class OrderStatus(StrEnum):
     Enum for common order-related statuses.
     """
 
-    ORDER_PLACED = "Order Placed"
-    PROCESSING = "Processing"
-    DISPATCHED = "Dispatched"
-    DELIVERED = "Delivered"
-    CANCELLED = "Cancelled"
+    Pending = "pending"
+    Partially_Received = "partially_received"
+    Received = "received"
+    Cancelled = "cancelled"
 
 
 ORDER_STATUS_CHOICES = [(status.value, status.value) for status in OrderStatus]
