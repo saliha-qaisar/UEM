@@ -21,6 +21,8 @@ from .job_utility import (
     get_job_employees_from_employee_id,
     get_job_with_job_employees_by_id,
     get_job_employees_from_employee_id_and_status,
+    assign_employees_to_job,
+    get_valid_segregation_and_categories,
 )
 from .category_utility import (
     extract_images,

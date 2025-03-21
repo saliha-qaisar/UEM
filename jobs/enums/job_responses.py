@@ -31,3 +31,4 @@ class JobResponse(StrEnum):
         "Please Mark your previous job as complete first before Starting a New Job"
     )
     JOB_400_Revert_Complete_STATUS = "You cannot revert the status of a completed job to 'In Progress' if a new job has already been started."
+    JOB_400_MORE_WORKERS_REQUIRED = "More workers are required to complete this add-on job. Please ask client to order a separate job."

@@ -1,4 +1,4 @@
-from datetime import datetime, date
+from datetime import datetime, timedelta, date
 from django.db.models import Prefetch
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -31,6 +31,8 @@ from jobs.utils import (
     get_job_data,
     get_job_employees_from_employee_id,
     get_job_with_job_employees_by_id,
+    assign_employees_to_job,
+    get_valid_segregation_and_categories,
     get_job_employees_from_employee_id_and_status,
 )
 from jobs.enums import JobType, JobStatus, JobResponse
@@ -150,67 +152,120 @@ class JobViewSet(ModelViewSet):
             with transaction.atomic():
                 try:
                     data = request.POST.copy()
+                    scheduled_time = None
 
-                    if data.get("employees", None):
-                        data.pop("employees")
-
-                    if data.get("status", None):
-                        data.pop("status")
-
-                    segregation_type_id = data.get("segregation_type")
-                    timestamp_ms = data.get("scheduled_time")
-
-                    scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
-
-                    if scheduled_time < datetime.now():
-                        raise Exception(JobResponse.JOB_400_INVALID_SCHEDULE_TIME)
-
-                    data.pop("scheduled_time", None)
-                    data["scheduled_time"] = scheduled_time
-
-                    segregation_type = get_segregation_type_or_404(segregation_type_id)
-
-                    job_type = segregation_type.job_type
-
-                    if job_type == JobType.FIXED.value:
-                        no_of_hours = segregation_type.no_of_hours
-                        no_of_employees = segregation_type.no_of_employees
-                        check_slots = check_slots_availability(
-                            segregation_type_id,
-                            scheduled_time,
-                            no_of_hours,
-                            no_of_employees,
+                    if data.get("prev_job", None):
+                        prev_job_id = data.get("prev_job")
+                        segregation_type_id = data.get("segregation_type")
+                        segregation_type = get_segregation_type_or_404(
+                            segregation_type_id
+                        )
+                        prev_job = (
+                            Job.objects.filter(id=prev_job_id)
+                            .prefetch_related("employees")
+                            .first()
                         )
 
-                        if not check_slots:
-                            raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
-
-                        data["price"] = segregation_type.price_per_unit.first().price
-
-                    else:
-                        no_of_hours = data.get("no_of_hours")
-                        no_of_employees = data.get("no_of_employees")
-
-                        if not no_of_hours or not no_of_employees:
-                            raise Exception(
-                                JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED
+                        if (
+                            segregation_type.job_type == JobType.FIXED.value
+                            and prev_job
+                        ):
+                            data["no_of_hours"] = segregation_type.no_of_hours
+                            data["no_of_employees"] = segregation_type.no_of_employees
+                            data["price"] = (
+                                segregation_type.price_per_unit.first().price
+                            )
+                        elif (
+                            segregation_type.job_type == JobType.HOURLY.value
+                            and prev_job
+                        ):
+                            data["no_of_hours"] = data.get("no_of_hours")
+                            data["no_of_employees"] = data.get("no_of_employees")
+                            data["price"] = (
+                                int(data["no_of_hours"])
+                                * int(data["no_of_employees"])
+                                * segregation_type.price_per_unit.first().price
                             )
 
-                        check_slots = check_slots_availability(
-                            segregation_type_id,
-                            scheduled_time,
-                            no_of_hours,
-                            no_of_employees,
+                        if int(data["no_of_employees"]) > prev_job.no_of_employees:
+                            raise Exception(JobResponse.JOB_400_MORE_WORKERS_REQUIRED)
+
+                        data["client"] = prev_job.client.id
+                        data["address"] = prev_job.address
+                        data["latitude"] = prev_job.latitude
+                        data["longitude"] = prev_job.longitude
+                        employees = list(prev_job.employees.all())
+                        scheduled_time = datetime.combine(
+                            prev_job.booking.date, prev_job.booking.start_time
+                        )
+                        scheduled_time = scheduled_time + timedelta(
+                            hours=int(prev_job.no_of_hours)
+                        )
+                    else:
+                        if data.get("employees", None):
+                            data.pop("employees")
+
+                        if data.get("status", None):
+                            data.pop("status")
+
+                        segregation_type_id = data.get("segregation_type")
+                        timestamp_ms = data.get("scheduled_time")
+
+                        scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
+
+                        if scheduled_time < datetime.now():
+                            raise Exception(JobResponse.JOB_400_INVALID_SCHEDULE_TIME)
+
+                        data.pop("scheduled_time", None)
+                        data["scheduled_time"] = scheduled_time
+
+                        segregation_type = get_segregation_type_or_404(
+                            segregation_type_id
                         )
 
-                        if not check_slots:
-                            raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
+                        job_type = segregation_type.job_type
 
-                        data["price"] = (
-                            int(no_of_hours)
-                            * int(no_of_employees)
-                            * segregation_type.price_per_unit.first().price
-                        )
+                        if job_type == JobType.FIXED.value:
+                            no_of_hours = segregation_type.no_of_hours
+                            no_of_employees = segregation_type.no_of_employees
+                            check_slots = check_slots_availability(
+                                segregation_type_id,
+                                scheduled_time,
+                                no_of_hours,
+                                no_of_employees,
+                            )
+
+                            if not check_slots:
+                                raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
+
+                            data["price"] = (
+                                segregation_type.price_per_unit.first().price
+                            )
+
+                        else:
+                            no_of_hours = data.get("no_of_hours")
+                            no_of_employees = data.get("no_of_employees")
+
+                            if not no_of_hours or not no_of_employees:
+                                raise Exception(
+                                    JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED
+                                )
+
+                            check_slots = check_slots_availability(
+                                segregation_type_id,
+                                scheduled_time,
+                                no_of_hours,
+                                no_of_employees,
+                            )
+
+                            if not check_slots:
+                                raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
+
+                            data["price"] = (
+                                int(no_of_hours)
+                                * int(no_of_employees)
+                                * segregation_type.price_per_unit.first().price
+                            )
 
                     serializer = self.get_serializer(data=data)
 
@@ -228,9 +283,22 @@ class JobViewSet(ModelViewSet):
                             job.status = JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value
                             job.save(update_fields=["status"])
                             booking_serializer.save()
-                            worker_assignment_task.delay(
-                                job=serializer.data, booking=booking_serializer.data
-                            )
+
+                            if data.get("prev_job", None):
+                                assign_employees_to_job(
+                                    serializer.data,
+                                    prev_job,
+                                    segregation_type_id,
+                                    employees,
+                                    scheduled_time,
+                                    int(data["no_of_hours"]),
+                                    int(data["no_of_employees"]),
+                                )
+                            else:
+                                worker_assignment_task.delay(
+                                    job=serializer.data, booking=booking_serializer.data
+                                )
+
                             return Response(
                                 {
                                     "details": JobResponse.JOB_201_CREATION,
@@ -871,6 +939,15 @@ class JobViewSet(ModelViewSet):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    @action(detail=True, methods=["get"], url_path="valid-segregation-and-categories")
+    def get_valid_segregation_and_categories(self, request, pk=None):
+        try:
+            job = self.get_object()
+            result = get_valid_segregation_and_categories(job)
+            return Response(result)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(
         detail=True,

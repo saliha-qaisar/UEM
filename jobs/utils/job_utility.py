@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from rest_framework.exceptions import ValidationError
 
@@ -7,10 +7,10 @@ from jobs.constants import (
     CLIENT_VALID_STATUSES,
     EMPLOYEE_VALID_STATUSES,
 )
-from jobs.models import Job, JobEmployee
+from jobs.models import Job, JobEmployee, Category, SegregationType
 from users.utils import get_user_by_id
-from users.enums import EmployeePaymentType
-from django.db.models import Prefetch
+from users.enums import EmployeePaymentType, UserTypes
+from django.db.models import Prefetch, Count, Q
 
 
 def get_jobs_by_type(job_sub_category_type_id):
@@ -185,3 +185,105 @@ def get_job_with_job_employees_by_id(id):
         job.job_employees = []
 
     return job
+
+
+def get_job_count(job, employee):
+    return JobEmployee.objects.filter(job=job, employee=employee).first().count
+
+
+def assign_employees_to_job(
+    job,
+    prev_job,
+    segregation_type_id,
+    employees,
+    scheduled_time,
+    no_of_hours,
+    no_of_employees,
+):
+    from jobs.utils import get_slots_within_range, get_slots_within_range_for_buffer
+    from jobs.tasks.worker_assignment_task import (
+        append_or_add_employee,
+        update_or_remove_employee,
+    )
+
+    slots = get_slots_within_range(segregation_type_id, scheduled_time, no_of_hours)
+
+    start_buffer_datetime = scheduled_time + timedelta(hours=int(no_of_hours))
+    end_buffer_datetime = start_buffer_datetime + timedelta(minutes=60)
+
+    buffer_slots = get_slots_within_range_for_buffer(
+        segregation_type_id=segregation_type_id,
+        start_time=start_buffer_datetime,
+        end_time=end_buffer_datetime,
+    )
+
+    combined_slots = slots | buffer_slots
+    is_target_employee = employees[0]._get_user_type() == UserTypes.EMPLOYEE.value
+    i = 0
+    assigned_employees = {}
+    total_assigned_count = 0
+
+    for slot_chunk in combined_slots:
+        if is_target_employee:
+            for emp in employees[:no_of_employees]:
+                if i == 0:
+                    append_or_add_employee(job, emp)
+                    assigned_employees[emp.id] = assigned_employees.get(emp.id, 0) + 1
+                    total_assigned_count += 1
+                update_or_remove_employee(slot_chunk, emp)
+
+        else:
+            remaining_count = no_of_employees
+
+            for emp in employees:
+                emp_id = emp.id
+                assign_count = min(get_job_count(prev_job, emp), remaining_count)
+
+                if assign_count > 0:
+                    if i == 0:
+                        append_or_add_employee(job, emp, assign_count)
+                        assigned_employees[emp_id] = (
+                            assigned_employees.get(emp_id, 0) + assign_count
+                        )
+                        total_assigned_count += assign_count
+
+                    update_or_remove_employee(slot_chunk, emp, decrement=assign_count)
+
+                    remaining_count -= assign_count
+
+                if remaining_count == 0:
+                    break
+        i = i + 1
+
+    job = Job.objects.get(id=job["id"])
+    job.status = JobStatus.EMPLOYEE_ACCEPTED.value
+    job.save()
+    print("Total Employee Assignment", assigned_employees)
+
+
+def get_valid_segregation_and_categories(job):
+    from users.models import Employee
+
+    employees = Employee.objects.filter(jobs=job)
+
+    common_skills = set.intersection(
+        *[set(emp.skills.values_list("id", flat=True)) for emp in employees]
+    )
+
+    segregation_types = (
+        SegregationType.objects.annotate(skill_count=Count("skills"))
+        .filter(skills__id__in=common_skills)
+        .exclude(~Q(skills__id__in=common_skills))
+        .distinct()
+    )
+
+    sub_categories = Category.objects.filter(
+        SegregationType__in=segregation_types
+    ).distinct()
+    parent_categories = Category.objects.filter(children__in=sub_categories).distinct()
+
+    return {
+        "segregation_types": list(segregation_types.values("id", "name")),
+        "sub_categories": list(sub_categories.values("id", "name")),
+        "parent_categories": list(parent_categories.values("id", "name")),
+    }
