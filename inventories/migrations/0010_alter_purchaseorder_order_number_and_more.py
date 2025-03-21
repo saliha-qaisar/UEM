@@ -13,13 +13,6 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AlterField(
             model_name="purchaseorder",
-            name="order_number",
-            field=models.CharField(
-                default=uuid.uuid4, editable=False, max_length=50, unique=True
-            ),
-        ),
-        migrations.AlterField(
-            model_name="purchaseorder",
             name="status",
             field=models.CharField(
                 choices=[

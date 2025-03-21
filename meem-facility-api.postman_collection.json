@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "02e22517-5974-4467-946f-0b1c15cab84b",
+		"_postman_id": "730dfe15-8ac7-40b5-98bf-78b4eabf9283",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -334,27 +334,27 @@
 											"formdata": [
 												{
 													"key": "shifts",
-													"value": "{\n        \"monday\": [\n            \"8:00AM - 12:00PM\",\n            \"4:00PM - 7:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"friday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
+													"value": "{\n        \"monday\": [\n            \"8:00AM - 12:00PM\",\n            \"4:00PM - 7:00PM\"\n        ],\n        \"tuesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 8:00PM\"\n        ],\n        \"wednesday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 9:00PM\"\n        ],\n        \"thursday\": [\n            \"9:00AM - 1:00PM\",\n            \"2:00PM - 11:59PM\"\n        ],\n        \"friday\": [\n            \"12:00AM - 1:00AM\",\n            \"2:00PM - 6:00PM\"\n        ],\n        \"saturday\": [],\n        \"sunday\": [\"9:00AM - 1:00PM\",\n            \"2:00PM - 4:00PM\"]\n    }",
 													"type": "text"
 												},
 												{
 													"key": "phone_number",
-													"value": "+923098685003",
+													"value": "+923098685004",
 													"type": "text"
 												},
 												{
 													"key": "base_salary",
-													"value": "9000",
+													"value": "500",
 													"type": "text"
 												},
 												{
 													"key": "first_name",
-													"value": "Badar",
+													"value": "Kamran",
 													"type": "text"
 												},
 												{
 													"key": "last_name",
-													"value": "Iqbal",
+													"value": "Waleed",
 													"type": "text"
 												},
 												{
@@ -364,7 +364,7 @@
 												},
 												{
 													"key": "effective_date",
-													"value": "2025-08-06",
+													"value": "2025-03-21",
 													"type": "text"
 												},
 												{
@@ -374,7 +374,7 @@
 												},
 												{
 													"key": "skills",
-													"value": "[1,2]",
+													"value": "[1,3,4]",
 													"type": "text"
 												},
 												{
@@ -399,17 +399,17 @@
 												},
 												{
 													"key": "vat_number",
-													"value": "Ch19800",
+													"value": "Ch19802",
 													"type": "text"
 												},
 												{
 													"key": "iban_number",
-													"value": "Ch19800",
+													"value": "Ch19802",
 													"type": "text"
 												},
 												{
 													"key": "company_registration_number",
-													"value": "Ch19800",
+													"value": "Ch19802",
 													"type": "text"
 												},
 												{
@@ -435,7 +435,7 @@
 												}
 											]
 										},
-										"url": "http://localhost:8000/api/users/service-provider/"
+										"url": "{{base_user}}/api/users/service-provider/"
 									},
 									"response": []
 								},
@@ -1475,8 +1475,11 @@
 						},
 						{
 							"name": "Get All Vendor",
+							"protocolProfileBehavior": {
+								"disableBodyPruning": true
+							},
 							"request": {
-								"method": "POST",
+								"method": "GET",
 								"header": [],
 								"body": {
 									"mode": "raw",
@@ -1487,7 +1490,24 @@
 										}
 									}
 								},
-								"url": "{{base_user}}/api/users/OTP/OtpVerify/"
+								"url": {
+									"raw": "{{base_user}}/api/users/vendor/?page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"vendor",
+										""
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
 							},
 							"response": []
 						}
@@ -1858,7 +1878,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/slots/get_available_slots_against_date/?number_of_hours=1&number_of_workers=1&segregation_type_id=3&date=2025-03-19&page=1",
+							"raw": "{{base_user}}/api/jobs/slots/get_available_slots_against_date/?number_of_hours=1&number_of_workers=1&segregation_type_id=1&date=2025-03-23&page=1",
 							"host": [
 								"{{base_user}}"
 							],
@@ -1880,11 +1900,11 @@
 								},
 								{
 									"key": "segregation_type_id",
-									"value": "3"
+									"value": "1"
 								},
 								{
 									"key": "date",
-									"value": "2025-03-19"
+									"value": "2025-03-23"
 								},
 								{
 									"key": "page",
@@ -3004,118 +3024,134 @@
 							"formdata": [
 								{
 									"key": "name",
-									"value": "New Added",
+									"value": "Home Care",
 									"type": "text"
 								},
 								{
 									"key": "children[0][name]",
-									"value": "New Added Sub",
+									"value": "Home Cleaning",
 									"type": "text"
 								},
 								{
 									"key": "children[0][description]",
-									"value": "kiitchen ceaning skmkksi",
+									"value": "All  services included Home Cleaning",
 									"type": "text"
 								},
 								{
 									"key": "children[0][type][0][name]",
-									"value": "New Added -sub-type-1",
+									"value": "Plumbing",
 									"type": "text"
 								},
 								{
 									"key": "children[0][type][0][job_type]",
-									"value": "Fixed",
-									"type": "text"
-								},
-								{
-									"key": "children[0][type][0][price]",
-									"value": "24",
-									"type": "text"
-								},
-								{
-									"key": "children[0][type][0][number_of_hours]",
-									"value": "8",
-									"type": "text"
-								},
-								{
-									"key": "children[0][type][0][no_of_employees]",
-									"value": "2",
-									"type": "text"
-								},
-								{
-									"key": "children[0][type][1][name]",
-									"value": "New Added -sub-type-2",
-									"type": "text"
-								},
-								{
-									"key": "children[0][type][1][job_type]",
 									"value": "Hourly",
 									"type": "text"
 								},
 								{
-									"key": "children[0][type][1][price]",
-									"value": "89",
+									"key": "children[0][type][0][price]",
+									"value": "35",
 									"type": "text"
 								},
 								{
+									"key": "children[0][type][0][number_of_hours]",
+									"value": "1",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[0][type][0][no_of_employees]",
+									"value": "2",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[0][type][1][name]",
+									"value": "New Added -sub-type-2",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[0][type][1][job_type]",
+									"value": "Hourly",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[0][type][1][price]",
+									"value": "89",
+									"type": "text",
+									"disabled": true
+								},
+								{
 									"key": "children[0][type][0][skills]",
-									"value": "[1,6]",
+									"value": "[1,2,3,4]",
 									"type": "text"
 								},
 								{
 									"key": "children[0][type][1][skills]",
 									"value": "[1]",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[0][images][0]",
 									"type": "file",
-									"src": "/Users/dev/Downloads/20241024_000617.jpg"
+									"src": [],
+									"disabled": true
 								},
 								{
 									"key": "children[0][images][1]",
 									"type": "file",
-									"src": "/Users/dev/Downloads/August.jpg"
+									"src": "/Users/dev/Downloads/August.jpg",
+									"disabled": true
 								},
 								{
 									"key": "children[1][images][0]",
 									"type": "file",
-									"src": "/Users/dev/Downloads/BMW.jpg"
+									"src": "/Users/dev/Downloads/BMW.jpg",
+									"disabled": true
 								},
 								{
 									"key": "children[1][images][1]",
 									"type": "file",
-									"src": "/Users/dev/Downloads/CAR.jpg"
+									"src": "/Users/dev/Downloads/CAR.jpg",
+									"disabled": true
 								},
 								{
 									"key": "children[1][name]",
 									"value": "New Added -sub-2",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[1][description]",
 									"value": "jsjjskks",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[1][type][0][name]",
 									"value": "New Added -sub sub-type-1",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[1][type][0][job_type]",
 									"value": "Hourly",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[1][type][0][price]",
 									"value": "99",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[1][type][0][skills]",
 									"value": "[2]",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								}
 							]
 						},
@@ -3394,7 +3430,24 @@
 							"request": {
 								"method": "GET",
 								"header": [],
-								"url": "{{base_user}}/api/inventories/item/"
+								"url": {
+									"raw": "{{base_user}}/api/inventories/item/?page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"item",
+										""
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
 							},
 							"response": []
 						},
@@ -3567,7 +3620,24 @@
 							"request": {
 								"method": "GET",
 								"header": [],
-								"url": "{{base_user}}/api/inventories/purchase-order/"
+								"url": {
+									"raw": "{{base_user}}/api/inventories/purchase-order/?page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"purchase-order",
+										""
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
 							},
 							"response": []
 						},
@@ -3632,7 +3702,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"vendor\": 3,\n  \"order_number\":\"P012345\",\n  \"order_date\": \"2024-02-14\",\n  \"expected_delivery_date\": \"2024-02-20\",\n  \"status\": \"Order Placed\",\n  \"line_items\": [\n    {\n      \"item\": 1,\n      \"ordered_quantity\": 3,\n      \"buying_price\": 500.0\n    }\n  ]\n}",
+									"raw": "{\n  \"vendor\": 47,\n  \"order_number\":\"P012345\",\n  \"order_date\": \"2025-03-22\",\n  \"expected_delivery_date\": \"2025-03-28\",\n  \"line_items\": [\n    {\n      \"item\": 1,\n      \"ordered_quantity\": 3,\n      \"buying_price\": 500.0\n    },\n    {\n      \"item\": 2,\n      \"ordered_quantity\": 8,\n      \"buying_price\": 200.0\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"

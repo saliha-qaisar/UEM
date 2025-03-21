@@ -7,11 +7,13 @@ from inventories.models import (
     Vendor,
     Item,
     ItemInstance,
+    InventoryInvoice,
 )
 from inventories.enums import OrderStatus, ItemStatus
 from inventories.serializers import OrderLineItemSerializer
 from django.db import transaction
 from users.serializers import VendorSerializer
+from datetime import date
 
 
 class PurchaseOrderSerializer(serializers.ModelSerializer):
@@ -76,16 +78,26 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         """Create a new PurchaseOrder and its line items."""
-        validated_data.pop("status", None)
-        line_items_data = validated_data.pop("line_items", [])
-        purchase_order = PurchaseOrder.objects.create(**validated_data)
+        with transaction.atomic():
+            try:
+                validated_data.pop("status", None)
+                line_items_data = validated_data.pop("line_items", [])
+                purchase_order = PurchaseOrder.objects.create(**validated_data)
 
-        for line_item_data in line_items_data:
-            OrderLineItem.objects.create(
-                purchase_order=purchase_order, **line_item_data
-            )
+                for line_item_data in line_items_data:
+                    OrderLineItem.objects.create(
+                        purchase_order=purchase_order, **line_item_data
+                    )
+                InventoryInvoice.objects.create(
+                    purchase_order=purchase_order,
+                    invoice_date=date.today(),
+                    amount_due=purchase_order.total_amount,
+                )
 
-        return purchase_order
+                return purchase_order
+            except Exception as e:
+                transaction.set_rollback(True)
+                raise serializers.ValidationError(str(e))
 
     def update(self, instance, validated_data):
         """Update an existing PurchaseOrder."""

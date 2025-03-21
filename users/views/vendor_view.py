@@ -9,12 +9,15 @@ from users.authentications import UserLoggedInAuthentication
 from users.permissions import VendorPermission
 from rest_framework.permissions import IsAuthenticated
 
+from users.views.employee_view import CustomPagination
+
 
 class VendorViewSet(viewsets.ModelViewSet):
     queryset = Vendor.objects.all()
     serializer_class = VendorSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, VendorPermission]
+    pagination_class = CustomPagination
 
     def create(self, request, *args, **kwargs):
         try:

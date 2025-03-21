@@ -24,7 +24,7 @@ class PurchaseOrder(Timestamp):
     #     related_name="purchase_orders",
     # )
 
-    order_number = models.AutoField(primary_key=True)
+    order_number = models.CharField(max_length=100, unique=True)
     order_date = models.DateField(null=True)
     expected_delivery_date = models.DateField(null=True)
     total_amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])

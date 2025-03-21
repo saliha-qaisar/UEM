@@ -12,7 +12,9 @@ class InventoryInvoice(Timestamp):
     purchase_order = models.ForeignKey("PurchaseOrder", on_delete=models.CASCADE)
     invoice_date = models.DateField()
     amount_due = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
-    payment_status = models.CharField(max_length=100, choices=PAYMENT_STATUS_CHOICES)
+    payment_status = models.CharField(
+        max_length=100, choices=PAYMENT_STATUS_CHOICES, default="Pending"
+    )
 
     class Meta:
         ordering = ["-created_at"]

@@ -153,14 +153,28 @@ class JobViewSet(ModelViewSet):
                     if data.get("prev_job", None):
                         prev_job_id = data.get("prev_job")
                         segregation_type_id = data.get("segregation_type")
-                        segregation_type = get_segregation_type_or_404(segregation_type_id)
-                        prev_job = Job.objects.filter(id=prev_job_id).prefetch_related("employees").first()
+                        segregation_type = get_segregation_type_or_404(
+                            segregation_type_id
+                        )
+                        prev_job = (
+                            Job.objects.filter(id=prev_job_id)
+                            .prefetch_related("employees")
+                            .first()
+                        )
 
-                        if segregation_type.job_type == JobType.FIXED.value and prev_job:
+                        if (
+                            segregation_type.job_type == JobType.FIXED.value
+                            and prev_job
+                        ):
                             data["no_of_hours"] = segregation_type.no_of_hours
                             data["no_of_employees"] = segregation_type.no_of_employees
-                            data["price"] = segregation_type.price_per_unit.first().price
-                        elif segregation_type.job_type == JobType.HOURLY.value and prev_job:
+                            data["price"] = (
+                                segregation_type.price_per_unit.first().price
+                            )
+                        elif (
+                            segregation_type.job_type == JobType.HOURLY.value
+                            and prev_job
+                        ):
                             data["no_of_hours"] = data.get("no_of_hours")
                             data["no_of_employees"] = data.get("no_of_employees")
                             data["price"] = (
@@ -180,7 +194,9 @@ class JobViewSet(ModelViewSet):
                         scheduled_time = datetime.combine(
                             prev_job.booking.date, prev_job.booking.start_time
                         )
-                        scheduled_time = scheduled_time + timedelta(hours=int(prev_job.no_of_hours))
+                        scheduled_time = scheduled_time + timedelta(
+                            hours=int(prev_job.no_of_hours)
+                        )
                     else:
                         if data.get("employees", None):
                             data.pop("employees")
@@ -199,7 +215,9 @@ class JobViewSet(ModelViewSet):
                         data.pop("scheduled_time", None)
                         data["scheduled_time"] = scheduled_time
 
-                        segregation_type = get_segregation_type_or_404(segregation_type_id)
+                        segregation_type = get_segregation_type_or_404(
+                            segregation_type_id
+                        )
 
                         job_type = segregation_type.job_type
 
@@ -216,7 +234,9 @@ class JobViewSet(ModelViewSet):
                             if not check_slots:
                                 raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
 
-                            data["price"] = segregation_type.price_per_unit.first().price
+                            data["price"] = (
+                                segregation_type.price_per_unit.first().price
+                            )
 
                         else:
                             no_of_hours = data.get("no_of_hours")
@@ -264,8 +284,11 @@ class JobViewSet(ModelViewSet):
                                 assign_employees_to_job(
                                     serializer.data,
                                     prev_job,
-                                    segregation_type_id, employees, 
-                                    scheduled_time, int(data["no_of_hours"]), int(data["no_of_employees"])
+                                    segregation_type_id,
+                                    employees,
+                                    scheduled_time,
+                                    int(data["no_of_hours"]),
+                                    int(data["no_of_employees"]),
                                 )
                             else:
                                 worker_assignment_task.delay(
