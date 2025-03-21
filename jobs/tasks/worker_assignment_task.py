@@ -55,8 +55,9 @@ def update_or_remove_employee(slot, employee, decrement=1):
 
             if slot_employee.job_count > 1:
                 slot_employee.job_count -= decrement
-                slot_employee.save()
-                if slot_employee.job_count == 0:
+                if slot_employee.job_count > 1:
+                    slot_employee.save()
+                else:
                     slot_employee.delete()
                     print(f"Removed {employee} from {slot}")
 
