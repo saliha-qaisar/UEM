@@ -24,3 +24,4 @@ class JobResponse(StrEnum):
         "Assigned employees cannot be greater than the number of employees."
     )
     JOB_404_NOT_FOUND = "Job of the specified ID was not found."
+    JOB_400_MORE_WORKERS_REQUIRED = "More workers are required to complete this add-on job. Please ask client to order a separate job."
