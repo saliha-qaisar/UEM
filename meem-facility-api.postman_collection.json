@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "02e22517-5974-4467-946f-0b1c15cab84b",
+		"_postman_id": "3a9c21dd-28b2-4f6e-b81f-1a7555ad179d",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -1646,7 +1646,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_url}}/api/jobs/bookings/"
+						"url": "{{base_user}}/api/jobs/bookings/"
 					},
 					"response": []
 				},
@@ -2463,6 +2463,72 @@
 						"method": "GET",
 						"header": [],
 						"url": "{{base_user}}/api/jobs/jobs/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Job Status",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "Completed",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/jobs/68/update-status/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Feedback and rating",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "feedback",
+									"value": "This is feedback",
+									"type": "text"
+								},
+								{
+									"key": "rating",
+									"value": "9",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/68/update-feedback-and-rating/?feedback=hgdhcgydc&rating=9",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"68",
+								"update-feedback-and-rating",
+								""
+							],
+							"query": [
+								{
+									"key": "feedback",
+									"value": "hgdhcgydc"
+								},
+								{
+									"key": "rating",
+									"value": "9"
+								}
+							]
+						}
 					},
 					"response": []
 				}
@@ -3911,7 +3977,7 @@
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/inventories/order-line-item/"
+								"url": "{{base_user}}/api/inventories/order-line-item/"
 							},
 							"response": []
 						}
