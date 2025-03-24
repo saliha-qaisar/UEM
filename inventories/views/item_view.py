@@ -5,6 +5,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from inventories.filter_sets import ItemFilter
 from rest_framework.permissions import IsAuthenticated
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.views.employee_view import CustomPagination
 
 
 class ItemViewSet(viewsets.ModelViewSet):
@@ -14,3 +15,4 @@ class ItemViewSet(viewsets.ModelViewSet):
     serializer_class = ItemSerializer
     filter_backends = [DjangoFilterBackend]
     filterset_class = ItemFilter
+    pagination_class = CustomPagination
