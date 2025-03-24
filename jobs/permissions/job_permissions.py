@@ -105,3 +105,58 @@ class CanViewEmployeeJobs(BasePermission):
                 return True
 
         return False
+
+
+class CanUpdateJobStatus(BasePermission):
+    """
+    Permission to allow:
+    - Employees can only Update Status of their  own jobs.
+    """
+
+    def has_permission(self, request, view):
+        if request.user and request.user.is_authenticated:
+            if request.user.is_superuser or request.user._get_user_type() in [
+                UserTypes.COORDINATOR,
+                UserTypes.EMPLOYEE,
+                UserTypes.SERVICE_PROVIDER,
+            ]:
+                return True
+
+        return False
+
+    def has_object_permission(self, request, view, obj):
+        if obj.employees.filter(id=request.user.id).exists():
+            return True
+
+        if (
+            request.user.is_superuser
+            or request.user._get_user_type() == UserTypes.COORDINATOR
+        ):
+            return True
+
+        raise PermissionDenied("You do not have permission to perform this action.")
+
+
+class CanUpdateFeedback(BasePermission):
+    """
+    Permission to allow:
+    - Employees can only Update Status of their  own jobs.
+    """
+
+    def has_permission(self, request, view):
+        if request.user and request.user.is_authenticated:
+            if request.user.is_superuser or request.user._get_user_type() in [
+                UserTypes.CLIENT,
+            ]:
+                return True
+
+        return False
+
+    def has_object_permission(self, request, view, obj):
+        if obj.client_id == request.user.id:
+            return True
+
+        if request.user.is_superuser:
+            return True
+
+        raise PermissionDenied("You do not have permission to perform this action.")

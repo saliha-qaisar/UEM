@@ -1666,7 +1666,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_url}}/api/jobs/bookings/"
+						"url": "{{base_user}}/api/jobs/bookings/"
 					},
 					"response": []
 				},
@@ -2483,6 +2483,72 @@
 						"method": "GET",
 						"header": [],
 						"url": "{{base_user}}/api/jobs/jobs/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Job Status",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "Completed",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/jobs/68/update-status/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Feedback and rating",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "feedback",
+									"value": "This is feedback",
+									"type": "text"
+								},
+								{
+									"key": "rating",
+									"value": "9",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/jobs/68/update-feedback-and-rating/?feedback=hgdhcgydc&rating=9",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"jobs",
+								"68",
+								"update-feedback-and-rating",
+								""
+							],
+							"query": [
+								{
+									"key": "feedback",
+									"value": "hgdhcgydc"
+								},
+								{
+									"key": "rating",
+									"value": "9"
+								}
+							]
+						}
 					},
 					"response": []
 				}
@@ -3981,7 +4047,7 @@
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/inventories/order-line-item/"
+								"url": "{{base_user}}/api/inventories/order-line-item/"
 							},
 							"response": []
 						}
