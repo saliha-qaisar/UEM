@@ -23,7 +23,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PurchaseOrder
-        fields = ["id", "order_number", "vendor", "line_items", "total_amount"]
+        fields = "__all__"
 
     def to_representation(self, instance):
         """Customize API response format."""
