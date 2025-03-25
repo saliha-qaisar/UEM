@@ -3550,7 +3550,7 @@
 										},
 										{
 											"key": "name",
-											"value": "This is another item",
+											"value": "pvs pipes",
 											"type": "text"
 										},
 										{
@@ -3590,7 +3590,7 @@
 										},
 										{
 											"key": "minimum_markup",
-											"value": "15",
+											"value": "10",
 											"type": "text"
 										}
 									]
@@ -3843,6 +3843,76 @@
 									}
 								},
 								"url": "http://localhost:8000/api/inventories/purchase-order/"
+							},
+							"response": []
+						},
+						{
+							"name": "Filter Purchase Order",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/inventories/purchase-order/?comapny_name=Test5&page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"purchase-order",
+										""
+									],
+									"query": [
+										{
+											"key": "comapny_name",
+											"value": "Test5"
+										},
+										{
+											"key": "item",
+											"value": "3",
+											"disabled": true
+										},
+										{
+											"key": "order_date",
+											"value": null,
+											"disabled": true
+										},
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "search Purchase order",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/inventories/purchase-order/?search=Pipes&page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"purchase-order",
+										""
+									],
+									"query": [
+										{
+											"key": "search",
+											"value": "Pipes"
+										},
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
 							},
 							"response": []
 						}
