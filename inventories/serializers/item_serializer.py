@@ -13,7 +13,7 @@ class ItemSerializer(serializers.ModelSerializer):
     """
 
     skill_set_details = SkillSerializer(source="skill_set", many=True, read_only=True)
-    category = ItemCategorySerializer(read_only=True)
+
     skill_set = serializers.CharField(write_only=True, required=False)
     batches = BatchSerializer(many=True, read_only=True)
     quantity = serializers.SerializerMethodField()
@@ -53,3 +53,8 @@ class ItemSerializer(serializers.ModelSerializer):
             skills = Skill.objects.filter(id__in=skill_set)
             instance.skill_set.set(skills)
         return instance
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['category'] = ItemCategorySerializer(instance.category).data
+        return representation
