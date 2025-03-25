@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "730dfe15-8ac7-40b5-98bf-78b4eabf9283",
+		"_postman_id": "61461503-0ddd-4258-86df-a979efa22d9e",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -3616,6 +3616,73 @@
 								"url": "{{base_user}}/api/inventories/item/1/"
 							},
 							"response": []
+						},
+						{
+							"name": "Filter Item",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/inventories/item/?category=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"item",
+										""
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1",
+											"disabled": true
+										},
+										{
+											"key": "vendor",
+											"value": "47",
+											"disabled": true
+										},
+										{
+											"key": "quantity",
+											"value": "5",
+											"disabled": true
+										},
+										{
+											"key": "category",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Search Item",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/inventories/item/?search=SN126400",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"item",
+										""
+									],
+									"query": [
+										{
+											"key": "search",
+											"value": "SN126400"
+										}
+									]
+								}
+							},
+							"response": []
 						}
 					]
 				},
@@ -3732,14 +3799,14 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"status\": \"Delivered\",\n  \"line_items\": [\n    {\n      \"id\": 9,\n      \"item\": 1,\n      \"ordered_quantity\": 3,\n      \"receieved_quantity\": 3,\n      \"buying_price\": 500.0,\n      \"markup\": 16,\n      \"barcode\": \"SN12345\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
+									"raw": "{\n  \"status\": \"Partially Recieved\",\n  \"line_items\": [\n    {\n      \"id\": 9,\n      \"item\": 3,\n      \"ordered_quantity\": 7,\n      \"receieved_quantity\": 5,\n      \"buying_price\": 200.0,\n      \"markup\": 16,\n      \"barcode\": \"SN126400\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/inventories/purchase-order/11/"
+								"url": "http://localhost:8000/api/inventories/purchase-order/5/"
 							},
 							"response": []
 						},
