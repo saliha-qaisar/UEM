@@ -56,5 +56,5 @@ class ItemSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['category'] = ItemCategorySerializer(instance.category).data
+        representation["category"] = ItemCategorySerializer(instance.category).data
         return representation
