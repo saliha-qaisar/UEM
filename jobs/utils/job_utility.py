@@ -94,7 +94,17 @@ def get_client_jobs(client_id):
 
 
 def get_jobs_against_job_employees(job_employees):
-    return Job.objects.filter(id__in=job_employees.values_list("job_id", flat=True))
+    return (
+        Job.objects.filter(id__in=job_employees.values_list("job_id", flat=True))
+        .select_related("segregation_type", "segregation_type__category", "booking")
+        .prefetch_related(
+            Prefetch(
+                "jobemployee_set",
+                queryset=JobEmployee.objects.select_related("employee"),
+                to_attr="assigned_employees",
+            )
+        )
+    )
 
 
 def get_job_hours(job):
@@ -176,16 +186,7 @@ def filter_jobs_by_segregation_type_and_employees(segregation_type_id, employee_
 
 
 def get_job_employees_from_employee_id(employee_id):
-    jobs = Job.objects.all().prefetch_related(
-        Prefetch(
-            "jobemployee_set",
-            queryset=JobEmployee.objects.filter(
-                employee_id=employee_id,
-            ),
-            to_attr="job_employees",
-        )
-    )
-    return jobs
+    return JobEmployee.objects.filter(employee_id=employee_id).select_related("job")
 
 
 def get_job_employees_from_employee_id_and_status(employee_id, status):
