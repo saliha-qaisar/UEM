@@ -150,8 +150,10 @@ def get_job_data(job, category_hierarchy, earning=None):
             {
                 "id": employee.employee.id,
                 "name": employee.employee.first_name,
+                "phone_number": str(employee.employee.phone_number),
                 "Count": employee.count,
                 "Status": employee.status,
+                "Cancellation_Reason": employee.cancellation_reason,
             }
             for employee in job.assigned_employees
         ],
