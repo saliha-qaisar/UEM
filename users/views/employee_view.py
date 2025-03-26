@@ -98,17 +98,19 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     pagination_class = CustomPagination
 
     def get_permissions(self):
-        if self.action in EMPLOYEE_PUBLIC_ACTIONS:
+        action = self.action or self.action_map.get(self.request.method.lower())
+
+        if action in EMPLOYEE_PUBLIC_ACTIONS:
             return []
-        if self.action in [GeneralActions.Login]:
+        if action in [GeneralActions.Login]:
             return [IsEmployeeActive()]
-        if self.action in [
+        if action in [
             GeneralActions.Retrieve,
             GeneralActions.List,
             GeneralActions.CREATE,
         ]:
             return [IsAuthenticated(), CanCreateOrViewAllEmployee()]
-        elif self.action in [
+        elif action in [
             GeneralActions.PARTIAL_UPDATE,
             GeneralActions.UPDATE,
             GeneralActions.DESTROY,
@@ -443,7 +445,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=False, methods=["post"], url_path="auth", url_name="auth")
+    @action(detail=False, methods=["get"], url_path="auth", url_name="auth")
     def authenticate_link(self, request, *args, **kwargs):
         token = request.query_params.get("token")
         user_agent = request.headers.get("User-Agent", "").lower()
