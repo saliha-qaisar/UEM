@@ -585,33 +585,8 @@ class JobViewSet(ModelViewSet):
             job_data = []
             for job in jobs:
                 category_hierarchy = get_category_hierarchy(job)
+                job_info = get_job_data(job, category_hierarchy)
 
-                job_info = {
-                    "job_id": job.id,
-                    "category": category_hierarchy[1] if category_hierarchy else None,
-                    "subcategory": (
-                        category_hierarchy[0] if len(category_hierarchy) > 1 else None
-                    ),
-                    "job_type": job.segregation_type.name,
-                    "prev_job": job.prev_job.id if job.prev_job else None,
-                    "employees": [
-                        {
-                            "id": employee.employee.id,
-                            "name": employee.employee.first_name,
-                            "Count": employee.count,
-                            "Status": employee.status,
-                        }
-                        for employee in job.assigned_employees
-                    ],
-                    "client_name": job.client.first_name,
-                    "client_phone_number": str(job.client.phone_number),
-                    "service_type": job.segregation_type.name,
-                    "date": job.booking.date if hasattr(job, "booking") else None,
-                    "start_time": (
-                        job.booking.start_time if hasattr(job, "booking") else None
-                    ),
-                    "status": job.status,
-                }
                 job_data.append(job_info)
 
             return Response({"data": job_data})
@@ -635,38 +610,7 @@ class JobViewSet(ModelViewSet):
                 pk=pk,
             )
             category_hierarchy = get_category_hierarchy(job)
-            job_info = {
-                "job_id": job.id,
-                "category": category_hierarchy[1] if category_hierarchy else None,
-                "subcategory": (
-                    category_hierarchy[0] if len(category_hierarchy) > 1 else None
-                ),
-                "job_type": job.segregation_type.name,
-                "prev_job": job.prev_job.id,
-                "client_name": job.client.first_name,
-                "client_id": job.client.id,
-                "employees": [
-                    {
-                        "id": employee.employee.id,
-                        "name": employee.employee.first_name,
-                        "Count": employee.count,
-                        "Status": employee.status,
-                    }
-                    for employee in job.assigned_employees
-                ],
-                "address": job.address,
-                "date": job.booking.date if hasattr(job, "booking") else None,
-                "start_time": (
-                    job.booking.start_time if hasattr(job, "booking") else None
-                ),
-                "status": job.status,
-                "services_cost": job.price,
-                "estimated_complete_time": (
-                    job.no_of_hours
-                    if job.segregation_type.job_type == JobType.HOURLY.value
-                    else job.segregation_type.no_of_hours
-                ),
-            }
+            job_info = get_job_data(job, category_hierarchy)
 
             return Response({"data": job_info})
         except Exception as e:
@@ -735,7 +679,20 @@ class JobViewSet(ModelViewSet):
     @action(detail=True, methods=["get"], url_path="client-job")
     def client_job(self, request, pk=None):
         try:
-            job = self.get_object()
+            job = get_object_or_404(
+                self.get_queryset()
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
+                .prefetch_related(
+                    Prefetch(
+                        "jobemployee_set",
+                        queryset=JobEmployee.objects.select_related("employee"),
+                        to_attr="assigned_employees",
+                    )
+                ),
+                pk=pk,
+            )
 
             if job.status not in CLIENT_VALID_STATUSES:
                 return Response({"data": {}})
@@ -750,7 +707,20 @@ class JobViewSet(ModelViewSet):
     @action(detail=True, methods=["get"], url_path="employee-job")
     def employee_job(self, request, pk=None):
         try:
-            job = self.get_object()
+            job = get_object_or_404(
+                self.get_queryset()
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
+                .prefetch_related(
+                    Prefetch(
+                        "jobemployee_set",
+                        queryset=JobEmployee.objects.select_related("employee"),
+                        to_attr="assigned_employees",
+                    )
+                ),
+                pk=pk,
+            )
             job_employee = JobEmployee.objects.filter(job=job).first()
 
             if job_employee.status not in EMPLOYEE_VALID_STATUSES:
