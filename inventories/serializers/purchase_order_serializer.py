@@ -23,7 +23,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PurchaseOrder
-        fields = ["id", "order_number", "vendor", "line_items", "total_amount"]
+        fields = "__all__"
 
     def to_representation(self, instance):
         """Customize API response format."""
@@ -102,10 +102,14 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         """Update an existing PurchaseOrder."""
         line_items_data = validated_data.pop("line_items", None)
-        validated_data.pop("status", None)
+        status = validated_data.get("status", None)
+
         instance = super().update(instance, validated_data)
 
-        if instance.status == OrderStatus.Received and line_items_data:
+        if (
+            instance.status == OrderStatus.Received
+            or instance.status == OrderStatus.Partially_Received
+        ) and line_items_data:
             self.handle_delivered_status(instance, line_items_data)
 
         return instance
