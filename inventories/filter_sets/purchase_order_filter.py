@@ -29,4 +29,4 @@ class PurchaseOrderFilter(filters.FilterSet):
         Filters Purchase order by vendor company name.
         """
 
-        return queryset.filter(line_items__item__id=value)
+        return queryset.filter(line_items__item__name=value)

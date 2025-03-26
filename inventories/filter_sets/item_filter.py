@@ -12,6 +12,10 @@ class ItemFilter(filters.FilterSet):
         method="filter_by_quantity",
         label="Filter by items quantity available",
     )
+    category = filters.CharFilter(
+        method="filter_by_category",
+        label="Filter by items quantity available",
+    )
 
     class Meta:
         model = Item
@@ -31,12 +35,19 @@ class ItemFilter(filters.FilterSet):
     #         & Q(instances__assigned_items__is_system=False)
     #         & Q(instances__assigned_items__job__isnull=True)
     #     )
+    def filter_by_category(self, queryset, name, value):
+        """
+        Filters items by vendor related to the inventory.
+        """
+        # Filter based on the vendor related to the Inventory model in the Batch model
+        return queryset.filter(category__name=value)
+
     def filter_by_vendor(self, queryset, name, value):
         """
         Filters items by vendor related to the inventory.
         """
         # Filter based on the vendor related to the Inventory model in the Batch model
-        return queryset.filter(batches__inventory__vendor__id=value)
+        return queryset.filter(batches__inventory__vendor__company_name=value)
 
     def filter_by_quantity(self, queryset, name, value):
         """
