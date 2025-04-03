@@ -137,6 +137,14 @@ def get_job_data(job, category_hierarchy, earning=None):
     seegregation_object["type"] = job.segregation_type.job_type
     seegregation_object["no_of_employees"] = job.segregation_type.no_of_employees
     seegregation_object["no_of_hours"] = job.segregation_type.no_of_hours
+    from users.models.service_provider import ServiceProvider
+
+    for i, job_employee in enumerate(job.assigned_employees):
+        employee = job_employee.employee
+        if employee._get_user_type() == UserTypes.SERVICE_PROVIDER.value:
+            service_provider = ServiceProvider.objects.get(id=employee.id)
+            job.assigned_employees[i].employee = service_provider
+
     job_info = {
         "job_id": job.id,
         "category": category_hierarchy[1] if category_hierarchy else None,
@@ -161,6 +169,13 @@ def get_job_data(job, category_hierarchy, earning=None):
                 "id": employee.employee.id,
                 "name": employee.employee.first_name,
                 "phone_number": str(employee.employee.phone_number),
+                "employee_type": employee.employee._get_user_type(),
+                "company_name": (
+                    employee.employee.company_name
+                    if employee.employee._get_user_type()
+                    == UserTypes.SERVICE_PROVIDER.value
+                    else None
+                ),
                 "Count": employee.count,
                 "Status": employee.status,
                 "Cancellation_Reason": employee.cancellation_reason,
@@ -173,6 +188,8 @@ def get_job_data(job, category_hierarchy, earning=None):
         "no_of_employees": job.no_of_employees,
         "no_of_hours": job.no_of_hours,
         "additional_notes": job.additional_notes,
+        "feedback": job.feedback,
+        "rating": job.rating,
     }
     return job_info
 

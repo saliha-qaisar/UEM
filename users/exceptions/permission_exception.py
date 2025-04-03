@@ -14,9 +14,7 @@ def custom_exception_handler(exc, context):
     """
 
     response = exception_handler(exc, context)
-    if isinstance(exc, AuthenticationFailed):
-        response = Response({"error": str(exc)}, status=status.HTTP_401_UNAUTHORIZED)
-    elif isinstance(exc, NotAuthenticated):
+    if isinstance(exc, AuthenticationFailed) or isinstance(exc, NotAuthenticated):
         response = Response({"error": str(exc)}, status=status.HTTP_401_UNAUTHORIZED)
     elif isinstance(exc, PermissionDenied):
         response = Response({"error": str(exc)}, status=status.HTTP_403_FORBIDDEN)
