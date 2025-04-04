@@ -8,8 +8,11 @@ from users.enums import VendorResponse
 from users.authentications import UserLoggedInAuthentication
 from users.permissions import VendorPermission
 from rest_framework.permissions import IsAuthenticated
+from django_filters.rest_framework import DjangoFilterBackend
 
 from users.views.employee_view import CustomPagination
+from rest_framework.filters import SearchFilter
+from users.filter_sets import VendorFilter
 
 
 class VendorViewSet(viewsets.ModelViewSet):
@@ -17,6 +20,9 @@ class VendorViewSet(viewsets.ModelViewSet):
     serializer_class = VendorSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, VendorPermission]
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    filterset_class = VendorFilter
+    search_fields = ["company_name", "vat_number", "crn", "iban", "email", "first_name"]
     pagination_class = CustomPagination
 
     def create(self, request, *args, **kwargs):

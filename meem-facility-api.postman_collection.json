@@ -1556,14 +1556,6 @@
 								"header": []
 							},
 							"response": []
-						},
-						{
-							"name": "New Request",
-							"request": {
-								"method": "GET",
-								"header": []
-							},
-							"response": []
 						}
 					]
 				},
@@ -3699,7 +3691,7 @@
 								"method": "GET",
 								"header": [],
 								"url": {
-									"raw": "{{base_user}}/api/inventories/item/?vendor=Test5&category=Clothing 2",
+									"raw": "{{base_user}}/api/inventories/item/?category=1",
 									"host": [
 										"{{base_user}}"
 									],
@@ -3717,7 +3709,8 @@
 										},
 										{
 											"key": "vendor",
-											"value": "Test5"
+											"value": "47",
+											"disabled": true
 										},
 										{
 											"key": "quantity",
@@ -3726,7 +3719,7 @@
 										},
 										{
 											"key": "category",
-											"value": "Clothing 2"
+											"value": "1"
 										}
 									]
 								}
