@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "730dfe15-8ac7-40b5-98bf-78b4eabf9283",
+		"_postman_id": "61461503-0ddd-4258-86df-a979efa22d9e",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -253,7 +253,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"username\": \"coordinator@gmail.com\",\n    \"password\": \"Dev123456$\"\n}",
+									"raw": "{\n    \"username\": \"isqqaisar@gmail.com\",\n    \"password\": \"Dev123456$\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -288,6 +288,14 @@
 									}
 								},
 								"url": "http://localhost:8000/api/users/coordinator/14/"
+							},
+							"response": []
+						},
+						{
+							"name": "New Request",
+							"request": {
+								"method": "GET",
+								"header": []
 							},
 							"response": []
 						}
@@ -770,14 +778,14 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923098685000\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923094147421\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/users/employee/login/",
+								"url": "{{base_user}}/api/users/employee/login/",
 								"description": "Generated from cURL: curl -X POST http://localhost:8000/login/worker/ \\\n     -H \"Content-Type: application/json\" \\\n     -d '{\n           \"phone_number\": \"1234567890\"\n         }'\n"
 							},
 							"response": []
@@ -841,22 +849,22 @@
 										},
 										{
 											"key": "first_name",
-											"value": "Saliha_qa_101_Carpenter_Tech",
+											"value": "John",
 											"type": "text"
 										},
 										{
 											"key": "last_name",
-											"value": "Qaisar",
+											"value": "Doe",
 											"type": "text"
 										},
 										{
 											"key": "gender",
-											"value": "Female",
+											"value": "Male",
 											"type": "text"
 										},
 										{
 											"key": "effective_date",
-											"value": "2025-02-25",
+											"value": "2025-03-25",
 											"type": "text"
 										},
 										{
@@ -872,7 +880,7 @@
 										},
 										{
 											"key": "skills",
-											"value": "[7,6]",
+											"value": "[1]",
 											"type": "text"
 										},
 										{
@@ -932,7 +940,7 @@
 										}
 									]
 								},
-								"url": "http://localhost:8000/api/users/employee/"
+								"url": "{{base_user}}/api/users/employee/"
 							},
 							"response": []
 						},
@@ -1510,6 +1518,52 @@
 								}
 							},
 							"response": []
+						},
+						{
+							"name": "Search vendor",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/users/vendor/?page=1&search",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"vendor",
+										""
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "search",
+											"value": null
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Filter Vendor",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
+						},
+						{
+							"name": "New Request",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
 						}
 					]
 				},
@@ -1972,8 +2026,9 @@
 								},
 								{
 									"key": "status",
-									"value": "Completed",
-									"type": "text"
+									"value": "",
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "attachments[1][media]",
@@ -1994,12 +2049,12 @@
 								},
 								{
 									"key": "additional_notes",
-									"value": "This job is created from postman to check",
+									"value": "Need Urgently",
 									"type": "text"
 								},
 								{
 									"key": "client",
-									"value": "31",
+									"value": "3",
 									"type": "text"
 								},
 								{
@@ -2010,17 +2065,17 @@
 								},
 								{
 									"key": "segregation_type",
-									"value": "3",
+									"value": "1",
 									"type": "text"
 								},
 								{
 									"key": "scheduled_time",
-									"value": "1741857300000",
+									"value": "1743179400000",
 									"type": "text"
 								},
 								{
 									"key": "address",
-									"value": "Allama Iqbal, T",
+									"value": "Allama Iqbal, Town,Lahore,Pakistan",
 									"type": "text"
 								},
 								{
@@ -2045,7 +2100,7 @@
 								}
 							]
 						},
-						"url": "{{base_user}}/api/jobs/jobs/"
+						"url": "{{base_user}}/api/jobs/"
 					},
 					"response": []
 				},
@@ -2119,7 +2174,7 @@
 								}
 							]
 						},
-						"url": "{{base_url}}/api/jobs/jobs/5/"
+						"url": "{{base_url}}/api/jobs/5/"
 					},
 					"response": []
 				},
@@ -2193,7 +2248,7 @@
 								}
 							]
 						},
-						"url": "{{base_url}}/api/jobs/jobs/5/"
+						"url": "{{base_url}}/api/jobs/5/"
 					},
 					"response": []
 				},
@@ -2203,13 +2258,12 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-type/?job_sub_category_type_id=53",
+							"raw": "{{base_user}}/api/jobs/get-jobs-against-type/?job_sub_category_type_id=53",
 							"host": [
 								"{{base_user}}"
 							],
 							"path": [
 								"api",
-								"jobs",
 								"jobs",
 								"get-jobs-against-type",
 								""
@@ -2230,13 +2284,12 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-sub-category/?job_sub_category_id=71",
+							"raw": "{{base_user}}/api/jobs/get-jobs-against-sub-category/?job_sub_category_id=71",
 							"host": [
 								"{{base_user}}"
 							],
 							"path": [
 								"api",
-								"jobs",
 								"jobs",
 								"get-jobs-against-sub-category",
 								""
@@ -2257,13 +2310,12 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/jobs/get-jobs-against-category/?job_category_id=63",
+							"raw": "{{base_user}}/api/jobs/get-jobs-against-category/?job_category_id=63",
 							"host": [
 								"{{base_user}}"
 							],
 							"path": [
 								"api",
-								"jobs",
 								"jobs",
 								"get-jobs-against-category",
 								""
@@ -2290,37 +2342,40 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/api/jobs/jobs/client-jobs/?client_id=6&status=Employee Accepted&category=electrician&start_date=2025-02-28&employee_names=employee plumber",
+							"raw": "{{base_user}}/api/jobs/client-jobs/?client_id=31",
 							"host": [
-								"{{base_url}}"
+								"{{base_user}}"
 							],
 							"path": [
 								"api",
-								"jobs",
 								"jobs",
 								"client-jobs",
 								""
 							],
 							"query": [
 								{
-									"key": "client_id",
-									"value": "6"
-								},
-								{
 									"key": "status",
-									"value": "Employee Accepted"
+									"value": "Completed",
+									"disabled": true
 								},
 								{
 									"key": "category",
-									"value": "electrician"
+									"value": "electrician",
+									"disabled": true
 								},
 								{
 									"key": "start_date",
-									"value": "2025-02-28"
+									"value": "2025-02-28",
+									"disabled": true
 								},
 								{
 									"key": "employee_names",
-									"value": "employee plumber"
+									"value": "employee plumber",
+									"disabled": true
+								},
+								{
+									"key": "client_id",
+									"value": "31"
 								}
 							]
 						}
@@ -2339,22 +2394,25 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/jobs/1/client-job/?client_id=6",
+							"raw": "{{base_user}}/api/jobs/68/client-job/?client_id=31&page=1",
 							"host": [
 								"{{base_user}}"
 							],
 							"path": [
 								"api",
 								"jobs",
-								"jobs",
-								"1",
+								"68",
 								"client-job",
 								""
 							],
 							"query": [
 								{
 									"key": "client_id",
-									"value": "6"
+									"value": "31"
+								},
+								{
+									"key": "page",
+									"value": "1"
 								}
 							]
 						}
@@ -2372,7 +2430,23 @@
 								"type": "text"
 							}
 						],
-						"url": "{{base_user}}/api/jobs/jobs/"
+						"url": {
+							"raw": "{{base_user}}/api/jobs/?page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
 					},
 					"response": []
 				},
@@ -2381,7 +2455,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/jobs/1/"
+						"url": "{{base_user}}/api/jobs/1/"
 					},
 					"response": []
 				},
@@ -2397,22 +2471,21 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/jobs/1/employee-job/?employee_id=3",
+							"raw": "{{base_user}}/api/jobs/68/employee-job/?employee_id=7",
 							"host": [
 								"{{base_user}}"
 							],
 							"path": [
 								"api",
 								"jobs",
-								"jobs",
-								"1",
+								"68",
 								"employee-job",
 								""
 							],
 							"query": [
 								{
 									"key": "employee_id",
-									"value": "3"
+									"value": "7"
 								}
 							]
 						}
@@ -2425,28 +2498,32 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_url}}/api/jobs/jobs/employee-jobs?employee_id=3&start_date=2025-03-05&status=postactive",
+							"raw": "{{base_user}}/api/jobs/employee-jobs?employee_id=7&start_date=2025-03-19&page=1",
 							"host": [
-								"{{base_url}}"
+								"{{base_user}}"
 							],
 							"path": [
 								"api",
-								"jobs",
 								"jobs",
 								"employee-jobs"
 							],
 							"query": [
 								{
 									"key": "employee_id",
-									"value": "3"
+									"value": "7"
 								},
 								{
 									"key": "start_date",
-									"value": "2025-03-05"
+									"value": "2025-03-19"
 								},
 								{
 									"key": "status",
-									"value": "postactive"
+									"value": "postactive",
+									"disabled": true
+								},
+								{
+									"key": "page",
+									"value": "1"
 								}
 							]
 						}
@@ -2473,7 +2550,7 @@
 								}
 							]
 						},
-						"url": "{{base_user}}/api/jobs/jobs/repeat-job/"
+						"url": "{{base_user}}/api/jobs/repeat-job/"
 					},
 					"response": []
 				},
@@ -2482,7 +2559,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/jobs/"
+						"url": "{{base_user}}/api/jobs/70"
 					},
 					"response": []
 				},
@@ -2501,7 +2578,7 @@
 								}
 							]
 						},
-						"url": "{{base_user}}/api/jobs/jobs/68/update-status/"
+						"url": "{{base_user}}/api/jobs/68/update-status/"
 					},
 					"response": []
 				},
@@ -2515,24 +2592,23 @@
 							"formdata": [
 								{
 									"key": "feedback",
-									"value": "This is feedback",
+									"value": "This is feedback updated",
 									"type": "text"
 								},
 								{
 									"key": "rating",
-									"value": "9",
+									"value": "3",
 									"type": "text"
 								}
 							]
 						},
 						"url": {
-							"raw": "{{base_user}}/api/jobs/jobs/68/update-feedback-and-rating/?feedback=hgdhcgydc&rating=9",
+							"raw": "{{base_user}}/api/jobs/68/update-feedback-and-rating/?feedback=hgdhcgydc&rating=9",
 							"host": [
 								"{{base_user}}"
 							],
 							"path": [
 								"api",
-								"jobs",
 								"jobs",
 								"68",
 								"update-feedback-and-rating",
@@ -2915,7 +2991,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n        \"name\": \"Electri\",\n        \"description\": \"hello world\",\n        \"is_active\": true\n    }\n\n",
+							"raw": "{\n        \"name\": \"Cleaner\",\n        \"description\": \"clean everything\",\n        \"is_active\": true\n    }\n\n",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3550,7 +3626,7 @@
 										},
 										{
 											"key": "name",
-											"value": "This is another item",
+											"value": "pvs pipes",
 											"type": "text"
 										},
 										{
@@ -3590,7 +3666,7 @@
 										},
 										{
 											"key": "minimum_markup",
-											"value": "15",
+											"value": "10",
 											"type": "text"
 										}
 									]
@@ -3614,6 +3690,72 @@
 									}
 								},
 								"url": "{{base_user}}/api/inventories/item/1/"
+							},
+							"response": []
+						},
+						{
+							"name": "Filter Item",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/inventories/item/?vendor=Test5&category=Clothing 2",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"item",
+										""
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1",
+											"disabled": true
+										},
+										{
+											"key": "vendor",
+											"value": "Test5"
+										},
+										{
+											"key": "quantity",
+											"value": "5",
+											"disabled": true
+										},
+										{
+											"key": "category",
+											"value": "Clothing 2"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Search Item",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/inventories/item/?search=SN126400",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"item",
+										""
+									],
+									"query": [
+										{
+											"key": "search",
+											"value": "SN126400"
+										}
+									]
+								}
 							},
 							"response": []
 						}
@@ -3732,14 +3874,14 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"status\": \"Delivered\",\n  \"line_items\": [\n    {\n      \"id\": 9,\n      \"item\": 1,\n      \"ordered_quantity\": 3,\n      \"receieved_quantity\": 3,\n      \"buying_price\": 500.0,\n      \"markup\": 16,\n      \"barcode\": \"SN12345\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
+									"raw": "{\n  \"status\": \"Partially Recieved\",\n  \"line_items\": [\n    {\n      \"id\": 9,\n      \"item\": 3,\n      \"ordered_quantity\": 7,\n      \"receieved_quantity\": 5,\n      \"buying_price\": 200.0,\n      \"markup\": 16,\n      \"barcode\": \"SN126400\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/inventories/purchase-order/11/"
+								"url": "http://localhost:8000/api/inventories/purchase-order/5/"
 							},
 							"response": []
 						},
@@ -3768,7 +3910,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"vendor\": 47,\n  \"order_number\":\"P012345\",\n  \"order_date\": \"2025-03-22\",\n  \"expected_delivery_date\": \"2025-03-28\",\n  \"line_items\": [\n    {\n      \"item\": 1,\n      \"ordered_quantity\": 3,\n      \"buying_price\": 500.0\n    },\n    {\n      \"item\": 2,\n      \"ordered_quantity\": 8,\n      \"buying_price\": 200.0\n    }\n  ]\n}",
+									"raw": "{\n  \"vendor\": 47,\n  \"order_number\":\"P012348\",\n  \"order_date\": \"2025-03-29\",\n  \"expected_delivery_date\": \"2025-06-13\",\n  \"line_items\": [\n    {\n      \"item\": 3,\n      \"ordered_quantity\": 7,\n      \"buying_price\": 200.0\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -3776,6 +3918,76 @@
 									}
 								},
 								"url": "http://localhost:8000/api/inventories/purchase-order/"
+							},
+							"response": []
+						},
+						{
+							"name": "Filter Purchase Order",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/inventories/purchase-order/?comapny_name=Test5&page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"purchase-order",
+										""
+									],
+									"query": [
+										{
+											"key": "comapny_name",
+											"value": "Test5"
+										},
+										{
+											"key": "item",
+											"value": "3",
+											"disabled": true
+										},
+										{
+											"key": "order_date",
+											"value": null,
+											"disabled": true
+										},
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "search Purchase order",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/inventories/purchase-order/?search=Pipes&page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"purchase-order",
+										""
+									],
+									"query": [
+										{
+											"key": "search",
+											"value": "Pipes"
+										},
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
 							},
 							"response": []
 						}
