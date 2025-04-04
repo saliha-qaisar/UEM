@@ -583,11 +583,17 @@ class JobViewSet(ModelViewSet):
             )
 
             job_data = []
-            for job in jobs:
-                category_hierarchy = get_category_hierarchy(job)
-                job_info = get_job_data(job, category_hierarchy)
+            page = self.paginate_queryset(jobs)
 
-                job_data.append(job_info)
+            if page is not None:
+                job_data = [
+                    get_job_data(job, get_category_hierarchy(job)) for job in page
+                ]
+                return self.get_paginated_response(job_data)
+
+            job_data = [
+                get_job_data(job, get_category_hierarchy(job)) for job in jobs
+            ]
 
             return Response({"data": job_data})
         except Exception as e:
@@ -667,10 +673,17 @@ class JobViewSet(ModelViewSet):
             filtered_jobs = self.filter_queryset(jobs)
 
             job_data = []
-            for job in filtered_jobs:
-                category_hierarchy = get_category_hierarchy(job)
-                job_info = get_job_data(job, category_hierarchy)
-                job_data.append(job_info)
+            page = self.paginate_queryset(filtered_jobs)
+            if page is not None:
+                job_data = [
+                    get_job_data(job, get_category_hierarchy(job)) for job in page
+                ]
+                return self.get_paginated_response(job_data)
+
+            # If pagination is not applied
+            job_data = [
+                get_job_data(job, get_category_hierarchy(job)) for job in filtered_jobs
+            ]
 
             return Response({"data": job_data})
         except Exception as e:
@@ -744,11 +757,18 @@ class JobViewSet(ModelViewSet):
             filtered_jobs = get_jobs_against_job_employees(filtered_job_employees)
             job_data = []
 
-            for job in filtered_jobs:
-                earning = get_employee_earning_against_job(job, employee_id)
-                category_hierarchy = get_category_hierarchy(job)
-                job_info = get_job_data(job, category_hierarchy, earning)
-                job_data.append(job_info)
+            page = self.paginate_queryset(filtered_jobs)
+            if page is not None:
+                job_data = [
+                    get_job_data(job, get_category_hierarchy(job), get_employee_earning_against_job(job, employee_id))
+                    for job in page
+                ]
+                return self.get_paginated_response(job_data)
+
+            job_data = [
+                get_job_data(job, get_category_hierarchy(job), get_employee_earning_against_job(job, employee_id))
+                for job in filtered_jobs
+            ]
 
             return Response({"data": job_data})
         except Exception as e:
