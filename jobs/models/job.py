@@ -27,6 +27,7 @@ class JobEmployee(models.Model):
         choices=EMPLOYEE_JOB_STATUS_CHOICES,
         default=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
     )
+    cancellation_reason = models.CharField(max_length=100, null=True, blank=True)
 
     class Meta:
         unique_together = ("job", "employee")

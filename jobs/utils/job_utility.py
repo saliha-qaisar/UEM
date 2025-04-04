@@ -81,13 +81,30 @@ def get_client_jobs(client_id):
     jobs = (
         Job.objects.filter(client=client, status__in=CLIENT_VALID_STATUSES)
         .select_related("segregation_type", "segregation_type__category", "booking")
-        .prefetch_related("employees")
+        .prefetch_related(
+            Prefetch(
+                "jobemployee_set",
+                queryset=JobEmployee.objects.select_related("employee"),
+                to_attr="assigned_employees",
+            )
+        )
     )
+
     return jobs
 
 
 def get_jobs_against_job_employees(job_employees):
-    return Job.objects.filter(id__in=job_employees.values_list("job_id", flat=True))
+    return (
+        Job.objects.filter(id__in=job_employees.values_list("job_id", flat=True))
+        .select_related("segregation_type", "segregation_type__category", "booking")
+        .prefetch_related(
+            Prefetch(
+                "jobemployee_set",
+                queryset=JobEmployee.objects.select_related("employee"),
+                to_attr="assigned_employees",
+            )
+        )
+    )
 
 
 def get_job_hours(job):
@@ -114,11 +131,26 @@ def get_employee_earning_against_job(job, employee_id):
 
 
 def get_job_data(job, category_hierarchy, earning=None):
+    seegregation_object = {}
+
+    seegregation_object["name"] = job.segregation_type.name
+    seegregation_object["type"] = job.segregation_type.job_type
+    seegregation_object["no_of_employees"] = job.segregation_type.no_of_employees
+    seegregation_object["no_of_hours"] = job.segregation_type.no_of_hours
+    from users.models.service_provider import ServiceProvider
+
+    for i, job_employee in enumerate(job.assigned_employees):
+        employee = job_employee.employee
+        if employee._get_user_type() == UserTypes.SERVICE_PROVIDER.value:
+            service_provider = ServiceProvider.objects.get(id=employee.id)
+            job.assigned_employees[i].employee = service_provider
+
     job_info = {
         "job_id": job.id,
         "category": category_hierarchy[1] if category_hierarchy else None,
         "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
-        "price": job.price,
+        "price": job.price if job.price else None,
+        "job_type": seegregation_object,
         "address": job.address,
         "status": (
             "Upcoming"
@@ -131,13 +163,33 @@ def get_job_data(job, category_hierarchy, earning=None):
         "employee_count": job.employees.count(),
         "earnings": (earning if job.status == JobStatus.COMPLETED.value else None),
         "estimated_complete_time": get_job_hours(job),
+        "prev_job": job.prev_job.id if job.prev_job else None,
         "employees": [
             {
-                "first_name": employee.first_name,
-                "phone_number": str(employee.phone_number),
+                "id": employee.employee.id,
+                "name": employee.employee.first_name,
+                "phone_number": str(employee.employee.phone_number),
+                "employee_type": employee.employee._get_user_type(),
+                "company_name": (
+                    employee.employee.company_name
+                    if employee.employee._get_user_type()
+                    == UserTypes.SERVICE_PROVIDER.value
+                    else None
+                ),
+                "Count": employee.count,
+                "Status": employee.status,
+                "Cancellation_Reason": employee.cancellation_reason,
             }
-            for employee in job.employees.all()
+            for employee in job.assigned_employees
         ],
+        "client_id": job.client.id,
+        "client_name": job.client.first_name,
+        "client_phone_number": str(job.client.phone_number),
+        "no_of_employees": job.no_of_employees,
+        "no_of_hours": job.no_of_hours,
+        "additional_notes": job.additional_notes,
+        "feedback": job.feedback,
+        "rating": job.rating,
     }
     return job_info
 
