@@ -158,6 +158,9 @@ def get_job_data(job, category_hierarchy, earning=None):
             or job.status == JobStatus.ESCALATED_TO_COORDINATOR.value
             else job.status
         ),
+        "status_update_time": (
+            job.status_updated_at if job.status_updated_at else None
+        ),
         "date": job.booking.date if hasattr(job, "booking") else None,
         "start_time": (job.booking.start_time if hasattr(job, "booking") else None),
         "employee_count": job.employees.count(),

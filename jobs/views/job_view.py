@@ -591,9 +591,7 @@ class JobViewSet(ModelViewSet):
                 ]
                 return self.get_paginated_response(job_data)
 
-            job_data = [
-                get_job_data(job, get_category_hierarchy(job)) for job in jobs
-            ]
+            job_data = [get_job_data(job, get_category_hierarchy(job)) for job in jobs]
 
             return Response({"data": job_data})
         except Exception as e:
@@ -760,13 +758,21 @@ class JobViewSet(ModelViewSet):
             page = self.paginate_queryset(filtered_jobs)
             if page is not None:
                 job_data = [
-                    get_job_data(job, get_category_hierarchy(job), get_employee_earning_against_job(job, employee_id))
+                    get_job_data(
+                        job,
+                        get_category_hierarchy(job),
+                        get_employee_earning_against_job(job, employee_id),
+                    )
                     for job in page
                 ]
                 return self.get_paginated_response(job_data)
 
             job_data = [
-                get_job_data(job, get_category_hierarchy(job), get_employee_earning_against_job(job, employee_id))
+                get_job_data(
+                    job,
+                    get_category_hierarchy(job),
+                    get_employee_earning_against_job(job, employee_id),
+                )
                 for job in filtered_jobs
             ]
 
