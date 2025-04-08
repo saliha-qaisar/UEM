@@ -7,7 +7,7 @@ from jobs.models import Job, JobEmployee
 
 
 class JobFilter(django_filters.FilterSet):
-    status = django_filters.CharFilter(field_name="status")
+    status = django_filters.BaseInFilter(field_name="status", lookup_expr="in")
     start_date = django_filters.DateFilter(
         field_name="booking__date", lookup_expr="exact"
     )
