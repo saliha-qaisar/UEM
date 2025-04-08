@@ -102,6 +102,12 @@ class CustomPagination(PageNumberPagination):
             }
         )
 
+    def get_previous_link(self):
+        if self.page.number == 2:
+            base_url = self.request.build_absolute_uri(self.request.path)
+            return f"{base_url}?page=1"
+        return super().get_previous_link()
+
 
 class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.filter(serviceprovider__isnull=True)
