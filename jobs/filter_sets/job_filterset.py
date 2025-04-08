@@ -7,7 +7,7 @@ from jobs.models import Job, JobEmployee
 
 
 class JobFilter(django_filters.FilterSet):
-    status = django_filters.CharFilter(field_name="status")
+    status = django_filters.BaseInFilter(field_name="status", lookup_expr="in")
     start_date = django_filters.DateFilter(
         field_name="booking__date", lookup_expr="exact"
     )
@@ -16,9 +16,7 @@ class JobFilter(django_filters.FilterSet):
 
     # TODO Will have to handle for dynamic depth
     def filter_by_category(self, queryset, name, value):
-        return queryset.filter(
-            Q(segregation_type__category__parent_category__name=value)
-        )
+        return queryset.filter(Q(segregation_type__name=value))
 
     def filter_by_employee_names(self, queryset, name, value):
         names = value.split(",")

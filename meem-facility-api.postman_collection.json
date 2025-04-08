@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "61461503-0ddd-4258-86df-a979efa22d9e",
+		"_postman_id": "ae67ba2f-eb97-4d17-bdda-a00d832270db",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -146,7 +146,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398712\",\n    \"first_name\": \"usama_2\",\n    \"last_name\": \"bilal\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014398713\",\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -163,6 +163,127 @@
 								"method": "GET",
 								"header": [],
 								"url": "{{base_user}}/api/users/client/"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Client",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "phone_number",
+											"value": "+923014398729",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "first_name",
+											"value": "Jennn00000",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "last_name",
+											"value": "Doe",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "status",
+											"value": "Inactive",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/client/11/"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Client",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": "{{base_user}}/api/users/client/11/"
+							},
+							"response": []
+						},
+						{
+							"name": "Filter Client",
+							"protocolProfileBehavior": {
+								"disableBodyPruning": true
+							},
+							"request": {
+								"method": "GET",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "first_name",
+											"value": "usama_2",
+											"type": "text"
+										}
+									]
+								},
+								"url": {
+									"raw": "{{base_user}}/api/users/client/?status=Inactive",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"client",
+										""
+									],
+									"query": [
+										{
+											"key": "first_name",
+											"value": "usama_2",
+											"disabled": true
+										},
+										{
+											"key": "last_name",
+											"value": null,
+											"disabled": true
+										},
+										{
+											"key": "status",
+											"value": "Inactive"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Search Client",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/users/client/?search=Joh",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"client",
+										""
+									],
+									"query": [
+										{
+											"key": "search",
+											"value": "Joh"
+										}
+									]
+								}
 							},
 							"response": []
 						}
@@ -295,7 +416,8 @@
 							"name": "New Request",
 							"request": {
 								"method": "GET",
-								"header": []
+								"header": [],
+								"url": ""
 							},
 							"response": []
 						}
@@ -1379,7 +1501,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\":\"+923164686642\",\n    \"otp\":\"742313\"\n}",
+									"raw": "{\n    \"phone_number\":\"+923014398713\",\n    \"otp\":\"855101\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -1553,7 +1675,8 @@
 							"name": "Filter Vendor",
 							"request": {
 								"method": "GET",
-								"header": []
+								"header": [],
+								"url": ""
 							},
 							"response": []
 						}
@@ -2334,7 +2457,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/client-jobs/?client_id=31",
+							"raw": "{{base_user}}/api/jobs/client-jobs/?status=Completed,Cancelled&client_id=9&page=1",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2347,8 +2470,7 @@
 							"query": [
 								{
 									"key": "status",
-									"value": "Completed",
-									"disabled": true
+									"value": "Completed,Cancelled"
 								},
 								{
 									"key": "category",
@@ -2367,7 +2489,11 @@
 								},
 								{
 									"key": "client_id",
-									"value": "31"
+									"value": "9"
+								},
+								{
+									"key": "page",
+									"value": "1"
 								}
 							]
 						}
@@ -2386,7 +2512,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/68/client-job/?client_id=31&page=1",
+							"raw": "{{base_user}}/api/jobs/68/client-job/?client_id=9",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2400,11 +2526,12 @@
 							"query": [
 								{
 									"key": "client_id",
-									"value": "31"
+									"value": "9"
 								},
 								{
 									"key": "page",
-									"value": "1"
+									"value": "1",
+									"disabled": true
 								}
 							]
 						}
@@ -2551,7 +2678,23 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/70"
+						"url": {
+							"raw": "{{base_user}}/api/jobs/?page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
 					},
 					"response": []
 				},
@@ -2983,7 +3126,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n        \"name\": \"Cleaner\",\n        \"description\": \"clean everything\",\n        \"is_active\": true\n    }\n\n",
+							"raw": "{\n        \"name\": \"Carpenter\",\n        \"description\": \"clean everything\",\n        \"is_active\": true\n    }\n\n",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3088,7 +3231,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/users/skill/?name=Plumber,Technician",
+							"raw": "{{base_user}}/api/users/skill/?name=Plumber,Electrician",
 							"host": [
 								"{{base_user}}"
 							],
@@ -3101,7 +3244,7 @@
 							"query": [
 								{
 									"key": "name",
-									"value": "Plumber,Technician"
+									"value": "Plumber,Electrician"
 								}
 							]
 						}
@@ -3489,6 +3632,15 @@
 								}
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get segregationn Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/segregationtype/"
 					},
 					"response": []
 				}

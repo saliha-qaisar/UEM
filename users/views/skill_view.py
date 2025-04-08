@@ -13,6 +13,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
 from users.filter_sets import SkillFilter
 from users.enums import SkillResponse
+from users.views.employee_view import CustomPagination
 
 
 class SkillViewSet(ModelViewSet):
@@ -23,6 +24,7 @@ class SkillViewSet(ModelViewSet):
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = ["name", "description"]
     filterset_class = SkillFilter
+    pagination_class = CustomPagination
 
     def get_permissions(self):
         if self.action in SKILL_PRIVATE_ACTIONS:
