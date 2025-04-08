@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "61461503-0ddd-4258-86df-a979efa22d9e",
+		"_postman_id": "ae67ba2f-eb97-4d17-bdda-a00d832270db",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -1553,7 +1553,8 @@
 							"name": "Filter Vendor",
 							"request": {
 								"method": "GET",
-								"header": []
+								"header": [],
+								"url": ""
 							},
 							"response": []
 						}
@@ -3489,6 +3490,15 @@
 								}
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get segregationn Type",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/segregationtype/"
 					},
 					"response": []
 				}
