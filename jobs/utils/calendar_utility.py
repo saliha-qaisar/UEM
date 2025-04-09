@@ -1,5 +1,5 @@
 import calendar
-from datetime import datetime
+from datetime import datetime, timedelta
 from django.utils.timezone import now
 from jobs.models import Calendar
 from celery import shared_task
@@ -65,3 +65,33 @@ def create_employee_calendars():
                 )
 
     return f"Employee calendars for {year} created successfully!"
+
+
+def get_calendar_ids_between_dates(start_date, end_date):
+    calendar_ids = []
+    if isinstance(start_date, str):
+        start_date = datetime.strptime(start_date, "%Y-%m-%d").date()
+    if isinstance(end_date, str):
+        end_date = datetime.strptime(end_date, "%Y-%m-%d").date()
+
+    current_date = start_date
+
+    from .shift_utility import map_date_to_week
+
+    while current_date <= end_date:
+
+        year = current_date.year
+        month = current_date.month
+        week = map_date_to_week(year, month, current_date.day)
+
+        calendar_week = Calendar.objects.filter(
+            year=year, month=month, week=week
+        ).first()
+
+        if calendar_week and calendar_week.id not in calendar_ids:
+            calendar_ids.append(calendar_week.id)
+
+        current_date += timedelta(days=1)
+    print("Calendar Ids", calendar_ids)
+
+    return calendar_ids

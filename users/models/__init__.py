@@ -8,7 +8,7 @@ from .skill import Skill
 from .timestamp import Timestamp
 from .address import Address
 from .service_provider import ServiceProvider
-from .holidays import Holidays
-from .leave_types import LeaveTypes
-from .assigned_leaves import AssignedLeaves
-from .availed_leaves import AvailedLeaves
+from .holiday import Holiday
+from .leave_type import LeaveType
+from .assigned_leave import AssignedLeave
+from .availed_leave import AvailedLeave

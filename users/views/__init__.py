@@ -12,3 +12,5 @@ from .task_status_view import TaskStatusViewSet
 from .opt_view import OtpViewSet
 from .skill_view import SkillViewSet
 from .service_provider_view import ServiceProviderViewSet
+from .leaves_type_view import LeavesTypeViewSet
+from .public_holiday_view import PublicHolidayViewSet

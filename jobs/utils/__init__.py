@@ -5,7 +5,10 @@ from .shift_utility import (
     convert_shifts_to_12_hour_format,
     check_overlap_shifts,
 )
-from .calendar_utility import create_calendar_for_employee
+from .calendar_utility import (
+    create_calendar_for_employee,
+    get_calendar_ids_between_dates,
+)
 from .job_utility import (
     get_jobs_by_type,
     get_jobs_against_sub_category,

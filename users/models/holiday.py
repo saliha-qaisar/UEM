@@ -4,7 +4,7 @@ from users.models import Timestamp
 from users.enums import LeavesTypesStatus, LEAVES_TYPE_STATUS_CHOICES
 
 
-class Holidays(Timestamp):
+class Holiday(Timestamp):
     """
     Model representing configurable Public Holidays .
     """
@@ -17,8 +17,7 @@ class Holidays(Timestamp):
         choices=LEAVES_TYPE_STATUS_CHOICES,
         default=LeavesTypesStatus.ACTIVE.value,
     )
-    calendar = models.ForeignKey(
+    calendar = models.ManyToManyField(
         Calendar,
-        on_delete=models.CASCADE,
         related_name="holidays",
     )

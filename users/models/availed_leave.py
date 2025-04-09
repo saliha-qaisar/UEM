@@ -1,15 +1,15 @@
 from django.db import models
-from users.models import Timestamp, AssignedLeaves
+from users.models import Timestamp, AssignedLeave
 from django.core.validators import MinValueValidator
 from users.enums import AvailedLeavesStatus, AVAILED_LEAVES_STATUS_CHOICES
 
 
-class AvailedLeaves(Timestamp):
+class AvailedLeave(Timestamp):
     """
-    Models for Availed Leaves
+    Models for Availed Leave
     """
 
-    assigned_leaves = models.ForeignKey(AssignedLeaves, on_delete=models.CASCADE)
+    assigned_leaves = models.ForeignKey(AssignedLeave, on_delete=models.CASCADE)
     start_date = models.DateField()
     end_date = models.DateField()
     is_partially_availed = models.BooleanField(default=False)

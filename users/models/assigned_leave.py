@@ -1,5 +1,5 @@
 from django.db import models
-from users.models import Timestamp, LeaveTypes
+from users.models import Timestamp, LeaveType
 from django.core.validators import MinValueValidator
 from users.enums import (
     LeavesPaymentType,
@@ -9,11 +9,11 @@ from users.enums import (
 )
 
 
-class AssignedLeaves(Timestamp):
+class AssignedLeave(Timestamp):
     """
     Leaves Assigned to specific employee and their remaining count
     """
 
-    leave_type = models.ForeignKey(LeaveTypes, on_delete=models.CASCADE)
+    leave_type = models.ForeignKey(LeaveType, on_delete=models.CASCADE)
     remaining_count = models.FloatField()
     employee = models.ForeignKey("users.Employee", on_delete=models.CASCADE)
