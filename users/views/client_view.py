@@ -205,7 +205,7 @@ class ClientViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {
-                    "error": f"{UserResponse.USER_400_LOGIN_ERROR}. {str(e)}",
+                    "error": f"{UserResponse.USER_400_LOGIN_ERROR} {str(e)}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
