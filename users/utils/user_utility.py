@@ -15,7 +15,7 @@ def get_user_or_404(phone_number):
     try:
         return BaseUser.objects.get_user_by_phone_number(phone_number)
     except BaseUser.DoesNotExist:
-        raise Exception("No user found with this phone number.")
+        raise ValidationError("No user found with this phone number.")
 
 
 def get_user_from_token(request):

@@ -44,6 +44,7 @@ from users.utils import (
     send_auth_link,
     generate_and_cached_otp,
     format_serializer_errors,
+    clean_error_message,
 )
 from users.utils.celery_utils import process_csv_worker
 from users.filter_sets import EmployeeFilter
@@ -188,16 +189,18 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                 except Exception as e:
                     transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {str(e)}",
+                            "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {err_message}",
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {str(e)}",
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -259,9 +262,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {str(e)}",
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -367,9 +371,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {str(e)}",
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

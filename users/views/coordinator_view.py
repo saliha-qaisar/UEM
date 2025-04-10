@@ -31,6 +31,7 @@ from users.utils import (
     reset_password_utility,
     send_password_reset_email,
     format_serializer_errors,
+    clean_error_message,
 )
 
 load_dotenv()
@@ -84,9 +85,10 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                 )
             except Exception as e:
                 transaction.set_rollback(True)
+                err_message = clean_error_message(str(e))
                 return Response(
                     {
-                        "error": f"{CoordinatorResponse.COORDINATOR_400_CREATION_ERROR} {str(e)}",
+                        "error": f"{CoordinatorResponse.COORDINATOR_400_CREATION_ERROR} {err_message}",
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
