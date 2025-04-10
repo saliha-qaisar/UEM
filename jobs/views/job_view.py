@@ -126,20 +126,14 @@ class JobViewSet(ModelViewSet):
         MultiPartParser,
         FormParser,
     )
-    filter_backends = [SearchFilter, DjangoFilterBackend, filters.OrderingFilter]
+    filter_backends = [
+        ServiceProviderSearchFilter,
+        DjangoFilterBackend,
+        filters.OrderingFilter,
+    ]
     filterset_class = JobFilter
     pagination_class = CustomPagination
-    search_fields = [
-        "status",
-        "client__first_name",
-        "client__phone_number",
-        "employees__first_name",
-        "employees__phone_number",
-        "segregation_type__name",
-        "segregation_type__category__name",
-        "segregation_type__category__parent_category__name",
-        "booking__start_time",
-    ]
+    search_fields = []
 
     def get_permissions(self):
         if self.action in [GeneralActions.CREATE]:

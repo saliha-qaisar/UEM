@@ -1,6 +1,6 @@
 import django_filters
 from django.db.models import Q
-
+from rest_framework.filters import BaseFilterBackend
 from jobs.constants import EMPLOYEE_POST_JOB_STATUSES, EMPLOYEE_PRE_JOB_STATUSES
 from jobs.enums import EmployeeJobStatus
 from jobs.models import Job, JobEmployee
@@ -46,3 +46,38 @@ class EmployeeJobFilter(django_filters.FilterSet):
     class Meta:
         model = JobEmployee
         fields = ["status", "start_date"]
+
+
+from django.db.models import Q
+
+
+class ServiceProviderSearchFilter(BaseFilterBackend):
+    def filter_queryset(self, request, queryset, view):
+        search_term = request.query_params.get("search", None)
+        if not search_term:
+            return queryset
+        general_queryset = (
+            queryset.filter(
+                Q(status__icontains=search_term)
+                | Q(client__first_name__icontains=search_term)
+                | Q(client__phone_number__icontains=search_term)
+                | Q(employees__first_name__icontains=search_term)
+                | Q(employees__phone_number__icontains=search_term)
+                | Q(segregation_type__name__icontains=search_term)
+                | Q(segregation_type__category__name__icontains=search_term)
+                | Q(
+                    segregation_type__category__parent_category__name__icontains=search_term
+                )
+                | Q(booking__start_time__icontains=search_term)
+            )
+            .distinct()
+            .prefetch_related("employees")
+        )
+
+        service_provider_queryset = queryset.filter(
+            Q(employees__serviceprovider__company_name__icontains=search_term)
+        ).distinct()
+
+        combined_queryset = general_queryset | service_provider_queryset
+
+        return combined_queryset
