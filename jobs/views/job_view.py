@@ -3,6 +3,7 @@ from django.db.models import Prefetch
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter
 
 from rest_framework.exceptions import ValidationError
 from rest_framework.viewsets import ModelViewSet
@@ -36,7 +37,7 @@ from jobs.utils import (
     get_job_employees_from_employee_id_and_status,
 )
 from jobs.enums import JobType, JobStatus, JobResponse
-from jobs.filter_sets import JobFilter, EmployeeJobFilter
+from jobs.filter_sets import JobFilter, EmployeeJobFilter, ServiceProviderSearchFilter
 from jobs.permissions import (
     IsAdminOrCoordinatorOrClinetItself,
     CanViewOrFilterClientJobs,
@@ -125,9 +126,14 @@ class JobViewSet(ModelViewSet):
         MultiPartParser,
         FormParser,
     )
-    filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
+    filter_backends = [
+        ServiceProviderSearchFilter,
+        DjangoFilterBackend,
+        filters.OrderingFilter,
+    ]
     filterset_class = JobFilter
     pagination_class = CustomPagination
+    search_fields = []
 
     def get_permissions(self):
         if self.action in [GeneralActions.CREATE]:
@@ -593,7 +599,7 @@ class JobViewSet(ModelViewSet):
 
             job_data = [get_job_data(job, get_category_hierarchy(job)) for job in jobs]
 
-            return Response({"data": job_data})
+            return Response({"results": job_data})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -616,7 +622,7 @@ class JobViewSet(ModelViewSet):
             category_hierarchy = get_category_hierarchy(job)
             job_info = get_job_data(job, category_hierarchy)
 
-            return Response({"data": job_info})
+            return Response({"results": job_info})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -683,7 +689,7 @@ class JobViewSet(ModelViewSet):
                 get_job_data(job, get_category_hierarchy(job)) for job in filtered_jobs
             ]
 
-            return Response({"data": job_data})
+            return Response({"results": job_data})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -706,12 +712,12 @@ class JobViewSet(ModelViewSet):
             )
 
             if job.status not in CLIENT_VALID_STATUSES:
-                return Response({"data": {}})
+                return Response({"results": {}})
 
             category_hierarchy = get_category_hierarchy(job)
             job_info = get_job_data(job, category_hierarchy)
 
-            return Response({"data": job_info})
+            return Response({"results": job_info})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -735,12 +741,12 @@ class JobViewSet(ModelViewSet):
             job_employee = JobEmployee.objects.filter(job=job).first()
 
             if job_employee.status not in EMPLOYEE_VALID_STATUSES:
-                return Response({"data": {}})
+                return Response({"results": {}})
 
             category_hierarchy = get_category_hierarchy(job)
             job_info = get_job_data(job, category_hierarchy)
 
-            return Response({"data": job_info})
+            return Response({"results": job_info})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -776,7 +782,7 @@ class JobViewSet(ModelViewSet):
                 for job in filtered_jobs
             ]
 
-            return Response({"data": job_data})
+            return Response({"results": job_data})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
