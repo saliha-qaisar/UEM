@@ -40,14 +40,13 @@ class ItemFilter(filters.FilterSet):
         """
         Filters items by vendor related to the inventory.
         """
-        # Filter based on the vendor related to the Inventory model in the Batch model
         return queryset.filter(category__name=value)
 
     def filter_by_vendor(self, queryset, name, value):
         """
         Filters items by vendor related to the inventory.
         """
-        # Filter based on the vendor related to the Inventory model in the Batch model
+
         return queryset.filter(batches__inventory__vendor__company_name=value)
 
     def filter_by_quantity(self, queryset, name, value):

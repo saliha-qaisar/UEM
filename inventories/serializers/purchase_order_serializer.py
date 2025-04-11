@@ -46,6 +46,10 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
                 "receieved_quantity", line_item.receieved_quantity
             )
             markup = updated_data.get("markup", line_item.markup)
+            if receieved_quantity > line_item.ordered_quantity:
+                raise ValueError(
+                    f"Recieved Quantity can not be greater than ordered quantity."
+                )
 
             if not barcode:
                 raise ValueError(
