@@ -10,6 +10,7 @@ from users.permissions import VendorPermission
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
 
+from users.utils.serializers_utility import clean_error_message
 from users.views.employee_view import CustomPagination
 from rest_framework.filters import SearchFilter
 from users.filter_sets import VendorFilter
@@ -42,7 +43,8 @@ class VendorViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
-                {"error": str(e)},
+                {"error": err_message},
                 status=status.HTTP_400_BAD_REQUEST,
             )

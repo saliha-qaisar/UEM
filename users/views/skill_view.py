@@ -13,6 +13,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
 from users.filter_sets import SkillFilter
 from users.enums import SkillResponse
+from users.utils.serializers_utility import clean_error_message
 from users.views.employee_view import CustomPagination
 
 
@@ -50,8 +51,9 @@ class SkillViewSet(ModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
-                {"error": f"{SkillResponse.SKILL_400_CREATION_ERROR} {str(e)}"},
+                {"error": f"{SkillResponse.SKILL_400_CREATION_ERROR} {err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -91,8 +93,9 @@ class SkillViewSet(ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
-                {"error": f"{SkillResponse.SKILL_400_UPDATION_ERROR} {str(e)}"},
+                {"error": f"{SkillResponse.SKILL_400_UPDATION_ERROR} {err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -114,7 +117,8 @@ class SkillViewSet(ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
-                {"error": f"{SkillResponse.SKILL_400_PARTIAL_UPDATION} {str(e)}"},
+                {"error": f"{SkillResponse.SKILL_400_PARTIAL_UPDATION} {err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )

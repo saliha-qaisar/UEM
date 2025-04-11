@@ -56,6 +56,7 @@ from jobs.constants import (
 from users.utils import format_serializer_errors, get_employee_or_service_provider
 from users.enums import EmployeePaymentType, GeneralActions, UserTypes
 from users.permissions import IsAdminOrSuperAdmin
+from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
 from users.views import CustomPagination
 from jobs.tasks.worker_assignment_task import (
@@ -328,9 +329,10 @@ class JobViewSet(ModelViewSet):
                         status=status.HTTP_400_BAD_REQUEST,
                     )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{JobResponse.JOB_400_CREATION_ERROR} {str(e)}",
+                    "error": f"{JobResponse.JOB_400_CREATION_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -427,16 +429,19 @@ class JobViewSet(ModelViewSet):
                         format_serializer_errors(serializer=serializer)
                     )
                 except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {str(e)}",
+                            "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {err_message}",
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {str(e)}",
+                    "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -558,9 +563,10 @@ class JobViewSet(ModelViewSet):
                         format_serializer_errors(serializer=serializer)
                     )
                 except Exception as e:
+                    err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f"{JobResponse.JOB_400_PARTIAL_UPDATION_ERROR} {str(e)}",
+                            "error": f"{JobResponse.JOB_400_PARTIAL_UPDATION_ERROR} {err_message}",
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
@@ -601,7 +607,8 @@ class JobViewSet(ModelViewSet):
 
             return Response({"results": job_data})
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     def retrieve(self, request, pk=None, *args, **kwargs):
         try:
@@ -624,7 +631,8 @@ class JobViewSet(ModelViewSet):
 
             return Response({"results": job_info})
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["get"], url_path="get-jobs-against-type")
     def get_jobs_against_type(self, request):
@@ -640,7 +648,9 @@ class JobViewSet(ModelViewSet):
                 status=status.HTTP_200_OK,
             )
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_message = clean_error_message(str(e))
+
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["get"], url_path="get-jobs-against-sub-category")
     def get_jobs_against_sub_category(self, request):
@@ -654,7 +664,8 @@ class JobViewSet(ModelViewSet):
                 status=status.HTTP_200_OK,
             )
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["get"], url_path="get-jobs-against-category")
     def get_jobs_against_category(self, request):
@@ -668,7 +679,8 @@ class JobViewSet(ModelViewSet):
                 status=status.HTTP_200_OK,
             )
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["get"], url_path="client-jobs")
     def client_jobs(self, request):
@@ -691,7 +703,8 @@ class JobViewSet(ModelViewSet):
 
             return Response({"results": job_data})
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=True, methods=["get"], url_path="client-job")
     def client_job(self, request, pk=None):
@@ -719,7 +732,9 @@ class JobViewSet(ModelViewSet):
 
             return Response({"results": job_info})
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=True, methods=["get"], url_path="employee-job")
     def employee_job(self, request, pk=None):
@@ -748,7 +763,8 @@ class JobViewSet(ModelViewSet):
 
             return Response({"results": job_info})
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["get"], url_path="employee-jobs")
     def employee_jobs(self, request):
@@ -784,7 +800,8 @@ class JobViewSet(ModelViewSet):
 
             return Response({"results": job_data})
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["post"], url_path="repeat-job")
     def repeat_jobs(self, request, *args, **kwargs):
@@ -935,9 +952,10 @@ class JobViewSet(ModelViewSet):
                         )
 
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{JobResponse.JOB_400_CREATION_ERROR} {str(e)}",
+                    "error": f"{JobResponse.JOB_400_CREATION_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -949,7 +967,8 @@ class JobViewSet(ModelViewSet):
             result = get_valid_segregation_and_categories(job)
             return Response(result)
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(
         detail=True,
@@ -1014,9 +1033,10 @@ class JobViewSet(ModelViewSet):
                     return Response(serializer.data, status=status.HTTP_200_OK)
                 except Exception as e:
                     transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {str(e)}",
+                            "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {err_message}",
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
@@ -1058,9 +1078,10 @@ class JobViewSet(ModelViewSet):
                         status=status.HTTP_400_BAD_REQUEST,
                     )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {str(e)}",
+                    "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

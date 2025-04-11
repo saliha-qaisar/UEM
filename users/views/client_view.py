@@ -22,6 +22,7 @@ from users.utils import (
     send_phone_otp,
     get_user_or_404,
     format_serializer_errors,
+    clean_error_message,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import CLIENT_PUBLIC_ACTIONS
@@ -99,9 +100,10 @@ class ClientViewSet(viewsets.ModelViewSet):
 
             except Exception as e:
                 transaction.set_rollback(True)
+                err_message = clean_error_message(e)
                 return Response(
                     {
-                        "error": f"An error occurred while creating the client account. {str(e)}"
+                        "error": f"An error occurred while creating the client account. {err_message}"
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
@@ -150,9 +152,10 @@ class ClientViewSet(viewsets.ModelViewSet):
 
             except Exception as e:
                 transaction.set_rollback(True)
+                err_message = clean_error_message(e)
                 return Response(
                     {
-                        "error": f"An error occurred while updating the client account. {str(e)}"
+                        "error": f"An error occurred while updating the client account. {err_message}"
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
@@ -203,9 +206,10 @@ class ClientViewSet(viewsets.ModelViewSet):
                     )
 
         except Exception as e:
+            err_message = clean_error_message(e)
             return Response(
                 {
-                    "error": f"{UserResponse.USER_400_LOGIN_ERROR} {str(e)}",
+                    "error": f"{UserResponse.USER_400_LOGIN_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -275,8 +279,9 @@ class ClientViewSet(viewsets.ModelViewSet):
                 )
 
         except Exception as e:
+            err_message = clean_error_message(e)
             return Response(
-                {"error": str(e)},
+                {"error": err_message},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -329,6 +334,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         except Exception as e:
+
             return Response(
                 {"error": UserResponse.USER_401_INVALID_TOKEN},
                 status=status.HTTP_401_UNAUTHORIZED,
