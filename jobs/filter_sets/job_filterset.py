@@ -1,9 +1,12 @@
+from datetime import datetime
 import django_filters
+from django_filters import rest_framework as filters
 from django.db.models import Q
 from rest_framework.filters import BaseFilterBackend
 from jobs.constants import EMPLOYEE_POST_JOB_STATUSES, EMPLOYEE_PRE_JOB_STATUSES
 from jobs.enums import EmployeeJobStatus
 from jobs.models import Job, JobEmployee
+import json
 
 
 class JobFilter(django_filters.FilterSet):
@@ -13,6 +16,10 @@ class JobFilter(django_filters.FilterSet):
     )
     category = django_filters.CharFilter(method="filter_by_category")
     employee_names = django_filters.CharFilter(method="filter_by_employee_names")
+    date_range = filters.CharFilter(
+        method="filter_by_date_range",
+        label="Filter by Date Range",
+    )
 
     # TODO Will have to handle for dynamic depth
     def filter_by_category(self, queryset, name, value):
@@ -22,9 +29,19 @@ class JobFilter(django_filters.FilterSet):
         names = value.split(",")
         return queryset.filter(employees__first_name__in=names).distinct()
 
+    def filter_by_date_range(self, queryset, name, value):
+
+        value = json.loads(value)
+        start_date = datetime.strptime(value["start_date"], "%Y-%m-%d").date()
+        end_date = datetime.strptime(value["end_date"], "%Y-%m-%d").date()
+
+        return queryset.filter(
+            booking__date__gte=start_date, booking__date__lte=end_date
+        )
+
     class Meta:
         model = Job
-        fields = ["status", "start_date", "category", "employee_names"]
+        fields = ["status", "start_date", "category", "date_range"]
 
 
 class EmployeeJobFilter(django_filters.FilterSet):

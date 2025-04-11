@@ -56,7 +56,7 @@ def clean_error_message(error):
             for field, message in matches:
                 result[field] = message
 
-            return ', '.join(
+            return ", ".join(
                 [f"{field}: {message}" for field, message in result.items()]
             )
 
