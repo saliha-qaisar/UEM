@@ -1,6 +1,7 @@
 from django_filters import rest_framework as filters
-from django.db.models import Max, Q, F, Sum
+from django.db.models import Sum
 from inventories.models import Item
+from django.db.models.functions import Coalesce
 
 
 class ItemFilter(filters.FilterSet):
@@ -54,14 +55,14 @@ class ItemFilter(filters.FilterSet):
         Filters items based on the total quantity across all batches.
         Allows filtering by items that have a quantity greater than, less than, or equal to a specified value.
         """
-        queryset = queryset.annotate(total_quantity=Sum("batches__quantity"))
-
+        queryset = queryset.annotate(
+            total_quantity=Coalesce(Sum("batches__quantity"), 0)
+        )
         if value:
             try:
-                value = int(value)  # Convert the value to an integer for comparison
+                value = int(value)
                 queryset = queryset.filter(total_quantity=value)
             except ValueError:
-                # Handle the case where 'value' cannot be converted to an integer
                 return queryset.none()  # Return
 
         return queryset
