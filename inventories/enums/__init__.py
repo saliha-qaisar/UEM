@@ -17,3 +17,11 @@ from .inventory_request_status import (
     InventoryRequestStatus,
 )
 from .delivery_mode import DeliveryMode, DELIVERY_MODE_CHOICES
+from .inventory_delivery_status import (
+    InventoryDeliveryStatus,
+    INVENTORY_DELIVERY_STATUS_CHOICES,
+)
+from .inventory_return_status import (
+    InventoryReturnStatus,
+    INVENTORY_RETURN_STATUS_CHOICES,
+)

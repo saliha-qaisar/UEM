@@ -17,3 +17,5 @@ from .batch import Batch
 from users.models.vendor import Vendor
 from .status_history import StatusHistory
 from .inventory_request import InventoryRequest
+from .inventory_return_request import InventoryReturnRequest
+from .inventory_return_item import InventoryReturnItem
