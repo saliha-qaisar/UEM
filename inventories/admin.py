@@ -16,7 +16,21 @@ from inventories.models import (
     ReturnOrderInvoice,
     ReturnOrderPayment,
     ItemCategory,
+    InventoryRequest,
+    StatusHistory,
 )
+
+
+@admin.register(InventoryRequest)
+class InventoryRequestAdmin(admin.ModelAdmin):
+    def save_model(self, request, obj, form, change):
+        obj.save_with_user(user=request.user)
+
+
+@admin.register(StatusHistory)
+class StatusHistoryAdmin(admin.ModelAdmin):
+    list_display = ("content_object", "status", "changed_by", "changed_at")
+    readonly_fields = ("changed_at",)
 
 
 admin.site.register(Inventory)

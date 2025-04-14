@@ -434,7 +434,7 @@
 									"request": {
 										"method": "GET",
 										"header": [],
-										"url": "http://localhost:8000/api/users/service-provider/"
+										"url": "{{base_user}}/api/users/service-provider/"
 									},
 									"response": []
 								},
@@ -1679,6 +1679,14 @@
 								"url": ""
 							},
 							"response": []
+						},
+						{
+							"name": "New Request",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
 						}
 					]
 				},
@@ -2457,7 +2465,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/client-jobs/?status=Completed,Cancelled&client_id=9&page=1",
+							"raw": "{{base_user}}/api/jobs/client-jobs/?client_id=300",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2470,7 +2478,8 @@
 							"query": [
 								{
 									"key": "status",
-									"value": "Completed,Cancelled"
+									"value": "Completed,Cancelled",
+									"disabled": true
 								},
 								{
 									"key": "category",
@@ -2488,12 +2497,13 @@
 									"disabled": true
 								},
 								{
-									"key": "client_id",
-									"value": "9"
+									"key": "page",
+									"value": "1",
+									"disabled": true
 								},
 								{
-									"key": "page",
-									"value": "1"
+									"key": "client_id",
+									"value": "300"
 								}
 							]
 						}
@@ -2512,26 +2522,24 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/68/client-job/?client_id=9",
+							"raw": "{{base_user}}/api/jobs/client-job/?client_id=9999&page=1",
 							"host": [
 								"{{base_user}}"
 							],
 							"path": [
 								"api",
 								"jobs",
-								"68",
 								"client-job",
 								""
 							],
 							"query": [
 								{
 									"key": "client_id",
-									"value": "9"
+									"value": "9999"
 								},
 								{
 									"key": "page",
-									"value": "1",
-									"disabled": true
+									"value": "1"
 								}
 							]
 						}
@@ -2675,11 +2683,25 @@
 				},
 				{
 					"name": "Get All Jobs",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
 					"request": {
 						"method": "GET",
 						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "Cancelled",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
 						"url": {
-							"raw": "{{base_user}}/api/jobs/?page=1",
+							"raw": "{{base_user}}/api/jobs/?page=1&date_range={\n    \"start_date\": \"2025-03-09\",\n    \"end_date\": \"2025-03-18\"\n  }",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2692,6 +2714,20 @@
 								{
 									"key": "page",
 									"value": "1"
+								},
+								{
+									"key": "status",
+									"value": "Manual Reassignment,Employee Accepted",
+									"disabled": true
+								},
+								{
+									"key": "category",
+									"value": "hair cut",
+									"disabled": true
+								},
+								{
+									"key": "date_range",
+									"value": "{\n    \"start_date\": \"2025-03-09\",\n    \"end_date\": \"2025-03-18\"\n  }"
 								}
 							]
 						}
@@ -2760,6 +2796,14 @@
 								}
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search job fields",
+					"request": {
+						"method": "GET",
+						"header": []
 					},
 					"response": []
 				}
@@ -3115,7 +3159,25 @@
 								}
 							}
 						},
-						"url": "{{base_user}}/api/users/skill/"
+						"url": {
+							"raw": "{{base_user}}/api/users/skill/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"skill",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "5",
+									"disabled": true
+								}
+							]
+						}
 					},
 					"response": []
 				},
@@ -3301,22 +3363,22 @@
 							"formdata": [
 								{
 									"key": "name",
-									"value": "Home Care",
+									"value": "Electrical Services",
 									"type": "text"
 								},
 								{
 									"key": "children[0][name]",
-									"value": "Home Cleaning",
+									"value": "CCTV",
 									"type": "text"
 								},
 								{
 									"key": "children[0][description]",
-									"value": "All  services included Home Cleaning",
+									"value": "Provide the best people to handle your worries",
 									"type": "text"
 								},
 								{
 									"key": "children[0][type][0][name]",
-									"value": "Plumbing",
+									"value": "Toilet Pot Blockage",
 									"type": "text"
 								},
 								{
@@ -3326,7 +3388,7 @@
 								},
 								{
 									"key": "children[0][type][0][price]",
-									"value": "35",
+									"value": "10",
 									"type": "text"
 								},
 								{
@@ -3343,32 +3405,28 @@
 								},
 								{
 									"key": "children[0][type][1][name]",
-									"value": "New Added -sub-type-2",
-									"type": "text",
-									"disabled": true
+									"value": "Washbasin/Sewer Unclogging",
+									"type": "text"
 								},
 								{
 									"key": "children[0][type][1][job_type]",
 									"value": "Hourly",
-									"type": "text",
-									"disabled": true
+									"type": "text"
 								},
 								{
 									"key": "children[0][type][1][price]",
-									"value": "89",
-									"type": "text",
-									"disabled": true
+									"value": "15",
+									"type": "text"
 								},
 								{
 									"key": "children[0][type][0][skills]",
-									"value": "[1,2,3,4]",
+									"value": "[2,5,4]",
 									"type": "text"
 								},
 								{
 									"key": "children[0][type][1][skills]",
-									"value": "[1]",
-									"type": "text",
-									"disabled": true
+									"value": "[1,5]",
+									"type": "text"
 								},
 								{
 									"key": "children[0][images][0]",
@@ -3407,10 +3465,9 @@
 									"disabled": true
 								},
 								{
-									"key": "children[1][type][0][name]",
-									"value": "New Added -sub sub-type-1",
-									"type": "text",
-									"disabled": true
+									"key": "children[0][type][2][name]",
+									"value": "drain Cleaning",
+									"type": "text"
 								},
 								{
 									"key": "children[1][type][0][job_type]",
@@ -3429,6 +3486,31 @@
 									"value": "[2]",
 									"type": "text",
 									"disabled": true
+								},
+								{
+									"key": "children[0][type][2][job_type]",
+									"value": "Fixed",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][price]",
+									"value": "20",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][skills]",
+									"value": "[5,4]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][number_of_hours]",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][no_of_employees]",
+									"value": "1",
+									"type": "text"
 								}
 							]
 						},
@@ -4004,7 +4086,7 @@
 							"response": []
 						},
 						{
-							"name": "UpdatePurchaseOrder",
+							"name": "RecieveInventory",
 							"request": {
 								"method": "PATCH",
 								"header": [
@@ -4019,14 +4101,14 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"status\": \"Partially Recieved\",\n  \"line_items\": [\n    {\n      \"id\": 9,\n      \"item\": 3,\n      \"ordered_quantity\": 7,\n      \"receieved_quantity\": 5,\n      \"buying_price\": 200.0,\n      \"markup\": 16,\n      \"barcode\": \"SN126400\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
+									"raw": "{\n  \"status\": \"Recieved\",\n  \"line_items\": [\n    {\n      \"id\": 12,\n      \"item\": 3,\n      \"ordered_quantity\": 40,\n      \"receieved_quantity\": 40,\n      \"buying_price\": 200.0,\n      \"markup\": 16,\n      \"barcode\": \"SN909w9w700\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/inventories/purchase-order/5/"
+								"url": "http://localhost:8000/api/inventories/purchase-order/8/"
 							},
 							"response": []
 						},
@@ -4133,6 +4215,15 @@
 										}
 									]
 								}
+							},
+							"response": []
+						},
+						{
+							"name": "New Request",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/purchase-order/8/"
 							},
 							"response": []
 						}
@@ -4865,6 +4956,19 @@
 							"response": []
 						}
 					]
+				}
+			]
+		},
+		{
+			"name": "Leave Types",
+			"item": [
+				{
+					"name": "New Request",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
 				}
 			]
 		}

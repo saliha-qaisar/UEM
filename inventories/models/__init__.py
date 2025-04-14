@@ -15,3 +15,5 @@ from .return_order_invoice import ReturnOrderInvoice
 from .return_order_payment import ReturnOrderPayment
 from .batch import Batch
 from users.models.vendor import Vendor
+from .status_history import StatusHistory
+from .inventory_request import InventoryRequest
