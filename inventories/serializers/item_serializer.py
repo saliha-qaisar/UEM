@@ -18,6 +18,7 @@ class ItemSerializer(serializers.ModelSerializer):
     batches = BatchSerializer(many=True, read_only=True)
     quantity = serializers.SerializerMethodField()
     barcode = serializers.CharField(read_only=True)
+    price = serializers.SerializerMethodField()
 
     class Meta:
         model = Item
@@ -28,6 +29,15 @@ class ItemSerializer(serializers.ModelSerializer):
         Returns the total quantity available across all batches for this item.
         """
         return sum(batch.quantity for batch in obj.batches.all())
+
+    def get_price(self, obj):
+        """
+        Returns the total quantity available across all batches for this item.
+        """
+        purchase_price = obj.batches.first().purchase_price
+        markup = obj.batches.first().markup
+        sale_price = purchase_price * (markup / 100) + purchase_price
+        return sale_price
 
     def create(self, validated_data):
         """

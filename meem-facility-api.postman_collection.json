@@ -353,7 +353,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"email\": \"mateehullah_1@gmail.com\",\n    \"phone_number\":\"+923164686633\",\n    \"password\": \"Abcdde123$\",\n    \"first_name\": \"Usama\",\n    \"last_name\": \"Usama\",\n    \"gender\": \"Male\"\n    \n}",
+									"raw": "{\n    \"email\": \"isqqaisar@gmail.com\",\n    \"phone_number\":\"+923164686633\",\n    \"password\": \"Dev123456$$\",\n    \"first_name\": \"Saliha\",\n    \"last_name\": \"Qaisar\",\n    \"gender\": \"Female\"\n    \n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -390,7 +390,7 @@
 							"request": {
 								"method": "GET",
 								"header": [],
-								"url": "http://localhost:8000/api/users/coordinator/"
+								"url": "{{base_user}}/api/users/coordinator/"
 							},
 							"response": []
 						},
@@ -1532,22 +1532,22 @@
 									"formdata": [
 										{
 											"key": "email",
-											"value": "vendor4@example.com",
+											"value": "meem_facility_1@gmail.com",
 											"type": "text"
 										},
 										{
 											"key": "first_name",
-											"value": "John",
+											"value": "Badar_1",
 											"type": "text"
 										},
 										{
 											"key": "last_name",
-											"value": "Doe",
+											"value": "Iqbal Vendor",
 											"type": "text"
 										},
 										{
 											"key": "phone_number",
-											"value": "+923008080825",
+											"value": "+923008080823",
 											"type": "text"
 										},
 										{
@@ -1567,22 +1567,22 @@
 										},
 										{
 											"key": "company_name",
-											"value": "Test5",
+											"value": "MeemFacility_1",
 											"type": "text"
 										},
 										{
 											"key": "vat_number",
-											"value": "1236",
+											"value": "PK782999201",
 											"type": "text"
 										},
 										{
 											"key": "crn",
-											"value": "5670",
+											"value": "PK782999201",
 											"type": "text"
 										},
 										{
 											"key": "iban",
-											"value": "1239",
+											"value": "PK782999201",
 											"type": "text"
 										},
 										{
@@ -1596,6 +1596,11 @@
 											"type": "file",
 											"src": [],
 											"disabled": true
+										},
+										{
+											"key": "address",
+											"value": "Riyadh",
+											"type": "text"
 										}
 									]
 								},
@@ -1683,8 +1688,19 @@
 						{
 							"name": "New Request",
 							"request": {
-								"method": "GET",
-								"header": []
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "first_nam",
+											"value": "vendorupdated@gmail.com",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/vendor/51/"
 							},
 							"response": []
 						}
@@ -3852,7 +3868,7 @@
 										},
 										{
 											"key": "name",
-											"value": "pvs pipes",
+											"value": "Bulbs",
 											"type": "text"
 										},
 										{
@@ -3887,7 +3903,7 @@
 										},
 										{
 											"key": "skill_set",
-											"value": "[1,2]",
+											"value": "[3]",
 											"type": "text"
 										},
 										{
@@ -3925,7 +3941,7 @@
 								"method": "GET",
 								"header": [],
 								"url": {
-									"raw": "{{base_user}}/api/inventories/item/?category=1",
+									"raw": "{{base_user}}/api/inventories/item/?page=1&quantity=45",
 									"host": [
 										"{{base_user}}"
 									],
@@ -3938,8 +3954,7 @@
 									"query": [
 										{
 											"key": "page",
-											"value": "1",
-											"disabled": true
+											"value": "1"
 										},
 										{
 											"key": "vendor",
@@ -3948,12 +3963,12 @@
 										},
 										{
 											"key": "quantity",
-											"value": "5",
-											"disabled": true
+											"value": "45"
 										},
 										{
 											"key": "category",
-											"value": "1"
+											"value": "1",
+											"disabled": true
 										}
 									]
 								}
@@ -3980,6 +3995,86 @@
 										{
 											"key": "search",
 											"value": "SN126400"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Inventory Against Job",
+							"protocolProfileBehavior": {
+								"disableBodyPruning": true
+							},
+							"request": {
+								"method": "GET",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_user}}/api/inventories/item/get-items-against-job/?job_id=46",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"item",
+										"get-items-against-job",
+										""
+									],
+									"query": [
+										{
+											"key": "job_id",
+											"value": "46"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Search Inventory Against Job",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/inventories/item/get-items-against-job/?search=30&job_id=46",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"item",
+										"get-items-against-job",
+										""
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1",
+											"disabled": true
+										},
+										{
+											"key": "search",
+											"value": "30"
+										},
+										{
+											"key": "Page",
+											"value": "1",
+											"disabled": true
+										},
+										{
+											"key": "job_id",
+											"value": "46"
 										}
 									]
 								}
@@ -4101,14 +4196,14 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"status\": \"Recieved\",\n  \"line_items\": [\n    {\n      \"id\": 12,\n      \"item\": 3,\n      \"ordered_quantity\": 40,\n      \"receieved_quantity\": 40,\n      \"buying_price\": 200.0,\n      \"markup\": 16,\n      \"barcode\": \"SN909w9w700\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
+									"raw": "{\n  \"status\": \"Recieved\",\n  \"line_items\": [\n    {\n      \"id\": 4,\n      \"item\": 1,\n      \"ordered_quantity\": 15,\n      \"receieved_quantity\": 15,\n      \"buying_price\": 800.0,\n      \"markup\": 13,\n      \"barcode\": \"SN909w9w705\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/inventories/purchase-order/8/"
+								"url": "http://localhost:8000/api/inventories/purchase-order/4/"
 							},
 							"response": []
 						},
@@ -4137,7 +4232,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"vendor\": 47,\n  \"order_number\":\"P012348\",\n  \"order_date\": \"2025-03-29\",\n  \"expected_delivery_date\": \"2025-06-13\",\n  \"line_items\": [\n    {\n      \"item\": 3,\n      \"ordered_quantity\": 7,\n      \"buying_price\": 200.0\n    }\n  ]\n}",
+									"raw": "{\n  \"vendor\": 15,\n  \"order_number\":\"P01234094\",\n  \"order_date\": \"2025-04-15\",\n  \"expected_delivery_date\": \"2025-06-13\",\n  \"line_items\": [\n    {\n      \"item\": 1,\n      \"ordered_quantity\": 15,\n      \"buying_price\": 800.0\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -4624,7 +4719,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"name\": \"Clothing 2\",\n    \"description\": \"Men's and women's clothing including shirts and trousers.\"\n}",
+									"raw": "{\n    \"name\": \"Consumable\",\n    \"description\": \"This will be assignned to jobs\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"

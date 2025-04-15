@@ -137,6 +137,9 @@ def get_job_data(job, category_hierarchy, earning=None):
     seegregation_object["type"] = job.segregation_type.job_type
     seegregation_object["no_of_employees"] = job.segregation_type.no_of_employees
     seegregation_object["no_of_hours"] = job.segregation_type.no_of_hours
+    seegregation_object["skills"] = job.segregation_type.skills.values_list(
+        "id", flat=True
+    )
     from users.models.service_provider import ServiceProvider
 
     for i, job_employee in enumerate(job.assigned_employees):
