@@ -17,8 +17,9 @@ from inventories.models import (
     ReturnOrderPayment,
     ItemCategory,
     InventoryRequest,
-    StatusHistory,
 )
+
+from inventories.models.status_history import StatusHistory
 
 
 @admin.register(InventoryRequest)

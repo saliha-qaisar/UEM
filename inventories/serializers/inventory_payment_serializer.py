@@ -10,3 +10,9 @@ class InventoryPaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = InventoryPayment
         fields = "__all__"
+
+    def save(self, **kwargs):
+        user = self.context["request"].user
+        if self.instance is not None:
+            return self.update(self.instance, self.validated_data)
+        return self.create(self.validated_data, user=user)

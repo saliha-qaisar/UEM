@@ -63,3 +63,9 @@ class Item(Timestamp):
             self.barcode = str(new_number).zfill(6)
 
         super().save(*args, **kwargs)
+
+    def get_quantity(self):
+        """
+        Returns the total quantity available across all batches for this item.
+        """
+        return sum(batch.quantity for batch in self.batches.all())

@@ -210,3 +210,13 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             else None
         )
         return representation
+
+
+class EmployeeBasicSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Employee
+        fields = [
+            "id",
+            "skills",
+        ] + CommonUserFieldsMixin.common_fields

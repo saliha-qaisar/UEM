@@ -6,6 +6,8 @@ class ItemAssignmentStatus(StrEnum):
     Enum for item status.
     """
 
+    PENDING_PAYMENT = "Pending Payment"
+    PAID = "Paid"
     ASSIGNED = "Assigned"
     UNUSED = "Unused"
     USED = "Used"

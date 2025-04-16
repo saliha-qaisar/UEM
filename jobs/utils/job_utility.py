@@ -345,3 +345,10 @@ def get_valid_segregation_and_categories(job):
         "sub_categories": list(sub_categories.values("id", "name")),
         "parent_categories": list(parent_categories.values("id", "name")),
     }
+
+
+def get_job_or_404(job_id):
+    try:
+        return Job.objects.get(id=job_id)
+    except Job.DoesNotExist:
+        raise ValidationError("No Job found with this id.")

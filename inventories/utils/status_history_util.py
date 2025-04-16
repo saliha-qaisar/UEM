@@ -1,5 +1,5 @@
 from django.contrib.contenttypes.models import ContentType
-from inventories.models import StatusHistory
+from inventories.models.status_history import StatusHistory
 
 
 def log_status_change(instance, new_status, user=None):

@@ -4080,6 +4080,14 @@
 								}
 							},
 							"response": []
+						},
+						{
+							"name": "New Request",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
 						}
 					]
 				},
@@ -4523,6 +4531,45 @@
 									}
 								},
 								"url": "{{base_user}}/api/inventories/inventory-invoice/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Invoice against job for client",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
+						},
+						{
+							"name": "Get Invoices against a job",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/inventories/inventory-invoice/get-invoices-against-job/?page=1&job_id=56",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"inventory-invoice",
+										"get-invoices-against-job",
+										""
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "job_id",
+											"value": "56"
+										}
+									]
+								}
 							},
 							"response": []
 						}
@@ -5047,6 +5094,37 @@
 								"method": "GET",
 								"header": [],
 								"url": "{{base_user}}/api/inventories/batch/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "InventoryRequest",
+					"item": [
+						{
+							"name": "Create Inventory Request",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"job\": 56,\n  \"employee\":6,\n  \"delivery_mode\": \"Dilevery\",\n  \"inventory_items\": [\n    {\n      \"item\": 1,\n      \"quantity\": 10,\n      \"sale_price\":904.0\n    }\n  ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-request/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Inventory Requests",
+							"request": {
+								"method": "GET",
+								"header": []
 							},
 							"response": []
 						}

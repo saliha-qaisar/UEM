@@ -1,4 +1,5 @@
 from django.db import models
+from django.core.validators import MinValueValidator
 
 from users.models.timestamp import Timestamp
 from jobs.models import Job
@@ -21,7 +22,7 @@ class InventoryRequest(Timestamp, StatusHistoryMixin):
     job = models.ForeignKey(
         Job, on_delete=models.CASCADE, related_name="inventory_requests"
     )
-    worker = models.ForeignKey(
+    employee = models.ForeignKey(
         Employee, on_delete=models.CASCADE, related_name="inventory_requests"
     )
     status = models.CharField(
@@ -33,13 +34,6 @@ class InventoryRequest(Timestamp, StatusHistoryMixin):
         max_length=20,
         choices=DELIVERY_MODE_CHOICES,
         default=DeliveryMode.SELF_PICK_UP.value,
-    )
-    approved_by = models.ForeignKey(
-        Coordinator,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="approved_inventory_requests",
     )
 
     def __str__(self):

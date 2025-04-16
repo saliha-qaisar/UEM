@@ -5,7 +5,7 @@ from django.db import models
 
 class StatusHistoryMixin(models.Model):
     status = models.CharField(max_length=20)
-    from inventories.models import StatusHistory
+    from inventories.models.status_history import StatusHistory
 
     status_history = GenericRelation(StatusHistory)
 
@@ -18,10 +18,13 @@ class StatusHistoryMixin(models.Model):
         if not is_new:
             previous = self.__class__.objects.get(pk=self.pk)
             if previous.status != self.status:
+                super().full_clean()
                 super().save(*args, **kwargs)
                 log_status_change(self, self.status, user=user)
             else:
+                super().full_clean()
                 super().save(*args, **kwargs)
         else:
+            super().full_clean()
             super().save(*args, **kwargs)
             log_status_change(self, self.status, user=user)

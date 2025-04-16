@@ -102,9 +102,6 @@ class ItemViewSet(viewsets.ModelViewSet):
                         output_field=FloatField(),
                     ),
                 )
-                import pdb
-
-                pdb.set_trace()
 
                 items = queryset.filter(
                     Q(name__icontains=search_query)

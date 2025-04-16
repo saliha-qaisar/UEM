@@ -16,6 +16,7 @@ from inventories.views import (
     ReturnOrderViewSet,
     ReturnOrderPaymentViewSet,
     BatchViewSet,
+    InventoryRequestViewSet,
 )
 
 router = DefaultRouter()
@@ -45,6 +46,9 @@ router.register(
     "return-order-payment", ReturnOrderPaymentViewSet, basename="return-order-payment"
 )
 router.register("batch", BatchViewSet, basename="batch")
+router.register(
+    "inventory-request", InventoryRequestViewSet, basename="inventory-request"
+)
 
 
 urlpatterns = [
