@@ -2,27 +2,21 @@ from django.db import models
 from users.models.timestamp import Timestamp
 from rest_framework.exceptions import ValidationError
 from inventories.models.item_instance import ItemInstance
+from inventories.models.inventory_request import InventoryRequest
 from inventories.models.manager import ItemAssignmentManager
-from users.models import Employee
-from jobs.models import Job
+
 from inventories.enums import ItemAssignmentStatus, ITEM_ASSIGNMENT_STATUS_CHOICES
+from inventories.models.status_history_mixin import StatusHistoryMixin
 
 
-class ItemAssignment(Timestamp):
+class ItemAssignment(Timestamp, StatusHistoryMixin):
     """
     Model representing a item assignment.
     """
 
-    job = models.ForeignKey(
-        Job,
+    inventory_request = models.ForeignKey(
+        InventoryRequest,
         on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="assigned_items",
-    )
-    employee = models.ForeignKey(
-        Employee,
-        on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="assigned_items",

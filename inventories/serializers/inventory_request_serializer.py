@@ -5,7 +5,7 @@ from inventories.serializers.inventory_request_item_serializer import (
 )
 
 from users.serializers import EmployeeBasicSerializer
-from jobs.serializers.job_serializer import JobSerializer
+from jobs.serializers.job_serializer import JobBasicSerializer
 
 
 class InventoryRequestSerializer(serializers.ModelSerializer):
@@ -19,7 +19,7 @@ class InventoryRequestSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation["employee"] = EmployeeBasicSerializer(instance.employee).data
-        representation["job"] = JobSerializer(instance.job).data
+        representation["job"] = JobBasicSerializer(instance.job).data
         return representation
 
     def save(self, **kwargs):

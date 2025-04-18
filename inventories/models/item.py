@@ -69,3 +69,12 @@ class Item(Timestamp):
         Returns the total quantity available across all batches for this item.
         """
         return sum(batch.quantity for batch in self.batches.all())
+
+    def get_available_quantity(self):
+        """
+        Returns the total quantity available across all batches for this item.
+        """
+        return sum(
+            batch.instances.filter(status="Unassigned").count()
+            for batch in self.batches.all()
+        )

@@ -1,3 +1,6 @@
+import ast
+
+
 def format_serializer_errors(serializer):
     """
     Format errors from a DRF serializer into a readable string.
@@ -42,6 +45,16 @@ def format_service_provider_serializer_errors(serializer):
 def clean_error_message(error):
     """Clean error messages and return a string."""
     error_str = str(error)
+    try:
+        parsed = ast.literal_eval(error_str)
+        if isinstance(parsed, dict):
+            return ", ".join(
+                v[0] if isinstance(v, list) else str(v) for v in parsed.values()
+            )
+        elif isinstance(parsed, list):
+            return ", ".join(str(item) for item in parsed)
+    except (ValueError, SyntaxError):
+        pass
 
     if ":" in error_str and "ErrorDetail" in error_str:
         import re

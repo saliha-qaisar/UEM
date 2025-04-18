@@ -1,7 +1,12 @@
+import os
 from collections import defaultdict
 from datetime import datetime, timedelta
-import os
+from geopy.distance import geodesic
 from celery import shared_task
+
+from django.db.models import Prefetch
+from django.db import transaction
+
 from jobs.models import SlotEmployee
 from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
@@ -10,13 +15,13 @@ from jobs.utils import (
     get_slots_within_range_for_buffer,
 )
 from jobs.enums import JobType, JobStatus
-from geopy.distance import geodesic
 
 from notifications.models import Notification
+
 from users.models import Employee
-from django.db.models import Prefetch
-from django.db import transaction
 from users.models.address import Address
+from users.enums import DeliveryWorkerSkill
+
 
 from dotenv import load_dotenv
 
@@ -95,6 +100,7 @@ def append_or_add_employee(job, employee, assign_count=1):
 @shared_task
 def worker_assignment_task(job, booking):
     radius_km_threshold = RADIUS
+
     segregation_type_id = job["segregation_type"]["id"]
 
     start_time = booking["start_time"]
@@ -102,12 +108,14 @@ def worker_assignment_task(job, booking):
 
     start_time = datetime.strptime(start_time, "%H:%M:%S").time()
     date = datetime.strptime(date, "%Y-%m-%d").date()
+
     start_datetime = datetime.combine(date, start_time)
 
     number_of_hours = job["no_of_hours"]
     number_of_employees = job["no_of_employees"]
 
     if JobType.FIXED == job["segregation_type"]["job_type"]:
+
         number_of_hours = job["segregation_type"]["no_of_hours"]
         number_of_employees = job["segregation_type"]["no_of_employees"]
 
@@ -127,14 +135,18 @@ def worker_assignment_task(job, booking):
     )
     is_target_employee = len(slot["employees"]) >= number_of_employees
 
-    employees = Employee.objects.prefetch_related(
-        Prefetch(
-            "addresses",
-            queryset=Address.objects.filter(
-                latitude__isnull=False, longitude__isnull=False
-            ),
+    employees = (
+        Employee.objects.prefetch_related(
+            Prefetch(
+                "addresses",
+                queryset=Address.objects.filter(
+                    latitude__isnull=False, longitude__isnull=False
+                ),
+            )
         )
-    ).filter(id__in=map(int, targeted_employees.keys()))
+        .filter(id__in=map(int, targeted_employees.keys()))
+        .exclude(skills__name="Delivery Worker")
+    )
 
     employee_distances = [
         (

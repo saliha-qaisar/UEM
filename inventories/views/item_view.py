@@ -119,3 +119,18 @@ class ItemViewSet(viewsets.ModelViewSet):
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False, methods=["get"], url_path="get-available-quantity-against-barcode"
+    )
+    def get_available_quantity_against_barcode(self, request):
+        try:
+            barcode = request.query_params.get("barcode", None)
+            batch = Batch.objects.filter(batch_number=barcode).first()
+            quantity = batch.get_available_quantity()
+            response = {"available_quantity": quantity}
+
+            return Response(response, status=status.HTTP_200_OK)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)

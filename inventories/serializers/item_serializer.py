@@ -34,6 +34,8 @@ class ItemSerializer(serializers.ModelSerializer):
         """
         Returns the total quantity available across all batches for this item.
         """
+        if obj.batches.count() == 0:
+            return 0
         purchase_price = obj.batches.first().purchase_price
         markup = obj.batches.first().markup
         sale_price = purchase_price * (markup / 100) + purchase_price

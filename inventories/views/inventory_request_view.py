@@ -1,4 +1,26 @@
+from django.db import transaction
+
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from rest_framework import viewsets, status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import ValidationError
+
+from datetime import date
+
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.views.employee_view import CustomPagination
+from users.enums.user_actions import GeneralActions
+from users.utils import (
+    format_serializer_errors,
+    clean_error_message,
+)
+
+
+from inventories.permissions import (
+    CanCreateInventoryRequest,
+    CanViewPendingInventoryRequest,
+)
 from inventories.models import (
     InventoryRequest,
 )
@@ -7,22 +29,7 @@ from inventories.serializers import (
     InventoryInvoiceSerializer,
     InventoryRequestItemSerializer,
 )
-
-from rest_framework.permissions import IsAuthenticated
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from django.db import transaction
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from users.enums.user_actions import GeneralActions
-from users.utils import (
-    format_serializer_errors,
-    clean_error_message,
-)
-from datetime import date
-from rest_framework.exceptions import ValidationError
-from inventories.permissions import (
-    CanCreateInventoryRequest,
-)
+from inventories.enums import InventoryRequestStatus
 
 
 class InventoryRequestViewSet(viewsets.ModelViewSet):
@@ -30,16 +37,19 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     queryset = InventoryRequest.objects.all()
     serializer_class = InventoryRequestSerializer
+    pagination_class = CustomPagination
 
-    def get_permissions(self):
-        action = self.action or self.action_map.get(self.request.method.lower())
+    # def get_permissions(self):
+    #     action = self.action or self.action_map.get(self.request.method.lower())
 
-        if action in [
-            GeneralActions.CREATE,
-        ]:
-            return [IsAuthenticated(), CanCreateInventoryRequest()]
+    #     if action in [
+    #         GeneralActions.CREATE,
+    #     ]:
+    #         return [IsAuthenticated(), CanCreateInventoryRequest()]
+    #     if action == "get_pending_inventory_requests":
+    #         return [IsAuthenticated(),CanViewPendingInventoryRequest()]
 
-        return super().get_permissions()
+    #     return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         try:
@@ -123,4 +133,23 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
 
         except Exception as e:
 
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="get-pending-inventory-requests")
+    def get_pending_inventory_requests(self, request, pk=None):
+        """
+        Get Pending inventory requests
+        """
+        try:
+
+            inventory_request = InventoryRequest.objects.filter(
+                status=InventoryRequestStatus.PAID.value
+            )
+            page = self.paginate_queryset(inventory_request)
+            if page is not None:
+                serializer = InventoryRequestSerializer(inventory_request, many=True)
+                return self.get_paginated_response(serializer.data)
+            serializer = InventoryRequestSerializer(inventory_request, many=True)
+            return Response(serializer.data)
+        except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

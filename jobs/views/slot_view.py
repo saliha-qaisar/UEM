@@ -14,6 +14,7 @@ from jobs.utils import (
     get_all_available_slots_with_spillage_against_date,
     get_job_with_job_employees_by_id,
 )
+from users.utils.serializers_utility import clean_error_message
 from users.views import CustomPagination
 from jobs.enums import JobType
 
@@ -100,5 +101,6 @@ class SlotViewSet(ModelViewSet):
             return Response(slots)
 
         except Exception as e:
+            err_msg = clean_error_message(str(e))
 
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": err_msg}, status=status.HTTP_400_BAD_REQUEST)

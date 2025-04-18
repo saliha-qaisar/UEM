@@ -8,6 +8,7 @@ from users.enums.gender_type import GENDER_TYPE_CHOICES
 from users.enums.employee_type import EmployeeType
 from phonenumber_field.phonenumber import PhoneNumber
 from users.models.address import Address
+from users.enums import DeliveryWorkerSkill
 
 import random
 
@@ -17,11 +18,11 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         self.stdout.write("Seeding database...")
-        self.create_designations()
+        # self.create_designations()
         self.create_skills()
-        self.create_clients()
-        self.create_employees()
-        self.create_addresses()
+        # self.create_clients()
+        # self.create_employees()
+        # self.create_addresses()
         self.stdout.write("Seeding complete.")
 
     def create_designations(self):
@@ -43,9 +44,10 @@ class Command(BaseCommand):
     def create_skills(self):
         """Create sample skills."""
         skills = [
-            {"name": "Python", "equipments": ["Laptop", "IDE"]},
-            {"name": "Django", "equipments": ["Laptop", "Documentation"]},
-            {"name": "React", "equipments": ["Laptop", "Browser"]},
+            {
+                "name": "Delivery Worker",
+                "description": "Only for delivery of inventory",
+            },
         ]
         for skill in skills:
             Skill.objects.get_or_create(**skill)

@@ -27,8 +27,14 @@ from jobs.utils import (
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
-from users.enums import GeneralActions, UserResponse, EmployeeResponse, UserStatus
-from users.models import Employee
+from users.enums import (
+    GeneralActions,
+    UserResponse,
+    EmployeeResponse,
+    UserStatus,
+    DeliveryWorkerSkill,
+)
+from users.models import Employee, Skill
 from users.permissions import (
     CustomUserPermission,
     IsEmployeeActive,
@@ -49,6 +55,7 @@ from users.utils import (
 from users.utils.celery_utils import process_csv_worker
 from users.filter_sets import EmployeeFilter
 
+
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
@@ -63,6 +70,18 @@ MAX_PAGE_SIZE = int(os.getenv("MAX_PAGE_SIZE", 100))
 def validate_employee_request(request):
     if request.get("skills", []) == []:
         raise ValidationError("Please select atleast one skill.")
+    else:
+        skills = json.loads(request["skills"])
+        for skill in skills:
+            skill = Skill.objects.get(id=skill)
+            if (
+                skill.name == DeliveryWorkerSkill.DELIVERY_WORKER.value
+                and len(skills) > 1
+            ):
+                raise ValidationError(
+                    "Delivery worker skill is not allowed with any other skills."
+                )
+
     if request.get("effective_date", None) == None:
         raise ValidationError("Effective date is required.")
     effective_date = request["effective_date"]
@@ -306,6 +325,17 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             set_shifts = False
             if "skills" in post_data:
                 set_skills = True
+                skills = json.loads(post_data["skills"])
+                for skill in skills:
+                    skill = Skill.objects.get(id=skill)
+                    if (
+                        skill.name == DeliveryWorkerSkill.DELIVERY_WORKER
+                        and skills.count() > 1
+                    ):
+                        raise ValidationError(
+                            "Delivery worker skill is not allowed with any other skills."
+                        )
+
                 previous_skill_ids = set(instance.skills.values_list("id", flat=True))
             serializer = EmployeeSerializer(instance, data=post_data, partial=True)
             if serializer.is_valid():
@@ -586,3 +616,24 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 {"error": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="get-delivery-workers",
+        url_name="get-delivery-workers",
+    )
+    def get_delivery_workers(self, request, *args, **kwargs):
+        try:
+            delivery_workers = Employee.objects.filter(
+                skills__name=DeliveryWorkerSkill.DELIVERY_WORKER.value, is_active=True
+            )
+            page = self.paginate_queryset(delivery_workers)
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
+            serializer = self.get_serializer(delivery_workers, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except Exception as e:
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)

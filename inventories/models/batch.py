@@ -1,7 +1,8 @@
 from django.db import models
 from users.models.timestamp import Timestamp
-from inventories.models.item import Item
+from inventories.models import Item
 from inventories.models.inventory import Inventory
+
 from django.core.validators import MinValueValidator
 from rest_framework.exceptions import ValidationError
 
@@ -47,3 +48,11 @@ class Batch(Timestamp):
         """
         self.full_clean()
         super().save(*args, **kwargs)
+
+    def get_available_quantity(self):
+        """
+        Returns the total quantity available across  batches for this item.
+        """
+        from inventories.models.item_instance import ItemInstance
+
+        return ItemInstance.objects.filter(batch=self, status="Unassigned").count()

@@ -38,3 +38,7 @@ class InventoryRequest(Timestamp, StatusHistoryMixin):
 
     def __str__(self):
         return f"Request {self.id} - Job: {self.job.id} - Status: {self.status}"
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)

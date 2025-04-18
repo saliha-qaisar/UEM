@@ -10,6 +10,8 @@ from rest_framework import status
 
 from jobs.utils.slot_utility import create_slots
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.enums.delivery_worker_skill import DeliveryWorkerSkill
+from users.models.skill import Skill
 from users.utils import format_serializer_errors, get_user_from_token
 
 from jobs.enums import JobType, CategoryTypes, CategoryResponse
@@ -27,6 +29,7 @@ from jobs.utils import (
     delete_attachments,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation,
 )
+from users.utils.serializers_utility import clean_error_message
 
 
 class CategoryViewSet(ModelViewSet):
@@ -92,6 +95,16 @@ class CategoryViewSet(ModelViewSet):
                                         unit=1, price=type["price"]
                                     )
                                 )
+                                skills = type["skills"]
+                                for skill in skills:
+                                    skill = Skill.objects.get(id=skill)
+                                    if (
+                                        skill.name
+                                        == DeliveryWorkerSkill.DELIVERY_WORKER.value
+                                    ):
+                                        raise ValidationError(
+                                            "Delivery worker skill is not allowed for job categories."
+                                        )
                                 seggregation_type = {
                                     "skills": type["skills"],
                                     "name": type["name"].lower(),
@@ -148,13 +161,15 @@ class CategoryViewSet(ModelViewSet):
 
                 except Exception as e:
                     transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
 
                     return Response(
-                        {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST
+                        {"error": err_message}, status=status.HTTP_400_BAD_REQUEST
                     )
         except Exception as e:
+            err_message = clean_error_message(str(e))
 
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     def update(self, request, *args, **kwargs):
         try:
@@ -355,12 +370,14 @@ class CategoryViewSet(ModelViewSet):
 
                 except Exception as e:
                     transaction.set_rollback(True)
+                    err_mess = clean_error_message(str(e))
 
                     return Response(
-                        {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST
+                        {"error": err_mess}, status=status.HTTP_400_BAD_REQUEST
                     )
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
     def destroy(self, request, *args, **kwargs):
         try:
@@ -378,7 +395,8 @@ class CategoryViewSet(ModelViewSet):
                     status=status.HTTP_204_NO_CONTENT,
                 )
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["get"], url_path="job-categories")
     def categories(self, request):
@@ -387,7 +405,8 @@ class CategoryViewSet(ModelViewSet):
             serializer = self.get_serializer(categories, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["get"], url_path="job-sub-categories")
     def get_sub_categories(self, request):
@@ -406,12 +425,14 @@ class CategoryViewSet(ModelViewSet):
             serializer = self.get_serializer(subcategories, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Category.DoesNotExist:
+
             return Response(
                 {"error": CategoryResponse.CATEGORY_404_NOT_FOUND},
                 status=status.HTTP_404_NOT_FOUND,
             )
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["delete"], url_path="del-sub-categories")
     def del_sub_categories(self, request):
@@ -431,4 +452,5 @@ class CategoryViewSet(ModelViewSet):
                     status=status.HTTP_204_NO_CONTENT,
                 )
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
