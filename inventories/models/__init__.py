@@ -21,3 +21,4 @@ from .inventory_request import InventoryRequest
 from .inventory_request_item import InventoryRequestItem
 from .inventory_return_request import InventoryReturnRequest
 from .inventory_return_item import InventoryReturnItem
+from .inventory_delivery import InventoryDelivery

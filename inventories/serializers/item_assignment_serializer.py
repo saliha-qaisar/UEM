@@ -6,7 +6,23 @@ from inventories.enums import ItemStatus
 class ItemAssignmentSerializer(serializers.ModelSerializer):
     """
     Serializer for the Item Assignment model.
+
     """
+
+    barcode = serializers.SerializerMethodField()
+    price = serializers.SerializerMethodField()
+    job_id = serializers.SerializerMethodField()
+
+    def get_price(self, obj):
+        return obj.inventory_request.inventory_request_items.get(
+            item=obj.item_instance.batch.item
+        ).sale_price
+
+    def get_barcode(self, obj):
+        return obj.item_instance.batch.batch_number
+
+    def get_job_id(self, obj):
+        return obj.inventory_request.job_id
 
     class Meta:
         model = ItemAssignment

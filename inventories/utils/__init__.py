@@ -1,1 +1,2 @@
 from .item_utils import parse_skill_set
+from .inventory_request_util import validate_inventory_post_data

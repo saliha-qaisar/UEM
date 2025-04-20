@@ -34,3 +34,6 @@ class InventoryDelivery(Timestamp, StatusHistoryMixin):
 
     def __str__(self):
         return f"Request {self.inventory_request.id} - Employee: {self.delivery_worker.id} - Status: {self.status}"
+
+    class Meta:
+        unique_together = ["inventory_request", "delivery_worker"]

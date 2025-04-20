@@ -44,12 +44,16 @@ class InventoryRequestItem(Timestamp, StatusHistoryMixin):
         related_name="approved_inventory_requests",
     )
 
+    class Meta:
+        unique_together = ["inventory_request", "item"]
+
     def clean(self):
 
         if self.quantity > self.item.get_quantity():
             raise ValueError(
                 "Requested quantity cannot be greater than available quantity"
             )
+
         if self.accepted_quantity > self.quantity:
             raise ValueError(
                 "Accepted quantity cannot be greater than requested quantity"

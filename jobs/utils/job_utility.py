@@ -2,6 +2,7 @@ from datetime import datetime, timezone, timedelta
 
 from rest_framework.exceptions import ValidationError
 
+
 from jobs.enums import JobStatus, JobType, JobResponse, EmployeeJobStatus
 from jobs.constants import (
     CLIENT_VALID_STATUSES,
@@ -132,6 +133,16 @@ def get_employee_earning_against_job(job, employee_id):
 
 def get_job_data(job, category_hierarchy, earning=None):
     seegregation_object = {}
+    from inventories.models.item_assignment import ItemAssignment
+    from inventories.enums.item_assignment_status import ItemAssignmentStatus
+
+    item_assignments = ItemAssignment.objects.filter(
+        inventory_request__job=job,
+        status__in=[
+            ItemAssignmentStatus.ASSIGNED.value,
+            ItemAssignmentStatus.USED.value,
+        ],
+    )
 
     seegregation_object["name"] = job.segregation_type.name
     seegregation_object["type"] = job.segregation_type.job_type
@@ -196,6 +207,18 @@ def get_job_data(job, category_hierarchy, earning=None):
         "additional_notes": job.additional_notes,
         "feedback": job.feedback,
         "rating": job.rating,
+        "item_assignments": [
+            {
+                "id": assignment.id,
+                "item_name": assignment.item_instance.batch.item.name,
+                "barcode": assignment.item_instance.batch.batch_number,
+                "status": assignment.status,
+                "price": assignment.inventory_request.inventory_request_items.get(
+                    item=assignment.item_instance.batch.item
+                ).sale_price,
+            }
+            for assignment in item_assignments
+        ],
     }
     return job_info
 

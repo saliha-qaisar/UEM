@@ -1,0 +1,75 @@
+from django.core.exceptions import ValidationError
+
+from inventories.enums import DeliveryMode
+
+
+def validate_inventory_post_data(data: dict):
+    error_messages = []
+
+    inventory_request_id = data.get("inventory_request")
+    alloted_items = data.get("allocated_item", [])
+    delivery_worker = data.get("delivery_worker")
+
+    if not inventory_request_id:
+        error_messages.append("Inventory Reust is required.")
+    else:
+        try:
+            from inventories.models.inventory_request import InventoryRequest
+
+            inventory_request = InventoryRequest.objects.get(id=inventory_request_id)
+        except InventoryRequest.DoesNotExist:
+            error_messages.append("Inventory request not found.")
+        else:
+            # 2. If delivery mode is DELIVERY, delivery_worker is required
+            if (
+                inventory_request.delivery_mode == DeliveryMode.DELIVERY.value
+                and not delivery_worker
+            ):
+                error_messages.append(
+                    "Delivery worker is required when delivery_mode is 'DELIVERY'."
+                )
+            elif delivery_worker:
+                from users.models import Employee
+
+                try:
+                    Employee.objects.get(id=delivery_worker)
+                except Employee.DoesNotExist:
+                    error_messages.append("Delivery worker not found.")
+
+    for idx, item in enumerate(alloted_items):
+        if "item" not in item:
+            error_messages.append(f"allocated_item[{idx}].item: Item is required.")
+
+        barcodes = item.get("barcodes", [])
+        if not isinstance(barcodes, list) or not barcodes:
+            error_messages.append(
+                f"allocated_item[{idx}].barcodes: Barcodes must be a non-empty list."
+            )
+        else:
+            for b_idx, barcode_entry in enumerate(barcodes):
+                barcode = barcode_entry.get("barcode")
+                quantity = barcode_entry.get("quantity")
+
+                if not barcode:
+                    error_messages.append(
+                        f"allocated_item[{idx}].barcodes[{b_idx}].barcode: Barcode is required."
+                    )
+
+                if quantity is None:
+                    error_messages.append(
+                        f"allocated_item[{idx}].barcodes[{b_idx}].quantity: Quantity is required."
+                    )
+                else:
+                    try:
+                        quantity = int(quantity)
+                        if quantity <= 0:
+                            error_messages.append(
+                                f"allocated_item[{idx}].barcodes[{b_idx}].quantity: Quantity must be a positive integer."
+                            )
+                    except (TypeError, ValueError):
+                        error_messages.append(
+                            f"allocated_item[{idx}].barcodes[{b_idx}].quantity: Quantity must be an integer."
+                        )
+
+    if error_messages:
+        raise ValidationError("\n".join(error_messages))

@@ -1023,6 +1023,7 @@ class JobViewSet(ModelViewSet):
                         serializer.save()
 
                         if request.data["status"] == JobStatus.COMPLETED.value:
+
                             job.booking.end_time = datetime.today().now()
                             job.booking.save()
 

@@ -35,3 +35,4 @@ class ItemAssignment(Timestamp, StatusHistoryMixin):
 
     class Meta:
         ordering = ["-created_at"]
+        unique_together = ["inventory_request", "item_instance"]
