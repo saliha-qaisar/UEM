@@ -970,6 +970,13 @@ class JobViewSet(ModelViewSet):
 
                     user = get_user_from_token(request)
 
+                    if user._get_user_type() == UserTypes.CLIENT.value:
+                        if (
+                            request.data["status"] == JobStatus.CANCELLED.value
+                            and job.status == JobStatus.EMPLOYEE_ARRIVING.value
+                        ):
+                            raise Exception(JobResponse.JOB_400_INVALID_CANCEL_STATUS)
+
                     if (
                         user._get_user_type() == UserTypes.EMPLOYEE.value
                         or user._get_user_type() == UserTypes.SERVICE_PROVIDER.value
@@ -990,6 +997,17 @@ class JobViewSet(ModelViewSet):
                                     raise Exception(
                                         JobResponse.JOB_400_INVALID_IN_PROGRESS_STATUS
                                     )
+                                elif len(jobs) == 0:
+                                    job_employee = JobEmployee.objects.get(
+                                        job=job, employee=user
+                                    )
+                                    if (
+                                        job_employee.status
+                                        != JobStatus.EMPLOYEE_ARRIVING.value
+                                    ):
+                                        raise Exception(
+                                            JobResponse.JOB_400_START_COMMUTE_FIRST
+                                        )
 
                         job_employee = JobEmployee.objects.filter(
                             job=job, employee=user
