@@ -27,11 +27,12 @@ from users.serializers import (
     ServiceProviderSerializer,
     ServiceProviderRegistrationSerializer,
 )
-from users.utils import format_serializer_errors
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.parsers import MultiPartParser
-from users.utils.serializers_utility import format_service_provider_serializer_errors
+from users.utils.serializers_utility import (
+    format_service_provider_serializer_errors,
+    clean_error_message,
+)
 from users.utils.user_utility import get_user_from_token
 from users.views import validate_employee_request, CustomPagination
 from users.filter_sets import ServiceProviderFilter
@@ -159,9 +160,10 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     )
                 except Exception as e:
                     transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {str(e)}"
+                            "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_CREATION_ERROR} {err_message}"
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
@@ -260,10 +262,11 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     )
                 except Exception as e:
                     transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
                     return Response(
                         {
                             {
-                                "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {str(e)}"
+                                "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_UPDATION_ERROR} {err_message}"
                             },
                         },
                         status=status.HTTP_400_BAD_REQUEST,
@@ -390,9 +393,10 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_PARTIAL_UPDATION_ERROR} {str(e)}",
+                    "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_PARTIAL_UPDATION_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

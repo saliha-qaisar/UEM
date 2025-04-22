@@ -22,12 +22,19 @@ from users.utils import (
     send_phone_otp,
     get_user_or_404,
     format_serializer_errors,
+    clean_error_message,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import CLIENT_PUBLIC_ACTIONS
 from users.models import Client
 from users.permissions import CustomUserPermission
 from users.enums import UserStatus, UserResponse, ClientResponse
+from django_filters.rest_framework import DjangoFilterBackend
+
+from rest_framework.filters import SearchFilter
+
+from users.views.employee_view import CustomPagination
+from users.filter_sets import ClientFilter
 
 
 RESET_PASSWORD_LIMIT = int(os.getenv("RESET_PASSWORD_LIMIT"))
@@ -40,6 +47,10 @@ class ClientViewSet(viewsets.ModelViewSet):
     serializer_class = ClientSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    search_fields = ["first_name", "last_name", "phone_number", "status"]
+    filterset_class = ClientFilter
+    pagination_class = CustomPagination
 
     def get_permissions(self):
         if self.action in CLIENT_PUBLIC_ACTIONS:
@@ -89,9 +100,62 @@ class ClientViewSet(viewsets.ModelViewSet):
 
             except Exception as e:
                 transaction.set_rollback(True)
+                err_message = clean_error_message(e)
                 return Response(
                     {
-                        "error": f"An error occurred while creating the client account. {str(e)}"
+                        "error": f"An error occurred while creating the client account. {err_message}"
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+    def partial_update(self, request, *args, **kwargs):
+        """
+        Updates client account with the provided data.
+
+        Args:
+            request: The request data containing the client's information.
+
+        Returns:
+            Response: A response containing a success message if the client account is created
+                successfully, otherwise a 400 error response with the error message.
+        """
+        with transaction.atomic():
+            try:
+                instance = self.get_object()
+
+                allowed_fields = ["first_name", "last_name", "phone_number", "status"]
+                data_to_update = {
+                    field: request.data.get(field)
+                    for field in allowed_fields
+                    if field in request.data
+                }
+
+                for field, value in data_to_update.items():
+                    setattr(instance, field, value)
+                serializer = ClientSerializer(
+                    instance, data=data_to_update, partial=True
+                )
+                if serializer.is_valid():
+                    client = serializer.save()
+
+                    return Response(
+                        {
+                            "details": "Client is Successfully updated",
+                            "data": serializer.data,
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
+                return Response(
+                    {"error": format_serializer_errors(serializer=serializer)},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            except Exception as e:
+                transaction.set_rollback(True)
+                err_message = clean_error_message(e)
+                return Response(
+                    {
+                        "error": f"An error occurred while updating the client account. {err_message}"
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
@@ -142,9 +206,10 @@ class ClientViewSet(viewsets.ModelViewSet):
                     )
 
         except Exception as e:
+            err_message = clean_error_message(e)
             return Response(
                 {
-                    "error": f"{UserResponse.USER_400_LOGIN_ERROR}. {str(e)}",
+                    "error": f"{UserResponse.USER_400_LOGIN_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -214,8 +279,9 @@ class ClientViewSet(viewsets.ModelViewSet):
                 )
 
         except Exception as e:
+            err_message = clean_error_message(e)
             return Response(
-                {"error": str(e)},
+                {"error": err_message},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -268,6 +334,7 @@ class ClientViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         except Exception as e:
+
             return Response(
                 {"error": UserResponse.USER_401_INVALID_TOKEN},
                 status=status.HTTP_401_UNAUTHORIZED,

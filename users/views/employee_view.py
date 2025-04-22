@@ -44,6 +44,7 @@ from users.utils import (
     send_auth_link,
     generate_and_cached_otp,
     format_serializer_errors,
+    clean_error_message,
 )
 from users.utils.celery_utils import process_csv_worker
 from users.filter_sets import EmployeeFilter
@@ -83,8 +84,30 @@ def validate_employee_request(request):
 
 class CustomPagination(PageNumberPagination):
     page_size = PAGE_SIZE
-    page_size_query_param = "page_size"
-    max_page_size = MAX_PAGE_SIZE
+
+    def paginate_queryset(self, queryset, request, view=None):
+        page = request.query_params.get("page", None)
+
+        if not page:
+            return None
+
+        return super().paginate_queryset(queryset, request, view)
+
+    def get_paginated_response(self, data):
+        return Response(
+            {
+                "count": self.page.paginator.count,
+                "next": self.get_next_link(),
+                "previous": self.get_previous_link(),
+                "results": data,
+            }
+        )
+
+    def get_previous_link(self):
+        if self.page.number == 2:
+            base_url = self.request.build_absolute_uri(self.request.path)
+            return f"{base_url}?page=1"
+        return super().get_previous_link()
 
 
 class EmployeeViewSet(viewsets.ModelViewSet):
@@ -166,16 +189,18 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                 except Exception as e:
                     transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {str(e)}",
+                            "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {err_message}",
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {str(e)}",
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_CREATION_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -237,9 +262,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {str(e)}",
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -345,9 +371,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {str(e)}",
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

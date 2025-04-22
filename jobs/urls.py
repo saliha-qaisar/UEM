@@ -10,6 +10,7 @@ from jobs.views import (
     AttachmentViewSet,
     CategoryTypeViewSet,
     CategoryViewSet,
+    SegregationTypeViewSet,
 )
 
 router = DefaultRouter()
@@ -22,6 +23,8 @@ router.register(r"jobsubcategory", JobSubCategoryViewSet, basename="jobsubcatego
 router.register(r"attachments", AttachmentViewSet, basename="attachment")
 router.register(r"categorytype", CategoryTypeViewSet, basename="categorytype")
 router.register(r"category", CategoryViewSet, basename="category")
+router.register(r"segregationtype", SegregationTypeViewSet, basename="segregationtype")
+
 router.register(r"", JobViewSet, basename="job")
 
 

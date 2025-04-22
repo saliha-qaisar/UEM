@@ -1,5 +1,6 @@
 from collections import defaultdict
 from datetime import datetime, timedelta
+import os
 from celery import shared_task
 from jobs.models import SlotEmployee
 from jobs.models.job import Job, JobEmployee
@@ -16,6 +17,11 @@ from users.models import Employee
 from django.db.models import Prefetch
 from django.db import transaction
 from users.models.address import Address
+
+from dotenv import load_dotenv
+
+load_dotenv(override=True)
+RADIUS = int(os.getenv("LOCATION_RADIUS_BOUNDARY", 25))
 
 
 def get_combined_slots_with_buffer(
@@ -88,7 +94,7 @@ def append_or_add_employee(job, employee, assign_count=1):
 
 @shared_task
 def worker_assignment_task(job, booking):
-    radius_km_threshold = 10
+    radius_km_threshold = RADIUS
     segregation_type_id = job["segregation_type"]["id"]
 
     start_time = booking["start_time"]

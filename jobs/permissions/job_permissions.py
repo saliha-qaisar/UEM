@@ -15,6 +15,13 @@ class IsAdminOrCoordinatorOrClinetItself(BasePermission):
             user = request.user
 
             client_id = request.data.get("client")
+            prev_job = request.data.get("prev_jobs", None)
+            from jobs.models import Job
+
+            if prev_job:
+                job = Job.objects.get(id=int(prev_job))
+                if user.id in job.employees.values_list("id", flat=True):
+                    return True
             if user._get_user_type() == UserTypes.CLIENT:
                 if not client_id:
                     raise PermissionDenied("Client ID is required to create the job.")

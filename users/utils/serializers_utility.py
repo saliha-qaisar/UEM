@@ -37,3 +37,34 @@ def format_service_provider_serializer_errors(serializer):
             error_messages += f"{field}: {message}\n"
 
     return error_messages.strip()
+
+
+def clean_error_message(error):
+    """Clean error messages and return a string."""
+    error_str = str(error)
+
+    if ":" in error_str and "ErrorDetail" in error_str:
+        import re
+
+        pattern = r'[\'"]?(\w+)[\'"]?\s*:\s*\[?ErrorDetail\(string=[\'"]([^\'"]+)[\'"]'
+
+        matches = re.findall(pattern, error_str)
+
+        if matches:
+
+            result = {}
+            for field, message in matches:
+                result[field] = message
+
+            return ", ".join(
+                [f"{field}: {message}" for field, message in result.items()]
+            )
+
+    elif "ErrorDetail" in error_str:
+        import re
+
+        match = re.search(r"string=[\'\"](.*?)[\'\"]", error_str)
+        if match:
+            return match.group(1)
+
+    return error_str
