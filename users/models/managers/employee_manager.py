@@ -18,3 +18,9 @@ class EmployeeManager(UserManager, models.Manager):
         Retrieve an employee by ID.
         """
         return self.get(pk=employee_id)
+
+    def get_employee_by_phone_number(self, phone_number):
+        """
+        Retrieve an employee by phone number.
+        """
+        return self.get(phone_number=phone_number)

@@ -293,9 +293,7 @@ class Employee(BaseUser):
             if creation and self.id:
                 self.delete()
 
-            raise ValidationError(
-                f"An error occurred while creating the employee account.{str(e)}",
-            )
+            raise ValidationError(str(e))
 
     def _get_employee_type(self):
         if hasattr(self, "serviceprovider"):

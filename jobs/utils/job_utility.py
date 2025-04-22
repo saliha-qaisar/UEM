@@ -8,7 +8,7 @@ from jobs.constants import (
     EMPLOYEE_VALID_STATUSES,
 )
 from jobs.models import Job, JobEmployee, Category, SegregationType
-from users.utils import get_user_by_id
+from users.utils.user_utility import get_user_by_id
 from users.enums import EmployeePaymentType, UserTypes
 from django.db.models import Prefetch, Count, Q
 
