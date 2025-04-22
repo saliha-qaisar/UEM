@@ -16,6 +16,9 @@ from .user_utility import (
     get_user_or_404,
     get_user_from_token,
     get_user_by_id,
+    get_client_or_404,
+    get_employee_or_404,
+    get_coordinator_or_404,
 )
 from .serializers_utility import (
     format_serializer_errors,

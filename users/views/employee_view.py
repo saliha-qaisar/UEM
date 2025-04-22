@@ -40,7 +40,7 @@ from users.utils import (
     decode_token,
     generate_auth_link,
     send_phone_otp,
-    get_user_or_404,
+    get_employee_or_404,
     send_auth_link,
     generate_and_cached_otp,
     format_serializer_errors,
@@ -389,7 +389,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         try:
             phone_number = request.data.get("phone_number")
 
-            user = get_user_or_404(phone_number)
+            user = get_employee_or_404(phone_number)
 
             if user.is_blocked:
                 return Response(
@@ -446,7 +446,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_401_UNAUTHORIZED,
                 )
 
-            user = get_user_or_404(phone_number)
+            user = get_employee_or_404(phone_number)
             auth_link = generate_auth_link(user)
             if os.getenv("ENVIRONMENT") == "production":
 
