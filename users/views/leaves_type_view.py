@@ -12,6 +12,7 @@ from users.utils import format_serializer_errors
 from rest_framework.filters import SearchFilter
 from users.enums import LeavesTypesResponse
 from rest_framework.exceptions import PermissionDenied
+from users.views.employee_view import CustomPagination
 
 
 class LeavesTypeViewSet(ModelViewSet):
@@ -20,7 +21,8 @@ class LeavesTypeViewSet(ModelViewSet):
     queryset = LeaveType.objects.all()
     serializer_class = LeaveTypeSerializer
     filter_backends = [SearchFilter]
-    search_fields = ["type"]
+    search_fields = ["type", "count", "status", "payment"]
+    pagination_class = CustomPagination
 
     def get_permissions(self):
         if self.action in LEAVES_TYPE_PRIVATE_ACTIONS:

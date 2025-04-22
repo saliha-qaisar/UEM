@@ -1,25 +1,28 @@
 import datetime
+from datetime import date, datetime
+
+from django.db.models import Q
 from django.forms import ValidationError
+
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.filters import SearchFilter
+from rest_framework.exceptions import PermissionDenied
 
+
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.constants.user import PUBLIC_HOLIDAYS_PRIVATE_ACTIONS
 from users.enums import LeavesTypesStatus, PublicHolidayResponse
 from users.models import Holiday
 from users.serializers import PublicHolidaySerializer
 from users.permissions import IsAdminOrSuperAdmin
-from rest_framework.response import Response
-from rest_framework import status
 from users.utils import format_serializer_errors
-from rest_framework.filters import SearchFilter
+from users.utils.serializers_utility import clean_error_message
+from users.views import CustomPagination
+
 from jobs.utils import get_calendar_ids_between_dates
-
-
-from rest_framework.exceptions import PermissionDenied
-
-from datetime import date, datetime
-from django.db.models import Q
 
 
 def check_date_overlap(start_date: date, end_date: date, exclude_id=None) -> bool:
@@ -46,7 +49,8 @@ class PublicHolidayViewSet(ModelViewSet):
     queryset = Holiday.objects.all()
     serializer_class = PublicHolidaySerializer
     filter_backends = [SearchFilter]
-    search_fields = ["name"]
+    search_fields = ["name", "status"]
+    pagination_class = CustomPagination
 
     def get_permissions(self):
         if self.action in PUBLIC_HOLIDAYS_PRIVATE_ACTIONS:
@@ -70,7 +74,6 @@ class PublicHolidayViewSet(ModelViewSet):
             if end_date:
                 end_date = datetime.strptime(end_date, "%Y-%m-%d").date()
 
-            #
             if not end_date:
                 end_date = start_date
                 data["end_date"] = end_date
@@ -87,7 +90,8 @@ class PublicHolidayViewSet(ModelViewSet):
             calendar_ids = get_calendar_ids_between_dates(
                 data["start_date"], data["end_date"]
             )
-            data["calendar"] = calendar_ids
+            if calendar_ids:
+                data["calendar"] = calendar_ids
 
             serializer = PublicHolidaySerializer(data=request.data)
             if serializer.is_valid():
@@ -100,15 +104,14 @@ class PublicHolidayViewSet(ModelViewSet):
                     },
                     status=status.HTTP_201_CREATED,
                 )
-            return Response(
+            raise Exception(
                 {"error": format_serializer_errors(serializer=serializer)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
-                {
-                    "error": f"{PublicHolidayResponse.PUBLIC_HOLIDAYS_400_CREATION_ERROR} {str(e)}"
-                },
+                {"error": f"{err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -142,7 +145,8 @@ class PublicHolidayViewSet(ModelViewSet):
             calendar_ids = get_calendar_ids_between_dates(
                 data["start_date"], data["end_date"]
             )
-            data["calendar"] = calendar_ids
+            if calendar_ids:
+                data["calendar"] = calendar_ids
 
             serializer = PublicHolidaySerializer(instance, data=request.data)
             if serializer.is_valid():
@@ -155,7 +159,7 @@ class PublicHolidayViewSet(ModelViewSet):
                     },
                     status=status.HTTP_201_CREATED,
                 )
-            return Response(
+            raise Exception(
                 {"error": format_serializer_errors(serializer=serializer)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -167,16 +171,32 @@ class PublicHolidayViewSet(ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         try:
-            status = request.data.get("status", None)
-            if status:
+            holiday_status = request.data.get("status", None)
+            if holiday_status:
 
-                request.data = {"status": status}
+                updated_data = {"status": holiday_status}
 
             else:
                 raise ValidationError(
                     PublicHolidayResponse.PUBLIC_HOLIDAYS_400_DISABLED_ERROR
                 )
-            return super().partial_update(request, *args, **kwargs)
+            serializer = PublicHolidaySerializer(
+                data=updated_data, partial=True, instance=self.get_object()
+            )
+            if serializer.is_valid():
+                serializer.save()
+
+                return Response(
+                    {
+                        "details": PublicHolidayResponse.PUBLIC_HOLIDAYS_200_UPDATION,
+                        "data": serializer.data,
+                    },
+                    status=status.HTTP_201_CREATED,
+                )
+            raise Exception(
+                {"error": format_serializer_errors(serializer=serializer)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except Exception as e:
             return Response(
                 {"error": f"{str(e)}"},

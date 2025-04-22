@@ -56,6 +56,7 @@ from jobs.constants import (
 from users.utils import format_serializer_errors, get_employee_or_service_provider
 from users.enums import EmployeePaymentType, GeneralActions, UserTypes
 from users.permissions import IsAdminOrSuperAdmin
+from users.utils.public_holidays_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
 from users.views import CustomPagination
@@ -222,6 +223,10 @@ class JobViewSet(ModelViewSet):
 
                         if scheduled_time < datetime.now():
                             raise Exception(JobResponse.JOB_400_INVALID_SCHEDULE_TIME)
+                        if check_holiday(scheduled_time.date()):
+                            raise ValidationError(
+                                "Job can not be scheduled on Public Holiday"
+                            )
 
                         data.pop("scheduled_time", None)
                         data["scheduled_time"] = scheduled_time

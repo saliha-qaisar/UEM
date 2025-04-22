@@ -1,25 +1,27 @@
 import os
+from celery import shared_task
+from dotenv import load_dotenv
+from collections import deque
+
 from datetime import date, datetime, time, timedelta
+from dateutil.relativedelta import relativedelta
 
 from django.db.models import Sum, Prefetch
-
-from celery import shared_task
 from django.db.models import Q
-from dotenv import load_dotenv
-from jobs.models import SegregationType, Slot, Job, SlotEmployee
 
+from jobs.models import SegregationType, Slot, Job, SlotEmployee
 from jobs.models.job import JobEmployee
 from jobs.utils import (
     get_shift_for_employee_on_date,
     filter_jobs_by_segregation_type_and_employees,
 )
-from dateutil.relativedelta import relativedelta
-from collections import deque
 from jobs.utils.segregation_utility import get_segregation_type_or_404
-from users.enums import UserTypes
-
-from users.utils import get_employee_or_service_provider
 from jobs.enums import JobStatus
+
+
+from users.enums import UserTypes
+from users.utils import get_employee_or_service_provider, check_holiday
+
 
 load_dotenv(override=True)
 
@@ -351,6 +353,9 @@ def check_slots_availability(
     with_employees=False,
     employees=None,
 ):
+    if check_holiday(start_time.date()):
+        return False
+
     slots = get_slots_within_range(segregation_type_id, start_time, no_of_hours)
 
     if not slots.exists():
