@@ -13,6 +13,8 @@ from jobs.utils import (
     update_slots_of_employee_according_to_shifts,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
 )
+from users.enums.leaves_types_status import LeavesTypesStatus
+from users.models.leave_type import LeaveType
 from users.permissions import (
     CustomUserPermission,
     IsserviceProviderActive,
@@ -29,6 +31,7 @@ from users.serializers import (
 )
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from users.utils.assigned_leaves_utils import create_assigned_leaves
 from users.utils.serializers_utility import (
     format_service_provider_serializer_errors,
     clean_error_message,
@@ -137,6 +140,10 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     if serializer.is_valid():
                         serializer.save()
                         service_provider = serializer.instance
+                        leaves = LeaveType.objects.filter(
+                            status=LeavesTypesStatus.ACTIVE.value
+                        )
+                        create_assigned_leaves([service_provider], leaves)
                         user = get_user_from_token(request)
                         save_attachments_for_service_provider(
                             attachments_files=attachments,

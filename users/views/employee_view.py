@@ -22,13 +22,18 @@ from jobs.utils import (
     check_overlap_shifts,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
-    append_employee_in_segregation_based_on_added_skills,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
-from users.enums import GeneralActions, UserResponse, EmployeeResponse, UserStatus
-from users.models import Employee
+from users.enums import (
+    GeneralActions,
+    UserResponse,
+    EmployeeResponse,
+    UserStatus,
+    LeavesTypesStatus,
+)
+from users.models import Employee, LeaveType
 from users.permissions import (
     CustomUserPermission,
     IsEmployeeActive,
@@ -46,6 +51,7 @@ from users.utils import (
     format_serializer_errors,
     clean_error_message,
 )
+from users.utils.assigned_leaves_utils import create_assigned_leaves
 from users.utils.celery_utils import process_csv_worker
 from users.filter_sets import EmployeeFilter
 
@@ -164,6 +170,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     serializer = EmployeeRegistrationSerializer(data=post_data)
                     if serializer.is_valid():
                         employee = serializer.save()
+                        leaves = LeaveType.objects.filter(
+                            status=LeavesTypesStatus.ACTIVE.value
+                        )
+                        create_assigned_leaves([employee], leaves)
                         auth_link = generate_auth_link(employee)
                         if os.environ.get("ENVIRONMENT") == "production":
                             send_auth_link(employee.phone_number, auth_link)

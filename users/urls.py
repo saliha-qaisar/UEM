@@ -11,6 +11,7 @@ from users.views import (
     ServiceProviderViewSet,
     LeavesTypeViewSet,
     PublicHolidayViewSet,
+    AssignedLeavesViewSet,
 )
 
 router = DefaultRouter()
@@ -24,6 +25,7 @@ router.register("skill", SkillViewSet, basename="skill")
 router.register("service-provider", ServiceProviderViewSet, basename="serviceprovider")
 router.register("leave-type", LeavesTypeViewSet, basename="leavetype")
 router.register("public-holiday", PublicHolidayViewSet, basename="publicholiday")
+router.register("assigned-leaves", AssignedLeavesViewSet, basename="assignedleaves")
 
 urlpatterns = [
     path("", include(router.urls)),

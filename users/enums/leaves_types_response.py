@@ -11,3 +11,6 @@ class LeavesTypesResponse(StrEnum):
     LEAVES_TYPES_400_CREATION_ERROR = "An error occurred while creating the Leave Type."
     LEAVES_TYPES_400_UPDATION_ERROR = "An error occurred while updating the Leave Type."
     LEAVES_TYPES_200_UPDATION = "Leave Type updated successfully."
+    LEAVES_TYPES_400_DISABLED_ERROR = (
+        "Partial update can only be used to update the status field."
+    )

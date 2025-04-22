@@ -1,5 +1,5 @@
 from django.db import models
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 from django.core.validators import MinValueValidator
 from users.enums import (
     LeavesPaymentType,

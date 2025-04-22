@@ -14,3 +14,4 @@ from .skill_view import SkillViewSet
 from .service_provider_view import ServiceProviderViewSet
 from .leaves_type_view import LeavesTypeViewSet
 from .public_holiday_view import PublicHolidayViewSet
+from .assigned_leaves_view import AssignedLeavesViewSet
