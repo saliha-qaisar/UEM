@@ -32,7 +32,7 @@ def get_client_or_404(phone_number):
     try:
         from users.models.client import Client
 
-        return Client.objects.get_client_by_phone_number(phone_number)
+        return Client.objects.get_client_by_email_or_phone(phone_number)
     except BaseUser.DoesNotExist:
         raise ValidationError("No client found with this phone number.")
 
