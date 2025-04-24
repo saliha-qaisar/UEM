@@ -2848,6 +2848,40 @@
 						"header": []
 					},
 					"response": []
+				},
+				{
+					"name": "Employee Jobs In date Range",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/employee-jobs-in-date-range/?page=1&employee_id=4&date_range={\n    \"start_date\": \"2025-04-23\",\n    \"end_date\": \"2025-04-26\"\n  }",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"employee-jobs-in-date-range",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "employee_id",
+									"value": "4"
+								},
+								{
+									"key": "date_range",
+									"value": "{\n    \"start_date\": \"2025-04-23\",\n    \"end_date\": \"2025-04-26\"\n  }"
+								}
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -4258,6 +4292,15 @@
 								}
 							},
 							"response": []
+						},
+						{
+							"name": "New Request",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/purchase-order/8/"
+							},
+							"response": []
 						}
 					]
 				},
@@ -5222,6 +5265,104 @@
 								}
 							]
 						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Assigned Leaves",
+			"item": [
+				{
+					"name": "Assigned Leaves of Employees",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Leaves",
+			"item": [
+				{
+					"name": "Apply Leaves",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "leave_type",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "reason",
+									"value": "Family event",
+									"type": "text"
+								},
+								{
+									"key": "start_date",
+									"value": "2025-05-18",
+									"type": "text"
+								},
+								{
+									"key": "end_date",
+									"value": "2025-05-12",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "attachments[0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 6.56.43 PM.png"
+								},
+								{
+									"key": "attachments[2]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 7.02.08 PM.png"
+								},
+								{
+									"key": "reason",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "attachments[1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 7.02.08 PM.png"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/users/avail-leaves/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Leaves of employees",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/avail-leaves/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get pending leaves for coordinator",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
+				},
+				{
+					"name": "Approve or reject Leave",
+					"request": {
+						"method": "GET",
+						"header": []
 					},
 					"response": []
 				}
