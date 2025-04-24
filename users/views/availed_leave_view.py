@@ -29,7 +29,8 @@ from users.utils import (
 )
 from users.utils.availed_leave_utils import check_leaves_overlap
 from users.views import CustomPagination
-
+from users.filter_sets import AvailedLeaveFilter
+from django_filters.rest_framework import DjangoFilterBackend
 from jobs.models import Media, JobEmployee
 from jobs.utils import (
     remove_employee_from_slots_on_date,
@@ -45,6 +46,8 @@ class AvailedLeaveViewSet(ModelViewSet):
     permission_classes = [IsAuthenticated]
     queryset = AvailedLeave.objects.all()
     serializer_class = AvailedLeaveSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = AvailedLeaveFilter
     pagination_class = CustomPagination
 
     def get_permissions(self):
