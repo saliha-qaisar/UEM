@@ -152,12 +152,7 @@ def get_job_data(job, category_hierarchy, earning=None):
         "price": job.price if job.price else None,
         "job_type": seegregation_object,
         "address": job.address,
-        "status": (
-            "Upcoming"
-            if job.status == JobStatus.EMPLOYEE_ACCEPTED.value
-            or job.status == JobStatus.ESCALATED_TO_COORDINATOR.value
-            else job.status
-        ),
+        "status": job.status,
         "status_update_time": (
             job.status_updated_at if job.status_updated_at else None
         ),
@@ -342,3 +337,27 @@ def get_valid_segregation_and_categories(job):
         "sub_categories": list(sub_categories.values("id", "name")),
         "parent_categories": list(parent_categories.values("id", "name")),
     }
+
+
+def get_employee_jobs_in_date_range(
+    employee_id: int,
+    date_range: str,
+    filterset_class=None,
+    request=None,
+    filterset_data=None,
+):
+    if not employee_id or not date_range:
+        raise Exception("Both employee_id and date_range are required.")
+
+    job_employees = get_job_employees_from_employee_id(employee_id)
+    jobs = get_jobs_against_job_employees(job_employees)
+    filtered_jobs = None
+
+    if filterset_class and request:
+        filtered_jobs = filterset_class(request.GET, queryset=jobs).qs
+    elif filterset_class and filterset_data:
+        filtered_jobs = filterset_class(filterset_data, queryset=jobs).qs
+    else:
+        filtered_jobs = jobs
+
+    return filtered_jobs

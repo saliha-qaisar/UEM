@@ -1,7 +1,6 @@
 import datetime
 from datetime import date, datetime
 
-from django.db.models import Q
 from django.forms import ValidationError
 
 from rest_framework.viewsets import ModelViewSet
@@ -14,33 +13,15 @@ from rest_framework.exceptions import PermissionDenied
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.constants.user import PUBLIC_HOLIDAYS_PRIVATE_ACTIONS
-from users.enums import LeavesTypesStatus, PublicHolidayResponse
+from users.enums import PublicHolidayResponse
 from users.models import Holiday
 from users.serializers import PublicHolidaySerializer
 from users.permissions import IsAdminOrSuperAdmin
-from users.utils import format_serializer_errors
+from users.utils import format_serializer_errors, check_date_overlap
 from users.utils.serializers_utility import clean_error_message
 from users.views import CustomPagination
 
 from jobs.utils import get_calendar_ids_between_dates
-
-
-def check_date_overlap(start_date: date, end_date: date, exclude_id=None) -> bool:
-    """
-    Check if the provided date range (start_date to end_date) overlaps with any existing public holiday
-    in the database.
-    """
-
-    query = Holiday.objects.filter(status=LeavesTypesStatus.ACTIVE.value).filter(
-        Q(start_date__lte=end_date) & Q(end_date__gte=start_date)
-    )
-    if exclude_id is not None:
-        query = query.exclude(id=exclude_id)
-
-    if query.exists():
-        return True
-
-    return False
 
 
 class PublicHolidayViewSet(ModelViewSet):

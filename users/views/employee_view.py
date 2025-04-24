@@ -51,7 +51,7 @@ from users.utils import (
     format_serializer_errors,
     clean_error_message,
 )
-from users.utils.assigned_leaves_utils import create_assigned_leaves
+from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.celery_utils import process_csv_worker
 from users.filter_sets import EmployeeFilter
 

@@ -12,6 +12,7 @@ from .task_status_view import TaskStatusViewSet
 from .opt_view import OtpViewSet
 from .skill_view import SkillViewSet
 from .service_provider_view import ServiceProviderViewSet
-from .leaves_type_view import LeavesTypeViewSet
+from .leave_type_view import LeaveTypeViewSet
 from .public_holiday_view import PublicHolidayViewSet
-from .assigned_leaves_view import AssignedLeavesViewSet
+from .assigned_leave_view import AssignedLeaveViewSet
+from .availed_leave_view import AvailedLeaveViewSet

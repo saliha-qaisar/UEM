@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, date
+import json
 from django.db.models import Prefetch
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -35,6 +36,7 @@ from jobs.utils import (
     assign_employees_to_job,
     get_valid_segregation_and_categories,
     get_job_employees_from_employee_id_and_status,
+    get_employee_jobs_in_date_range,
 )
 from jobs.enums import JobType, JobStatus, JobResponse
 from jobs.filter_sets import JobFilter, EmployeeJobFilter, ServiceProviderSearchFilter
@@ -56,7 +58,7 @@ from jobs.constants import (
 from users.utils import format_serializer_errors, get_employee_or_service_provider
 from users.enums import EmployeePaymentType, GeneralActions, UserTypes
 from users.permissions import IsAdminOrSuperAdmin
-from users.utils.public_holidays_utils import check_holiday
+from users.utils.public_holiday_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
 from users.views import CustomPagination
@@ -808,6 +810,50 @@ class JobViewSet(ModelViewSet):
             err_message = clean_error_message(str(e))
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
+    @action(detail=False, methods=["get"], url_path="employee-jobs-in-date-range")
+    def employee_jobs_in_date_range(self, request):
+        try:
+
+            employee_id = request.query_params.get("employee_id")
+            date_range = request.query_params.get("date_range")
+
+            if not employee_id or not date_range:
+                raise Exception("Both employee_id and date_range are required.")
+
+            filtered_jobs = get_employee_jobs_in_date_range(
+                employee_id,
+                date_range,
+                filterset_class=self.filterset_class,
+                request=request,
+            )
+
+            # Paginate and serialize
+            page = self.paginate_queryset(filtered_jobs)
+            if page is not None:
+                job_data = [
+                    get_job_data(
+                        job,
+                        get_category_hierarchy(job),
+                        get_employee_earning_against_job(job, employee_id),
+                    )
+                    for job in page
+                ]
+                return self.get_paginated_response(job_data)
+
+            job_data = [
+                get_job_data(
+                    job,
+                    get_category_hierarchy(job),
+                    get_employee_earning_against_job(job, employee_id),
+                )
+                for job in filtered_jobs
+            ]
+
+            return Response({"results": job_data})
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
     @action(detail=False, methods=["post"], url_path="repeat-job")
     def repeat_jobs(self, request, *args, **kwargs):
 
@@ -1060,6 +1106,7 @@ class JobViewSet(ModelViewSet):
         permission_classes=[IsAuthenticated, CanUpdateFeedback],
     )
     def update_Feedback_and_rating(self, request, pk=None):
+
         try:
 
             with transaction.atomic():

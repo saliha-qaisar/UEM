@@ -26,6 +26,7 @@ from .job_utility import (
     get_job_employees_from_employee_id_and_status,
     assign_employees_to_job,
     get_valid_segregation_and_categories,
+    get_employee_jobs_in_date_range,
 )
 from .category_utility import (
     extract_images,
@@ -51,4 +52,5 @@ from .slot_utility import (
     append_employee_in_segregation_based_on_added_skills,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation,
+    remove_employee_from_slots_on_date,
 )

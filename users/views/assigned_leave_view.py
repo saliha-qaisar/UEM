@@ -18,7 +18,7 @@ from users.utils import clean_error_message, create_assigned_leaves
 from users.views.employee_view import CustomPagination
 
 
-class AssignedLeavesViewSet(ModelViewSet):
+class AssignedLeaveViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = AssignedLeave.objects.all()

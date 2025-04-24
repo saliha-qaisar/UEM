@@ -19,6 +19,7 @@ from .models import (
     Category,
     SegregationType,
     JobEmployee,
+    Media,
 )
 
 
@@ -47,3 +48,4 @@ admin.site.register(AllowedParentType)
 admin.site.register(CategoryType)
 admin.site.register(CategoryUnitPrice)
 admin.site.register(SegregationType)
+admin.site.register(Media)

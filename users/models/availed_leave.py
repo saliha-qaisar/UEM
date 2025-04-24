@@ -1,7 +1,13 @@
+from datetime import date
 from django.db import models
-from users.models import Timestamp, AssignedLeave
-from django.core.validators import MinValueValidator
+from django.forms import ValidationError
+
+
+from users.models.timestamp import Timestamp
+from users.models.assigned_leave import AssignedLeave
 from users.enums import AvailedLeavesStatus, AVAILED_LEAVES_STATUS_CHOICES
+from django.contrib.contenttypes.fields import GenericRelation
+from jobs.models import Media
 
 
 class AvailedLeave(Timestamp):
@@ -9,7 +15,9 @@ class AvailedLeave(Timestamp):
     Models for Availed Leave
     """
 
-    assigned_leaves = models.ForeignKey(AssignedLeave, on_delete=models.CASCADE)
+    assigned_leave = models.ForeignKey(
+        AssignedLeave, on_delete=models.CASCADE, related_name="availed_leaves"
+    )
     start_date = models.DateField()
     end_date = models.DateField()
     is_partially_availed = models.BooleanField(default=False)
@@ -19,4 +27,20 @@ class AvailedLeave(Timestamp):
         default=AvailedLeavesStatus.PENDING.value,
     )
     reason = models.TextField(null=True, blank=True)
-    leaves_attachment = models.FileField(null=True, blank=True, upload_to="leaves/")
+    approved_by = models.ForeignKey(
+        "users.Coordinator", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    attachments = GenericRelation(Media, related_query_name="availedleave")
+
+    def clean(self):
+        if self.start_date < date.today() or self.end_date < date.today():
+            raise ValidationError("Cannot apply leave in past")
+
+        if self.start_date > self.end_date:
+            raise ValidationError("Start date should be less than end date")
+
+        return super().clean()
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)

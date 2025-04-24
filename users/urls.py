@@ -9,9 +9,10 @@ from users.views import (
     OtpViewSet,
     SkillViewSet,
     ServiceProviderViewSet,
-    LeavesTypeViewSet,
+    LeaveTypeViewSet,
     PublicHolidayViewSet,
-    AssignedLeavesViewSet,
+    AssignedLeaveViewSet,
+    AvailedLeaveViewSet,
 )
 
 router = DefaultRouter()
@@ -23,9 +24,10 @@ router.register("OTP", OtpViewSet, basename="OTP")
 router.register("", UserViewSet, basename="logout")
 router.register("skill", SkillViewSet, basename="skill")
 router.register("service-provider", ServiceProviderViewSet, basename="serviceprovider")
-router.register("leave-type", LeavesTypeViewSet, basename="leavetype")
+router.register("leave-type", LeaveTypeViewSet, basename="leavetype")
 router.register("public-holiday", PublicHolidayViewSet, basename="publicholiday")
-router.register("assigned-leaves", AssignedLeavesViewSet, basename="assignedleaves")
+router.register("assigned-leaves", AssignedLeaveViewSet, basename="assignedleaves")
+router.register("avail-leaves", AvailedLeaveViewSet, basename="availleaves")
 
 urlpatterns = [
     path("", include(router.urls)),

@@ -15,6 +15,10 @@ class AssignedLeave(Timestamp):
     Leaves Assigned to specific employee and their remaining count
     """
 
-    leave_type = models.ForeignKey(LeaveType, on_delete=models.CASCADE)
+    leave_type = models.ForeignKey(
+        LeaveType, on_delete=models.CASCADE, related_name="assigned_leaves"
+    )
     utilized_count = models.FloatField(default=0)
-    employee = models.ForeignKey("users.Employee", on_delete=models.CASCADE)
+    employee = models.ForeignKey(
+        "users.Employee", on_delete=models.CASCADE, related_name="assigned_leaves"
+    )

@@ -31,7 +31,7 @@ from users.serializers import (
 )
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from users.utils.assigned_leaves_utils import create_assigned_leaves
+from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.serializers_utility import (
     format_service_provider_serializer_errors,
     clean_error_message,
