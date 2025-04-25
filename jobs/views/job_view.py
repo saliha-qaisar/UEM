@@ -606,11 +606,15 @@ class JobViewSet(ModelViewSet):
 
             if page is not None:
                 job_data = [
-                    get_job_data(job, get_category_hierarchy(job)) for job in page
+                    get_job_data(job, get_category_hierarchy(job), request=request)
+                    for job in page
                 ]
                 return self.get_paginated_response(job_data)
 
-            job_data = [get_job_data(job, get_category_hierarchy(job)) for job in jobs]
+            job_data = [
+                get_job_data(job, get_category_hierarchy(job), request=request)
+                for job in jobs
+            ]
 
             return Response({"results": job_data})
         except Exception as e:
@@ -634,7 +638,7 @@ class JobViewSet(ModelViewSet):
                 pk=pk,
             )
             category_hierarchy = get_category_hierarchy(job)
-            job_info = get_job_data(job, category_hierarchy)
+            job_info = get_job_data(job, category_hierarchy, request=request)
 
             return Response({"results": job_info})
         except Exception as e:
@@ -699,13 +703,15 @@ class JobViewSet(ModelViewSet):
             page = self.paginate_queryset(filtered_jobs)
             if page is not None:
                 job_data = [
-                    get_job_data(job, get_category_hierarchy(job)) for job in page
+                    get_job_data(job, get_category_hierarchy(job), request=request)
+                    for job in page
                 ]
                 return self.get_paginated_response(job_data)
 
             # If pagination is not applied
             job_data = [
-                get_job_data(job, get_category_hierarchy(job)) for job in filtered_jobs
+                get_job_data(job, get_category_hierarchy(job), request=request)
+                for job in filtered_jobs
             ]
 
             return Response({"results": job_data})
@@ -735,7 +741,7 @@ class JobViewSet(ModelViewSet):
                 return Response({"results": {}})
 
             category_hierarchy = get_category_hierarchy(job)
-            job_info = get_job_data(job, category_hierarchy)
+            job_info = get_job_data(job, category_hierarchy, request=request)
 
             return Response({"results": job_info})
         except Exception as e:
@@ -766,7 +772,7 @@ class JobViewSet(ModelViewSet):
                 return Response({"results": {}})
 
             category_hierarchy = get_category_hierarchy(job)
-            job_info = get_job_data(job, category_hierarchy)
+            job_info = get_job_data(job, category_hierarchy, request=request)
 
             return Response({"results": job_info})
         except Exception as e:
@@ -791,6 +797,7 @@ class JobViewSet(ModelViewSet):
                         job,
                         get_category_hierarchy(job),
                         get_employee_earning_against_job(job, employee_id),
+                        request=request,
                     )
                     for job in page
                 ]
@@ -801,6 +808,7 @@ class JobViewSet(ModelViewSet):
                     job,
                     get_category_hierarchy(job),
                     get_employee_earning_against_job(job, employee_id),
+                    request=request,
                 )
                 for job in filtered_jobs
             ]
