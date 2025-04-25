@@ -79,5 +79,4 @@ EMPLOYEE_PRE_JOB_STATUSES = [
 EMPLOYEE_POST_JOB_STATUSES = [
     EmployeeJobStatus.COMPLETED.value,
     EmployeeJobStatus.CANCELLED.value,
-    EmployeeJobStatus.ESCALATED_TO_COORDINATOR.value,
 ]

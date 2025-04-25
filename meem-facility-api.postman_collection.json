@@ -353,7 +353,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"email\": \"mateehullah_1@gmail.com\",\n    \"phone_number\":\"+923164686633\",\n    \"password\": \"Abcdde123$\",\n    \"first_name\": \"Usama\",\n    \"last_name\": \"Usama\",\n    \"gender\": \"Male\"\n    \n}",
+									"raw": "{\n    \"email\": \"isqqaisar@gmail.com\",\n    \"phone_number\":\"+923164686633\",\n    \"password\": \"Dev123456$$\",\n    \"first_name\": \"Saliha\",\n    \"last_name\": \"Qaisar\",\n    \"gender\": \"Female\"\n    \n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -390,7 +390,7 @@
 							"request": {
 								"method": "GET",
 								"header": [],
-								"url": "http://localhost:8000/api/users/coordinator/"
+								"url": "{{base_user}}/api/users/coordinator/"
 							},
 							"response": []
 						},
@@ -434,7 +434,7 @@
 									"request": {
 										"method": "GET",
 										"header": [],
-										"url": "http://localhost:8000/api/users/service-provider/"
+										"url": "{{base_user}}/api/users/service-provider/"
 									},
 									"response": []
 								},
@@ -1488,6 +1488,32 @@
 								"url": "{{base_user}}/api/users/employee/sendAuth/"
 							},
 							"response": []
+						},
+						{
+							"name": "Get Delivery Worker",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/users/employee/get-delivery-workers?page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"employee",
+										"get-delivery-workers"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
 						}
 					]
 				},
@@ -1532,22 +1558,22 @@
 									"formdata": [
 										{
 											"key": "email",
-											"value": "vendor4@example.com",
+											"value": "meem_facility_1@gmail.com",
 											"type": "text"
 										},
 										{
 											"key": "first_name",
-											"value": "John",
+											"value": "Badar_1",
 											"type": "text"
 										},
 										{
 											"key": "last_name",
-											"value": "Doe",
+											"value": "Iqbal Vendor",
 											"type": "text"
 										},
 										{
 											"key": "phone_number",
-											"value": "+923008080825",
+											"value": "+923008080823",
 											"type": "text"
 										},
 										{
@@ -1567,22 +1593,22 @@
 										},
 										{
 											"key": "company_name",
-											"value": "Test5",
+											"value": "MeemFacility_1",
 											"type": "text"
 										},
 										{
 											"key": "vat_number",
-											"value": "1236",
+											"value": "PK782999201",
 											"type": "text"
 										},
 										{
 											"key": "crn",
-											"value": "5670",
+											"value": "PK782999201",
 											"type": "text"
 										},
 										{
 											"key": "iban",
-											"value": "1239",
+											"value": "PK782999201",
 											"type": "text"
 										},
 										{
@@ -1596,6 +1622,11 @@
 											"type": "file",
 											"src": [],
 											"disabled": true
+										},
+										{
+											"key": "address",
+											"value": "Riyadh",
+											"type": "text"
 										}
 									]
 								},
@@ -1677,6 +1708,25 @@
 								"method": "GET",
 								"header": [],
 								"url": ""
+							},
+							"response": []
+						},
+						{
+							"name": "New Request",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "first_nam",
+											"value": "vendorupdated@gmail.com",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/vendor/51/"
 							},
 							"response": []
 						}
@@ -2457,7 +2507,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/client-jobs/?status=Completed,Cancelled&client_id=9&page=1",
+							"raw": "{{base_user}}/api/jobs/client-jobs/?client_id=300",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2470,7 +2520,8 @@
 							"query": [
 								{
 									"key": "status",
-									"value": "Completed,Cancelled"
+									"value": "Completed,Cancelled",
+									"disabled": true
 								},
 								{
 									"key": "category",
@@ -2488,12 +2539,13 @@
 									"disabled": true
 								},
 								{
-									"key": "client_id",
-									"value": "9"
+									"key": "page",
+									"value": "1",
+									"disabled": true
 								},
 								{
-									"key": "page",
-									"value": "1"
+									"key": "client_id",
+									"value": "300"
 								}
 							]
 						}
@@ -2512,26 +2564,24 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/68/client-job/?client_id=9",
+							"raw": "{{base_user}}/api/jobs/client-job/?client_id=9999&page=1",
 							"host": [
 								"{{base_user}}"
 							],
 							"path": [
 								"api",
 								"jobs",
-								"68",
 								"client-job",
 								""
 							],
 							"query": [
 								{
 									"key": "client_id",
-									"value": "9"
+									"value": "9999"
 								},
 								{
 									"key": "page",
-									"value": "1",
-									"disabled": true
+									"value": "1"
 								}
 							]
 						}
@@ -2675,11 +2725,25 @@
 				},
 				{
 					"name": "Get All Jobs",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
 					"request": {
 						"method": "GET",
 						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "Cancelled",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
 						"url": {
-							"raw": "{{base_user}}/api/jobs/?page=1",
+							"raw": "{{base_user}}/api/jobs/?page=1&date_range={\n    \"start_date\": \"2025-03-09\",\n    \"end_date\": \"2025-03-18\"\n  }",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2692,6 +2756,20 @@
 								{
 									"key": "page",
 									"value": "1"
+								},
+								{
+									"key": "status",
+									"value": "Manual Reassignment,Employee Accepted",
+									"disabled": true
+								},
+								{
+									"key": "category",
+									"value": "hair cut",
+									"disabled": true
+								},
+								{
+									"key": "date_range",
+									"value": "{\n    \"start_date\": \"2025-03-09\",\n    \"end_date\": \"2025-03-18\"\n  }"
 								}
 							]
 						}
@@ -2757,6 +2835,48 @@
 								{
 									"key": "rating",
 									"value": "9"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search job fields",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
+				},
+				{
+					"name": "Employee Jobs In date Range",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/employee-jobs-in-date-range/?page=1&employee_id=4&date_range={\n    \"start_date\": \"2025-04-23\",\n    \"end_date\": \"2025-04-26\"\n  }",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"employee-jobs-in-date-range",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "employee_id",
+									"value": "4"
+								},
+								{
+									"key": "date_range",
+									"value": "{\n    \"start_date\": \"2025-04-23\",\n    \"end_date\": \"2025-04-26\"\n  }"
 								}
 							]
 						}
@@ -3115,7 +3235,25 @@
 								}
 							}
 						},
-						"url": "{{base_user}}/api/users/skill/"
+						"url": {
+							"raw": "{{base_user}}/api/users/skill/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"skill",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "5",
+									"disabled": true
+								}
+							]
+						}
 					},
 					"response": []
 				},
@@ -3301,22 +3439,22 @@
 							"formdata": [
 								{
 									"key": "name",
-									"value": "Home Care",
+									"value": "Electrical Services",
 									"type": "text"
 								},
 								{
 									"key": "children[0][name]",
-									"value": "Home Cleaning",
+									"value": "CCTV",
 									"type": "text"
 								},
 								{
 									"key": "children[0][description]",
-									"value": "All  services included Home Cleaning",
+									"value": "Provide the best people to handle your worries",
 									"type": "text"
 								},
 								{
 									"key": "children[0][type][0][name]",
-									"value": "Plumbing",
+									"value": "Toilet Pot Blockage",
 									"type": "text"
 								},
 								{
@@ -3326,7 +3464,7 @@
 								},
 								{
 									"key": "children[0][type][0][price]",
-									"value": "35",
+									"value": "10",
 									"type": "text"
 								},
 								{
@@ -3343,32 +3481,28 @@
 								},
 								{
 									"key": "children[0][type][1][name]",
-									"value": "New Added -sub-type-2",
-									"type": "text",
-									"disabled": true
+									"value": "Washbasin/Sewer Unclogging",
+									"type": "text"
 								},
 								{
 									"key": "children[0][type][1][job_type]",
 									"value": "Hourly",
-									"type": "text",
-									"disabled": true
+									"type": "text"
 								},
 								{
 									"key": "children[0][type][1][price]",
-									"value": "89",
-									"type": "text",
-									"disabled": true
+									"value": "15",
+									"type": "text"
 								},
 								{
 									"key": "children[0][type][0][skills]",
-									"value": "[1,2,3,4]",
+									"value": "[2,5,4]",
 									"type": "text"
 								},
 								{
 									"key": "children[0][type][1][skills]",
-									"value": "[1]",
-									"type": "text",
-									"disabled": true
+									"value": "[1,5]",
+									"type": "text"
 								},
 								{
 									"key": "children[0][images][0]",
@@ -3407,10 +3541,9 @@
 									"disabled": true
 								},
 								{
-									"key": "children[1][type][0][name]",
-									"value": "New Added -sub sub-type-1",
-									"type": "text",
-									"disabled": true
+									"key": "children[0][type][2][name]",
+									"value": "drain Cleaning",
+									"type": "text"
 								},
 								{
 									"key": "children[1][type][0][job_type]",
@@ -3429,6 +3562,31 @@
 									"value": "[2]",
 									"type": "text",
 									"disabled": true
+								},
+								{
+									"key": "children[0][type][2][job_type]",
+									"value": "Fixed",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][price]",
+									"value": "20",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][skills]",
+									"value": "[5,4]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][number_of_hours]",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][no_of_employees]",
+									"value": "1",
+									"type": "text"
 								}
 							]
 						},
@@ -3770,7 +3928,7 @@
 										},
 										{
 											"key": "name",
-											"value": "pvs pipes",
+											"value": "Bulbs",
 											"type": "text"
 										},
 										{
@@ -3805,7 +3963,7 @@
 										},
 										{
 											"key": "skill_set",
-											"value": "[1,2]",
+											"value": "[3]",
 											"type": "text"
 										},
 										{
@@ -3843,7 +4001,7 @@
 								"method": "GET",
 								"header": [],
 								"url": {
-									"raw": "{{base_user}}/api/inventories/item/?category=1",
+									"raw": "{{base_user}}/api/inventories/item/?page=1&quantity=45",
 									"host": [
 										"{{base_user}}"
 									],
@@ -3856,8 +4014,7 @@
 									"query": [
 										{
 											"key": "page",
-											"value": "1",
-											"disabled": true
+											"value": "1"
 										},
 										{
 											"key": "vendor",
@@ -3866,12 +4023,12 @@
 										},
 										{
 											"key": "quantity",
-											"value": "5",
-											"disabled": true
+											"value": "45"
 										},
 										{
 											"key": "category",
-											"value": "1"
+											"value": "1",
+											"disabled": true
 										}
 									]
 								}
@@ -4004,7 +4161,7 @@
 							"response": []
 						},
 						{
-							"name": "UpdatePurchaseOrder",
+							"name": "RecieveInventory",
 							"request": {
 								"method": "PATCH",
 								"header": [
@@ -4019,14 +4176,14 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"status\": \"Partially Recieved\",\n  \"line_items\": [\n    {\n      \"id\": 9,\n      \"item\": 3,\n      \"ordered_quantity\": 7,\n      \"receieved_quantity\": 5,\n      \"buying_price\": 200.0,\n      \"markup\": 16,\n      \"barcode\": \"SN126400\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
+									"raw": "{\n  \"status\": \"Recieved\",\n  \"line_items\": [\n    {\n      \"id\": 4,\n      \"item\": 1,\n      \"ordered_quantity\": 15,\n      \"receieved_quantity\": 15,\n      \"buying_price\": 800.0,\n      \"markup\": 13,\n      \"barcode\": \"SN909w9w705\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/inventories/purchase-order/5/"
+								"url": "http://localhost:8000/api/inventories/purchase-order/4/"
 							},
 							"response": []
 						},
@@ -4055,7 +4212,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"vendor\": 47,\n  \"order_number\":\"P012348\",\n  \"order_date\": \"2025-03-29\",\n  \"expected_delivery_date\": \"2025-06-13\",\n  \"line_items\": [\n    {\n      \"item\": 3,\n      \"ordered_quantity\": 7,\n      \"buying_price\": 200.0\n    }\n  ]\n}",
+									"raw": "{\n  \"vendor\": 15,\n  \"order_number\":\"P01234094\",\n  \"order_date\": \"2025-04-15\",\n  \"expected_delivery_date\": \"2025-06-13\",\n  \"line_items\": [\n    {\n      \"item\": 1,\n      \"ordered_quantity\": 15,\n      \"buying_price\": 800.0\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -4133,6 +4290,15 @@
 										}
 									]
 								}
+							},
+							"response": []
+						},
+						{
+							"name": "New Request",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": "{{base_user}}/api/inventories/purchase-order/8/"
 							},
 							"response": []
 						}
@@ -4533,7 +4699,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"name\": \"Clothing 2\",\n    \"description\": \"Men's and women's clothing including shirts and trousers.\"\n}",
+									"raw": "{\n    \"name\": \"Consumable\",\n    \"description\": \"This will be assignned to jobs\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -4865,6 +5031,340 @@
 							"response": []
 						}
 					]
+				},
+				{
+					"name": "InventoryRequest",
+					"item": [
+						{
+							"name": "Create Inventory Request",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"job\": 56,\n  \"employee\":6,\n  \"delivery_mode\": \"Dilevery\",\n  \"inventory_items\": [\n    {\n      \"item\": 1,\n      \"quantity\": 10,\n      \"sale_price\":904.0\n    }\n  ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/inventory-request/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Inventory Requests",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
+						},
+						{
+							"name": "Get Inventory Requests for Coordinators",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Leave Types",
+			"item": [
+				{
+					"name": "Create Leave Type",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"type\":\"Annual\",\n    \"count\":8,\n    \"payment\":\"Paid\",\n    \"status\":\"Active\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/leave-type/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Leave Type",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"type\":\"Annual\",\n    \"count\":7,\n    \"payment\":\"Paid\",\n    \"status\":\"Active\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/leave-type/1/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update status of leaves",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\":\"Disable\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/leave-type/1/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Leave Types",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/leave-type"
+					},
+					"response": []
+				},
+				{
+					"name": "Search Leaves Types",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/users/leave-type/?search=Casual",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"leave-type",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1",
+									"disabled": true
+								},
+								{
+									"key": "search",
+									"value": "Casual"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Public Holidays",
+			"item": [
+				{
+					"name": "Get All Public Holidays",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/public-holiday"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Public Holidat",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\":\"Eid -l-Fiter\",\n    \"start_date\":\"2025-03-08\",\n    \"end-date\": \"2025-03-09\",\n    \"status\":\"Active\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/public-holiday/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Status of Public Holidays",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\":\"Disable\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/public-holiday/4/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Public Holiday",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\":\"Comapnay off\",\n    \"start_date\":\"2025-05-14\",\n    \"status\":\"Active\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/public-holiday/4/"
+					},
+					"response": []
+				},
+				{
+					"name": "Search Public Holiday",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/users/public-holiday/?page=1&search=Active",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"public-holiday",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "search",
+									"value": "Active"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Assigned Leaves",
+			"item": [
+				{
+					"name": "Assigned Leaves of Employees",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Leaves",
+			"item": [
+				{
+					"name": "Apply Leaves",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "leave_type",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "reason",
+									"value": "Family event",
+									"type": "text"
+								},
+								{
+									"key": "start_date",
+									"value": "2025-05-18",
+									"type": "text"
+								},
+								{
+									"key": "end_date",
+									"value": "2025-05-12",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "attachments[0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 6.56.43 PM.png"
+								},
+								{
+									"key": "attachments[2]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 7.02.08 PM.png"
+								},
+								{
+									"key": "reason",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "attachments[1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 7.02.08 PM.png"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/users/avail-leaves/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Leaves of employees",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/avail-leaves/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get pending leaves for coordinator",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
+				},
+				{
+					"name": "Approve or reject Leave",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
 				}
 			]
 		}

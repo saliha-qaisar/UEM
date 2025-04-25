@@ -17,3 +17,4 @@ from .segregation_type import SegregationType
 from .category import Category
 from .category_unit_price import CategoryUnitPrice
 from .job_assignnment_request import JobAssignmentRequest
+from .media import Media
