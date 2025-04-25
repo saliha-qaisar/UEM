@@ -6,6 +6,9 @@ from users.models.timestamp import Timestamp
 from PIL import Image
 import magic
 from moviepy.video.io.VideoFileClip import VideoFileClip
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
+from django.db import models
 
 
 class Attachment(Timestamp):
