@@ -16,8 +16,8 @@ class OrderLineItemSerializer(serializers.ModelSerializer):
 
     def get_line_total(self, obj):
         return (
-            obj.ordered_quantity * obj.buying_price
-            if obj.ordered_quantity and obj.buying_price
+            obj.receieved_quantity * obj.buying_price
+            if obj.receieved_quantity and obj.buying_price
             else 0
         )
 

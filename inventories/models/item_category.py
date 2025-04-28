@@ -7,7 +7,7 @@ class ItemCategory(Timestamp):
     Model representing a item category.
     """
 
-    name = models.CharField(max_length=100)
+    name = models.CharField(max_length=100, unique=True)
     description = models.TextField(null=True, blank=True)
 
     class Meta:

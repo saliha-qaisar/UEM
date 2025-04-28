@@ -1,11 +1,12 @@
 import os
 from datetime import datetime, timedelta, timezone
-
+from rest_framework.response import Response
 from dotenv import load_dotenv
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 
 from users.utils import get_user_from_token
+from rest_framework import status
 
 load_dotenv()
 
@@ -15,7 +16,13 @@ SESSION_TIMEOUT = os.getenv("SESSION_TIMEOUT")
 
 class UserLoggedInAuthentication(BaseAuthentication):
     def authenticate(self, request):
-        user = get_user_from_token(request)
+        try:
+            user = get_user_from_token(request)
+        except Exception as e:
+
+            raise AuthenticationFailed(
+                "Your authentication token has expired. Please log in again."
+            )
         if user is None:
             return None
 
