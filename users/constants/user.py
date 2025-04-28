@@ -20,6 +20,10 @@ COORDINATOR_PUBLIC_ACTIONS = [
 ]
 SKILL_PRIVATE_ACTIONS = ["create", "update", "partial_update", "destroy"]
 
+LEAVES_TYPE_PRIVATE_ACTIONS = ["create", "update", "partial_update"]
+
+PUBLIC_HOLIDAYS_PRIVATE_ACTIONS = ["create", "update", "partial_update"]
+
 
 def get_time_table():
 

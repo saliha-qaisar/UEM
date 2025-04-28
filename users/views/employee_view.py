@@ -22,7 +22,6 @@ from jobs.utils import (
     check_overlap_shifts,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
-    append_employee_in_segregation_based_on_added_skills,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
 )
 from users.authentications import UserLoggedInAuthentication
@@ -33,8 +32,9 @@ from users.enums import (
     EmployeeResponse,
     UserStatus,
     DeliveryWorkerSkill,
+    LeavesTypesStatus,
 )
-from users.models import Employee, Skill
+from users.models import Employee, Skill, LeaveType
 from users.permissions import (
     CustomUserPermission,
     IsEmployeeActive,
@@ -46,12 +46,13 @@ from users.utils import (
     decode_token,
     generate_auth_link,
     send_phone_otp,
-    get_user_or_404,
+    get_employee_or_404,
     send_auth_link,
     generate_and_cached_otp,
     format_serializer_errors,
     clean_error_message,
 )
+from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.celery_utils import process_csv_worker
 from users.filter_sets import EmployeeFilter
 
@@ -183,6 +184,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     serializer = EmployeeRegistrationSerializer(data=post_data)
                     if serializer.is_valid():
                         employee = serializer.save()
+                        leaves = LeaveType.objects.filter(
+                            status=LeavesTypesStatus.ACTIVE.value
+                        )
+                        create_assigned_leaves([employee], leaves)
                         auth_link = generate_auth_link(employee)
                         if os.environ.get("ENVIRONMENT") == "production":
                             send_auth_link(employee.phone_number, auth_link)
@@ -311,9 +316,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             if effective_date != None:
                 effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
                 if effective_date < datetime.now().date():
-                    raise ValidationError(
-                        "Effective date cannot be in the past.---------"
-                    )
+                    raise ValidationError("Effective date cannot be in the past.")
             instance = self.get_object()
 
             if shifts != []:
@@ -419,7 +422,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         try:
             phone_number = request.data.get("phone_number")
 
-            user = get_user_or_404(phone_number)
+            user = get_employee_or_404(phone_number)
 
             if user.is_blocked:
                 return Response(
@@ -476,7 +479,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_401_UNAUTHORIZED,
                 )
 
-            user = get_user_or_404(phone_number)
+            user = get_employee_or_404(phone_number)
             auth_link = generate_auth_link(user)
             if os.getenv("ENVIRONMENT") == "production":
 

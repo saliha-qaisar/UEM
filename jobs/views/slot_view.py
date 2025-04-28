@@ -4,18 +4,20 @@ from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
+from rest_framework import status
+
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.views import CustomPagination
+from users.utils import check_holiday
 
 from jobs.models import Slot
 from jobs.serializers import SlotSerializer
 from jobs.utils.segregation_utility import get_segregation_type_or_404
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from rest_framework import status
 from jobs.utils import (
     get_all_available_slots_with_spillage_against_date,
     get_job_with_job_employees_by_id,
 )
 from users.utils.serializers_utility import clean_error_message
-from users.views import CustomPagination
 from jobs.enums import JobType
 
 
@@ -93,6 +95,8 @@ class SlotViewSet(ModelViewSet):
             if job_id:
 
                 job = get_job_with_job_employees_by_id(int(job_id))
+            if check_holiday(selected_date):
+                raise ValidationError("Selected date is a holiday.")
 
             slots = get_all_available_slots_with_spillage_against_date(
                 date, no_of_hours, no_of_employees, seggregation_type, job

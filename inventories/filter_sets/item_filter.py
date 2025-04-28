@@ -52,10 +52,12 @@ class ItemFilter(filters.FilterSet):
         Filters items based on the total quantity across all batches.
         Allows filtering by items that have a quantity greater than, less than, or equal to a specified value.
         """
-        queryset = queryset.annotate(total_quantity=Sum("batches__quantity"))
-
+        queryset = queryset.annotate(
+            total_quantity=Coalesce(Sum("batches__quantity"), 0)
+        )
         if value:
             try:
+                value = int(value)
                 value = int(value)
                 queryset = queryset.filter(total_quantity=value)
             except ValueError:

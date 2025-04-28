@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, date
+import json
 from django.db.models import Prefetch
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -35,6 +36,7 @@ from jobs.utils import (
     assign_employees_to_job,
     get_valid_segregation_and_categories,
     get_job_employees_from_employee_id_and_status,
+    get_employee_jobs_in_date_range,
 )
 from jobs.enums import JobType, JobStatus, JobResponse
 from jobs.filter_sets import JobFilter, EmployeeJobFilter, ServiceProviderSearchFilter
@@ -56,6 +58,7 @@ from jobs.constants import (
 from users.utils import format_serializer_errors, get_employee_or_service_provider
 from users.enums import EmployeePaymentType, GeneralActions, UserTypes
 from users.permissions import IsAdminOrSuperAdmin
+from users.utils.public_holiday_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
 from users.views import CustomPagination
@@ -222,6 +225,10 @@ class JobViewSet(ModelViewSet):
 
                         if scheduled_time < datetime.now():
                             raise Exception(JobResponse.JOB_400_INVALID_SCHEDULE_TIME)
+                        if check_holiday(scheduled_time.date()):
+                            raise ValidationError(
+                                "Job can not be scheduled on Public Holiday"
+                            )
 
                         data.pop("scheduled_time", None)
                         data["scheduled_time"] = scheduled_time
@@ -599,11 +606,15 @@ class JobViewSet(ModelViewSet):
 
             if page is not None:
                 job_data = [
-                    get_job_data(job, get_category_hierarchy(job)) for job in page
+                    get_job_data(job, get_category_hierarchy(job), request=request)
+                    for job in page
                 ]
                 return self.get_paginated_response(job_data)
 
-            job_data = [get_job_data(job, get_category_hierarchy(job)) for job in jobs]
+            job_data = [
+                get_job_data(job, get_category_hierarchy(job), request=request)
+                for job in jobs
+            ]
 
             return Response({"results": job_data})
         except Exception as e:
@@ -627,7 +638,7 @@ class JobViewSet(ModelViewSet):
                 pk=pk,
             )
             category_hierarchy = get_category_hierarchy(job)
-            job_info = get_job_data(job, category_hierarchy)
+            job_info = get_job_data(job, category_hierarchy, request=request)
 
             return Response({"results": job_info})
         except Exception as e:
@@ -692,13 +703,15 @@ class JobViewSet(ModelViewSet):
             page = self.paginate_queryset(filtered_jobs)
             if page is not None:
                 job_data = [
-                    get_job_data(job, get_category_hierarchy(job)) for job in page
+                    get_job_data(job, get_category_hierarchy(job), request=request)
+                    for job in page
                 ]
                 return self.get_paginated_response(job_data)
 
             # If pagination is not applied
             job_data = [
-                get_job_data(job, get_category_hierarchy(job)) for job in filtered_jobs
+                get_job_data(job, get_category_hierarchy(job), request=request)
+                for job in filtered_jobs
             ]
 
             return Response({"results": job_data})
@@ -728,7 +741,7 @@ class JobViewSet(ModelViewSet):
                 return Response({"results": {}})
 
             category_hierarchy = get_category_hierarchy(job)
-            job_info = get_job_data(job, category_hierarchy)
+            job_info = get_job_data(job, category_hierarchy, request=request)
 
             return Response({"results": job_info})
         except Exception as e:
@@ -759,7 +772,7 @@ class JobViewSet(ModelViewSet):
                 return Response({"results": {}})
 
             category_hierarchy = get_category_hierarchy(job)
-            job_info = get_job_data(job, category_hierarchy)
+            job_info = get_job_data(job, category_hierarchy, request=request)
 
             return Response({"results": job_info})
         except Exception as e:
@@ -777,6 +790,52 @@ class JobViewSet(ModelViewSet):
             filtered_jobs = get_jobs_against_job_employees(filtered_job_employees)
             job_data = []
 
+            page = self.paginate_queryset(filtered_jobs)
+            if page is not None:
+                job_data = [
+                    get_job_data(
+                        job,
+                        get_category_hierarchy(job),
+                        get_employee_earning_against_job(job, employee_id),
+                        request=request,
+                    )
+                    for job in page
+                ]
+                return self.get_paginated_response(job_data)
+
+            job_data = [
+                get_job_data(
+                    job,
+                    get_category_hierarchy(job),
+                    get_employee_earning_against_job(job, employee_id),
+                    request=request,
+                )
+                for job in filtered_jobs
+            ]
+
+            return Response({"results": job_data})
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="employee-jobs-in-date-range")
+    def employee_jobs_in_date_range(self, request):
+        try:
+
+            employee_id = request.query_params.get("employee_id")
+            date_range = request.query_params.get("date_range")
+
+            if not employee_id or not date_range:
+                raise Exception("Both employee_id and date_range are required.")
+
+            filtered_jobs = get_employee_jobs_in_date_range(
+                employee_id,
+                date_range,
+                filterset_class=self.filterset_class,
+                request=request,
+            )
+
+            # Paginate and serialize
             page = self.paginate_queryset(filtered_jobs)
             if page is not None:
                 job_data = [
@@ -991,6 +1050,13 @@ class JobViewSet(ModelViewSet):
 
                     user = get_user_from_token(request)
 
+                    if user._get_user_type() == UserTypes.CLIENT.value:
+                        if (
+                            request.data["status"] == JobStatus.CANCELLED.value
+                            and job.status == JobStatus.EMPLOYEE_ARRIVING.value
+                        ):
+                            raise Exception(JobResponse.JOB_400_INVALID_CANCEL_STATUS)
+
                     if (
                         user._get_user_type() == UserTypes.EMPLOYEE.value
                         or user._get_user_type() == UserTypes.SERVICE_PROVIDER.value
@@ -1011,6 +1077,17 @@ class JobViewSet(ModelViewSet):
                                     raise Exception(
                                         JobResponse.JOB_400_INVALID_IN_PROGRESS_STATUS
                                     )
+                                elif len(jobs) == 0:
+                                    job_employee = JobEmployee.objects.get(
+                                        job=job, employee=user
+                                    )
+                                    if (
+                                        job_employee.status
+                                        != JobStatus.EMPLOYEE_ARRIVING.value
+                                    ):
+                                        raise Exception(
+                                            JobResponse.JOB_400_START_COMMUTE_FIRST
+                                        )
 
                         job_employee = JobEmployee.objects.filter(
                             job=job, employee=user
@@ -1056,6 +1133,7 @@ class JobViewSet(ModelViewSet):
         permission_classes=[IsAuthenticated, CanUpdateFeedback],
     )
     def update_Feedback_and_rating(self, request, pk=None):
+
         try:
 
             with transaction.atomic():

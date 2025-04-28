@@ -1,0 +1,298 @@
+import datetime
+import json
+from datetime import date, datetime
+from django.db import transaction
+
+from django.http import QueryDict
+from urllib.parse import urlencode
+
+from rest_framework.viewsets import ModelViewSet
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.filters import SearchFilter
+from rest_framework.exceptions import PermissionDenied
+
+
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.enums import LeavesTypesStatus, AvailedLeavesStatus
+from users.enums.user_actions import GeneralActions
+from users.models import AvailedLeave, AssignedLeave, LeaveType
+from users.models.employee import Employee
+from users.serializers import AvailedLeaveSerializer
+from users.permissions import IsAdminOrWorkerHimself, IsAdminOrSuperAdmin
+from users.utils import (
+    format_serializer_errors,
+    clean_error_message,
+    check_date_overlap,
+)
+from users.utils.availed_leave_utils import check_leaves_overlap
+from users.views import CustomPagination
+from users.filter_sets import AvailedLeaveFilter
+from django_filters.rest_framework import DjangoFilterBackend
+from jobs.models import Media, JobEmployee
+from jobs.utils import (
+    remove_employee_from_slots_on_date,
+    get_employee_jobs_in_date_range,
+)
+from jobs.filter_sets import JobFilter
+from jobs.enums import EmployeeJobStatus, JobStatus
+from django.contrib.contenttypes.models import ContentType
+
+
+class AvailedLeaveViewSet(ModelViewSet):
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = AvailedLeave.objects.all()
+    serializer_class = AvailedLeaveSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = AvailedLeaveFilter
+    pagination_class = CustomPagination
+
+    def get_permissions(self):
+        if self.action == "create":
+            self.permission_classes = [IsAdminOrWorkerHimself]
+        elif (
+            self.action == "get_pending_leaves_for_coordinator"
+            or self.action == GeneralActions.List
+        ):
+            self.permission_classes = [IsAdminOrSuperAdmin]
+        return super().get_permissions()
+
+    def create(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                try:
+                    request_data = request.POST.copy()
+
+                    files = []
+
+                    for key in request.FILES:
+                        if key.startswith("attachments["):
+                            files.extend(request.FILES.getlist(key))
+
+                    start_date = request_data.get("start_date", None)
+                    end_date = request_data.get("end_date", None)
+
+                    if start_date:
+                        start_date = datetime.strptime(start_date, "%Y-%m-%d").date()
+                    if end_date:
+                        end_date = datetime.strptime(end_date, "%Y-%m-%d").date()
+
+                    if not end_date:
+                        end_date = start_date
+                        request_data["end_date"] = end_date
+                    if start_date > end_date:
+                        raise Exception("Start date should be less than end date")
+                    if start_date < date.today() or end_date < date.today():
+                        raise Exception("Cannot Apply leaves in past")
+
+                    is_overlap = check_date_overlap(start_date, end_date)
+                    is_leave_overlap = check_leaves_overlap(start_date, end_date)
+
+                    if is_overlap:
+                        raise Exception("You cannot apply leave on Public Holiday")
+
+                    if is_leave_overlap:
+                        raise Exception(
+                            "You have already applied a leave on this date/date-range."
+                        )
+
+                    leave_type = LeaveType.objects.filter(
+                        id=int(request_data["leave_type"])
+                    ).first()
+
+                    request_data.pop("leave_type")
+
+                    assigned_leaves = AssignedLeave.objects.filter(
+                        leave_type=leave_type, employee=request.user
+                    ).first()
+
+                    if not assigned_leaves:
+                        raise Exception(
+                            "You are not alloted this leave type,Please contact Coordinator"
+                        )
+                    reason = request_data.get("reason", None)
+                    leave = {
+                        "assigned_leave": assigned_leaves.id,
+                        "employee": request.user.id,
+                        "start_date": start_date,
+                        "end_date": end_date,
+                    }
+
+                    if reason:
+                        leave["reason"] = reason
+
+                    serializer = self.get_serializer(data=leave)
+                    if serializer.is_valid(raise_exception=True):
+                        serializer.save()
+
+                        if len(files) > 0:
+                            for attachment in files:
+                                attachment_obj = Media.objects.create(
+                                    content_type=ContentType.objects.get_for_model(
+                                        AvailedLeave
+                                    ),
+                                    object_id=serializer.data["id"],
+                                    media=attachment,
+                                    upload_by=request.user,
+                                )
+                        refreshed_serializer = self.get_serializer(serializer.instance)
+
+                        return Response(
+                            {
+                                "details": "Leave Availed Successfully",
+                                "data": refreshed_serializer.data,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                    raise Exception(
+                        {"error": format_serializer_errors(serializer=serializer)},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                except Exception as e:
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {"error": err_message},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": err_message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(detail=False, methods=["get"], url_path="get-availed-leaves-of-employee")
+    def get_availed_leaves_of_employee(self, request, *args, **kwargs):
+        try:
+            employee_id = request.query_params.get("employee_id", None)
+            if not employee_id:
+                raise ValueError("employee_id is required")
+            employee = Employee.objects.get(id=employee_id)
+
+            availed_leaves = AvailedLeave.objects.filter(employee=employee)
+            page = self.paginate_queryset(availed_leaves)
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
+
+            serializer = self.get_serializer(availed_leaves, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False, methods=["get"], url_path="get_pending_leaves_for_coordinator"
+    )
+    def get_pending_leaves_for_coordinator(self, request, *args, **kwargs):
+        try:
+
+            availed_leaves = AvailedLeave.objects.filter(
+                status=AvailedLeavesStatus.PENDING.value
+            )
+            page = self.paginate_queryset(availed_leaves)
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
+
+            serializer = self.get_serializer(availed_leaves, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=["patch"], url_path="approve-or-reject-leave")
+    def approve_or_reject_leave(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                try:
+                    leave = self.get_object()
+                    status_value = request.data.get("status", None)
+                    if not status_value:
+                        raise Exception("Status is required.")
+
+                    serializer = self.get_serializer(
+                        leave,
+                        data={"status": status_value, "approved_by": request.user.id},
+                        partial=True,
+                    )
+
+                    if serializer.is_valid(raise_exception=True):
+                        serializer.save()
+                        if status_value == AvailedLeavesStatus.APPROVED.value:
+
+                            assigned_leave = AssignedLeave.objects.filter(
+                                id=leave.assigned_leave.id
+                            ).first()
+                            leave_days = (leave.end_date - leave.start_date).days + 1
+                            assigned_leave.utilized_count = (
+                                assigned_leave.utilized_count + leave_days
+                            )
+                            assigned_leave.save()
+
+                            remove_employee_from_slots_on_date(
+                                employee=leave.assigned_leave.employee,
+                                start_date=leave.start_date,
+                                end_date=leave.end_date,
+                            )
+                            filterset_data = {
+                                "employee_id": str(leave.assigned_leave.employee.id),
+                                "date_range": json.dumps(
+                                    {
+                                        "start_date": leave.start_date.strftime(
+                                            "%Y-%m-%d"
+                                        ),
+                                        "end_date": leave.end_date.strftime("%Y-%m-%d"),
+                                    }
+                                ),
+                            }
+                            query_string = urlencode(filterset_data)
+                            query_dict = QueryDict(query_string, mutable=True)
+                            jobs = get_employee_jobs_in_date_range(
+                                employee_id=leave.assigned_leave.employee.id,
+                                date_range={
+                                    "start_date": leave.start_date,
+                                    "end_date": leave.end_date,
+                                },
+                                filterset_class=JobFilter,
+                                filterset_data=query_dict,
+                            )
+                            for job in jobs:
+                                job_employee = JobEmployee.objects.filter(
+                                    employee=leave.assigned_leave.employee,
+                                    job=job,
+                                ).first()
+                                job_employee.status = EmployeeJobStatus.CANCELLED.value
+                                job_employee.cancellation_reason = "Leave"
+                                job_employee.save()
+                                job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+                                job.save()
+
+                        refreshed_serializer = self.get_serializer(serializer.instance)
+
+                        return Response(
+                            {
+                                "details": "Leave Updated Successfully.",
+                                "data": refreshed_serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
+                    raise Exception(
+                        {"error": format_serializer_errors(serializer=serializer)},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {"error": err_message}, status=status.HTTP_400_BAD_REQUEST
+                    )
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)

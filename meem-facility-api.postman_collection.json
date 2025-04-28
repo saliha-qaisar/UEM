@@ -354,6 +354,7 @@
 								"body": {
 									"mode": "raw",
 									"raw": "{\n    \"email\": \"isqqaisar@gmail.com\",\n    \"phone_number\":\"+923164686633\",\n    \"password\": \"Dev123456$$\",\n    \"first_name\": \"Saliha\",\n    \"last_name\": \"Qaisar\",\n    \"gender\": \"Female\"\n    \n}",
+									"raw": "{\n    \"email\": \"isqqaisar@gmail.com\",\n    \"phone_number\":\"+923164686633\",\n    \"password\": \"Dev123456$$\",\n    \"first_name\": \"Saliha\",\n    \"last_name\": \"Qaisar\",\n    \"gender\": \"Female\"\n    \n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -1486,6 +1487,32 @@
 									}
 								},
 								"url": "{{base_user}}/api/users/employee/sendAuth/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Delivery Worker",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/users/employee/get-delivery-workers?page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"employee",
+										"get-delivery-workers"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
 							},
 							"response": []
 						}
@@ -2744,6 +2771,20 @@
 								{
 									"key": "date_range",
 									"value": "{\n    \"start_date\": \"2025-03-09\",\n    \"end_date\": \"2025-03-18\"\n  }"
+								},
+								{
+									"key": "status",
+									"value": "Manual Reassignment,Employee Accepted",
+									"disabled": true
+								},
+								{
+									"key": "category",
+									"value": "hair cut",
+									"disabled": true
+								},
+								{
+									"key": "date_range",
+									"value": "{\n    \"start_date\": \"2025-03-09\",\n    \"end_date\": \"2025-03-18\"\n  }"
 								}
 							]
 						}
@@ -2820,6 +2861,40 @@
 					"request": {
 						"method": "GET",
 						"header": []
+					},
+					"response": []
+				},
+				{
+					"name": "Employee Jobs In date Range",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/employee-jobs-in-date-range/?page=1&employee_id=4&date_range={\n    \"start_date\": \"2025-04-23\",\n    \"end_date\": \"2025-04-26\"\n  }",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"employee-jobs-in-date-range",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "employee_id",
+									"value": "4"
+								},
+								{
+									"key": "date_range",
+									"value": "{\n    \"start_date\": \"2025-04-23\",\n    \"end_date\": \"2025-04-26\"\n  }"
+								}
+							]
+						}
 					},
 					"response": []
 				}
@@ -5127,6 +5202,14 @@
 								"header": []
 							},
 							"response": []
+						},
+						{
+							"name": "Get Inventory Requests for Coordinators",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
 						}
 					]
 				}
@@ -5136,7 +5219,289 @@
 			"name": "Leave Types",
 			"item": [
 				{
-					"name": "New Request",
+					"name": "Create Leave Type",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"type\":\"Annual\",\n    \"count\":8,\n    \"payment\":\"Paid\",\n    \"status\":\"Active\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/leave-type/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Leave Type",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"type\":\"Annual\",\n    \"count\":7,\n    \"payment\":\"Paid\",\n    \"status\":\"Active\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/leave-type/1/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update status of leaves",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\":\"Disable\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/leave-type/1/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Leave Types",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/leave-type"
+					},
+					"response": []
+				},
+				{
+					"name": "Search Leaves Types",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/users/leave-type/?search=Casual",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"leave-type",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1",
+									"disabled": true
+								},
+								{
+									"key": "search",
+									"value": "Casual"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Public Holidays",
+			"item": [
+				{
+					"name": "Get All Public Holidays",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/public-holiday"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Public Holidat",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\":\"Eid -l-Fiter\",\n    \"start_date\":\"2025-03-08\",\n    \"end-date\": \"2025-03-09\",\n    \"status\":\"Active\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/public-holiday/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Status of Public Holidays",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\":\"Disable\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/public-holiday/4/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Public Holiday",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\":\"Comapnay off\",\n    \"start_date\":\"2025-05-14\",\n    \"status\":\"Active\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/users/public-holiday/4/"
+					},
+					"response": []
+				},
+				{
+					"name": "Search Public Holiday",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/users/public-holiday/?page=1&search=Active",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"public-holiday",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "search",
+									"value": "Active"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Assigned Leaves",
+			"item": [
+				{
+					"name": "Assigned Leaves of Employees",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Leaves",
+			"item": [
+				{
+					"name": "Apply Leaves",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "leave_type",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "reason",
+									"value": "Family event",
+									"type": "text"
+								},
+								{
+									"key": "start_date",
+									"value": "2025-05-18",
+									"type": "text"
+								},
+								{
+									"key": "end_date",
+									"value": "2025-05-12",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "attachments[0]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 6.56.43 PM.png"
+								},
+								{
+									"key": "attachments[2]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 7.02.08 PM.png"
+								},
+								{
+									"key": "reason",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "attachments[1]",
+									"type": "file",
+									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 7.02.08 PM.png"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/users/avail-leaves/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Leaves of employees",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/avail-leaves/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get pending leaves for coordinator",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
+				},
+				{
+					"name": "Approve or reject Leave",
 					"request": {
 						"method": "GET",
 						"header": []

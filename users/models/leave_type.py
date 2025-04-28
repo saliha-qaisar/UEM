@@ -1,5 +1,5 @@
 from django.db import models
-from users.models import Timestamp
+from users.models.timestamp import Timestamp
 from django.core.validators import MinValueValidator
 from users.enums import (
     LeavesPaymentType,
@@ -9,12 +9,12 @@ from users.enums import (
 )
 
 
-class LeaveTypes(Timestamp):
+class LeaveType(Timestamp):
     """
     Model representing configurable leavetypes.
     """
 
-    type = models.CharField(max_length=250, null=True, blank=True)
+    type = models.CharField(max_length=250)
     count = models.FloatField(validators=[MinValueValidator(0.0)])
     payment = models.CharField(
         max_length=250,
@@ -26,3 +26,6 @@ class LeaveTypes(Timestamp):
         choices=LEAVES_TYPE_STATUS_CHOICES,
         default=LeavesTypesStatus.ACTIVE.value,
     )
+
+    class Meta:
+        unique_together = ("type", "count")

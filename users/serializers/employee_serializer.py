@@ -1,5 +1,6 @@
+from datetime import date
 import json
-from django.core.cache import cache
+import re
 from django.forms import ValidationError
 from dotenv import load_dotenv
 from rest_framework import serializers
@@ -9,7 +10,6 @@ from users.models import Employee
 from users.serializers.history_serializer import HistorySerializer
 from users.serializers.skill_serializer import SkillSerializer
 from users.utils import CommonUserFieldsMixin, History
-from users.models import Skill
 
 
 load_dotenv(override=True)
@@ -31,7 +31,7 @@ class EmployeeSerializer(serializers.Serializer):
     )
     designation = serializers.CharField(max_length=255, required=False)
     reporting_to = serializers.IntegerField(required=False)
-    iqama_number = serializers.CharField(max_length=255, required=False)
+    iqama_number = serializers.CharField(max_length=10, required=False)
     iqama_expiry_date = serializers.DateField(required=False)
     effective_date = serializers.DateField(required=False)
 
@@ -51,6 +51,13 @@ class EmployeeSerializer(serializers.Serializer):
     date_of_birth = serializers.DateField(required=False)
     gender = serializers.CharField(required=False)
     status = serializers.CharField(required=False)
+
+    def validate_iqama_expiry_date(self, value):
+        if value and value < date.today():
+            raise serializers.ValidationError(
+                "Iqama expiry date cannot be in the past."
+            )
+        return value
 
     def get_current_designation(self, obj):
         """Returns the current designation history as a nested serialized field."""
@@ -138,6 +145,7 @@ class EmployeeSerializer(serializers.Serializer):
             if instance.skills
             else None
         )
+
         return representation
 
     def update(self, instance, validated_data, partial=False):
@@ -186,6 +194,18 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "shifts",
             "skills",
         ] + CommonUserFieldsMixin.common_fields
+
+    def validate_iqama_expiry_date(self, value):
+        if value and value < date.today():
+            raise serializers.ValidationError(
+                "Iqama expiry date cannot be in the past."
+            )
+        return value
+
+    def validate_iqama_number(self, value):
+        if not re.fullmatch(r"\d{10}", value):
+            raise serializers.ValidationError("Iqama number must be exactly 10 digits.")
+        return value
 
     def validate(self, attrs):
         if not attrs.get("phone_number"):

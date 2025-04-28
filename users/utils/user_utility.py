@@ -2,6 +2,7 @@ from rest_framework.exceptions import ValidationError
 from users.enums import UserStatus
 from users.enums.user_types import UserTypes
 from users.models import BaseUser
+from users.enums.user_types import UserTypes
 from users.utils import decode_token
 
 
@@ -19,7 +20,37 @@ def get_user_or_404(phone_number):
         raise ValidationError("No user found with this phone number.")
 
 
+def get_coordinator_or_404(phone_number):
+    try:
+        from users.models.coordinator import Coordinator
+
+        return Coordinator.objects.get_coordinator_by_email_or_phone(phone_number)
+    except BaseUser.DoesNotExist:
+        raise ValidationError("No Coordinator found with this phone number.")
+
+
+def get_client_or_404(phone_number):
+    try:
+        from users.models.client import Client
+
+        return Client.objects.get_client_by_email_or_phone(phone_number)
+    except BaseUser.DoesNotExist:
+        raise ValidationError("No client found with this phone number.")
+
+
+def get_employee_or_404(phone_number):
+    try:
+
+        from users.models.employee import Employee
+
+        return Employee.objects.get_employee_by_phone_number(phone_number)
+    except BaseUser.DoesNotExist:
+        raise ValidationError("No Employee found with this phone number.")
+
+
 def get_user_from_token(request):
+    from users.models import Client, Employee, Coordinator, ServiceProvider
+
     auth_header = request.headers.get("Authorization")
     if not auth_header or not auth_header.startswith("Bearer "):
         return None
