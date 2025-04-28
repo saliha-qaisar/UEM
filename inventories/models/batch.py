@@ -47,3 +47,11 @@ class Batch(Timestamp):
         """
         self.full_clean()
         super().save(*args, **kwargs)
+
+    def get_available_quantity(self):
+        """
+        Returns the total quantity available across  batches for this item.
+        """
+        from inventories.models.item_instance import ItemInstance
+
+        return ItemInstance.objects.filter(batch=self, status="Unassigned").count()
