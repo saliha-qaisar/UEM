@@ -60,6 +60,7 @@ CLIENT_VALID_STATUSES = [
     JobStatus.PAID.value,
     JobStatus.COMPLETED.value,
     JobStatus.CANCELLED.value,
+    JobStatus.ESCALATED_TO_COORDINATOR.value,
 ]
 
 EMPLOYEE_VALID_STATUSES = [
@@ -68,17 +69,14 @@ EMPLOYEE_VALID_STATUSES = [
     EmployeeJobStatus.IN_PROGRESS.value,
     EmployeeJobStatus.COMPLETED.value,
     EmployeeJobStatus.CANCELLED.value,
-    EmployeeJobStatus.ESCALATED_TO_COORDINATOR.value,
 ]
 
 EMPLOYEE_PRE_JOB_STATUSES = [
     EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-    EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
     EmployeeJobStatus.IN_PROGRESS.value,
 ]
 
 EMPLOYEE_POST_JOB_STATUSES = [
     EmployeeJobStatus.COMPLETED.value,
     EmployeeJobStatus.CANCELLED.value,
-    EmployeeJobStatus.ESCALATED_TO_COORDINATOR.value,
 ]

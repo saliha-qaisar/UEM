@@ -1,25 +1,27 @@
 import os
+from celery import shared_task
+from dotenv import load_dotenv
+from collections import deque
+
 from datetime import date, datetime, time, timedelta
+from dateutil.relativedelta import relativedelta
 
 from django.db.models import Sum, Prefetch
-
-from celery import shared_task
 from django.db.models import Q
-from dotenv import load_dotenv
-from jobs.models import SegregationType, Slot, Job, SlotEmployee
 
+from jobs.models import SegregationType, Slot, Job, SlotEmployee
 from jobs.models.job import JobEmployee
 from jobs.utils import (
     get_shift_for_employee_on_date,
     filter_jobs_by_segregation_type_and_employees,
 )
-from dateutil.relativedelta import relativedelta
-from collections import deque
 from jobs.utils.segregation_utility import get_segregation_type_or_404
-from users.enums import UserTypes
-
-from users.utils import get_employee_or_service_provider
 from jobs.enums import JobStatus
+
+
+from users.enums import UserTypes
+from users.utils import get_employee_or_service_provider, check_holiday
+
 
 load_dotenv(override=True)
 
@@ -351,6 +353,9 @@ def check_slots_availability(
     with_employees=False,
     employees=None,
 ):
+    if check_holiday(start_time.date()):
+        return False
+
     slots = get_slots_within_range(segregation_type_id, start_time, no_of_hours)
 
     if not slots.exists():
@@ -1165,3 +1170,60 @@ def append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_
         raise Exception(
             f"An error occured while adding  and deleting employees in/from segregations based upon skills"
         )
+
+
+def remove_employee_from_slots_on_date(
+    employee, start_date, end_date, segregation_types=None
+):
+    """
+    Removes an employee from all slots between start_date and end_date inclusive.
+
+    Args:
+        employee: Employee object
+        start_date (datetime.date): Start date for slot removal
+        end_date (datetime.date): End date for slot removal
+        segregation_types (Optional): A list of segregation types to filter. If None, fetch from helper.
+    """
+    try:
+        removed_slots = []
+
+        if segregation_types is None:
+            segregation_types = get_seggregations_against_employee(employee)
+
+        slot_duration = timedelta(minutes=15)
+        start_time = time(0, 0)
+        end_time = time(23, 45)
+
+        current_date = start_date
+        while current_date <= end_date:
+            current_time = datetime.combine(current_date, start_time)
+            end_of_day = datetime.combine(current_date, end_time)
+
+            while current_time <= end_of_day:
+                slot_end_time = (current_time + slot_duration).time()
+
+                for segregation_type in segregation_types:
+                    slot = Slot.objects.filter(
+                        segregation_type=segregation_type,
+                        start_time=current_time.time(),
+                        end_time=slot_end_time,
+                        date=current_date,
+                    ).first()
+
+                    if slot:
+                        is_removed = pop_out_employee_from_slots(
+                            slot=slot, employee=employee
+                        )
+                        if is_removed:
+                            removed_slots.append(slot)
+
+                current_time += slot_duration
+
+            current_date += timedelta(days=1)
+
+        print(
+            f"Removed employee from {len(removed_slots)} slots between {start_date} and {end_date}."
+        )
+
+    except Exception as e:
+        print(f"Error removing employee from slots: {str(e)}")

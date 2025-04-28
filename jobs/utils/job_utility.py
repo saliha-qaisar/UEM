@@ -8,7 +8,7 @@ from jobs.constants import (
     EMPLOYEE_VALID_STATUSES,
 )
 from jobs.models import Job, JobEmployee, Category, SegregationType
-from users.utils.user_utility import get_user_by_id
+from users.utils.user_utility import get_user_by_id, get_user_from_token
 from users.enums import EmployeePaymentType, UserTypes
 from django.db.models import Prefetch, Count, Q
 
@@ -130,8 +130,27 @@ def get_employee_earning_against_job(job, employee_id):
     return earning
 
 
-def get_job_data(job, category_hierarchy, earning=None):
+def get_job_data(job, category_hierarchy, earning=None, request=None):
     seegregation_object = {}
+    status = job.status
+
+    if request:
+        user = get_user_from_token(request)
+        user_type = user._get_user_type()
+        if (
+            user_type == UserTypes.CLIENT.value
+            and job.status == JobStatus.ESCALATED_TO_COORDINATOR.value
+        ):
+            status = JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value
+        elif (
+            user_type == UserTypes.EMPLOYEE.value
+            or user_type == UserTypes.SERVICE_PROVIDER.value
+        ) and job.status == JobStatus.ESCALATED_TO_COORDINATOR.value:
+            assigned_employee = next(
+                (emp for emp in job.assigned_employees if emp.employee_id == user.id),
+                None,
+            )
+            status = assigned_employee.status
 
     seegregation_object["name"] = job.segregation_type.name
     seegregation_object["type"] = job.segregation_type.job_type
@@ -152,12 +171,7 @@ def get_job_data(job, category_hierarchy, earning=None):
         "price": job.price if job.price else None,
         "job_type": seegregation_object,
         "address": job.address,
-        "status": (
-            "Upcoming"
-            if job.status == JobStatus.EMPLOYEE_ACCEPTED.value
-            or job.status == JobStatus.ESCALATED_TO_COORDINATOR.value
-            else job.status
-        ),
+        "status": status,
         "status_update_time": (
             job.status_updated_at if job.status_updated_at else None
         ),
@@ -342,3 +356,27 @@ def get_valid_segregation_and_categories(job):
         "sub_categories": list(sub_categories.values("id", "name")),
         "parent_categories": list(parent_categories.values("id", "name")),
     }
+
+
+def get_employee_jobs_in_date_range(
+    employee_id: int,
+    date_range: str,
+    filterset_class=None,
+    request=None,
+    filterset_data=None,
+):
+    if not employee_id or not date_range:
+        raise Exception("Both employee_id and date_range are required.")
+
+    job_employees = get_job_employees_from_employee_id(employee_id)
+    jobs = get_jobs_against_job_employees(job_employees)
+    filtered_jobs = None
+
+    if filterset_class and request:
+        filtered_jobs = filterset_class(request.GET, queryset=jobs).qs
+    elif filterset_class and filterset_data:
+        filtered_jobs = filterset_class(filterset_data, queryset=jobs).qs
+    else:
+        filtered_jobs = jobs
+
+    return filtered_jobs

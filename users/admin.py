@@ -10,10 +10,10 @@ from users.models import (
     Vendor,
     ServiceProvider,
     Address,
-    Holidays,
-    LeaveTypes,
-    AssignedLeaves,
-    AvailedLeaves,
+    Holiday,
+    LeaveType,
+    AssignedLeave,
+    AvailedLeave,
 )
 from django.contrib.auth.password_validation import validate_password
 
@@ -209,7 +209,7 @@ admin.site.register(Designation)
 admin.site.register(Skill)
 admin.site.register(ServiceProvider, ServiceProviderAdmin)
 admin.site.register(Address)
-admin.site.register(Holidays)
-admin.site.register(LeaveTypes)
-admin.site.register(AssignedLeaves)
-admin.site.register(AvailedLeaves)
+admin.site.register(Holiday)
+admin.site.register(LeaveType)
+admin.site.register(AssignedLeave)
+admin.site.register(AvailedLeave)

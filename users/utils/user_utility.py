@@ -2,7 +2,7 @@ from rest_framework.exceptions import ValidationError
 from users.enums import UserStatus
 from users.enums.user_types import UserTypes
 from users.models import BaseUser
-
+from users.enums.user_types import UserTypes
 from users.utils import decode_token
 from users.utils.serializers_utility import clean_error_message
 
@@ -50,6 +50,8 @@ def get_employee_or_404(phone_number):
 
 
 def get_user_from_token(request):
+    from users.models import Client, Employee, Coordinator, ServiceProvider
+
     auth_header = request.headers.get("Authorization")
     from users.models import Client, Employee, Coordinator, ServiceProvider
 

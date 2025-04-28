@@ -145,6 +145,7 @@ class EmployeeSerializer(serializers.Serializer):
             if instance.skills
             else None
         )
+
         return representation
 
     def update(self, instance, validated_data, partial=False):
