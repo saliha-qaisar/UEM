@@ -392,6 +392,7 @@
 								"method": "GET",
 								"header": [],
 								"url": "{{base_user}}/api/users/coordinator/"
+								"url": "{{base_user}}/api/users/coordinator/"
 							},
 							"response": []
 						},
@@ -435,6 +436,7 @@
 									"request": {
 										"method": "GET",
 										"header": [],
+										"url": "{{base_user}}/api/users/service-provider/"
 										"url": "{{base_user}}/api/users/service-provider/"
 									},
 									"response": []
@@ -1515,6 +1517,32 @@
 								}
 							},
 							"response": []
+						},
+						{
+							"name": "Get Delivery Worker",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/users/employee/get-delivery-workers?page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"employee",
+										"get-delivery-workers"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
 						}
 					]
 				},
@@ -1560,20 +1588,24 @@
 										{
 											"key": "email",
 											"value": "meem_facility_1@gmail.com",
+											"value": "meem_facility_1@gmail.com",
 											"type": "text"
 										},
 										{
 											"key": "first_name",
+											"value": "Badar_1",
 											"value": "Badar_1",
 											"type": "text"
 										},
 										{
 											"key": "last_name",
 											"value": "Iqbal Vendor",
+											"value": "Iqbal Vendor",
 											"type": "text"
 										},
 										{
 											"key": "phone_number",
+											"value": "+923008080823",
 											"value": "+923008080823",
 											"type": "text"
 										},
@@ -1595,20 +1627,24 @@
 										{
 											"key": "company_name",
 											"value": "MeemFacility_1",
+											"value": "MeemFacility_1",
 											"type": "text"
 										},
 										{
 											"key": "vat_number",
+											"value": "PK782999201",
 											"value": "PK782999201",
 											"type": "text"
 										},
 										{
 											"key": "crn",
 											"value": "PK782999201",
+											"value": "PK782999201",
 											"type": "text"
 										},
 										{
 											"key": "iban",
+											"value": "PK782999201",
 											"value": "PK782999201",
 											"type": "text"
 										},
@@ -1623,6 +1659,11 @@
 											"type": "file",
 											"src": [],
 											"disabled": true
+										},
+										{
+											"key": "address",
+											"value": "Riyadh",
+											"type": "text"
 										},
 										{
 											"key": "address",
@@ -2509,6 +2550,7 @@
 						],
 						"url": {
 							"raw": "{{base_user}}/api/jobs/client-jobs/?client_id=300",
+							"raw": "{{base_user}}/api/jobs/client-jobs/?client_id=300",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2521,6 +2563,8 @@
 							"query": [
 								{
 									"key": "status",
+									"value": "Completed,Cancelled",
+									"disabled": true
 									"value": "Completed,Cancelled",
 									"disabled": true
 								},
@@ -2543,8 +2587,13 @@
 									"key": "page",
 									"value": "1",
 									"disabled": true
+									"key": "page",
+									"value": "1",
+									"disabled": true
 								},
 								{
+									"key": "client_id",
+									"value": "300"
 									"key": "client_id",
 									"value": "300"
 								}
@@ -2566,6 +2615,7 @@
 						],
 						"url": {
 							"raw": "{{base_user}}/api/jobs/client-job/?client_id=9999&page=1",
+							"raw": "{{base_user}}/api/jobs/client-job/?client_id=9999&page=1",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2579,9 +2629,11 @@
 								{
 									"key": "client_id",
 									"value": "9999"
+									"value": "9999"
 								},
 								{
 									"key": "page",
+									"value": "1"
 									"value": "1"
 								}
 							]
@@ -2729,6 +2781,9 @@
 					"protocolProfileBehavior": {
 						"disableBodyPruning": true
 					},
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
 					"request": {
 						"method": "GET",
 						"header": [],
@@ -2743,7 +2798,19 @@
 								}
 							]
 						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "Cancelled",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
 						"url": {
+							"raw": "{{base_user}}/api/jobs/?page=1&date_range={\n    \"start_date\": \"2025-03-09\",\n    \"end_date\": \"2025-03-18\"\n  }",
 							"raw": "{{base_user}}/api/jobs/?page=1&date_range={\n    \"start_date\": \"2025-03-09\",\n    \"end_date\": \"2025-03-18\"\n  }",
 							"host": [
 								"{{base_user}}"
@@ -2870,7 +2937,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/employee-jobs-in-date-range/?page=1&employee_id=4&date_range={\n    \"start_date\": \"2025-04-23\",\n    \"end_date\": \"2025-04-26\"\n  }",
+							"raw": "{{base_user}}/api/jobs/employee-jobs-in-date-range/?page=1&employee_id=4&date_range={\n    \"start_date\": \"2025-04-24\",\n    \"end_date\": \"2025-04-25\"\n  }",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2891,7 +2958,7 @@
 								},
 								{
 									"key": "date_range",
-									"value": "{\n    \"start_date\": \"2025-04-23\",\n    \"end_date\": \"2025-04-26\"\n  }"
+									"value": "{\n    \"start_date\": \"2025-04-24\",\n    \"end_date\": \"2025-04-25\"\n  }"
 								}
 							]
 						}
@@ -3269,6 +3336,25 @@
 								}
 							]
 						}
+						"url": {
+							"raw": "{{base_user}}/api/users/skill/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"skill",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "5",
+									"disabled": true
+								}
+							]
+						}
 					},
 					"response": []
 				},
@@ -3455,20 +3541,24 @@
 								{
 									"key": "name",
 									"value": "Electrical Services",
+									"value": "Electrical Services",
 									"type": "text"
 								},
 								{
 									"key": "children[0][name]",
+									"value": "CCTV",
 									"value": "CCTV",
 									"type": "text"
 								},
 								{
 									"key": "children[0][description]",
 									"value": "Provide the best people to handle your worries",
+									"value": "Provide the best people to handle your worries",
 									"type": "text"
 								},
 								{
 									"key": "children[0][type][0][name]",
+									"value": "Toilet Pot Blockage",
 									"value": "Toilet Pot Blockage",
 									"type": "text"
 								},
@@ -3479,6 +3569,7 @@
 								},
 								{
 									"key": "children[0][type][0][price]",
+									"value": "10",
 									"value": "10",
 									"type": "text"
 								},
@@ -3498,24 +3589,32 @@
 									"key": "children[0][type][1][name]",
 									"value": "Washbasin/Sewer Unclogging",
 									"type": "text"
+									"value": "Washbasin/Sewer Unclogging",
+									"type": "text"
 								},
 								{
 									"key": "children[0][type][1][job_type]",
 									"value": "Hourly",
+									"type": "text"
 									"type": "text"
 								},
 								{
 									"key": "children[0][type][1][price]",
 									"value": "15",
 									"type": "text"
+									"value": "15",
+									"type": "text"
 								},
 								{
 									"key": "children[0][type][0][skills]",
+									"value": "[2,5,4]",
 									"value": "[2,5,4]",
 									"type": "text"
 								},
 								{
 									"key": "children[0][type][1][skills]",
+									"value": "[1,5]",
+									"type": "text"
 									"value": "[1,5]",
 									"type": "text"
 								},
@@ -3559,6 +3658,9 @@
 									"key": "children[0][type][2][name]",
 									"value": "drain Cleaning",
 									"type": "text"
+									"key": "children[0][type][2][name]",
+									"value": "drain Cleaning",
+									"type": "text"
 								},
 								{
 									"key": "children[1][type][0][job_type]",
@@ -3577,6 +3679,31 @@
 									"value": "[2]",
 									"type": "text",
 									"disabled": true
+								},
+								{
+									"key": "children[0][type][2][job_type]",
+									"value": "Fixed",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][price]",
+									"value": "20",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][skills]",
+									"value": "[5,4]",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][number_of_hours]",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "children[0][type][2][no_of_employees]",
+									"value": "1",
+									"type": "text"
 								},
 								{
 									"key": "children[0][type][2][job_type]",
@@ -3924,7 +4051,7 @@
 							"request": {
 								"method": "DELETE",
 								"header": [],
-								"url": "{{base_user}}/api/inventories/item/1/"
+								"url": "{{base_user}}/api/inventories/item/2/"
 							},
 							"response": []
 						},
@@ -3943,6 +4070,7 @@
 										},
 										{
 											"key": "name",
+											"value": "Bulbs",
 											"value": "Bulbs",
 											"type": "text"
 										},
@@ -3978,6 +4106,7 @@
 										},
 										{
 											"key": "skill_set",
+											"value": "[3]",
 											"value": "[3]",
 											"type": "text"
 										},
@@ -4017,6 +4146,7 @@
 								"header": [],
 								"url": {
 									"raw": "{{base_user}}/api/inventories/item/?page=1&quantity=45",
+									"raw": "{{base_user}}/api/inventories/item/?page=1&quantity=45",
 									"host": [
 										"{{base_user}}"
 									],
@@ -4030,6 +4160,7 @@
 										{
 											"key": "page",
 											"value": "1"
+											"value": "1"
 										},
 										{
 											"key": "vendor",
@@ -4039,9 +4170,12 @@
 										{
 											"key": "quantity",
 											"value": "45"
+											"value": "45"
 										},
 										{
 											"key": "category",
+											"value": "1",
+											"disabled": true
 											"value": "1",
 											"disabled": true
 										}
@@ -4056,7 +4190,7 @@
 								"method": "GET",
 								"header": [],
 								"url": {
-									"raw": "{{base_user}}/api/inventories/item/?search=SN126400",
+									"raw": "{{base_user}}/api/inventories/item/?search=000005&page=1",
 									"host": [
 										"{{base_user}}"
 									],
@@ -4069,7 +4203,11 @@
 									"query": [
 										{
 											"key": "search",
-											"value": "SN126400"
+											"value": "000005"
+										},
+										{
+											"key": "page",
+											"value": "1"
 										}
 									]
 								}
@@ -4157,7 +4295,7 @@
 							"response": []
 						},
 						{
-							"name": "New Request",
+							"name": "Get Available Inventory Count",
 							"request": {
 								"method": "GET",
 								"header": []
@@ -4222,6 +4360,14 @@
 								"url": "{{base_user}}/api/inventories/item-assignment/1/"
 							},
 							"response": []
+						},
+						{
+							"name": "Get Items against worker",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
 						}
 					]
 				},
@@ -4264,7 +4410,7 @@
 							"response": []
 						},
 						{
-							"name": "RecieveInventory",
+							"name": "Recieve Inventory",
 							"request": {
 								"method": "PATCH",
 								"header": [
@@ -4279,14 +4425,14 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"status\": \"Recieved\",\n  \"line_items\": [\n    {\n      \"id\": 4,\n      \"item\": 1,\n      \"ordered_quantity\": 15,\n      \"receieved_quantity\": 15,\n      \"buying_price\": 800.0,\n      \"markup\": 13,\n      \"barcode\": \"SN909w9w705\",\n      \"warranty\": \"2026-02-14\"\n    }\n  ]\n}",
+									"raw": "{\n  \"status\": \"Partially Recieved\",\n  \"complete_purchase_order\":\"True\",\n  \"line_items\": [\n    {\n      \"id\": 13,\n      \"item\": 2,\n      \"ordered_quantity\": 400,\n      \"receieved_quantity\": 350,\n      \"buying_price\": 300,\n      \"markup\": 14,\n      \"barcode\": \"SN90000000089\",\n      \"warranty\": \"2026-09-16\"\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/inventories/purchase-order/4/"
+								"url": "http://localhost:8000/api/inventories/purchase-order/13/recieve-purchase-order/"
 							},
 							"response": []
 						},
@@ -4315,7 +4461,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"vendor\": 15,\n  \"order_number\":\"P01234094\",\n  \"order_date\": \"2025-04-15\",\n  \"expected_delivery_date\": \"2025-06-13\",\n  \"line_items\": [\n    {\n      \"item\": 1,\n      \"ordered_quantity\": 15,\n      \"buying_price\": 800.0\n    }\n  ]\n}",
+									"raw": "{\n   \"vendor\":3,\n  \"order_number\":\"P01234393\",\n  \"order_date\": \"2025-06-19\",\n  \"expected_delivery_date\": \"2025-07-13\",\n  \"line_items\": [\n    {\n      \"item\":  2,\n      \"ordered_quantity\": 400,\n      \"buying_price\": 200.0\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -4397,11 +4543,39 @@
 							"response": []
 						},
 						{
-							"name": "New Request",
+							"name": "Update Purchase Order",
 							"request": {
 								"method": "PATCH",
 								"header": [],
-								"url": "{{base_user}}/api/inventories/purchase-order/8/"
+								"body": {
+									"mode": "raw",
+									"raw": "{\n   \"vendor\":3,\n  \"order_date\": \"2025-06-19\",\n  \"expected_delivery_date\": \"2025-07-13\",\n  \"line_items\": [\n    {\n      \"item\":  1,\n      \"ordered_quantity\": 300,\n      \"buying_price\": 100.0\n    },\n    {\n      \"item\":  2,\n      \"ordered_quantity\": 500,\n      \"buying_price\": 200.0\n    }\n  ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": "{{base_user}}/api/inventories/purchase-order/15/"
+							},
+							"response": []
+						},
+						{
+							"name": "Cancel Purchase Order",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "status",
+											"value": "Cancelled",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/inventories/purchase-order/15/cancel-purchase-order/"
 							},
 							"response": []
 						}
@@ -4647,6 +4821,44 @@
 								}
 							},
 							"response": []
+						},
+						{
+							"name": "Pay Invoices",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
+						},
+						{
+							"name": "Get Invoices against purchase order",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/inventories/inventory-invoice/get-invoices-against-purchase-order?page=1&purchase_order_id=16",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"inventories",
+										"inventory-invoice",
+										"get-invoices-against-purchase-order"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "purchase_order_id",
+											"value": "16"
+										}
+									]
+								}
+							},
+							"response": []
 						}
 					]
 				},
@@ -4841,6 +5053,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
+									"raw": "{\n    \"name\": \"Consumable\",\n    \"description\": \"This will be assignned to jobs\"\n}",
 									"raw": "{\n    \"name\": \"Consumable\",\n    \"description\": \"This will be assignned to jobs\"\n}",
 									"options": {
 										"raw": {
@@ -5143,14 +5356,14 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"quantity\":18\n}",
+									"raw": "{\n    \"barcode\":\"CH8ui980278\",\n    \"warranty\":\"2030-09-08\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "{{base_user}}/api/inventories/batch/1/"
+								"url": "{{base_user}}/api/inventories/batch/3/"
 							},
 							"response": []
 						},

@@ -13,12 +13,12 @@ class ItemSerializer(serializers.ModelSerializer):
     """
 
     skill_set_details = SkillSerializer(source="skill_set", many=True, read_only=True)
-
     skill_set = serializers.CharField(write_only=True, required=False)
     batches = BatchSerializer(many=True, read_only=True)
     quantity = serializers.SerializerMethodField()
     barcode = serializers.CharField(read_only=True)
     price = serializers.SerializerMethodField()
+    image = serializers.ImageField(required=False)
 
     class Meta:
         model = Item
@@ -32,7 +32,7 @@ class ItemSerializer(serializers.ModelSerializer):
 
     def get_price(self, obj):
         """
-        Returns the total quantity available across all batches for this item.
+        Returns the selling price according to the latest batch
         """
         if obj.batches.count() == 0:
             return 0
@@ -46,7 +46,6 @@ class ItemSerializer(serializers.ModelSerializer):
         Creates an Item instance with skill_set handling.
         """
         skill_set = validated_data.pop("skill_set", None)
-
         item = Item.objects.create(**validated_data)
         skill_set = parse_skill_set(skill_set) if skill_set else []
         if skill_set:

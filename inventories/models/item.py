@@ -12,17 +12,15 @@ class Item(Timestamp):
     Model representing a item.
     """
 
-    name = models.CharField(max_length=100)
+    name = models.CharField(max_length=100, unique=True)
     description = models.TextField(null=True, blank=True)
     type = models.CharField(
         max_length=100, choices=ITEM_TYPE_CHOICES, default=ItemType.STOCK.value
     )
     category = models.ForeignKey(
         ItemCategory,
-        on_delete=models.SET_NULL,
+        on_delete=models.CASCADE,
         related_name="items",
-        null=True,
-        blank=True,
     )
     manufacturer = models.CharField(max_length=100, null=True, blank=True)
     measurement_unit = models.CharField(
