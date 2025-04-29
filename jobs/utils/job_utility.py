@@ -17,6 +17,7 @@ from inventories.utils import (
     get_assigned_inventory_of_job,
     get_pending_assignment_inventory_of_job,
     get_pending_payment_inventory_of_job,
+    get_inventory_price_against_a_job,
 )
 
 
@@ -172,6 +173,8 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     )
     from users.models.service_provider import ServiceProvider
 
+    inventory_prices = get_inventory_price_against_a_job(job)
+
     for i, job_employee in enumerate(job.assigned_employees):
         employee = job_employee.employee
         if employee._get_user_type() == UserTypes.SERVICE_PROVIDER.value:
@@ -183,6 +186,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "category": category_hierarchy[1] if category_hierarchy else None,
         "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
         "price": job.price if job.price else None,
+        "inventory_price": inventory_prices,
         "job_type": seegregation_object,
         "address": job.address,
         "status": status,

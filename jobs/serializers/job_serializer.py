@@ -1,10 +1,11 @@
-from rest_framework.serializers import ModelSerializer
+from rest_framework.serializers import ModelSerializer, SerializerMethodField
 from users.serializers import ClientSerializer, EmployeeSerializer
 
 from jobs.serializers import (
     AttachmentSerializer,
 )
 from jobs.models import Job, JobEmployee
+from inventories.utils import get_inventory_price_against_a_job
 
 
 class JobEmployeeSerializer(ModelSerializer):
@@ -21,6 +22,10 @@ class JobBasicSerializer(ModelSerializer):
     """
 
     attachments = AttachmentSerializer(many=True, required=False)
+    inventory_prices = SerializerMethodField()
+
+    def get_inventory_prices(self, obj):
+        return get_inventory_price_against_a_job(obj)
 
     class Meta:
         model = Job
@@ -30,6 +35,13 @@ class JobBasicSerializer(ModelSerializer):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
         representation["client"] = ClientSerializer(instance.client).data
+        from jobs.serializers.seggregationn_type_serializer import (
+            SegregationTypeSerializer,
+        )
+
+        representation["segregation_type"] = SegregationTypeSerializer(
+            instance.segregation_type
+        ).data
 
         return representation
 
@@ -40,10 +52,14 @@ class JobSerializer(ModelSerializer):
     """
 
     attachments = AttachmentSerializer(many=True, required=False)
+    inventory_prices = SerializerMethodField()
 
     class Meta:
         model = Job
         fields = "__all__"
+
+    def get_inventory_prices(self, obj):
+        return get_inventory_price_against_a_job(obj)
 
     def to_representation(self, instance):
         """Override to provide a nested representation."""

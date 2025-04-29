@@ -8,7 +8,8 @@ class ItemAssignmentStatus(StrEnum):
 
     PENDING_PAYMENT = "Pending Payment"
     PAID = "Paid"
-    ASSIGNED = "Assigned"
+    ASSIGNED_TO_DELIVERY = "Assigned to Delivery"
+    ASSIGNED = "Assigned to Worker"
     UNUSED = "Unused"
     USED = "Used"
     RETURNED = "Returned"

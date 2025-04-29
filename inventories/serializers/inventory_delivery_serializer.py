@@ -2,13 +2,17 @@ from rest_framework import serializers
 from inventories.serializers.inventory_request_serializer import (
     InventoryRequestSerializer,
 )
-from inventories.models import InventoryDelivery
+from inventories.models import InventoryDelivery, ItemAssignment
 
+from inventories.serializers.item_assignment_serializer import ItemAssignmentSerializer
 from users.serializers import EmployeeBasicSerializer
 from jobs.serializers.job_serializer import JobBasicSerializer
 
 
 class InventoryDeliverySerializer(serializers.ModelSerializer):
+    assigned_items = serializers.SerializerMethodField()
+    job = serializers.SerializerMethodField()
+    requested_employee = serializers.SerializerMethodField()
 
     class Meta:
         model = InventoryDelivery
@@ -19,9 +23,7 @@ class InventoryDeliverySerializer(serializers.ModelSerializer):
         representation["delivery_worker"] = EmployeeBasicSerializer(
             instance.delivery_worker
         ).data
-        representation["inventory_request"] = InventoryRequestSerializer(
-            instance.inventory_request
-        ).data
+
         return representation
 
     def save(self, **kwargs):
@@ -42,3 +44,15 @@ class InventoryDeliverySerializer(serializers.ModelSerializer):
         user = self.context["request"].user
         instance.save_with_user(user)
         return instance
+
+    def get_assigned_items(self, obj):
+        item_assignments = ItemAssignment.objects.filter(
+            inventory_request=obj.inventory_request
+        )
+        return ItemAssignmentSerializer(item_assignments, many=True).data
+
+    def get_job(self, obj):
+        return JobBasicSerializer(obj.inventory_request.job).data
+
+    def get_requested_employee(self, obj):
+        return EmployeeBasicSerializer(obj.inventory_request.employee).data

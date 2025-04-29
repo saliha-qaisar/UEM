@@ -16,7 +16,7 @@ from inventories.serializers import (
     ItemAssignmentSerializer,
     InventoryDeliverySerializer,
 )
-from inventories.enums import ItemStatus
+from inventories.enums import ItemStatus, ItemAssignmentStatus
 from inventories.utils import validate_inventory_post_data
 from rest_framework.permissions import IsAuthenticated
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
@@ -113,6 +113,10 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                                         "inventory_request": inventory_request.id,
                                         "item_instance": item_instance.id,
                                     }
+                                    if delivery_worker_id:
+                                        item_assignment["status"] = (
+                                            ItemAssignmentStatus.ASSIGNED_TO_DELIVERY.value
+                                        )
 
                                     item_assigned_serializer = ItemAssignmentSerializer(
                                         data=item_assignment,
