@@ -7,12 +7,11 @@ class InventoryRequestStatus(StrEnum):
     """
 
     PENDING_PAYMENT = "Pending Payment"
-    PAID = "Paid"
-    ASSIGNNED = "Assigned"
-    APPROVED = "Approved"
+    PENDING_ASSIGNMENT = "Pending Assignment"
+    ASSIGNED_DELIEVERY = "Assigned Delivery"
+    ASSIGNED_WORKER = "Assigned Worker"
     REJECTED = "Rejected"
-    DELIVERED = "Delivered"
-    CANCELLED = "Cancelled"
+    RETURNED = "Returned"
 
 
 INVENTORY_REQUEST_STATUS_CHOICES = [

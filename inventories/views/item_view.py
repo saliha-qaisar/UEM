@@ -178,10 +178,13 @@ class ItemViewSet(viewsets.ModelViewSet):
         try:
             barcode = request.query_params.get("barcode", None)
             batch = Batch.objects.filter(batch_number=barcode).first()
-            quantity = batch.get_available_quantity()
-            response = {"available_quantity": quantity}
+            if batch:
+                quantity = batch.get_available_quantity()
+                response = {"available_quantity": quantity}
 
-            return Response(response, status=status.HTTP_200_OK)
+                return Response(response, status=status.HTTP_200_OK)
+            else:
+                raise Exception("Batch not found")
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)

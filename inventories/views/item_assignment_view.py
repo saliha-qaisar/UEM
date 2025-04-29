@@ -97,11 +97,11 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                                     or requested_quantity > ordered_quantity_of_item
                                 ):
                                     raise Exception(
-                                        "Allocated quantity can not be negative or greater than ordered quantity"
+                                        f"For item {item.name}- barcode {batch_number}: Allocated quantity can not be negative or greater than ordered quantity"
                                     )
                                 if requested_quantity > available_quantity:
                                     raise Exception(
-                                        "Allocated quantity is greater than available quantity of this barcode"
+                                        f"For item {item.name}- barcode {batch_number}: Allocated quantity is greater than available quantity of this barcode"
                                     )
 
                                 item_instances = ItemInstance.objects.filter(
@@ -137,7 +137,9 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                                 item_batches_assigned.values()
                             )
                             inventory_request_item.status = (
-                                InventoryRequestStatus.APPROVED.value
+                                InventoryRequestStatus.ASSIGNED_WORKER.value
+                                if not delivery_worker_id
+                                else InventoryRequestStatus.ASSIGNED_DELIEVERY.value
                             )
 
                             inventory_request_item.approved_by = user
@@ -145,9 +147,12 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                             items_assigned.append(
                                 {item: sum(item_batches_assigned.values())}
                             )
+                    if not delivery_worker_id:
 
-                    inventory_request.status = InventoryRequestStatus.APPROVED.value
-                    inventory_request.save_with_user(user=user)
+                        inventory_request.status = (
+                            InventoryRequestStatus.ASSIGNED_WORKER.value
+                        )
+                        inventory_request.save_with_user(user=user)
 
                     if delivery_worker_id:
                         delivery_worker = Employee.objects.get(id=delivery_worker_id)
@@ -161,6 +166,10 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                         )
                         if delivery_worker_serializer.is_valid(raise_exception=True):
                             inventory_delivery = delivery_worker_serializer.save()
+                            inventory_request.status = (
+                                InventoryRequestStatus.ASSIGNED_DELIEVERY.value
+                            )
+                            inventory_request.save_with_user(user=user)
 
                         else:
                             raise Exception(
@@ -194,9 +203,12 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                     )
 
                     return Response(
-                        ItemAssignmentSerializer(
-                            items_instances_assigned, many=True
-                        ).data,
+                        {
+                            "data": ItemAssignmentSerializer(
+                                items_instances_assigned, many=True
+                            ).data,
+                            "details": "Items assigned successfully",
+                        },
                         status=status.HTTP_201_CREATED,
                     )
 
@@ -208,32 +220,6 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                         {"error": err_mess}, status=status.HTTP_400_BAD_REQUEST
                     )
 
-        except Exception as e:
-            err_mess = clean_error_message(str(e))
-            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
-
-    @action(detail=False, methods=["get"], url_path="get-pending-item-of-worker")
-    def get_pending_item_of_worker(self, request):
-        try:
-            employee_id = request.query_params.get("employee_id")
-
-            items_instances_assigned = ItemAssignment.objects.filter(
-                inventory_request__employee_id=employee_id,
-                status__in=[
-                    ItemAssignmentStatus.PENDING_PAYMENT.value,
-                    ItemAssignmentStatus.PAID.value,
-                ],
-            )
-            page = self.paginate_queryset(items_instances_assigned)
-            if page is not None:
-                return self.get_paginated_response(
-                    ItemAssignmentSerializer(items_instances_assigned, many=True).data
-                )
-
-            return Response(
-                ItemAssignmentSerializer(items_instances_assigned, many=True).data,
-                status=status.HTTP_200_OK,
-            )
         except Exception as e:
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)

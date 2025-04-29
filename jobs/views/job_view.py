@@ -329,9 +329,10 @@ class JobViewSet(ModelViewSet):
                     )
                 except Exception as e:
                     transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f"{JobResponse.JOB_400_CREATION_ERROR} {str(e)}",
+                            "error": f"{JobResponse.JOB_400_CREATION_ERROR} {err_message}",
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )

@@ -45,7 +45,7 @@ class Command(BaseCommand):
         """Create sample skills."""
         skills = [
             {
-                "name": "Delivery Worker",
+                "name": DeliveryWorkerSkill.DELIVERY_WORKER.value,
                 "description": "Only for delivery of inventory",
             },
         ]

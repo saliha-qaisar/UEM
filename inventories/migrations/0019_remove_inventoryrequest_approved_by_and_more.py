@@ -7,10 +7,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ("inventories", "0018_remove_inventoryrequestitem_item_instance"),
-        ("users", "0027_leavetypes_assignedleaves_availedleaves_holidays"),
-    ]
+    dependencies = [("inventories", "0018_remove_inventoryrequestitem_item_instance")]
 
     operations = [
         migrations.RemoveField(

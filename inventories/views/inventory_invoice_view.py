@@ -1,20 +1,20 @@
+from django.db import transaction
 from rest_framework import viewsets, status
-from rest_framework import viewsets, status
-from inventories.models import InventoryInvoice
-from inventories.serializers import InventoryInvoiceSerializer
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from jobs.utils import get_job_or_404
-from django.db import transaction
-from rest_framework.decorators import action
-from rest_framework.response import Response
 
-from users.enums.user_actions import GeneralActions
+from inventories.models import InventoryInvoice
+from inventories.serializers import InventoryInvoiceSerializer
 from inventories.permissions import CanPayInventoryInvoice
+from inventories.enums import InventoryRequestStatus
+
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.enums.user_actions import GeneralActions
 from users.views.employee_view import CustomPagination
 from users.utils import clean_error_message
+
+from jobs.utils import get_job_or_404
 
 
 class InventoryInvoiceViewSet(viewsets.ModelViewSet):
@@ -70,22 +70,27 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
                 try:
 
                     invoice = self.get_object()
+                    if invoice.status == "Paid":
+                        raise Exception("Invoice already paid")
                     invoice.status = "Paid"
                     invoice.save()
-                    invoice.inventory_request.status = "Paid"
+                    invoice.inventory_request.status = (
+                        InventoryRequestStatus.PENDING_ASSIGNMENT.value
+                    )
                     invoice.inventory_request.save()
                     request_items = (
                         invoice.inventory_request.inventory_request_items.all()
                     )
                     for item in request_items:
-                        item.status = "Paid"
+                        item.status = InventoryRequestStatus.PENDING_ASSIGNMENT.value
                         item.save()
                     serializer = InventoryInvoiceSerializer(invoice)
                     return Response(serializer.data)
                 except Exception as e:
                     transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
                     return Response(
-                        {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST
+                        {"error": err_message}, status=status.HTTP_400_BAD_REQUEST
                     )
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("inventories", "0021_itemassignment_inventory_request"),
-        ("users", "0027_leavetypes_assignedleaves_availedleaves_holidays"),
+        ("users", "0027_assignedleave_availedleave_holiday_leavetype_and_more"),
     ]
 
     operations = [

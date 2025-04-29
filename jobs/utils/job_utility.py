@@ -1,5 +1,5 @@
 from datetime import datetime, timezone, timedelta
-
+from django.db.models import Prefetch, Count, Q
 from rest_framework.exceptions import ValidationError
 
 
@@ -9,9 +9,15 @@ from jobs.constants import (
     EMPLOYEE_VALID_STATUSES,
 )
 from jobs.models import Job, JobEmployee, Category, SegregationType
+
 from users.utils.user_utility import get_user_by_id, get_user_from_token
 from users.enums import EmployeePaymentType, UserTypes
-from django.db.models import Prefetch, Count, Q
+
+from inventories.utils import (
+    get_assigned_inventory_of_job,
+    get_pending_assignment_inventory_of_job,
+    get_pending_payment_inventory_of_job,
+)
 
 
 def get_jobs_by_type(job_sub_category_type_id):
@@ -152,16 +158,10 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 None,
             )
             status = assigned_employee.status
-    from inventories.models.item_assignment import ItemAssignment
-    from inventories.enums.item_assignment_status import ItemAssignmentStatus
 
-    item_assignments = ItemAssignment.objects.filter(
-        inventory_request__job=job,
-        status__in=[
-            ItemAssignmentStatus.ASSIGNED.value,
-            ItemAssignmentStatus.USED.value,
-        ],
-    )
+    item_assignments = get_assigned_inventory_of_job(job)
+    pending_payment_items = get_pending_payment_inventory_of_job(job)
+    pending_assignment_items = get_pending_assignment_inventory_of_job(job)
 
     seegregation_object["name"] = job.segregation_type.name
     seegregation_object["type"] = job.segregation_type.job_type
@@ -221,7 +221,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "additional_notes": job.additional_notes,
         "feedback": job.feedback,
         "rating": job.rating,
-        "item_assignments": [
+        "available_inventory": [
             {
                 "id": assignment.id,
                 "item_name": assignment.item_instance.batch.item.name,
@@ -233,7 +233,43 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             }
             for assignment in item_assignments
         ],
+        "pending_payment_inventory": [
+            {
+                "id": item.item.id,
+                "item_name": item.item.name,
+                "barcode": item.item.barcode,
+                "sale_price": item.sale_price,
+            }
+            for item in pending_payment_items
+        ],
+        "pending_assignment_inventory": [
+            {
+                "id": item.item.id,
+                "item_name": item.item.name,
+                "barcode": item.item.barcode,
+                "sale_price": item.sale_price,
+            }
+            for item in pending_assignment_items
+        ],
     }
+    # inventory_logs=[]
+
+    # if user_type == UserTypes.COORDINATOR.value:
+    #     from inventories.models import InventoryRequest
+    #     inventory_requests = InventoryRequest.objects.filter(
+    #         job=job)
+    #     for inventory_request in inventory_requests:
+    #         inventory_request_items =inventory_request.inventory_request_items.all()
+    #         for inventory_request_item in inventory_request_items:
+
+    #             for i in int(inventory_request_item.quantity):
+    #                 inventory_item={
+    #                 "item_id":inventory_request_item.item.id,
+    #                 "item_name":inventory_request_item.item.name,
+    #                 "status":inventory_request_item.status,
+    #                 "requested_qyantity":inventory_request_item.quantity
+    #             }
+
     return job_info
 
 

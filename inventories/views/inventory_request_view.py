@@ -16,6 +16,8 @@ from users.utils import (
     clean_error_message,
 )
 
+from jobs.models import Job
+from jobs.enums import JobStatus
 
 from inventories.permissions import (
     CanCreateInventoryRequest,
@@ -29,7 +31,7 @@ from inventories.serializers import (
     InventoryInvoiceSerializer,
     InventoryRequestItemSerializer,
 )
-from inventories.enums import InventoryRequestStatus
+from inventories.enums import InventoryRequestStatus, DeliveryMode
 
 
 class InventoryRequestViewSet(viewsets.ModelViewSet):
@@ -57,6 +59,9 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                 try:
                     post_data = request.data
                     inventory_request_items = post_data.pop("inventory_items", None)
+                    job_id = post_data.get("job", None)
+                    job = Job.objects.get(id=int(job_id))
+
                     serializer = InventoryRequestSerializer(
                         data=post_data, context=self.get_serializer_context()
                     )
@@ -143,7 +148,12 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
         try:
 
             inventory_request = InventoryRequest.objects.filter(
-                status=InventoryRequestStatus.PAID.value
+                status__in=[
+                    InventoryRequestStatus.PENDING_ASSIGNMENT.value,
+                    InventoryRequestStatus.ASSIGNED_DELIEVERY.value,
+                    InventoryRequestStatus.ASSIGNED_WORKER.value,
+                    InventoryRequestStatus.REJECTED.value,
+                ],
             )
             page = self.paginate_queryset(inventory_request)
             if page is not None:
@@ -153,3 +163,44 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
             return Response(serializer.data)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="get-pending-item-of-worker")
+    def get_pending_assignment_of_worker(self, request):
+        try:
+            employee_id = request.query_params.get("employee_id")
+
+            inventory_requests = InventoryRequest.objects.filter(
+                status__in=[
+                    InventoryRequestStatus.PENDING_ASSIGNMENT.value,
+                    InventoryRequestStatus.PENDING_PAYMENT.value,
+                ],
+            )
+            items = []
+            for inventory_request in inventory_requests:
+                inventory_request_items = (
+                    inventory_request.inventory_request_items.all()
+                )
+                for inventory_request_item in inventory_request_items:
+                    assigned_item = {
+                        "item_id": inventory_request_item.item.id,
+                        "item_name": inventory_request_item.item.name,
+                        "item_barcode": inventory_request_item.item.barcode,
+                        "job": inventory_request_item.inventory_request.job.id,
+                        "job_start_time": inventory_request_item.inventory_request.job.booking.start_time,
+                        "job_date": inventory_request_item.inventory_request.job.booking.date,
+                        "status": inventory_request_item.status,
+                        "requested_qyantity": inventory_request_item.quantity,
+                    }
+                    items.append(assigned_item)
+
+            page = self.paginate_queryset(items)
+            if page is not None:
+                return self.get_paginated_response(items)
+
+            return Response(
+                items,
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)

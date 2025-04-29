@@ -145,7 +145,7 @@ def worker_assignment_task(job, booking):
             )
         )
         .filter(id__in=map(int, targeted_employees.keys()))
-        .exclude(skills__name="Delivery Worker")
+        .exclude(skills__name=DeliveryWorkerSkill.DELIVERY_WORKER.value)
     )
 
     employee_distances = [

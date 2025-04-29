@@ -80,7 +80,7 @@ def validate_employee_request(request):
                 and len(skills) > 1
             ):
                 raise ValidationError(
-                    "Delivery worker skill is not allowed with any other skills."
+                    "Delivery Supervisor skill is not allowed with any other skills."
                 )
 
     if request.get("effective_date", None) == None:
@@ -336,7 +336,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         and skills.count() > 1
                     ):
                         raise ValidationError(
-                            "Delivery worker skill is not allowed with any other skills."
+                            "Delivery Supervisor skill is not allowed with any other skills."
                         )
 
                 previous_skill_ids = set(instance.skills.values_list("id", flat=True))

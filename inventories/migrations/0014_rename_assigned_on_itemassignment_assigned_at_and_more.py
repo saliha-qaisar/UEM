@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
         ("contenttypes", "0002_remove_content_type_name"),
         ("inventories", "0013_alter_purchaseorder_status"),
         ("jobs", "0024_jobemployee_cancellation_reason"),
-        ("users", "0027_leavetypes_assignedleaves_availedleaves_holidays"),
+        ("users", "0027_assignedleave_availedleave_holiday_leavetype_and_more"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

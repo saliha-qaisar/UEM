@@ -1,6 +1,9 @@
 from django.core.exceptions import ValidationError
 
-from inventories.enums import DeliveryMode
+from inventories.enums import DeliveryMode, InventoryRequestStatus, ItemAssignmentStatus
+
+#
+#
 
 
 def validate_inventory_post_data(data: dict):
@@ -26,7 +29,7 @@ def validate_inventory_post_data(data: dict):
                 and not delivery_worker
             ):
                 error_messages.append(
-                    "Delivery worker is required when delivery_mode is 'DELIVERY'."
+                    "Delivery Supervisor is required when delivery_mode is 'DELIVERY'."
                 )
             elif delivery_worker:
                 from users.models import Employee
@@ -34,7 +37,7 @@ def validate_inventory_post_data(data: dict):
                 try:
                     Employee.objects.get(id=delivery_worker)
                 except Employee.DoesNotExist:
-                    error_messages.append("Delivery worker not found.")
+                    error_messages.append("Delivery Supervisor not found.")
 
     for idx, item in enumerate(alloted_items):
         if "item" not in item:
@@ -73,3 +76,65 @@ def validate_inventory_post_data(data: dict):
 
     if error_messages:
         raise ValidationError("\n".join(error_messages))
+
+
+def get_assigned_inventory_of_job(job):
+
+    from inventories.models.item_assignment import ItemAssignment
+
+    item_assignments = ItemAssignment.objects.filter(
+        inventory_request__job=job,
+        status__in=[
+            ItemAssignmentStatus.ASSIGNED.value,
+            ItemAssignmentStatus.USED.value,
+        ],
+    )
+    return item_assignments
+
+
+def get_pending_payment_inventory_of_job(job):
+    from inventories.models.inventory_request import InventoryRequest
+
+    pending_payment_items = []
+
+    inventory_requests_pending_payment = InventoryRequest.objects.filter(
+        job=job,
+        status__in=[
+            InventoryRequestStatus.PENDING_PAYMENT.value,
+        ],
+    )
+    for inventory_request_item_pending_payment in inventory_requests_pending_payment:
+        inventory_request_items = (
+            inventory_request_item_pending_payment.inventory_request_items.all()
+        )
+        for inventory_request_item in inventory_request_items:
+            if (
+                inventory_request_item.status
+                == InventoryRequestStatus.PENDING_PAYMENT.value
+            ):
+                pending_payment_items.append(inventory_request_item)
+    return pending_payment_items
+
+
+def get_pending_assignment_inventory_of_job(job):
+    from inventories.models.inventory_request import InventoryRequest
+
+    pending_assignment_items = []
+
+    inventory_requests_pending_payment = InventoryRequest.objects.filter(
+        job=job,
+        status__in=[
+            InventoryRequestStatus.PENDING_ASSIGNMENT.value,
+        ],
+    )
+    for inventory_request_item_pending_payment in inventory_requests_pending_payment:
+        inventory_request_items = (
+            inventory_request_item_pending_payment.inventory_request_items.all()
+        )
+        for inventory_request_item in inventory_request_items:
+            if (
+                inventory_request_item.status
+                == InventoryRequestStatus.PENDING_ASSIGNMENT.value
+            ):
+                pending_assignment_items.append(inventory_request_item)
+    return pending_assignment_items

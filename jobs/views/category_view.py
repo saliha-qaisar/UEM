@@ -103,7 +103,7 @@ class CategoryViewSet(ModelViewSet):
                                         == DeliveryWorkerSkill.DELIVERY_WORKER.value
                                     ):
                                         raise ValidationError(
-                                            "Delivery worker skill is not allowed for job categories."
+                                            "Delivery Supervisor skill is not allowed for job categories."
                                         )
                                 seggregation_type = {
                                     "skills": type["skills"],

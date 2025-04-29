@@ -1,6 +1,8 @@
 from django.db import models
 from django.core.validators import MinValueValidator
+from django.forms import ValidationError
 
+from jobs.enums.job_status import JobStatus
 from users.models.timestamp import Timestamp
 from jobs.models import Job
 from users.models import Employee, Coordinator
@@ -42,3 +44,17 @@ class InventoryRequest(Timestamp, StatusHistoryMixin):
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
+
+    def clean(self):
+        if (
+            self.delivery_mode == DeliveryMode.SELF_PICK_UP.value
+            and self.job.status
+            in [
+                JobStatus.IN_PROGRESS,
+                JobStatus.COMPLETED,
+                JobStatus.EMPLOYEE_ARRIVING,
+                JobStatus.CANCELLED,
+            ]
+        ):
+            raise ValidationError("Self Pick Up  is not valid for active jobs.")
+        return super().clean()
