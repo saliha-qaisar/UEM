@@ -12,6 +12,7 @@ from jobs.views import (
     CategoryViewSet,
     SegregationTypeViewSet,
 )
+from jobs.views.media_view import MediaViewSet
 
 router = DefaultRouter()
 router.register(r"bookings", BookingViewSet, basename="booking")
@@ -24,6 +25,7 @@ router.register(r"attachments", AttachmentViewSet, basename="attachment")
 router.register(r"categorytype", CategoryTypeViewSet, basename="categorytype")
 router.register(r"category", CategoryViewSet, basename="category")
 router.register(r"segregationtype", SegregationTypeViewSet, basename="segregationtype")
+router.register(r"media", MediaViewSet, basename="media")
 
 router.register(r"", JobViewSet, basename="job")
 

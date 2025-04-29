@@ -20,7 +20,7 @@ class IsCoordinatorActive(BasePermission):
             )
         except Coordinator.DoesNotExist:
             raise PermissionDenied(
-                "No Coordinator found with this username. Enter valid email or phoneNumber"
+                "Invalid email or password. Please try again."
             )
 
         if coordinator.status == UserStatus.INACTIVE.value:
