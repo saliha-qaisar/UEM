@@ -42,9 +42,9 @@ class InventoryDeliveryViewSet(viewsets.ModelViewSet):
             emp = Employee.objects.get(id=int(delivery_worker_id))
 
             deliveries = InventoryDelivery.objects.filter(delivery_worker=emp)
-            status = request.query_params.get("status")
-            if status:
-                deliveries = deliveries.filter(status=status)
+            status_filter = request.query_params.get("status")
+            if status_filter:
+                deliveries = deliveries.filter(status=status_filter)
 
             # Paginate the queryset
             page = self.paginate_queryset(deliveries)
