@@ -72,6 +72,7 @@ EMPLOYEE_VALID_STATUSES = [
 ]
 
 EMPLOYEE_PRE_JOB_STATUSES = [
+    EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
     EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
     EmployeeJobStatus.IN_PROGRESS.value,
 ]
