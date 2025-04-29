@@ -198,7 +198,8 @@ class Employee(BaseUser):
             self.base_salary == None or self.base_salary == 0
         ):
             raise ValidationError("Please Add Base salary for monthly employee")
-        elif self.payment_type != EmployeePaymentType.MONTHLY and (
+
+        elif self.payment_type == EmployeePaymentType.PERCENTAGE_PER_JOB and (
             self.payment_type_additional_pay == None
             or self.payment_type_additional_pay == 0
         ):
