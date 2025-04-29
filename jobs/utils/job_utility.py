@@ -137,6 +137,10 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     if request:
         user = get_user_from_token(request)
         user_type = user._get_user_type()
+        is_employee = (
+            user_type == UserTypes.EMPLOYEE.value
+            or user_type == UserTypes.SERVICE_PROVIDER.value
+        )
         if (
             user_type == UserTypes.CLIENT.value
             and job.status == JobStatus.ESCALATED_TO_COORDINATOR.value
@@ -145,12 +149,19 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         elif (
             user_type == UserTypes.EMPLOYEE.value
             or user_type == UserTypes.SERVICE_PROVIDER.value
-        ) and job.status == JobStatus.ESCALATED_TO_COORDINATOR.value:
-            assigned_employee = next(
-                (emp for emp in job.assigned_employees if emp.employee_id == user.id),
-                None,
-            )
-            status = assigned_employee.status
+        ):
+            if job.status == JobStatus.ESCALATED_TO_COORDINATOR.value:
+                assigned_employee = next(
+                    (
+                        emp
+                        for emp in job.assigned_employees
+                        if emp.employee_id == user.id
+                    ),
+                    None,
+                )
+                status = assigned_employee.status
+            elif job.status == JobStatus.EMPLOYEE_ARRIVING.value:
+                status = "Enroute"
 
     seegregation_object["name"] = job.segregation_type.name
     seegregation_object["type"] = job.segregation_type.job_type
@@ -194,7 +205,14 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                     else None
                 ),
                 "Count": employee.count,
-                "Status": employee.status,
+                "Status": (
+                    employee.status
+                    if not (
+                        is_employee
+                        and employee.status == EmployeeJobStatus.EMPLOYEE_ARRIVING.value
+                    )
+                    else "Enroute"
+                ),
                 "Cancellation_Reason": employee.cancellation_reason,
             }
             for employee in job.assigned_employees
