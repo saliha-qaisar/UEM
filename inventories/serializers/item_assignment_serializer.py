@@ -1,6 +1,9 @@
 from rest_framework import serializers
 from inventories.models import ItemAssignment
 from inventories.enums import ItemStatus
+from inventories.serializers.inventory_request_serializer import (
+    InventoryRequestSerializer,
+)
 
 
 class ItemAssignmentSerializer(serializers.ModelSerializer):
@@ -35,6 +38,13 @@ class ItemAssignmentSerializer(serializers.ModelSerializer):
 
     def get_item_name(self, obj):
         return obj.item_instance.batch.item.name
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation["inventory_request"] = InventoryRequestSerializer(
+            instance.inventory_request
+        ).data
+        return representation
 
     class Meta:
         model = ItemAssignment

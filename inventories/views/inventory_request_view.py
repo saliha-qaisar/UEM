@@ -6,6 +6,7 @@ from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import SearchFilter
+from django_filters.rest_framework import DjangoFilterBackend
 from datetime import date
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
@@ -32,7 +33,10 @@ from inventories.serializers import (
     InventoryRequestItemSerializer,
 )
 from inventories.enums import InventoryRequestStatus, DeliveryMode
-from inventories.filter_sets import InventoryRequestItemSearchFilter
+from inventories.filter_sets import (
+    InventoryRequestItemSearchFilter,
+    InventoryRequestFilter,
+)
 
 
 class InventoryRequestViewSet(viewsets.ModelViewSet):
@@ -40,7 +44,9 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     queryset = InventoryRequest.objects.all()
     serializer_class = InventoryRequestSerializer
-    filter_backends = [InventoryRequestItemSearchFilter]
+    filter_backends = [InventoryRequestItemSearchFilter, DjangoFilterBackend]
+    filterset_class = InventoryRequestFilter
+
     pagination_class = CustomPagination
 
     # def get_permissions(self):
@@ -157,6 +163,15 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                     InventoryRequestStatus.REJECTED.value,
                 ],
             )
+            search_filter = InventoryRequestItemSearchFilter()
+            inventory_request = search_filter.filter_queryset(
+                request, inventory_request, self
+            )
+
+            # Apply filters manually
+            filterset = InventoryRequestFilter(request.GET, queryset=inventory_request)
+            inventory_request = filterset.qs
+
             page = self.paginate_queryset(inventory_request)
             if page is not None:
                 serializer = InventoryRequestSerializer(inventory_request, many=True)

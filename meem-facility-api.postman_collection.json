@@ -2749,14 +2749,13 @@
 							]
 						},
 						"url": {
-							"raw": "{{base_user}}/api/jobs/1/?page=1",
+							"raw": "{{base_user}}/api/jobs/?page=1",
 							"host": [
 								"{{base_user}}"
 							],
 							"path": [
 								"api",
 								"jobs",
-								"1",
 								""
 							],
 							"query": [
@@ -5398,7 +5397,7 @@
 									]
 								},
 								"url": {
-									"raw": "{{base_user}}/api/inventories/inventory-request/get-pending-inventory-requests?page=1",
+									"raw": "{{base_user}}/api/inventories/inventory-request/get-pending-inventory-requests?page=1&date_range={\n    \"start_date\": \"2025-04-29\",\n    \"end_date\": \"2025-04-29\"\n  }",
 									"host": [
 										"{{base_user}}"
 									],
@@ -5412,6 +5411,25 @@
 										{
 											"key": "page",
 											"value": "1"
+										},
+										{
+											"key": "search",
+											"value": "Dilevery",
+											"disabled": true
+										},
+										{
+											"key": "job",
+											"value": "2",
+											"disabled": true
+										},
+										{
+											"key": "employee",
+											"value": null,
+											"disabled": true
+										},
+										{
+											"key": "date_range",
+											"value": "{\n    \"start_date\": \"2025-04-29\",\n    \"end_date\": \"2025-04-29\"\n  }"
 										}
 									]
 								}
@@ -5867,7 +5885,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/inventories/inventory-return-request/?page=1",
+							"raw": "{{base_user}}/api/inventories/inventory-return-request/?page=1&search=PVS",
 							"host": [
 								"{{base_user}}"
 							],
@@ -5881,6 +5899,30 @@
 								{
 									"key": "page",
 									"value": "1"
+								},
+								{
+									"key": "search",
+									"value": "PVS"
+								},
+								{
+									"key": "barcode",
+									"value": "SN90000000092",
+									"disabled": true
+								},
+								{
+									"key": "item_id",
+									"value": null,
+									"disabled": true
+								},
+								{
+									"key": "worker_name",
+									"value": "Kerry",
+									"disabled": true
+								},
+								{
+									"key": "date_range",
+									"value": null,
+									"disabled": true
 								}
 							]
 						}

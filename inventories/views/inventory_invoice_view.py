@@ -24,6 +24,14 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
     serializer_class = InventoryInvoiceSerializer
     pagination_class = CustomPagination
 
+    def get_permissions(self):
+        action = self.action or self.action_map.get(self.request.method.lower())
+
+        if action == "pay_invoices_againt_job":
+            return [IsAuthenticated(), CanPayInventoryInvoice()]
+
+        return super().get_permissions()
+
     @action(
         detail=False, methods=["get"], url_path="get-invoices-against-purchase-order"
     )
@@ -41,14 +49,6 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
             err_message = clean_error_message(str(e))
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
-    # def get_permissions(self):
-    #     action = self.action or self.action_map.get(self.request.method.lower())
-
-    #     if action == "pay_invoices_againt_job":
-    #         return [IsAuthenticated(), CanPayInventoryInvoice()]
-
-    #     return super().get_permissions()
-
     @action(detail=False, methods=["get"], url_path="get-invoices-against-job")
     def get_invoices_againt_job(self, request, pk=None):
         try:
@@ -61,7 +61,8 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
             serializer = InventoryInvoiceSerializer(invoice, many=True)
             return Response(serializer.data)
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=True, methods=["patch"], url_path="pay-invoice-against-job")
     def pay_invoices_againt_job(self, request, pk=None):
@@ -93,4 +94,5 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
                         {"error": err_message}, status=status.HTTP_400_BAD_REQUEST
                     )
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)

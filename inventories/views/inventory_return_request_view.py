@@ -9,7 +9,10 @@ from rest_framework.filters import SearchFilter
 from inventories.models import InventoryReturnRequest, ItemAssignment
 from inventories.serializers import InventoryRetuenRequestSerializer
 from inventories.enums import InventoryReturnStatus, ItemAssignmentStatus, ItemStatus
-
+from inventories.filter_sets import (
+    InventoryReturnRequestFilter,
+    InventoryReturnRequestItemSearchFilter,
+)
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 
 from users.views.employee_view import CustomPagination
@@ -22,7 +25,9 @@ class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     queryset = InventoryReturnRequest.objects.all()
     serializer_class = InventoryRetuenRequestSerializer
-    filter_backends = [SearchFilter, DjangoFilterBackend]
+    filter_backends = [InventoryReturnRequestItemSearchFilter, DjangoFilterBackend]
+    filterset_class = InventoryReturnRequestFilter
+
     pagination_class = CustomPagination
 
     def create(self, request, *args, **kwargs):

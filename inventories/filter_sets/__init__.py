@@ -5,3 +5,7 @@ from .inventory_request_filter import (
     InventoryRequestFilter,
     InventoryRequestItemSearchFilter,
 )
+from .inventory_return_request_filter import (
+    InventoryReturnRequestFilter,
+    InventoryReturnRequestItemSearchFilter,
+)

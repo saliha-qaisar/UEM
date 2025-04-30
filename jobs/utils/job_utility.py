@@ -3,6 +3,7 @@ from django.db.models import Prefetch, Count, Q
 from rest_framework.exceptions import ValidationError
 
 
+from inventories.enums.inventory_request_status import InventoryRequestStatus
 from inventories.utils.inventory_request_util import get_used_inventory_of_job
 from jobs.enums import JobStatus, JobType, JobResponse, EmployeeJobStatus
 from jobs.constants import (
@@ -268,23 +269,50 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             }
             for item in used_inventory_item
         ]
-    # inventory_logs=[]
+    inventory_logs = []
 
-    # if user_type == UserTypes.COORDINATOR.value:
-    #     from inventories.models import InventoryRequest
-    #     inventory_requests = InventoryRequest.objects.filter(
-    #         job=job)
-    #     for inventory_request in inventory_requests:
-    #         inventory_request_items =inventory_request.inventory_request_items.all()
-    #         for inventory_request_item in inventory_request_items:
+    if user_type == UserTypes.COORDINATOR.value:
+        from inventories.models import InventoryRequest, ItemAssignment
 
-    #             for i in int(inventory_request_item.quantity):
-    #                 inventory_item={
-    #                 "item_id":inventory_request_item.item.id,
-    #                 "item_name":inventory_request_item.item.name,
-    #                 "status":inventory_request_item.status,
-    #                 "requested_qyantity":inventory_request_item.quantity
-    #             }
+        inventory_requests = InventoryRequest.objects.filter(job=job)
+        for inventory_request in inventory_requests:
+            if inventory_request.status in [
+                InventoryRequestStatus.PENDING_PAYMENT.value,
+                InventoryRequestStatus.PENDING_ASSIGNMENT.value,
+            ]:
+                inventory_request_items = (
+                    inventory_request.inventory_request_items.all()
+                )
+                for inventory_request_item in inventory_request_items:
+
+                    for i in range(int(inventory_request_item.quantity)):
+                        inventory_item = {
+                            "item_id": inventory_request_item.item.id,
+                            "item_name": inventory_request_item.item.name,
+                            "status": inventory_request_item.status,
+                            "barcode": None,
+                            "sale_price": inventory_request_item.sale_price,
+                            "worker_assigned_id": None,
+                            "worker_assigned_name": None,
+                        }
+                        inventory_logs.append(inventory_item)
+            else:
+                item_assigned = ItemAssignment.objects.filter(
+                    inventory_request=inventory_request
+                )
+                for item_assignment in item_assigned:
+                    inventory_item = {
+                        "item_id": item_assignment.item_instance.batch.item.id,
+                        "item_name": item_assignment.item_instance.batch.item.name,
+                        "status": item_assignment.status,
+                        "barcode": item_assignment.item_instance.batch.batch_number,
+                        "sale_price": item_assignment.item_instance.batch.item.get_price(),
+                        "worker_assigned_id": item_assignment.inventory_request.employee.id,
+                        "worker_assigned_name": item_assignment.inventory_request.employee.first_name,
+                    }
+                    inventory_logs.append(inventory_item)
+
+        job_info["inventory_logs"] = inventory_logs
 
     return job_info
 
