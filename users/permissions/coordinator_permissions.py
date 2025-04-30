@@ -1,6 +1,7 @@
 from rest_framework.permissions import BasePermission
 from rest_framework.exceptions import PermissionDenied
 from users.enums import UserStatus, UserTypes
+from users.enums import UserResponse
 
 
 class IsCoordinatorActive(BasePermission):
@@ -19,9 +20,7 @@ class IsCoordinatorActive(BasePermission):
                 email_or_phone
             )
         except Coordinator.DoesNotExist:
-            raise PermissionDenied(
-                "No Coordinator found with this username. Enter valid email or phoneNumber"
-            )
+            raise PermissionDenied(UserResponse.USER_400_BAD_REQUEST)
 
         if coordinator.status == UserStatus.INACTIVE.value:
             raise PermissionDenied("Your account is inactive, Please contact Admin!.")

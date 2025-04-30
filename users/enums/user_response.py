@@ -25,7 +25,7 @@ class UserResponse(StrEnum):
     USER_400_LOGIN_ERROR = "An error occurred during login."
     USER_400_AUTH_LINK_ERROR = "An error occurred while sending auth link."
 
-    USER_400_BAD_REQUEST = "The request was invalid or cannot be otherwise served."
+    USER_400_BAD_REQUEST = "Invalid email or password. Please try again."
     USER_401_UNAUTHORIZED = "Authentication credentials were missing or incorrect."
     USER_403_FORBIDDEN = "You do not have permission to access this resource."
     USER_404_NOT_FOUND = "The requested resource could not be found."

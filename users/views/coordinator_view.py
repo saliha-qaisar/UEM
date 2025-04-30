@@ -8,6 +8,8 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError
+
 
 from users.authentications import UserLoggedInAuthentication
 from users.constants import COORDINATOR_PUBLIC_ACTIONS
@@ -95,25 +97,29 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
+        serializer = CoordinatorTokenObtainPairSerializer(data=request.data)
         try:
-            serializer = CoordinatorTokenObtainPairSerializer(data=request.data)
-            if serializer.is_valid(raise_exception=True):
-                return Response(
-                    {
-                        "details": UserResponse.USER_200_LOGIN_SUCCESSFUL,
-                        "data": serializer.validated_data,
-                    },
-                    status=status.HTTP_200_OK,
-                )
+            serializer.is_valid(raise_exception=True)
+        except ValidationError:
             return Response(
-                {"error": UserResponse.USER_401_UNAUTHORIZED},
+                {"error": UserResponse.USER_400_BAD_REQUEST},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         except Exception as e:
             return Response(
-                {"error": UserResponse.USER_400_BAD_REQUEST},
+                {
+                    "error": UserResponse.USER_400_BAD_REQUEST,
+                    "details": str(e),
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        return Response(
+            {
+                "details": UserResponse.USER_200_LOGIN_SUCCESSFUL,
+                "data": serializer.validated_data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
     @action(detail=False, methods=["post"], url_path="forgot-password-link")
     def forgot_password_link(self, request, *args, **kwargs):
