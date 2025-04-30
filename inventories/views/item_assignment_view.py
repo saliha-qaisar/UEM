@@ -253,3 +253,28 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
         except Exception as e:
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="get-unused-item-of-worker")
+    def get_unused_item_of_worker(self, request):
+        try:
+            employee_id = request.query_params.get("employee_id")
+
+            items_instances_assigned = ItemAssignment.objects.filter(
+                inventory_request__employee_id=employee_id,
+                status__in=[
+                    ItemAssignmentStatus.UNUSED.value,
+                ],
+            )
+            page = self.paginate_queryset(items_instances_assigned)
+            if page is not None:
+                return self.get_paginated_response(
+                    ItemAssignmentSerializer(items_instances_assigned, many=True).data
+                )
+
+            return Response(
+                ItemAssignmentSerializer(items_instances_assigned, many=True).data,
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)

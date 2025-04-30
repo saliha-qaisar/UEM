@@ -70,13 +70,25 @@ class InventoryDeliveryViewSet(viewsets.ModelViewSet):
                     )
                     if serializer.is_valid():
                         instance = serializer.save()
-                        instance.inventory_request.inventory_request_items.filter(
+                        instance.inventory_request.status = (
+                            InventoryRequestStatus.ASSIGNED_WORKER.value
+                        )
+                        instance.inventory_request.save_with_user(request.user)
+
+                        for (
+                            item
+                        ) in instance.inventory_request.inventory_request_items.filter(
                             status=InventoryRequestStatus.ASSIGNED_DELIEVERY.value
-                        ).update(status=InventoryRequestStatus.ASSIGNED_WORKER.value)
-                        assigned_items = ItemAssignment.objects.filter(
+                        ):
+                            item.status = InventoryRequestStatus.ASSIGNED_WORKER.value
+                            item.save_with_user(request.user)
+                        for item_Assigned in ItemAssignment.objects.filter(
                             inventory_request=instance.inventory_request,
                             status=ItemAssignmentStatus.ASSIGNED_TO_DELIVERY.value,
-                        ).update(status=InventoryRequestStatus.ASSIGNED_WORKER.value)
+                        ):
+                            item_Assigned.status = ItemAssignmentStatus.ASSIGNED.value
+                            item_Assigned.save_with_user(request.user)
+
                         return Response(serializer.data, status=status.HTTP_200_OK)
                     else:
                         raise Exception(format_serializer_errors(serializer=serializer))

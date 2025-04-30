@@ -7,9 +7,8 @@ class InventoryReturnStatus(StrEnum):
     """
 
     PENDING = "Pending"
-    ACCEPTED = "Accepted"
-    REJECTED = "Rejected"
-    RETURNED = "Returned"
+    RETURNED = "Recieved"
+    NOT_RETURNED = "Not Recieved"
 
 
 INVENTORY_RETURN_STATUS_CHOICES = [

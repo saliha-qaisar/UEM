@@ -18,3 +18,4 @@ from .batch_serializer import BatchSerializer
 from .inventory_request_serializer import InventoryRequestSerializer
 from .inventory_request_item_serializer import InventoryRequestItemSerializer
 from .inventory_delivery_serializer import InventoryDeliverySerializer
+from .inventory_return_request_serializer import InventoryRetuenRequestSerializer

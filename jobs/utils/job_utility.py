@@ -3,6 +3,7 @@ from django.db.models import Prefetch, Count, Q
 from rest_framework.exceptions import ValidationError
 
 
+from inventories.utils.inventory_request_util import get_used_inventory_of_job
 from jobs.enums import JobStatus, JobType, JobResponse, EmployeeJobStatus
 from jobs.constants import (
     CLIENT_VALID_STATUSES,
@@ -163,6 +164,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     item_assignments = get_assigned_inventory_of_job(job)
     pending_payment_items = get_pending_payment_inventory_of_job(job)
     pending_assignment_items = get_pending_assignment_inventory_of_job(job)
+    used_inventory_item = get_used_inventory_of_job(job)
 
     seegregation_object["name"] = job.segregation_type.name
     seegregation_object["type"] = job.segregation_type.job_type
@@ -227,7 +229,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "rating": job.rating,
         "available_inventory": [
             {
-                "id": assignment.id,
+                "id": assignment.item_instance.id,
                 "item_name": assignment.item_instance.batch.item.name,
                 "barcode": assignment.item_instance.batch.batch_number,
                 "status": assignment.status,
@@ -256,6 +258,16 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             for item in pending_assignment_items
         ],
     }
+    if job.status == JobStatus.COMPLETED.value:
+        job_info["used_inventory"] = [
+            {
+                "id": item.item_instance.id,
+                "item_name": item.item_instance.batch.item.name,
+                "barcode": item.item_instance.batch.batch_number,
+                "sale_price": item.item_instance.batch.item.get_price(),
+            }
+            for item in used_inventory_item
+        ]
     # inventory_logs=[]
 
     # if user_type == UserTypes.COORDINATOR.value:

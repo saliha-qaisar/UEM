@@ -87,6 +87,18 @@ def get_assigned_inventory_of_job(job):
         status__in=[
             ItemAssignmentStatus.ASSIGNED_TO_DELIVERY.value,
             ItemAssignmentStatus.ASSIGNED.value,
+        ],
+    )
+    return item_assignments
+
+
+def get_used_inventory_of_job(job):
+
+    from inventories.models.item_assignment import ItemAssignment
+
+    item_assignments = ItemAssignment.objects.filter(
+        inventory_request__job=job,
+        status__in=[
             ItemAssignmentStatus.USED.value,
         ],
     )
@@ -152,3 +164,39 @@ def get_inventory_price_against_a_job(job):
     invoices = InventoryInvoice.objects.filter(inventory_request__in=inventory_requests)
     total_price = invoices.aggregate(total=Sum("amount_due"))["total"] or 0
     return total_price
+
+
+def check_item_instance_assigned_to_worker_and_job(item_instance, job, employee):
+    from inventories.models.item_assignment import ItemAssignment
+    from inventories.models.inventory_request import InventoryRequest
+
+    inventory_requests = InventoryRequest.objects.filter(job=job, employee=employee)
+
+    item_assignment = ItemAssignment.objects.filter(
+        inventory_request__in=inventory_requests,
+        item_instance=item_instance,
+        status__in=[
+            ItemAssignmentStatus.ASSIGNED_TO_DELIVERY.value,
+            ItemAssignmentStatus.ASSIGNED.value,
+        ],
+    )
+    if item_assignment.exists():
+        return True
+    else:
+        return False
+
+
+def get_item_instance_assigned_to_worker_and_job(job, employee):
+    from inventories.models.item_assignment import ItemAssignment
+    from inventories.models.inventory_request import InventoryRequest
+
+    inventory_requests = InventoryRequest.objects.filter(job=job, employee=employee)
+
+    item_assignment = ItemAssignment.objects.filter(
+        inventory_request__in=inventory_requests,
+        status__in=[
+            ItemAssignmentStatus.ASSIGNED_TO_DELIVERY.value,
+            ItemAssignmentStatus.ASSIGNED.value,
+        ],
+    )
+    return item_assignment

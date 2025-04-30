@@ -70,6 +70,11 @@ from jobs.tasks.worker_assignment_task import (
 from django.db.models import Prefetch
 from notifications.models import Notification
 
+from inventories.utils import (
+    check_item_instance_assigned_to_worker_and_job,
+    get_item_instance_assigned_to_worker_and_job,
+)
+
 
 def process_job_data(request):
     attachments_data = []
@@ -1101,6 +1106,48 @@ class JobViewSet(ModelViewSet):
                         serializer.save()
 
                         if request.data["status"] == JobStatus.COMPLETED.value:
+                            if request.data.get("used_inventory", None):
+                                from inventories.models import (
+                                    ItemAssignment,
+                                    ItemInstance,
+                                )
+                                from inventories.enums import (
+                                    ItemStatus,
+                                    ItemAssignmentStatus,
+                                )
+
+                                used_inventory = json.loads(
+                                    request.data["used_inventory"]
+                                )
+                                for item in used_inventory:
+
+                                    item_instance = ItemInstance.objects.get(
+                                        id=int(item)
+                                    )
+                                    is_Assigned = (
+                                        check_item_instance_assigned_to_worker_and_job(
+                                            item_instance, job, user
+                                        )
+                                    )
+                                    if not is_Assigned:
+                                        raise Exception(
+                                            f"{item_instance.id} is not assigned to you"
+                                        )
+                                    item_instance.status = ItemStatus.USED.value
+                                    item_instance.save()
+                                    inventory = ItemAssignment.objects.get(
+                                        item_instance=item_instance
+                                    )
+                                    inventory.status = ItemAssignmentStatus.USED.value
+                                    inventory.save()
+                                other_assigned_items = (
+                                    get_item_instance_assigned_to_worker_and_job(
+                                        job, user
+                                    )
+                                )
+                                for item in other_assigned_items:
+                                    item.status = ItemAssignmentStatus.UNUSED.value
+                                    item.save()
 
                             job.booking.end_time = datetime.today().now()
                             job.booking.save()
@@ -1109,7 +1156,28 @@ class JobViewSet(ModelViewSet):
                         raise ValidationError(
                             format_serializer_errors(serializer=serializer)
                         )
-                    return Response(serializer.data, status=status.HTTP_200_OK)
+                    job = get_object_or_404(
+                        self.get_queryset()
+                        .select_related(
+                            "segregation_type", "segregation_type__category", "booking"
+                        )
+                        .prefetch_related(
+                            Prefetch(
+                                "jobemployee_set",
+                                queryset=JobEmployee.objects.select_related("employee"),
+                                to_attr="assigned_employees",
+                            )
+                        ),
+                        pk=pk,
+                    )
+
+                    job_data = get_job_data(
+                        job,
+                        get_category_hierarchy(job),
+                        request=request,
+                    )
+
+                    return Response({"results": job_data}, status=status.HTTP_200_OK)
                 except Exception as e:
                     transaction.set_rollback(True)
                     err_message = clean_error_message(str(e))

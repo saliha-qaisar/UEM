@@ -12,6 +12,9 @@ class ItemAssignmentSerializer(serializers.ModelSerializer):
     barcode = serializers.SerializerMethodField()
     price = serializers.SerializerMethodField()
     job_id = serializers.SerializerMethodField()
+    job_date = serializers.SerializerMethodField()
+    job_start_time = serializers.SerializerMethodField()
+    item_name = serializers.SerializerMethodField()
 
     def get_price(self, obj):
         return obj.inventory_request.inventory_request_items.get(
@@ -22,7 +25,16 @@ class ItemAssignmentSerializer(serializers.ModelSerializer):
         return obj.item_instance.batch.batch_number
 
     def get_job_id(self, obj):
-        return obj.inventory_request.job_id
+        return obj.inventory_request.job.id
+
+    def get_job_date(self, obj):
+        return obj.inventory_request.job.booking.date
+
+    def get_job_start_time(self, obj):
+        return obj.inventory_request.job.booking.start_time
+
+    def get_item_name(self, obj):
+        return obj.item_instance.batch.item.name
 
     class Meta:
         model = ItemAssignment
@@ -102,3 +114,22 @@ class ItemAssignmentRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = ItemAssignment
         fields = "__all__"
+
+    def save(self, **kwargs):
+
+        user = self.context["request"].user
+        if self.instance is not None:
+            return self.update(self.instance, self.validated_data)
+        return self.create(self.validated_data, user=user)
+
+    def create(self, validated_data, user=None):
+        instance = ItemAssignment(**validated_data)
+        instance.save_with_user(user)
+        return instance
+
+    def update(self, instance, validated_data):
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        user = self.context["request"].user
+        instance.save_with_user(user)
+        return instance

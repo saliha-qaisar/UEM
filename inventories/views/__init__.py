@@ -15,3 +15,4 @@ from .return_order_invoice_view import ReturnOrderInvoiceViewSet
 from .batch_view import BatchViewSet
 from .inventory_request_view import InventoryRequestViewSet
 from .inventory_delivery_view import InventoryDeliveryViewSet
+from .inventory_return_request_view import InventoryReturnRequestViewSet
