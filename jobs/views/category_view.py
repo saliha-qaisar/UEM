@@ -3,7 +3,7 @@ from django.db import transaction
 
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.decorators import action
 from rest_framework import status
 
@@ -380,8 +380,13 @@ class CategoryViewSet(ModelViewSet):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=["get"], url_path="job-categories")
-    def categories(self, request):
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="job-categories",
+        permission_classes=[AllowAny],
+    )
+    def get_categories(self, request):
         try:
             categories = Category.objects.filter(parent_category__isnull=True)
             serializer = self.get_serializer(categories, many=True)
