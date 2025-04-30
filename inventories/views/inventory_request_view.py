@@ -1,11 +1,11 @@
 from django.db import transaction
-
+from django.db.models import Q
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
-
+from rest_framework.filters import SearchFilter
 from datetime import date
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
@@ -32,6 +32,7 @@ from inventories.serializers import (
     InventoryRequestItemSerializer,
 )
 from inventories.enums import InventoryRequestStatus, DeliveryMode
+from inventories.filter_sets import InventoryRequestItemSearchFilter
 
 
 class InventoryRequestViewSet(viewsets.ModelViewSet):
@@ -39,19 +40,20 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     queryset = InventoryRequest.objects.all()
     serializer_class = InventoryRequestSerializer
+    filter_backends = [InventoryRequestItemSearchFilter]
     pagination_class = CustomPagination
 
-    def get_permissions(self):
-        action = self.action or self.action_map.get(self.request.method.lower())
+    # def get_permissions(self):
+    #     action = self.action or self.action_map.get(self.request.method.lower())
 
-        if action in [
-            GeneralActions.CREATE,
-        ]:
-            return [IsAuthenticated(), CanCreateInventoryRequest()]
-        if action == "get_pending_inventory_requests":
-            return [IsAuthenticated(), CanViewPendingInventoryRequest()]
+    #     if action in [
+    #         GeneralActions.CREATE,
+    #     ]:
+    #         return [IsAuthenticated(), CanCreateInventoryRequest()]
+    #     if action == "get_pending_inventory_requests":
+    #         return [IsAuthenticated(), CanViewPendingInventoryRequest()]
 
-        return super().get_permissions()
+    #     return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         try:
@@ -168,13 +170,18 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
     def get_pending_assignment_of_worker(self, request):
         try:
             employee_id = request.query_params.get("employee_id")
+            search_query = request.query_params.get("search")
+            if not employee_id:
+                raise Exception("employee_id is required")
 
             inventory_requests = InventoryRequest.objects.filter(
+                employee_id=employee_id,
                 status__in=[
                     InventoryRequestStatus.PENDING_ASSIGNMENT.value,
                     InventoryRequestStatus.PENDING_PAYMENT.value,
                 ],
             )
+
             items = []
             for inventory_request in inventory_requests:
                 inventory_request_items = (
@@ -192,6 +199,16 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                         "requested_qyantity": inventory_request_item.quantity,
                     }
                     items.append(assigned_item)
+
+            if search_query:
+                search_query_lower = search_query.lower()
+                items = [
+                    item
+                    for item in items
+                    if search_query_lower in str(item["item_name"]).lower()
+                    or search_query_lower in str(item["item_id"]).lower()
+                    or search_query_lower in str(item["item_barcode"]).lower()
+                ]
 
             page = self.paginate_queryset(items)
             if page is not None:

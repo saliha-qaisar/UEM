@@ -1,5 +1,6 @@
 from rest_framework import viewsets, status
 from django.db import transaction
+from rest_framework.filters import SearchFilter
 from inventories.enums.delivery_mode import DeliveryMode
 from inventories.enums.inventory_request_status import InventoryRequestStatus
 from inventories.enums.item_assignment_status import ItemAssignmentStatus
@@ -35,6 +36,11 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     queryset = ItemAssignment.objects.all()
     serializer_class = ItemAssignmentSerializer
+    filter_backends = [SearchFilter]
+    search_fields = [
+        "item_instance__batch__batch_number",
+        "item_instance__batch__item__name",
+    ]
     pagination_class = CustomPagination
 
     def create(self, request, *args, **kwargs):
@@ -265,14 +271,15 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                     ItemAssignmentStatus.UNUSED.value,
                 ],
             )
-            page = self.paginate_queryset(items_instances_assigned)
+            filtered_queryset = self.filter_queryset(items_instances_assigned)
+            page = self.paginate_queryset(filtered_queryset)
             if page is not None:
                 return self.get_paginated_response(
                     ItemAssignmentSerializer(items_instances_assigned, many=True).data
                 )
 
             return Response(
-                ItemAssignmentSerializer(items_instances_assigned, many=True).data,
+                ItemAssignmentSerializer(filtered_queryset, many=True).data,
                 status=status.HTTP_200_OK,
             )
         except Exception as e:

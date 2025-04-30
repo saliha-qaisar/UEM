@@ -4285,7 +4285,7 @@
 								"method": "GET",
 								"header": [],
 								"url": {
-									"raw": "{{base_user}}/api/inventories/item-assignment/get-unused-item-of-worker/?employee_id=15&page=1",
+									"raw": "{{base_user}}/api/inventories/item-assignment/get-unused-item-of-worker/?employee_id=15&page=1&search=SN90000000091",
 									"host": [
 										"{{base_user}}"
 									],
@@ -4304,6 +4304,10 @@
 										{
 											"key": "page",
 											"value": "1"
+										},
+										{
+											"key": "search",
+											"value": "SN90000000091"
 										}
 									]
 								}
@@ -5420,7 +5424,7 @@
 								"method": "GET",
 								"header": [],
 								"url": {
-									"raw": "{{base_user}}/api/inventories/inventory-request/get-pending-item-of-worker/?employee_id=4&page=1",
+									"raw": "{{base_user}}/api/inventories/inventory-request/get-pending-item-of-worker/?employee_id=15&page=1&search=000001",
 									"host": [
 										"{{base_user}}"
 									],
@@ -5434,11 +5438,15 @@
 									"query": [
 										{
 											"key": "employee_id",
-											"value": "4"
+											"value": "15"
 										},
 										{
 											"key": "page",
 											"value": "1"
+										},
+										{
+											"key": "search",
+											"value": "000001"
 										}
 									]
 								}
