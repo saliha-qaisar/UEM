@@ -1,4 +1,7 @@
+import os
 from datetime import datetime
+
+from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 import json
 from celery import chain
@@ -7,7 +10,8 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
 from rest_framework import status, viewsets
 from rest_framework.response import Response
-from jobs.models.attachment import Attachment
+
+from jobs.models import Media
 from jobs.utils import (
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
@@ -42,40 +46,45 @@ from users.filter_sets import ServiceProviderFilter
 from users.enums import UserStatus
 
 
-def save_attachments_for_service_provider(attachments_files, service_provider, user):
+def save_media_for_service_provider(media_urls_json, service_provider, user):
     """
-    Function to save attachments for a service provider
+    Function to save media for a service provider
     This can be reused across create, update, and partial_update methods.
     """
     try:
+        media_urls = json.loads(media_urls_json)
+        content_type = ContentType.objects.get_for_model(service_provider)
 
-        attachments = []
-        for file in attachments_files:
-
-            attachments.append(
-                Attachment(
-                    service_provider=service_provider, media=file, upload_by=user
-                )
+        media_instances = [
+            Media(
+                content_type=content_type,
+                object_id=service_provider.id,
+                media=os.getenv('ALI_OSS_ENDPOINT') + url,
+                oss_object_key=url,
+                upload_by=user,
+                metadata={}
             )
+            for url in media_urls
+        ]
 
-        if attachments:
-            Attachment.objects.bulk_create(attachments)
+        Media.objects.bulk_create(media_instances)
     except Exception as e:
-        return ValidationError(
-            f"Error Occured while trying to save attachments while Adding Attachments"
-        )
+        print("Error saving media URLs:", e)
+        raise ValidationError("Failed to save media URLs.")
 
 
-def delete_attachments_of_service_provider(service_provider):
+def delete_media_of_service_provider(service_provider):
     """
-    Function to delete attachments for a job category.
+    Function to delete media for a job category.
     This can be reused across create, update, and partial_update methods.
     """
     try:
 
-        attachments = Attachment.objects.filter(service_provider=service_provider).all()
-        for attachment in attachments:
-            attachment.delete()
+        media = Media.objects.filter(content_type=ContentType.objects.get_for_model(service_provider),
+                                     object_id=service_provider.id)
+
+        for med in media:
+            med.delete()
 
     except Exception as e:
         return Exception(
@@ -127,7 +136,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 try:
                     post_data = request.POST.copy()
-                    attachments = request.FILES.getlist("attachment")
+                    media_urls_json = request.POST.get("media_urls")
                     validate_employee_request(post_data)
                     shifts_string = post_data["shifts"]
                     if shifts_string:
@@ -145,8 +154,8 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         )
                         create_assigned_leaves([service_provider], leaves)
                         user = get_user_from_token(request)
-                        save_attachments_for_service_provider(
-                            attachments_files=attachments,
+                        save_media_for_service_provider(
+                            media_urls_json=media_urls_json,
                             service_provider=service_provider,
                             user=user,
                         )
@@ -201,7 +210,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
 
                     instance = self.get_object()
                     post_data["shifts"] = json.dumps(shifts_dict)
-                    attachments = request.FILES.getlist("attachment", None)
+                    media_urls_json = request.POST.get("media_urls")
                     previous_skill_ids = set(
                         instance.skills.values_list("id", flat=True)
                     )
@@ -211,12 +220,12 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         serializer.save()
                         service_provider = serializer.instance
 
-                        delete_attachments_of_service_provider(
+                        delete_media_of_service_provider(
                             service_provider=service_provider
                         )
                         user = get_user_from_token(request)
-                        save_attachments_for_service_provider(
-                            attachments_files=attachments,
+                        save_media_for_service_provider(
+                            media_urls_json=media_urls_json,
                             service_provider=service_provider,
                             user=user,
                         )
@@ -300,7 +309,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     if isinstance(post_data.get("shifts", []), str)
                     else post_data.get("shifts", [])
                 )
-            attachments = request.FILES.getlist("attachment", None)
+            media_urls_json = request.POST.get("media_urls")
 
             if bool(effective_date) != bool(shifts):
                 raise ValidationError(
@@ -329,13 +338,13 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 serializer.update(instance, validated_data=post_data, partial=True)
                 service_provider = serializer.instance
 
-                if attachments:
-                    delete_attachments_of_service_provider(
+                if media_urls_json:
+                    delete_media_of_service_provider(
                         service_provider=service_provider
                     )
                     user = get_user_from_token(request)
-                    save_attachments_for_service_provider(
-                        attachments_files=attachments,
+                    save_media_for_service_provider(
+                        media_urls_json=media_urls_json,
                         service_provider=service_provider,
                         user=user,
                     )

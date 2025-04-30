@@ -10,7 +10,7 @@ class MediaSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "media",
-            "oss_object_key"
+            "oss_object_key",
             "upload_at",
             "upload_by",
             "metadata",

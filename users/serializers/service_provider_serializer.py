@@ -1,11 +1,12 @@
 import json
+
+from django.contrib.contenttypes.models import ContentType
 from django.forms import ValidationError
 from dotenv import load_dotenv
 from rest_framework import serializers
 
-
-from jobs.models.attachment import Attachment
-from jobs.serializers.attachment_serializer import AttachmentSerializer
+from jobs.models import Media
+from jobs.serializers import MediaSerializer
 from users.models import ServiceProvider
 from users.serializers import EmployeeSerializer, EmployeeRegistrationSerializer
 
@@ -23,13 +24,13 @@ class ServiceProviderSerializer(EmployeeSerializer):
     vat_number = serializers.CharField(max_length=50, required=True)
     iban_number = serializers.CharField(max_length=50, required=True)
     company_registration_number = serializers.CharField(max_length=50, required=True)
-    attachments = serializers.SerializerMethodField()
+    media = serializers.SerializerMethodField()
 
     class Meta:
         model = ServiceProvider
         fields = (
             list(EmployeeSerializer().get_fields().keys())
-            + ["current_effective_date", "previous_effective_date", "attachments"]
+            + ["current_effective_date", "previous_effective_date", "media"]
             + [
                 "workload_limit",
                 "company_name",
@@ -39,15 +40,15 @@ class ServiceProviderSerializer(EmployeeSerializer):
             ]
         )
 
-    def get_attachments(self, obj):
+    def get_media(self, obj):
         """
         This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
         It fetches all attachments for a service provider and append it to that service_provider in attachments field.
         attachments don't exist on Model Level.
 
         """
-        attachments = Attachment.objects.filter(service_provider=obj)
-        serializer = AttachmentSerializer(attachments, many=True)
+        media = Media.objects.filter(content_type=ContentType.objects.get_for_model(obj), object_id=obj.id)
+        serializer = MediaSerializer(media, many=True)
         return serializer.data
 
     def update(self, instance, validated_data, partial=False):
@@ -79,7 +80,7 @@ class ServiceProviderSerializer(EmployeeSerializer):
 
 
 class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
-    attachments = serializers.SerializerMethodField()
+    media = serializers.SerializerMethodField()
 
     class Meta:
         model = ServiceProvider
@@ -89,7 +90,7 @@ class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
             "vat_number",
             "iban_number",
             "company_registration_number",
-            "attachments",
+            "media",
         ]
 
     def create(self, validated_data):
@@ -104,13 +105,13 @@ class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
         service_provider.skills.set(skills)
         return service_provider
 
-    def get_attachments(self, obj):
+    def get_media(self, obj):
         """
         This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
         It fetches all attachments for a category and append it to that category in segregation_types field.
         attachments don't exist on Model Level.
 
         """
-        attachments = Attachment.objects.filter(service_provider=obj)
-        serializer = AttachmentSerializer(attachments, many=True)
+        media = Media.objects.filter(content_type=ContentType.objects.get_for_model(obj), object_id=obj.id)
+        serializer = MediaSerializer(media, many=True)
         return serializer.data
