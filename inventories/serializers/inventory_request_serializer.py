@@ -3,6 +3,7 @@ from inventories.models import InventoryRequest
 from inventories.serializers.inventory_request_item_serializer import (
     InventoryRequestItemSerializer,
 )
+from inventories.enums import DeliveryMode
 
 from users.serializers import EmployeeBasicSerializer
 from jobs.serializers.job_serializer import JobBasicSerializer
@@ -11,6 +12,7 @@ from jobs.serializers.job_serializer import JobBasicSerializer
 class InventoryRequestSerializer(serializers.ModelSerializer):
 
     inventory_request_items = InventoryRequestItemSerializer(many=True, required=False)
+    delivery_worker = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = InventoryRequest
@@ -40,3 +42,13 @@ class InventoryRequestSerializer(serializers.ModelSerializer):
         user = self.context["request"].user
         instance.save_with_user(user)
         return instance
+
+    def get_delivery_worker(self, obj):
+        if obj.delivery_mode == DeliveryMode.DELIVERY.value:
+            delivery = obj.inventory_deliveries.all().first()
+            if delivery:
+                return EmployeeBasicSerializer(delivery.delivery_worker).data
+            else:
+                return None
+        else:
+            return None

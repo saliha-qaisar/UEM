@@ -41,17 +41,17 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
     serializer_class = InventoryRequestSerializer
     pagination_class = CustomPagination
 
-    # def get_permissions(self):
-    #     action = self.action or self.action_map.get(self.request.method.lower())
+    def get_permissions(self):
+        action = self.action or self.action_map.get(self.request.method.lower())
 
-    #     if action in [
-    #         GeneralActions.CREATE,
-    #     ]:
-    #         return [IsAuthenticated(), CanCreateInventoryRequest()]
-    #     if action == "get_pending_inventory_requests":
-    #         return [IsAuthenticated(),CanViewPendingInventoryRequest()]
+        if action in [
+            GeneralActions.CREATE,
+        ]:
+            return [IsAuthenticated(), CanCreateInventoryRequest()]
+        if action == "get_pending_inventory_requests":
+            return [IsAuthenticated(), CanViewPendingInventoryRequest()]
 
-    #     return super().get_permissions()
+        return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         try:
