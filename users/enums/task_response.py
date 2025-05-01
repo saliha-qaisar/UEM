@@ -8,4 +8,4 @@ class TaskResponse(StrEnum):
     """
 
     TASK_400_QUERY_PARAMS = "Task ID is required."
-    TASK_200_STATUS_RETERIVE = "Task status retrieved successfully."
+    TASK_200_STATUS_RETRIEVE = "Task status retrieved successfully."

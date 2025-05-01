@@ -78,7 +78,7 @@ class InventoryDeliveryViewSet(viewsets.ModelViewSet):
                         for (
                             item
                         ) in instance.inventory_request.inventory_request_items.filter(
-                            status=InventoryRequestStatus.ASSIGNED_DELIEVERY.value
+                            status=InventoryRequestStatus.ASSIGNED_DELIVERY.value
                         ):
                             item.status = InventoryRequestStatus.ASSIGNED_WORKER.value
                             item.save_with_user(request.user)

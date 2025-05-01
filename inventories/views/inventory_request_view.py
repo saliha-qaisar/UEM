@@ -158,7 +158,7 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
             inventory_request = InventoryRequest.objects.filter(
                 status__in=[
                     InventoryRequestStatus.PENDING_ASSIGNMENT.value,
-                    InventoryRequestStatus.ASSIGNED_DELIEVERY.value,
+                    InventoryRequestStatus.ASSIGNED_DELIVERY.value,
                     InventoryRequestStatus.ASSIGNED_WORKER.value,
                     InventoryRequestStatus.REJECTED.value,
                 ],

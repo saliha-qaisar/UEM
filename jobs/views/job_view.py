@@ -41,7 +41,7 @@ from jobs.utils import (
 from jobs.enums import JobType, JobStatus, JobResponse
 from jobs.filter_sets import JobFilter, EmployeeJobFilter, ServiceProviderSearchFilter
 from jobs.permissions import (
-    IsAdminOrCoordinatorOrClinetItself,
+    IsAdminOrCoordinatorOrClientItself,
     CanViewOrFilterClientJobs,
     CanViewEmployeeJobs,
     CanUpdateJobStatus,
@@ -146,7 +146,7 @@ class JobViewSet(ModelViewSet):
 
     def get_permissions(self):
         if self.action in [GeneralActions.CREATE]:
-            return [IsAuthenticated(), IsAdminOrCoordinatorOrClinetItself()]
+            return [IsAuthenticated(), IsAdminOrCoordinatorOrClientItself()]
         if self.action in [
             GeneralActions.Retrieve,
             GeneralActions.List,

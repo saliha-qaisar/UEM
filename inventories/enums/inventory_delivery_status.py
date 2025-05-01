@@ -6,7 +6,7 @@ class InventoryDeliveryStatus(StrEnum):
     Enum for inventory Delivery status.
     """
 
-    ASSIGNNED = "Assigned"
+    ASSIGNED = "Assigned"
     PICKED = "Picked"
     DELIVERED = "Delivered"
     CANCELLED = "Cancelled"

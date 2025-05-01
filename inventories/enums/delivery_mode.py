@@ -7,7 +7,7 @@ class DeliveryMode(StrEnum):
     """
 
     SELF_PICK_UP = "Self Pick-Up"
-    DELIVERY = "Dilevery"
+    DELIVERY = "Delivery"
 
 
 DELIVERY_MODE_CHOICES = [(mode.value, mode.value) for mode in DeliveryMode]

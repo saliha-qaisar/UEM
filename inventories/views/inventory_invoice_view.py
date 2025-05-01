@@ -27,7 +27,7 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         action = self.action or self.action_map.get(self.request.method.lower())
 
-        if action == "pay_invoices_againt_job":
+        if action == "pay_invoices_against_job":
             return [IsAuthenticated(), CanPayInventoryInvoice()]
 
         return super().get_permissions()
@@ -50,7 +50,7 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["get"], url_path="get-invoices-against-job")
-    def get_invoices_againt_job(self, request, pk=None):
+    def get_invoices_against_job(self, request, pk=None):
         try:
 
             job_id = request.query_params.get("job_id", None)
@@ -65,7 +65,7 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=True, methods=["patch"], url_path="pay-invoice-against-job")
-    def pay_invoices_againt_job(self, request, pk=None):
+    def pay_invoices_against_job(self, request, pk=None):
         try:
             with transaction.atomic():
                 try:

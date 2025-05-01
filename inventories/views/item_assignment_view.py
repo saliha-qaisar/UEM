@@ -149,7 +149,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                             inventory_request_item.status = (
                                 InventoryRequestStatus.ASSIGNED_WORKER.value
                                 if not delivery_worker_id
-                                else InventoryRequestStatus.ASSIGNED_DELIEVERY.value
+                                else InventoryRequestStatus.ASSIGNED_DELIVERY.value
                             )
 
                             inventory_request_item.approved_by = user
@@ -177,7 +177,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                         if delivery_worker_serializer.is_valid(raise_exception=True):
                             inventory_delivery = delivery_worker_serializer.save()
                             inventory_request.status = (
-                                InventoryRequestStatus.ASSIGNED_DELIEVERY.value
+                                InventoryRequestStatus.ASSIGNED_DELIVERY.value
                             )
                             inventory_request.save_with_user(user=user)
 
@@ -234,7 +234,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=["get"], url_path="get-assignned-item-of-worker")
+    @action(detail=False, methods=["get"], url_path="get-assigned-item-of-worker")
     def get_assigned_item_of_worker(self, request):
         try:
             employee_id = request.query_params.get("employee_id")

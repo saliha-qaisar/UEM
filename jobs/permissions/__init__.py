@@ -1,5 +1,5 @@
 from .job_permissions import (
-    IsAdminOrCoordinatorOrClinetItself,
+    IsAdminOrCoordinatorOrClientItself,
     CanViewOrFilterClientJobs,
     CanViewEmployeeJobs,
     CanUpdateJobStatus,

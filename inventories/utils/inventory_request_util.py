@@ -14,7 +14,7 @@ def validate_inventory_post_data(data: dict):
     delivery_worker = data.get("delivery_worker")
 
     if not inventory_request_id:
-        error_messages.append("Inventory Reust is required.")
+        error_messages.append("Inventory Request is required.")
     else:
         try:
             from inventories.models.inventory_request import InventoryRequest

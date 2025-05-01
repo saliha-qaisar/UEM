@@ -3,12 +3,12 @@ from enum import StrEnum
 
 class InventoryRequestStatus(StrEnum):
     """
-    Enum for invenntory request status.
+    Enum for inventory request status.
     """
 
     PENDING_PAYMENT = "Pending Payment"
     PENDING_ASSIGNMENT = "Pending Assignment"
-    ASSIGNED_DELIEVERY = "Assigned Delivery"
+    ASSIGNED_DELIVERY = "Assigned Delivery"
     ASSIGNED_WORKER = "Assigned Worker"
     REJECTED = "Rejected"
     RETURNED = "Returned"

@@ -12,7 +12,7 @@ class ItemAssignmentStatus(StrEnum):
     ASSIGNED = "Assigned to Worker"
     UNUSED = "Unused"
     USED = "Used"
-    REQUESTED_RETURNED = "Returned"
+    REQUESTED_RETURNED = "Requested Returned"
     RETURNED = "Returned"
     REFUNDED = "Refunded"
     LOST = "Lost"

@@ -43,6 +43,6 @@ class TaskStatusViewSet(viewsets.ViewSet):
             response_data["error"] = str(result.result)
 
         return Response(
-            {"details": TaskResponse.TASK_200_STATUS_RETERIVE, "data": response_data},
+            {"details": TaskResponse.TASK_200_STATUS_RETRIEVE, "data": response_data},
             status=status.HTTP_200_OK,
         )

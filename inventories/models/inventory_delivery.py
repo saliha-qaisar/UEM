@@ -29,7 +29,7 @@ class InventoryDelivery(Timestamp, StatusHistoryMixin):
     status = models.CharField(
         max_length=20,
         choices=INVENTORY_DELIVERY_STATUS_CHOICES,
-        default=InventoryDeliveryStatus.ASSIGNNED.value,
+        default=InventoryDeliveryStatus.ASSIGNED.value,
     )
 
     def __str__(self):

@@ -9,8 +9,8 @@ from jobs.enums import (
     SubscriptionPlanType,
     SUBSCRIPTION_PAYMENT_METHOD_CHOICES,
     SubscriptionPaymentMethod,
-    ReccurancePattern,
-    RECURRANCE_PATTERN_CHOICES,
+    RecurrencePattern,
+    RECURRENCE_PATTERN_CHOICES,
 )
 
 
@@ -43,10 +43,10 @@ class Plan(Timestamp):
     discount = models.ForeignKey(
         "Discount", on_delete=models.SET_NULL, null=True, blank=True
     )
-    recurrance_pattern = models.CharField(
+    recurrence_pattern = models.CharField(
         max_length=100,
-        choices=RECURRANCE_PATTERN_CHOICES,
-        default=ReccurancePattern.Monthly.value,
+        choices=RECURRENCE_PATTERN_CHOICES,
+        default=RecurrencePattern.Monthly.value,
     )
 
     def __str__(self):
