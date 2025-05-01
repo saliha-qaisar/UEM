@@ -41,8 +41,6 @@ class CategoryViewSet(ModelViewSet):
                 created_segregation = []
 
                 try:
-                    images_by_child = extract_images(request.FILES)
-
                     job_category, _ = CategoryType.objects.get_or_create(
                         name=CategoryTypes.JOB_CATEGORY.value
                     )
@@ -130,7 +128,12 @@ class CategoryViewSet(ModelViewSet):
                                     )}"
                             )
                     user = get_user_from_token(request)
-                    save_attachments(images_by_child, category_lookup, user)
+
+                    media_by_child = {}
+                    for i, child in enumerate(data["children"]):
+                        if "media" in child:
+                            media_by_child[str(i)] = child["media"]
+                    save_attachments(media_by_child, category_lookup, user)
                     category_serializer = CategorySerializer(instance=category)
 
                     if created_segregation and len(created_segregation) > 0:
@@ -162,8 +165,6 @@ class CategoryViewSet(ModelViewSet):
                 created_segregation = []
                 seggregation_type_ids_to_delete = []
                 try:
-                    images_by_child = extract_images(request.FILES)
-
                     job_sub_category, _ = CategoryType.objects.get_or_create(
                         name=CategoryTypes.JOB_SUB_CATEGORY.value
                     )
@@ -329,8 +330,16 @@ class CategoryViewSet(ModelViewSet):
                                         f"Segregation type with ID {segregation_type_id} does not exist."
                                     )
 
+                    #get user from request
                     user = get_user_from_token(request)
-                    save_attachments(images_by_child, category_lookup, user)
+
+                    # extract media by child
+                    media_by_child = {}
+                    for i, child in enumerate(data["children"]):
+                        if "media" in child:
+                            media_by_child[str(i)] = child["media"]
+
+                    save_attachments(media_by_child, category_lookup, user)
                     parent_category
                     category = Category.objects.get(id=parent_category.id)
                     serializer_new = CategorySerializer(instance=category)

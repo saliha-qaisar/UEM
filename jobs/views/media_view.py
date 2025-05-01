@@ -6,7 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from jobs.models import Attachment, Media
+from jobs.models import Media
 from jobs.serializers.media_serializer import (
     GenerateSignedURLSerializer,
     ConfirmUploadSerializer,

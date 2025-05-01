@@ -1,9 +1,10 @@
 from collections import defaultdict
 import json
 
+from django.contrib.contenttypes.models import ContentType
 from django.forms import ValidationError
 
-from jobs.models.attachment import Attachment
+from jobs.models import Media
 
 
 def extract_images(files):
@@ -21,44 +22,38 @@ def extract_images(files):
     return images_dict
 
 
-def save_attachments(images_by_child, category_lookup, user):
-    """
-    Function to save attachments for a job Category.
-    This can be reused across create, update, and partial_update methods.
-    """
-    try:
+def save_attachments(media_by_child, category_lookup, user):
+    content_type = ContentType.objects.get(model="category")  # Make sure it's lowercase
 
-        attachments = []
-        for child_index, files in images_by_child.items():
-            sub_category = category_lookup.get(child_index)
-            if sub_category:
-                for file in files:
-                    attachments.append(
-                        Attachment(category=sub_category, media=file, upload_by=user)
+    media_instances = []
+    for child_index, oss_urls in media_by_child.items():
+        sub_category = category_lookup.get(child_index)
+        if sub_category:
+            for media_info in oss_urls:
+                media_instances.append(
+                    Media(
+                        content_type=content_type,
+                        object_id=sub_category.id,
+                        oss_object_key=media_info["oss_object_key"],
+                        media=media_info["media_url"],  # This can be a placeholder, since file isn't uploaded locally
+                        metadata=media_info.get("metadata", {}),
+                        upload_by=user,
                     )
-
-        if attachments:
-            Attachment.objects.bulk_create(attachments)
-    except Exception as e:
-        return ValidationError(
-            f"Error Occured while trying to save attachments while Adding Attachments"
-        )
+                )
+    if media_instances:
+        Media.objects.bulk_create(media_instances)
 
 
 def delete_attachments(subcategory):
-    """
-    Function to delete attachments for a job category.
-    This can be reused across create, update, and partial_update methods.
-    """
     try:
+        content_type = ContentType.objects.get_for_model(subcategory)
+        media_files = Media.objects.filter(content_type=content_type, object_id=subcategory.id)
 
-        attachments = Attachment.objects.filter(category=subcategory).all()
-        for attachment in attachments:
-            attachment.delete()
-
+        if media_files.exists():
+            media_files.delete()
     except Exception as e:
-        return Exception(
-            f"Error occured while deleting the attachments for subcategory {subcategory}"
+        raise Exception(
+            f"Error occurred while deleting media for subcategory {subcategory}: {e}"
         )
 
 
