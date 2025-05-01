@@ -4369,14 +4369,14 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"status\": \"Partially Recieved\",\n  \"complete_purchase_order\":\"True\",\n  \"line_items\": [\n    {\n      \"id\": 13,\n      \"item\": 2,\n      \"ordered_quantity\": 400,\n      \"receieved_quantity\": 350,\n      \"buying_price\": 300,\n      \"markup\": 14,\n      \"barcode\": \"SN90000000089\",\n      \"warranty\": \"2026-09-16\"\n    }\n  ]\n}",
+									"raw": "{\n  \"status\": \"Partially Recieved\",\n  \"complete_purchase_order\":\"True\",\n  \"line_items\": [\n    {\n      \"id\": 7,\n      \"item\": 3,\n      \"ordered_quantity\": 100,\n      \"received_quantity\": 70,\n      \"buying_price\": 200,\n      \"markup\": 13,\n      \"barcode\": \"SN90000000092\",\n      \"warranty\": \"2026-09-29\"\n    },\n    {\n      \"id\": 5,\n      \"item\": 3,\n      \"ordered_quantity\": 100,\n      \"received_quantity\": 80,\n      \"buying_price\": 200,\n      \"markup\": 13,\n      \"barcode\": \"SN90000000091\",\n      \"warranty\": \"2026-09-29\"\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/inventories/purchase-order/13/recieve-purchase-order/"
+								"url": "http://localhost:8000/api/inventories/purchase-order/6/recieve-purchase-order/"
 							},
 							"response": []
 						},
@@ -4861,7 +4861,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n      \"item\": 2,\n      \"purchase_order\": 1,\n      \"ordered_quantity\": 3,\n      \"receieved_quantity\": 0,\n      \"buying_price\": 0,\n      \"markup\": 0,\n      \"barcode\": null,\n      \"warranty\": null\n    }",
+									"raw": "{\n      \"item\": 2,\n      \"purchase_order\": 1,\n      \"ordered_quantity\": 3,\n      \"received_quantity\": 0,\n      \"buying_price\": 0,\n      \"markup\": 0,\n      \"barcode\": null,\n      \"warranty\": null\n    }",
 									"options": {
 										"raw": {
 											"language": "json"

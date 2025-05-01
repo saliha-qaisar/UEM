@@ -65,8 +65,8 @@ class PurchaseOrder(Timestamp):
                 total_amount=Sum(
                     ExpressionWrapper(
                         Case(
-                            When(receieved_quantity=0, then=F("ordered_quantity")),
-                            default=F("receieved_quantity"),
+                            When(received_quantity=0, then=F("ordered_quantity")),
+                            default=F("received_quantity"),
                         )
                         * F("buying_price"),
                         output_field=FloatField(),
