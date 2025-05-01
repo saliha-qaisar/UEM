@@ -8,6 +8,9 @@ class ItemStatus(StrEnum):
 
     ASSIGNED = "Assigned"
     UNASSIGNED = "Unassigned"
+    USED = "Used"
+    LOST = "Lost"
+    DAMAGED = "Damaged"
 
 
 ITEM_STATUS_CHOICES = [(type.value, type.value) for type in ItemStatus]

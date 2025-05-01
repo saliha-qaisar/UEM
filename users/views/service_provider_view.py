@@ -320,6 +320,18 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             set_shifts = False
             if "skills" in post_data:
                 set_skills = True
+                if "skills" in post_data:
+                    set_skills = True
+                    skills = json.loads(post_data["skills"])
+                    for skill in skills:
+                        skill = Skill.objects.get(id=skill)
+                        if (
+                            skill.name == DeliveryWorkerSkill.DELIVERY_WORKER
+                            and skills.count() > 1
+                        ):
+                            raise ValidationError(
+                                "Delivery Supervisor skill is not allowed with any other skills."
+                            )
                 previous_skill_ids = set(instance.skills.values_list("id", flat=True))
 
             serializer = ServiceProviderSerializer(

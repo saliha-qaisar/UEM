@@ -27,6 +27,7 @@ from .job_utility import (
     assign_employees_to_job,
     get_valid_segregation_and_categories,
     get_employee_jobs_in_date_range,
+    get_job_or_404,
 )
 from .category_utility import (
     extract_images,

@@ -1,0 +1,138 @@
+from django.db import transaction
+from rest_framework import viewsets, status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter
+
+from inventories.models import InventoryReturnRequest, ItemAssignment
+from inventories.serializers import InventoryRetuenRequestSerializer
+from inventories.enums import InventoryReturnStatus, ItemAssignmentStatus, ItemStatus
+from inventories.filter_sets import (
+    InventoryReturnRequestFilter,
+    InventoryReturnRequestItemSearchFilter,
+)
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+
+from users.views.employee_view import CustomPagination
+from users.utils import clean_error_message, format_serializer_errors
+import json
+
+
+class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated]
+    queryset = InventoryReturnRequest.objects.all()
+    serializer_class = InventoryRetuenRequestSerializer
+    filter_backends = [InventoryReturnRequestItemSearchFilter, DjangoFilterBackend]
+    filterset_class = InventoryReturnRequestFilter
+
+    pagination_class = CustomPagination
+
+    def create(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                try:
+                    item_assignments_ids = request.data.get("item_assignments", [])
+                    returned_requests = []
+                    for item in item_assignments_ids:
+                        request_data = {"item_assignment": item}
+                        item_assignment = ItemAssignment.objects.get(id=item)
+                        if item_assignment.status == ItemAssignmentStatus.USED.value:
+                            raise Exception("Item is already Used.")
+                        return_request = InventoryReturnRequest.objects.filter(
+                            item_assignment=item_assignment
+                        )
+                        if return_request.exists():
+                            raise Exception(
+                                "You have already requested to return this item."
+                            )
+
+                        serializer = self.get_serializer(data=request_data)
+                        if serializer.is_valid():
+                            instance = serializer.save()
+                            full_serializer = self.get_serializer(instance)
+                            item_assignment.status = (
+                                ItemAssignmentStatus.REQUESTED_RETURNED.value
+                            )
+                            item_assignment.save_with_user(request.user)
+                            returned_requests.append(full_serializer.data)
+
+                        else:
+                            raise Exception(
+                                format_serializer_errors(serializer=serializer)
+                            )
+
+                    return Response(returned_requests, status=status.HTTP_201_CREATED)
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {"error": f"{err_message}"}, status=status.HTTP_400_BAD_REQUEST
+                    )
+        except Exception as e:
+            transaction.set_rollback(True)
+
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+    def partial_update(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                try:
+                    request_status = request.data.get("status", None)
+                    if not request_status:
+                        raise Exception(
+                            f"Status is required to approve/reject the return request."
+                        )
+                    instance = self.get_object()
+                    if instance.status != InventoryReturnStatus.PENDING.value:
+                        raise Exception("Return request is already approved/rejected.")
+                    updated_data = {
+                        "processed_by": request.user,
+                        "status": request_status,
+                    }
+
+                    serializer = self.get_serializer(
+                        instance, data=updated_data, partial=True
+                    )
+                    if serializer.is_valid():
+                        updated_data = serializer.save()
+                        if request_status == InventoryReturnStatus.RETURNED.value:
+                            updated_data.item_assignment.status = (
+                                ItemAssignmentStatus.RETURNED.value
+                            )
+                            updated_data.item_assignment.save_with_user(request.user)
+                            updated_data.item_assignment.item_instance.status = (
+                                ItemStatus.UNASSIGNED.value
+                            )
+                            updated_data.item_assignment.item_instance.save()
+                            updated_data.item_assignment.item_instance.batch.quantity += (
+                                1
+                            )
+                            updated_data.item_assignment.item_instance.batch.save()
+                        elif request_status == InventoryReturnStatus.NOT_RETURNED.value:
+                            updated_data.item_assignment.status = (
+                                ItemAssignmentStatus.UNUSED.value
+                            )
+                            updated_data.item_assignment.save_with_user(request.user)
+
+                        full_serializer = self.get_serializer(updated_data)
+
+                        return Response(full_serializer.data, status=status.HTTP_200_OK)
+                    else:
+                        raise Exception(format_serializer_errors(serializer=serializer))
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {"error": f"{err_message}"}, status=status.HTTP_400_BAD_REQUEST
+                    )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"}, status=status.HTTP_400_BAD_REQUEST
+            )

@@ -22,3 +22,4 @@ from .availed_leaves_status import AVAILED_LEAVES_STATUS_CHOICES, AvailedLeavesS
 from .leaves_types_response import LeavesTypesResponse
 from .public_holiday_response import PublicHolidayResponse
 from .assigned_leaves_responses import AssignedLeavesResponse
+from .delivery_worker_skill import DeliveryWorkerSkill

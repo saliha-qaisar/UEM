@@ -1,16 +1,26 @@
 from datetime import datetime, timezone, timedelta
-
+from django.db.models import Prefetch, Count, Q
 from rest_framework.exceptions import ValidationError
 
+
+from inventories.enums.inventory_request_status import InventoryRequestStatus
+from inventories.utils.inventory_request_util import get_used_inventory_of_job
 from jobs.enums import JobStatus, JobType, JobResponse, EmployeeJobStatus
 from jobs.constants import (
     CLIENT_VALID_STATUSES,
     EMPLOYEE_VALID_STATUSES,
 )
 from jobs.models import Job, JobEmployee, Category, SegregationType
+
 from users.utils.user_utility import get_user_by_id, get_user_from_token
 from users.enums import EmployeePaymentType, UserTypes
-from django.db.models import Prefetch, Count, Q
+
+from inventories.utils import (
+    get_assigned_inventory_of_job,
+    get_pending_assignment_inventory_of_job,
+    get_pending_payment_inventory_of_job,
+    get_inventory_price_against_a_job,
+)
 
 
 def get_jobs_by_type(job_sub_category_type_id):
@@ -163,11 +173,21 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             elif job.status == JobStatus.EMPLOYEE_ARRIVING.value:
                 status = "Enroute"
 
+    item_assignments = get_assigned_inventory_of_job(job)
+    pending_payment_items = get_pending_payment_inventory_of_job(job)
+    pending_assignment_items = get_pending_assignment_inventory_of_job(job)
+    used_inventory_item = get_used_inventory_of_job(job)
+
     seegregation_object["name"] = job.segregation_type.name
     seegregation_object["type"] = job.segregation_type.job_type
     seegregation_object["no_of_employees"] = job.segregation_type.no_of_employees
     seegregation_object["no_of_hours"] = job.segregation_type.no_of_hours
+    seegregation_object["skills"] = job.segregation_type.skills.values_list(
+        "id", flat=True
+    )
     from users.models.service_provider import ServiceProvider
+
+    inventory_prices = get_inventory_price_against_a_job(job)
 
     for i, job_employee in enumerate(job.assigned_employees):
         employee = job_employee.employee
@@ -180,6 +200,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "category": category_hierarchy[1] if category_hierarchy else None,
         "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
         "price": job.price if job.price else None,
+        "inventory_price": inventory_prices,
         "job_type": seegregation_object,
         "address": job.address,
         "status": status,
@@ -225,7 +246,92 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "additional_notes": job.additional_notes,
         "feedback": job.feedback,
         "rating": job.rating,
+        "available_inventory": [
+            {
+                "id": assignment.item_instance.id,
+                "item_name": assignment.item_instance.batch.item.name,
+                "barcode": assignment.item_instance.batch.batch_number,
+                "status": assignment.status,
+                "price": assignment.inventory_request.inventory_request_items.get(
+                    item=assignment.item_instance.batch.item
+                ).sale_price,
+            }
+            for assignment in item_assignments
+        ],
+        "pending_payment_inventory": [
+            {
+                "id": item.item.id,
+                "item_name": item.item.name,
+                "barcode": item.item.barcode,
+                "sale_price": item.sale_price,
+            }
+            for item in pending_payment_items
+        ],
+        "pending_assignment_inventory": [
+            {
+                "id": item.item.id,
+                "item_name": item.item.name,
+                "barcode": item.item.barcode,
+                "sale_price": item.sale_price,
+            }
+            for item in pending_assignment_items
+        ],
     }
+    if job.status == JobStatus.COMPLETED.value:
+        job_info["used_inventory"] = [
+            {
+                "id": item.item_instance.id,
+                "item_name": item.item_instance.batch.item.name,
+                "barcode": item.item_instance.batch.batch_number,
+                "sale_price": item.item_instance.batch.item.get_price(),
+            }
+            for item in used_inventory_item
+        ]
+    inventory_logs = []
+
+    if user_type == UserTypes.COORDINATOR.value:
+        from inventories.models import InventoryRequest, ItemAssignment
+
+        inventory_requests = InventoryRequest.objects.filter(job=job)
+        for inventory_request in inventory_requests:
+            if inventory_request.status in [
+                InventoryRequestStatus.PENDING_PAYMENT.value,
+                InventoryRequestStatus.PENDING_ASSIGNMENT.value,
+            ]:
+                inventory_request_items = (
+                    inventory_request.inventory_request_items.all()
+                )
+                for inventory_request_item in inventory_request_items:
+
+                    for i in range(int(inventory_request_item.quantity)):
+                        inventory_item = {
+                            "item_id": inventory_request_item.item.id,
+                            "item_name": inventory_request_item.item.name,
+                            "status": inventory_request_item.status,
+                            "barcode": None,
+                            "sale_price": inventory_request_item.sale_price,
+                            "worker_assigned_id": None,
+                            "worker_assigned_name": None,
+                        }
+                        inventory_logs.append(inventory_item)
+            else:
+                item_assigned = ItemAssignment.objects.filter(
+                    inventory_request=inventory_request
+                )
+                for item_assignment in item_assigned:
+                    inventory_item = {
+                        "item_id": item_assignment.item_instance.batch.item.id,
+                        "item_name": item_assignment.item_instance.batch.item.name,
+                        "status": item_assignment.status,
+                        "barcode": item_assignment.item_instance.batch.batch_number,
+                        "sale_price": item_assignment.item_instance.batch.item.get_price(),
+                        "worker_assigned_id": item_assignment.inventory_request.employee.id,
+                        "worker_assigned_name": item_assignment.inventory_request.employee.first_name,
+                    }
+                    inventory_logs.append(inventory_item)
+
+        job_info["inventory_logs"] = inventory_logs
+
     return job_info
 
 
@@ -398,3 +504,10 @@ def get_employee_jobs_in_date_range(
         filtered_jobs = jobs
 
     return filtered_jobs
+
+
+def get_job_or_404(job_id):
+    try:
+        return Job.objects.get(id=job_id)
+    except Job.DoesNotExist:
+        raise ValidationError("No Job found with this id.")

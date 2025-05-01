@@ -119,8 +119,8 @@ class PurchaseOrderViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=True, methods=["patch"], url_path="recieve-purchase-order")
-    def recieve_purchase_order(self, request, pk=None):
+    @action(detail=True, methods=["patch"], url_path="receive-purchase-order")
+    def receive_purchase_order(self, request, pk=None):
         try:
             with transaction.atomic():
                 try:
@@ -128,7 +128,7 @@ class PurchaseOrderViewSet(viewsets.ModelViewSet):
 
                     if purchase_order.complete_purchase_order:
                         raise Exception(
-                            "You can only recieve inventory against completed order."
+                            "You can only receive inventory against completed order."
                         )
                     serializer = self.get_serializer(
                         purchase_order, data=request.data, partial=True

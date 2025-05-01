@@ -76,3 +76,12 @@ class Item(Timestamp):
             batch.instances.filter(status="Unassigned").count()
             for batch in self.batches.all()
         )
+
+    def get_price(self):
+        """
+        Returns the total quantity available across all batches for this item.
+        """
+        purchase_price = self.batches.first().purchase_price
+        markup = self.batches.first().markup
+        sale_price = purchase_price * (markup / 100) + purchase_price
+        return sale_price

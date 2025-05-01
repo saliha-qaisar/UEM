@@ -4,7 +4,7 @@ from .inventory_dispute_serializer import InventoryDisputeSerializer
 from .inventory_invoice_serializer import InventoryInvoiceSerializer
 from .inventory_payment_serializer import InventoryPaymentSerializer
 from .item_assignment_serializer import ItemAssignmentSerializer
-from .item_serializer import ItemSerializer
+from .item_serializer import ItemSerializer, ItemBasicSerializer
 from .order_line_item_serializer import OrderLineItemSerializer
 from .purchase_order_serializer import PurchaseOrderSerializer
 from .item_instance_serializer import ItemInstanceSerializer
@@ -15,3 +15,7 @@ from .return_order_serializer import ReturnOrderSerializer
 from .return_order_payment_serializer import ReturnOrderPaymentSerializer
 from .batch_item_serializer import BatchItemSerializer
 from .batch_serializer import BatchSerializer
+from .inventory_request_serializer import InventoryRequestSerializer
+from .inventory_request_item_serializer import InventoryRequestItemSerializer
+from .inventory_delivery_serializer import InventoryDeliverySerializer
+from .inventory_return_request_serializer import InventoryRetuenRequestSerializer

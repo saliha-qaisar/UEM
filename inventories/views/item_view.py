@@ -1,8 +1,16 @@
+from django.db.models import Q, Sum, F, FloatField, ExpressionWrapper, FloatField, Value
 from django_filters.rest_framework import DjangoFilterBackend
 
 from rest_framework import viewsets, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework import viewsets, status
+from rest_framework.filters import SearchFilter
+from rest_framework.response import Response
+from rest_framework.decorators import action
+
+
+from inventories.models.batch import Batch
 from rest_framework.filters import SearchFilter
 
 from inventories.models import Item, ItemCategory
@@ -10,8 +18,27 @@ from inventories.serializers import ItemSerializer
 from inventories.filter_sets import ItemFilter
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.utils.serializers_utility import (
+    clean_error_message,
+    format_serializer_errors,
+)
 from users.views.employee_view import CustomPagination
-from users.utils import format_serializer_errors, clean_error_message
+from django.db.models import (
+    Max,
+    Q,
+    F,
+    Sum,
+    ExpressionWrapper,
+    DecimalField,
+    Subquery,
+    OuterRef,
+)
+from django.db.models.functions import Coalesce, Cast
+from inventories.models import Item
+from inventories.serializers import ItemSerializer
+from inventories.filter_sets import ItemFilter
+
+from jobs.models.job import Job
 
 
 class ItemViewSet(viewsets.ModelViewSet):
@@ -63,3 +90,101 @@ class ItemViewSet(viewsets.ModelViewSet):
             return Response(
                 {"error": f"{err_message}"}, status=status.HTTP_400_BAD_REQUEST
             )
+
+    @action(detail=False, methods=["get"], url_path="get-items-against-job")
+    def get_items_against_job(self, request):
+        try:
+            job_id = request.query_params.get("job_id", None)
+            search_query = request.query_params.get("search", "").strip()
+
+            if job_id:
+
+                job = Job.objects.get(id=int(job_id))
+            else:
+                raise Exception("Job not found")
+
+            job_skills = job.segregation_type.skills.all()
+
+            items = (
+                Item.objects.filter(skill_set__in=job_skills).distinct().order_by("id")
+            )
+
+            if search_query:
+                batch_quantity_subquery = (
+                    Batch.objects.filter(item=OuterRef("pk"))
+                    .values("item")
+                    .annotate(total_qty=Sum("quantity"))
+                    .values("total_qty")[:1]
+                )
+
+                queryset = (
+                    Item.objects.filter(skill_set__in=job_skills)
+                    .distinct()
+                    .order_by("id")
+                    .annotate(
+                        total_quantity=Coalesce(Subquery(batch_quantity_subquery), 0)
+                    )
+                )
+
+                queryset = queryset.annotate(
+                    first_batch_purchase_price=Coalesce(
+                        Subquery(
+                            Batch.objects.filter(item=OuterRef("pk")).values(
+                                "purchase_price"
+                            )[:1]
+                        ),
+                        Cast(Value(0), FloatField()),
+                    ),
+                    first_batch_markup=Coalesce(
+                        Subquery(
+                            Batch.objects.filter(item=OuterRef("pk")).values("markup")[
+                                :1
+                            ]
+                        ),
+                        Cast(Value(0), FloatField()),
+                    ),
+                    calculated_price=ExpressionWrapper(
+                        Cast(F("first_batch_purchase_price"), FloatField())
+                        + (
+                            Cast(F("first_batch_purchase_price"), FloatField())
+                            * Cast(F("first_batch_markup"), FloatField())
+                            / 100
+                        ),
+                        output_field=FloatField(),
+                    ),
+                )
+
+                items = queryset.filter(
+                    Q(name__icontains=search_query)
+                    | Q(calculated_price__icontains=search_query)
+                    | Q(total_quantity__icontains=search_query)
+                )
+
+            page = self.paginate_queryset(items)
+            if page is not None:
+                serializer = ItemSerializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
+
+            serializer = ItemSerializer(items, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False, methods=["get"], url_path="get-available-quantity-against-barcode"
+    )
+    def get_available_quantity_against_barcode(self, request):
+        try:
+            barcode = request.query_params.get("barcode", None)
+            batch = Batch.objects.filter(batch_number=barcode).first()
+            if batch:
+                quantity = batch.get_available_quantity()
+                response = {"available_quantity": quantity}
+
+                return Response(response, status=status.HTTP_200_OK)
+            else:
+                raise Exception("Batch not found")
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
