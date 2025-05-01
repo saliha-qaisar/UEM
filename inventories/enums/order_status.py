@@ -7,8 +7,8 @@ class OrderStatus(StrEnum):
     """
 
     Pending = "Pending"
-    Partially_Received = "Partially Recieved"
-    Received = "Recieved"
+    Partially_Received = "Partially Received"
+    Received = "Received"
     Cancelled = "Cancelled"
 
 

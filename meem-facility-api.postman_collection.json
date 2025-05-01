@@ -2798,12 +2798,12 @@
 								},
 								{
 									"key": "used_inventory",
-									"value": "[737]",
+									"value": "[1097,1098]",
 									"type": "text"
 								}
 							]
 						},
-						"url": "{{base_user}}/api/jobs/1/update-status/"
+						"url": "{{base_user}}/api/jobs/4/update-status/"
 					},
 					"response": []
 				},
@@ -4219,7 +4219,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"inventory_request\": 10,\n  \"delivery_worker\": 13,\n  \"allocated_item\": [\n    {\n      \"item\": 4,\n      \"barcodes\": [\n        { \"barcode\": \"SN90000000092\", \"quantity\": 2 }\n      ]\n    },\n    {\n      \"item\": 3,\n      \"barcodes\": [\n        { \"barcode\": \"SN90000000091\", \"quantity\": 2 }\n        // { \"barcode\": \"SN90000000090\", \"quantity\": 4 }\n      ]\n    }\n  ]\n}\n",
+									"raw": "{\n  \"inventory_request\": 20,\n  \"delivery_worker\": 13,\n  \"allocated_item\": [\n    {\n      \"item\": 4,\n      \"barcodes\": [\n        { \"barcode\": \"SN90000000094\", \"quantity\": 2 }\n      ]\n    },\n    {\n      \"item\": 3,\n      \"barcodes\": [\n        { \"barcode\": \"SN90000000095\", \"quantity\": 2 }\n        // { \"barcode\": \"SN90000000090\", \"quantity\": 4 }\n      ]\n    }\n  ]\n}\n",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -4254,7 +4254,7 @@
 								"method": "GET",
 								"header": [],
 								"url": {
-									"raw": "{{base_user}}/api/inventories/item-assignment/get-assignned-item-of-worker?employee_id=4&page=1",
+									"raw": "{{base_user}}/api/inventories/item-assignment/get-assigned-item-of-worker?employee_id=15&page=1",
 									"host": [
 										"{{base_user}}"
 									],
@@ -4262,12 +4262,12 @@
 										"api",
 										"inventories",
 										"item-assignment",
-										"get-assignned-item-of-worker"
+										"get-assigned-item-of-worker"
 									],
 									"query": [
 										{
 											"key": "employee_id",
-											"value": "4"
+											"value": "15"
 										},
 										{
 											"key": "page",
@@ -4369,14 +4369,14 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"status\": \"Partially Recieved\",\n  \"complete_purchase_order\":\"True\",\n  \"line_items\": [\n    {\n      \"id\": 7,\n      \"item\": 3,\n      \"ordered_quantity\": 100,\n      \"received_quantity\": 70,\n      \"buying_price\": 200,\n      \"markup\": 13,\n      \"barcode\": \"SN90000000092\",\n      \"warranty\": \"2026-09-29\"\n    },\n    {\n      \"id\": 5,\n      \"item\": 3,\n      \"ordered_quantity\": 100,\n      \"received_quantity\": 80,\n      \"buying_price\": 200,\n      \"markup\": 13,\n      \"barcode\": \"SN90000000091\",\n      \"warranty\": \"2026-09-29\"\n    }\n  ]\n}",
+									"raw": "{\n  \"status\": \"Partially Recieved\",\n  \"complete_purchase_order\":\"True\",\n  \"line_items\": [\n    {\n      \"id\": 10,\n      \"item\": 4,\n      \"ordered_quantity\": 10,\n      \"received_quantity\": 7,\n      \"buying_price\": 200,\n      \"markup\": 13,\n      \"barcode\": \"SN90000000096\",\n      \"warranty\": \"2026-09-29\"\n    },\n    {\n      \"id\": 9,\n      \"item\": 3,\n      \"ordered_quantity\": 10,\n      \"received_quantity\": 8,\n      \"buying_price\": 200,\n      \"markup\": 13,\n      \"barcode\": \"SN90000000097\",\n      \"warranty\": \"2026-09-29\"\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "http://localhost:8000/api/inventories/purchase-order/6/recieve-purchase-order/"
+								"url": "{{base_user}}/api/inventories/purchase-order/7/receive-purchase-order/"
 							},
 							"response": []
 						},
@@ -5340,7 +5340,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"job\": 2,\n  \"employee\":15,\n  \"delivery_mode\": \"Dilevery\",\n  \"inventory_items\": [\n    {\n      \"item\": 3,\n      \"quantity\": 5,\n      \"sale_price\":226.0\n    },\n    {\n      \"item\": 4,\n      \"quantity\": 2,\n      \"sale_price\":226.0\n    }\n  ]\n}",
+									"raw": "{\n  \"job\": 4,\n  \"employee\":15,\n  \"delivery_mode\": \"Delivery\",\n  \"inventory_items\": [\n    {\n      \"item\": 3,\n      \"quantity\": 8,\n      \"sale_price\":226.0\n    },\n    {\n      \"item\": 4,\n      \"quantity\": 7,\n      \"sale_price\":226.0\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -5397,7 +5397,7 @@
 									]
 								},
 								"url": {
-									"raw": "{{base_user}}/api/inventories/inventory-request/get-pending-inventory-requests?page=1&date_range={\n    \"start_date\": \"2025-04-29\",\n    \"end_date\": \"2025-04-29\"\n  }",
+									"raw": "{{base_user}}/api/inventories/inventory-request/get-pending-inventory-requests?page=1",
 									"host": [
 										"{{base_user}}"
 									],
@@ -5414,7 +5414,7 @@
 										},
 										{
 											"key": "search",
-											"value": "Dilevery",
+											"value": "Delivery",
 											"disabled": true
 										},
 										{
@@ -5424,12 +5424,13 @@
 										},
 										{
 											"key": "employee",
-											"value": null,
+											"value": "",
 											"disabled": true
 										},
 										{
 											"key": "date_range",
-											"value": "{\n    \"start_date\": \"2025-04-29\",\n    \"end_date\": \"2025-04-29\"\n  }"
+											"value": "{\n    \"start_date\": \"2025-04-29\",\n    \"end_date\": \"2025-04-29\"\n  }",
+											"disabled": true
 										}
 									]
 								}
@@ -5936,14 +5937,14 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"status\":\"Recieved\"\n}",
+							"raw": "{\n    \"status\":\"Received\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
 								}
 							}
 						},
-						"url": "{{base_user}}/api/inventories/inventory-return-request/5/"
+						"url": "{{base_user}}/api/inventories/inventory-return-request/7/"
 					},
 					"response": []
 				},

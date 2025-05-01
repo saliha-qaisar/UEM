@@ -3,12 +3,12 @@ from enum import StrEnum
 
 class InventoryReturnStatus(StrEnum):
     """
-    Enum for invenntory request status.
+    Enum for inventory request status.
     """
 
     PENDING = "Pending"
-    RETURNED = "Recieved"
-    NOT_RETURNED = "Not Recieved"
+    RETURNED = "Received"
+    NOT_RETURNED = "Not Received"
 
 
 INVENTORY_RETURN_STATUS_CHOICES = [
