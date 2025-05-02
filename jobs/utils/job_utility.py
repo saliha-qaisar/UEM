@@ -170,8 +170,6 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                     None,
                 )
                 status = assigned_employee.status
-            elif job.status == JobStatus.EMPLOYEE_ARRIVING.value:
-                status = "Enroute"
 
     item_assignments = get_assigned_inventory_of_job(job)
     pending_payment_items = get_pending_payment_inventory_of_job(job)
@@ -203,6 +201,8 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "inventory_price": inventory_prices,
         "job_type": seegregation_object,
         "address": job.address,
+        "latitude": job.latitude,
+        "longitude": job.longitude,
         "status": status,
         "status_update_time": (
             job.status_updated_at if job.status_updated_at else None
@@ -226,14 +226,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                     else None
                 ),
                 "Count": employee.count,
-                "Status": (
-                    employee.status
-                    if not (
-                        is_employee
-                        and employee.status == EmployeeJobStatus.EMPLOYEE_ARRIVING.value
-                    )
-                    else "Enroute"
-                ),
+                "Status": (employee.status),
                 "Cancellation_Reason": employee.cancellation_reason,
             }
             for employee in job.assigned_employees

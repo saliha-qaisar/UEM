@@ -3,8 +3,8 @@ from enum import StrEnum
 
 class EmployeeJobStatus(StrEnum):
     PENDING_REQUEST = "Pending Request"
-    EMPLOYEE_ACCEPTED = "Accepted"
-    EMPLOYEE_REJECTED = "Rejected"
+    EMPLOYEE_ACCEPTED = "Employee Accepted"
+    EMPLOYEE_REJECTED = "Employee Rejected"
     EMPLOYEE_ARRIVING = "Employee Arriving"
     IN_PROGRESS = "In Progress"
     COMPLETED = "Completed"
