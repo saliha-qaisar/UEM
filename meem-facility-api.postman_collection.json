@@ -2798,8 +2798,14 @@
 								},
 								{
 									"key": "used_inventory",
-									"value": "[1097,1098]",
+									"value": "[1085]",
 									"type": "text"
+								},
+								{
+									"key": "cancellation_reason",
+									"value": "Client not present on site",
+									"type": "text",
+									"disabled": true
 								}
 							]
 						},
@@ -3248,7 +3254,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{base_user}}/api/users/skill/",
+							"raw": "{{base_user}}/api/users/skill/?page=1",
 							"host": [
 								"{{base_user}}"
 							],
@@ -3261,8 +3267,7 @@
 							"query": [
 								{
 									"key": "page",
-									"value": "5",
-									"disabled": true
+									"value": "1"
 								}
 							]
 						}
@@ -3276,7 +3281,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n        \"name\": \"Carpenter\",\n        \"description\": \"clean everything\",\n        \"is_active\": true\n    }\n\n",
+							"raw": "{\n        \"name\": \"Plumber \",\n        \"description\": \"clean everything\",\n        \"is_active\": true\n    }\n\n",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -4284,7 +4289,7 @@
 								"method": "GET",
 								"header": [],
 								"url": {
-									"raw": "{{base_user}}/api/inventories/item-assignment/get-unused-item-of-worker/?employee_id=15&page=1&search=SN90000000091",
+									"raw": "{{base_user}}/api/inventories/item-assignment/get-unused-item-of-worker/?employee_id=15&page=1",
 									"host": [
 										"{{base_user}}"
 									],
@@ -4306,7 +4311,8 @@
 										},
 										{
 											"key": "search",
-											"value": "SN90000000091"
+											"value": "Requested Returned",
+											"disabled": true
 										}
 									]
 								}
