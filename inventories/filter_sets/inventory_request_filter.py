@@ -41,6 +41,7 @@ class InventoryRequestItemSearchFilter(BaseFilterBackend):
                 | Q(
                     inventory_deliveries__delivery_worker__first_name__icontains=search_query
                 )
+                | Q(job__id__icontains=search_query)
                 | Q(status=search_query)
             ).distinct()
         return queryset

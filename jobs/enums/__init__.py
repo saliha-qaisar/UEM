@@ -16,3 +16,4 @@ from .shift_response import ShiftResponse
 from .job_assignment_status import JobAssignmentStatus, JOB_ASSIGNMENT_STATUS_CHOICES
 from .job_responses import JobResponse
 from .employee_job_status import EmployeeJobStatus, EMPLOYEE_JOB_STATUS_CHOICES
+from .cancellation_reason import CancellationReason

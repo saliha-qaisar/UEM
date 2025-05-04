@@ -36,3 +36,7 @@ class JobResponse(StrEnum):
     JOB_400_INVALID_CANCEL_STATUS = (
         "You can not cancel job as employee(s) are already in way."
     )
+    JOB_400_INVALID_EMPLOYEE_CANCEL_STATUS = (
+        "You can not cancel job without providing the cancellation reason."
+    )
+    JOB_400_INVALID_EMPLOYEE_CANCEL_Reason = "You can not cancel job with reason `Client not present on site.` without starting the commute"

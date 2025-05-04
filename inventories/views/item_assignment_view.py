@@ -40,6 +40,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
     search_fields = [
         "item_instance__batch__batch_number",
         "item_instance__batch__item__name",
+        "status",
     ]
     pagination_class = CustomPagination
 
@@ -269,6 +270,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                 inventory_request__employee_id=employee_id,
                 status__in=[
                     ItemAssignmentStatus.UNUSED.value,
+                    ItemAssignmentStatus.REQUESTED_RETURNED.value,
                 ],
             )
             filtered_queryset = self.filter_queryset(items_instances_assigned)

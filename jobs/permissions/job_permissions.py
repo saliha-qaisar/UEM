@@ -126,6 +126,7 @@ class CanUpdateJobStatus(BasePermission):
                 UserTypes.COORDINATOR,
                 UserTypes.EMPLOYEE,
                 UserTypes.SERVICE_PROVIDER,
+                UserTypes.CLIENT,
             ]:
                 return True
 
@@ -139,6 +140,8 @@ class CanUpdateJobStatus(BasePermission):
             request.user.is_superuser
             or request.user._get_user_type() == UserTypes.COORDINATOR
         ):
+            return True
+        if obj.client_id == request.user.id and request.data["status"] == "Cancelled":
             return True
 
         raise PermissionDenied("You do not have permission to perform this action.")

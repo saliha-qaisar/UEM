@@ -186,11 +186,13 @@ def check_item_instance_assigned_to_worker_and_job(item_instance, job, employee)
         return False
 
 
-def get_item_instance_assigned_to_worker_and_job(job, employee):
+def get_item_instance_assigned_to_worker_and_job(job, employees):
     from inventories.models.item_assignment import ItemAssignment
     from inventories.models.inventory_request import InventoryRequest
 
-    inventory_requests = InventoryRequest.objects.filter(job=job, employee=employee)
+    inventory_requests = InventoryRequest.objects.filter(
+        job=job, employee__in=employees
+    )
 
     item_assignment = ItemAssignment.objects.filter(
         inventory_request__in=inventory_requests,
