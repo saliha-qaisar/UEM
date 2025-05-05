@@ -181,8 +181,11 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                     None,
                 )
                 status = assigned_employee.status
+    employee_id = None
+    if user_type in [UserTypes.EMPLOYEE.value, UserTypes.SERVICE_PROVIDER.value]:
+        employee_id = user.id
 
-    item_assignments = get_assigned_inventory_of_job(job)
+    item_assignments = get_assigned_inventory_of_job(job, employee_id=employee_id)
     pending_payment_items = get_pending_payment_inventory_of_job(job)
     pending_assignment_items = get_pending_assignment_inventory_of_job(job)
     used_inventory_item = get_used_inventory_of_job(job)

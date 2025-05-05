@@ -78,18 +78,29 @@ def validate_inventory_post_data(data: dict):
         raise ValidationError("\n".join(error_messages))
 
 
-def get_assigned_inventory_of_job(job):
+def get_assigned_inventory_of_job(job, employee_id=None):
 
     from inventories.models.item_assignment import ItemAssignment
 
-    item_assignments = ItemAssignment.objects.filter(
-        inventory_request__job=job,
-        status__in=[
-            ItemAssignmentStatus.ASSIGNED_TO_DELIVERY.value,
-            ItemAssignmentStatus.ASSIGNED.value,
-        ],
-    )
-    return item_assignments
+    if employee_id:
+        item_assignments = ItemAssignment.objects.filter(
+            inventory_request__job=job,
+            status__in=[
+                ItemAssignmentStatus.ASSIGNED_TO_DELIVERY.value,
+                ItemAssignmentStatus.ASSIGNED.value,
+            ],
+            inventory_request__employee__id=employee_id,
+        )
+        return item_assignments
+    else:
+        item_assignments = ItemAssignment.objects.filter(
+            inventory_request__job=job,
+            status__in=[
+                ItemAssignmentStatus.ASSIGNED_TO_DELIVERY.value,
+                ItemAssignmentStatus.ASSIGNED.value,
+            ],
+        )
+        return item_assignments
 
 
 def get_used_inventory_of_job(job):
