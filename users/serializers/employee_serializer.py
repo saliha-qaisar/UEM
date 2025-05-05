@@ -195,25 +195,6 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "skills",
         ] + CommonUserFieldsMixin.common_fields
 
-    def validate_iqama_expiry_date(self, value):
-        if value and value < date.today():
-            raise serializers.ValidationError(
-                "Iqama expiry date cannot be in the past."
-            )
-        return value
-
-    def validate_iqama_number(self, value):
-        if not re.fullmatch(r"\d{10}", value):
-            raise serializers.ValidationError("Iqama number must be exactly 10 digits.")
-        return value
-
-    def validate(self, attrs):
-        if not attrs.get("phone_number"):
-            raise serializers.ValidationError(
-                {"phone_number": "Phone number is required for employees."}
-            )
-        return super().validate(attrs)
-
     def create(self, validated_data):
         validated_data["username"] = validated_data["phone_number"]
         skills = json.loads(validated_data.pop("skills"))
