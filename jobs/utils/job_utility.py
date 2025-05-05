@@ -627,7 +627,10 @@ def handle_job_completion(job, user, new_status, request):
         ]:
 
             employee_job = JobEmployee.objects.filter(job=job, employee=user).first()
-            if employee_job.status == EmployeeJobStatus.CANCELLED.value:
+            if (
+                employee_job.status == EmployeeJobStatus.CANCELLED.value
+                or employee_job.status == EmployeeJobStatus.COMPLETED.value
+            ):
                 users.append(user)
 
         elif (
