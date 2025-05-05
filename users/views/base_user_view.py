@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.authentications import UserLoggedInAuthentication
+from users.enums import UserTypes, DeliveryWorkerSkill
 from users.models.user import BaseUser
 from users.utils import get_user_from_token
 from users.enums import UserResponse
@@ -68,4 +69,11 @@ class UserViewSet(viewsets.ViewSet):
             "profile_picture": user.profile_picture if user.profile_picture else None
         }
 
+        if user_type == UserTypes.EMPLOYEE or user_type == UserTypes.SERVICE_PROVIDER:
+            from users.models import Employee
+
+            user = Employee.objects.select_related("serviceprovider").get(id=user.id)
+            user_data["is_delivery_supervisor"] = user.skills.filter(
+                name=DeliveryWorkerSkill.DELIVERY_WORKER.value
+            ).exists()
         return Response(user_data, status=status.HTTP_200_OK)

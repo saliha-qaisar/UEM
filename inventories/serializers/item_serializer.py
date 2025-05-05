@@ -69,3 +69,37 @@ class ItemSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation["category"] = ItemCategorySerializer(instance.category).data
         return representation
+
+
+class ItemBasicSerializer(serializers.ModelSerializer):
+    """
+    Serializer for the Item model including skill_set, associated batches, and total quantity.
+    """
+
+    quantity = serializers.SerializerMethodField()
+    barcode = serializers.CharField(read_only=True)
+    price = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Item
+        fields = "__all__"
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation["category"] = ItemCategorySerializer(instance.category).data
+        return representation
+
+    def get_quantity(self, obj):
+        """
+        Returns the total quantity available across all batches for this item.
+        """
+        return sum(batch.quantity for batch in obj.batches.all())
+
+    def get_price(self, obj):
+        """
+        Returns the total quantity available across all batches for this item.
+        """
+        purchase_price = obj.batches.first().purchase_price
+        markup = obj.batches.first().markup
+        sale_price = purchase_price * (markup / 100) + purchase_price
+        return sale_price

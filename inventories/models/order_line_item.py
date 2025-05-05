@@ -17,7 +17,7 @@ class OrderLineItem(Timestamp):
         PurchaseOrder, on_delete=models.SET_NULL, null=True, related_name="line_items"
     )
     ordered_quantity = models.IntegerField(default=0, validators=[MinValueValidator(0)])
-    receieved_quantity = models.IntegerField(
+    received_quantity = models.IntegerField(
         default=0, validators=[MinValueValidator(0)]
     )
     buying_price = models.FloatField(default=0, validators=[MinValueValidator(0.0)])

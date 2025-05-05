@@ -45,19 +45,9 @@ def format_service_provider_serializer_errors(serializer):
 def clean_error_message(error):
     """Clean error messages and return a string."""
     error_str = str(error)
-    try:
-        parsed = ast.literal_eval(error_str)
-        if isinstance(parsed, dict):
-            return ", ".join(
-                v[0] if isinstance(v, list) else str(v) for v in parsed.values()
-            )
-        elif isinstance(parsed, list):
-            return ", ".join(str(item) for item in parsed)
-    except (ValueError, SyntaxError):
-        pass
+    import re
 
     if ":" in error_str and "ErrorDetail" in error_str:
-        import re
 
         pattern = r'[\'"]?(\w+)[\'"]?\s*:\s*\[?ErrorDetail\(string=[\'"]([^\'"]+)[\'"]'
 
@@ -72,12 +62,37 @@ def clean_error_message(error):
             return ", ".join(
                 [f"{field}: {message}" for field, message in result.items()]
             )
+    if "ErrorDetail" in error_str:
+        pattern = r"ErrorDetail\(string='([^']+)', code='[^']+'\)"
 
-    elif "ErrorDetail" in error_str:
+        matches = re.findall(pattern, error_str)
+
+        if matches:
+            result = {}
+            for full_message in matches:
+                if ":" in full_message:
+                    field, message = full_message.split(":", 1)
+                    result[field.strip()] = message.strip()
+                else:
+                    result["error"] = full_message.strip()
+
+            return ", ".join(f"{field}: {msg}" for field, msg in result.items())
+
+    if "ErrorDetail" in error_str:
         import re
 
         match = re.search(r"string=[\'\"](.*?)[\'\"]", error_str)
         if match:
             return match.group(1)
+    try:
+        parsed = ast.literal_eval(error_str)
+        if isinstance(parsed, dict):
+            return ", ".join(
+                v[0] if isinstance(v, list) else str(v) for v in parsed.values()
+            )
+        elif isinstance(parsed, list):
+            return ", ".join(str(item) for item in parsed)
+    except (ValueError, SyntaxError):
+        pass
 
     return error_str

@@ -1,12 +1,12 @@
 from .job_type import JobType, JOB_TYPE_CHOICES
-from .job_occurance import JobOccuranceType, JOB_OCCURANCE_TYPE_CHOICES
+from .job_occurrence import JobOccurrenceType, JOB_OCCURRENCE_TYPE_CHOICES
 from .job_status import JobStatus, JOB_STATUS_CHOICES
 from .subscription_plan_type import SubscriptionPlanType, SUBSCRIPTION_PLAN_TYPE_CHOICES
 from .subscription_payment_method import (
     SubscriptionPaymentMethod,
     SUBSCRIPTION_PAYMENT_METHOD_CHOICES,
 )
-from .recurrance_pattern import ReccurancePattern, RECURRANCE_PATTERN_CHOICES
+from .recurrence_pattern import RecurrencePattern, RECURRENCE_PATTERN_CHOICES
 from .fix_package_type import FixPackageType, FIX_PACKAGE_TYPE_CHOICES
 from .jobs_actions import JobActions
 from .categories_type import CategoryTypes
@@ -16,3 +16,4 @@ from .shift_response import ShiftResponse
 from .job_assignment_status import JobAssignmentStatus, JOB_ASSIGNMENT_STATUS_CHOICES
 from .job_responses import JobResponse
 from .employee_job_status import EmployeeJobStatus, EMPLOYEE_JOB_STATUS_CHOICES
+from .cancellation_reason import CancellationReason

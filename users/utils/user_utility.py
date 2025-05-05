@@ -61,6 +61,8 @@ def get_user_from_token(request):
     token = auth_header.split(" ")[1]
 
     try:
+        from users.models import Client, Employee, Coordinator, ServiceProvider
+
         payload = decode_token(token)
         user_id = payload.get("id")
         user = BaseUser.objects.get(id=user_id)

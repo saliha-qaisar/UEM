@@ -9,6 +9,8 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError
+
 
 from users.authentications import UserLoggedInAuthentication
 from users.constants import COORDINATOR_PUBLIC_ACTIONS
@@ -114,6 +116,13 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        return Response(
+            {
+                "details": UserResponse.USER_200_LOGIN_SUCCESSFUL,
+                "data": serializer.validated_data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
         return Response(
             {

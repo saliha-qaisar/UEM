@@ -4,9 +4,9 @@ from django.utils.timezone import now
 from django.core.exceptions import ValidationError
 
 from jobs.enums import (
-    JOB_OCCURANCE_TYPE_CHOICES,
+    JOB_OCCURRENCE_TYPE_CHOICES,
     JOB_STATUS_CHOICES,
-    JobOccuranceType,
+    JobOccurrenceType,
     JobType,
     EmployeeJobStatus,
     EMPLOYEE_JOB_STATUS_CHOICES,
@@ -27,7 +27,7 @@ class JobEmployee(models.Model):
         choices=EMPLOYEE_JOB_STATUS_CHOICES,
         default=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
     )
-    cancellation_reason = models.CharField(max_length=100, null=True, blank=True)
+    cancellation_reason = models.TextField(null=True, blank=True)
 
     class Meta:
         unique_together = ("job", "employee")
@@ -56,8 +56,8 @@ class Job(Timestamp):
     )
     schedule_medium = models.CharField(
         max_length=30,
-        choices=JOB_OCCURANCE_TYPE_CHOICES,
-        default=JobOccuranceType.ONE_TIME.value,
+        choices=JOB_OCCURRENCE_TYPE_CHOICES,
+        default=JobOccurrenceType.ONE_TIME.value,
     )
     status = models.CharField(
         max_length=30, choices=JOB_STATUS_CHOICES, default="Pending Scheduling"
@@ -112,25 +112,25 @@ class Job(Timestamp):
         if self.client and self.subscription:
             raise ValidationError(
                 "Set Client for ONE TIME job and Subscription for RECURRING job. "
-                "Client and Subscription cannot be set togather."
+                "Client and Subscription cannot be set together."
             )
         if (
             self.subscription
-            and self.schedule_medium == JobOccuranceType.ONE_TIME.value
+            and self.schedule_medium == JobOccurrenceType.ONE_TIME.value
         ):
             raise ValidationError("Job Type for subscription job should be recurring.")
 
-        if (self.schedule_medium == JobOccuranceType.RECURRING.value) and (
+        if (self.schedule_medium == JobOccurrenceType.RECURRING.value) and (
             not self.subscription
         ):
             raise ValidationError("subscription is required for recurring jobs")
-        if (self.schedule_medium == JobOccuranceType.ONE_TIME.value) and (
+        if (self.schedule_medium == JobOccurrenceType.ONE_TIME.value) and (
             not self.client
         ):
             raise ValidationError("Client is required for One Time jobs")
 
         if self.prev_subscribed_job and self.prev_subscribed_job == self:
-            raise ValidationError("A job cannot be subsequent reccurence job of itself")
+            raise ValidationError("A job cannot be subsequent recurrence job of itself")
 
         if (
             self.prev_subscribed_job

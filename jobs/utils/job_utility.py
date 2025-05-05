@@ -1,16 +1,37 @@
 from datetime import datetime, timezone, timedelta
-
+import json
+from django.db.models import Prefetch, Count, Q
 from rest_framework.exceptions import ValidationError
 
-from jobs.enums import JobStatus, JobType, JobResponse, EmployeeJobStatus
+
+from inventories.enums.inventory_request_status import InventoryRequestStatus
+from inventories.utils.inventory_request_util import (
+    check_item_instance_assigned_to_worker_and_job,
+    get_used_inventory_of_job,
+    get_item_instance_assigned_to_worker_and_job,
+)
+from jobs.enums import (
+    JobStatus,
+    JobType,
+    JobResponse,
+    EmployeeJobStatus,
+    CancellationReason,
+)
 from jobs.constants import (
     CLIENT_VALID_STATUSES,
     EMPLOYEE_VALID_STATUSES,
 )
 from jobs.models import Job, JobEmployee, Category, SegregationType
+
 from users.utils.user_utility import get_user_by_id, get_user_from_token
 from users.enums import EmployeePaymentType, UserTypes
-from django.db.models import Prefetch, Count, Q
+
+from inventories.utils import (
+    get_assigned_inventory_of_job,
+    get_pending_assignment_inventory_of_job,
+    get_pending_payment_inventory_of_job,
+    get_inventory_price_against_a_job,
+)
 
 
 def get_jobs_by_type(job_sub_category_type_id):
@@ -137,6 +158,10 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     if request:
         user = get_user_from_token(request)
         user_type = user._get_user_type()
+        is_employee = (
+            user_type == UserTypes.EMPLOYEE.value
+            or user_type == UserTypes.SERVICE_PROVIDER.value
+        )
         if (
             user_type == UserTypes.CLIENT.value
             and job.status == JobStatus.ESCALATED_TO_COORDINATOR.value
@@ -145,20 +170,38 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         elif (
             user_type == UserTypes.EMPLOYEE.value
             or user_type == UserTypes.SERVICE_PROVIDER.value
-        ) and job.status == JobStatus.ESCALATED_TO_COORDINATOR.value:
-            assigned_employee = next(
-                (emp for emp in job.assigned_employees if emp.employee_id == user.id),
-                None,
-            )
-            status = assigned_employee.status
+        ):
+            if job.status == JobStatus.ESCALATED_TO_COORDINATOR.value:
+                assigned_employee = next(
+                    (
+                        emp
+                        for emp in job.assigned_employees
+                        if emp.employee_id == user.id
+                    ),
+                    None,
+                )
+                status = assigned_employee.status
+    employee_id = None
+    if user_type in [UserTypes.EMPLOYEE.value, UserTypes.SERVICE_PROVIDER.value]:
+        employee_id = user.id
+
+    item_assignments = get_assigned_inventory_of_job(job, employee_id=employee_id)
+    pending_payment_items = get_pending_payment_inventory_of_job(job)
+    pending_assignment_items = get_pending_assignment_inventory_of_job(job)
+    used_inventory_item = get_used_inventory_of_job(job)
 
     seegregation_object["name"] = job.segregation_type.name
     seegregation_object["type"] = job.segregation_type.job_type
     seegregation_object["no_of_employees"] = job.segregation_type.no_of_employees
     seegregation_object["no_of_hours"] = job.segregation_type.no_of_hours
+    seegregation_object["skills"] = job.segregation_type.skills.values_list(
+        "id", flat=True
+    )
     from users.models.service_provider import ServiceProvider
     from jobs.models.media import Media
     from django.contrib.contenttypes.models import ContentType
+
+    inventory_prices = get_inventory_price_against_a_job(job)
 
     for i, job_employee in enumerate(job.assigned_employees):
         employee = job_employee.employee
@@ -184,8 +227,11 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "category": category_hierarchy[1] if category_hierarchy else None,
         "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
         "price": job.price if job.price else None,
+        "inventory_price": inventory_prices,
         "job_type": seegregation_object,
         "address": job.address,
+        "latitude": job.latitude,
+        "longitude": job.longitude,
         "status": status,
         "status_update_time": (
             job.status_updated_at if job.status_updated_at else None
@@ -209,7 +255,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                     else None
                 ),
                 "Count": employee.count,
-                "Status": employee.status,
+                "Status": (employee.status),
                 "Cancellation_Reason": employee.cancellation_reason,
             }
             for employee in job.assigned_employees
@@ -222,8 +268,93 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "additional_notes": job.additional_notes,
         "feedback": job.feedback,
         "rating": job.rating,
-        "media": media_list
+        "media": media_list,
+        "available_inventory": [
+            {
+                "id": assignment.item_instance.id,
+                "item_name": assignment.item_instance.batch.item.name,
+                "barcode": assignment.item_instance.batch.batch_number,
+                "status": assignment.status,
+                "price": assignment.inventory_request.inventory_request_items.get(
+                    item=assignment.item_instance.batch.item
+                ).sale_price,
+            }
+            for assignment in item_assignments
+        ],
+        "pending_payment_inventory": [
+            {
+                "id": item.item.id,
+                "item_name": item.item.name,
+                "barcode": item.item.barcode,
+                "sale_price": item.sale_price,
+            }
+            for item in pending_payment_items
+        ],
+        "pending_assignment_inventory": [
+            {
+                "id": item.item.id,
+                "item_name": item.item.name,
+                "barcode": item.item.barcode,
+                "sale_price": item.sale_price,
+            }
+            for item in pending_assignment_items
+        ],
     }
+    if job.status == JobStatus.COMPLETED.value:
+        job_info["used_inventory"] = [
+            {
+                "id": item.item_instance.id,
+                "item_name": item.item_instance.batch.item.name,
+                "barcode": item.item_instance.batch.batch_number,
+                "sale_price": item.item_instance.batch.item.get_price(),
+            }
+            for item in used_inventory_item
+        ]
+    inventory_logs = []
+
+    if user_type == UserTypes.COORDINATOR.value:
+        from inventories.models import InventoryRequest, ItemAssignment
+
+        inventory_requests = InventoryRequest.objects.filter(job=job)
+        for inventory_request in inventory_requests:
+            if inventory_request.status in [
+                InventoryRequestStatus.PENDING_PAYMENT.value,
+                InventoryRequestStatus.PENDING_ASSIGNMENT.value,
+            ]:
+                inventory_request_items = (
+                    inventory_request.inventory_request_items.all()
+                )
+                for inventory_request_item in inventory_request_items:
+
+                    for i in range(int(inventory_request_item.quantity)):
+                        inventory_item = {
+                            "item_id": inventory_request_item.item.id,
+                            "item_name": inventory_request_item.item.name,
+                            "status": inventory_request_item.status,
+                            "barcode": None,
+                            "sale_price": inventory_request_item.sale_price,
+                            "worker_assigned_id": None,
+                            "worker_assigned_name": None,
+                        }
+                        inventory_logs.append(inventory_item)
+            else:
+                item_assigned = ItemAssignment.objects.filter(
+                    inventory_request=inventory_request
+                )
+                for item_assignment in item_assigned:
+                    inventory_item = {
+                        "item_id": item_assignment.item_instance.batch.item.id,
+                        "item_name": item_assignment.item_instance.batch.item.name,
+                        "status": item_assignment.status,
+                        "barcode": item_assignment.item_instance.batch.batch_number,
+                        "sale_price": item_assignment.item_instance.batch.item.get_price(),
+                        "worker_assigned_id": item_assignment.inventory_request.employee.id,
+                        "worker_assigned_name": item_assignment.inventory_request.employee.first_name,
+                    }
+                    inventory_logs.append(inventory_item)
+
+        job_info["inventory_logs"] = inventory_logs
+
     return job_info
 
 
@@ -396,3 +527,141 @@ def get_employee_jobs_in_date_range(
         filtered_jobs = jobs
 
     return filtered_jobs
+
+
+def get_job_or_404(job_id):
+    try:
+        return Job.objects.get(id=job_id)
+    except Job.DoesNotExist:
+        raise ValidationError("No Job found with this id.")
+
+
+def handle_client_status_update(job, new_status, cancellation_reason=None):
+    if new_status == JobStatus.CANCELLED.value:
+        if job.status == JobStatus.EMPLOYEE_ARRIVING.value:
+            raise Exception(JobResponse.JOB_400_INVALID_CANCEL_STATUS)
+
+        if cancellation_reason:
+            job.cancellation_reason = cancellation_reason
+            JobEmployee.objects.filter(job=job).update(
+                status=EmployeeJobStatus.CANCELLED.value
+            )
+            job.save(update_fields=["cancellation_reason"])
+
+
+def handle_employee_status_update(job, user, new_status, cancellation_reason):
+    if user._get_user_type() == UserTypes.EMPLOYEE.value:
+        if new_status == JobStatus.IN_PROGRESS.value:
+
+            jobs = get_job_employees_from_employee_id_and_status(
+                employee_id=user.id, status=[JobStatus.IN_PROGRESS.value]
+            )
+
+            if job.status == JobStatus.COMPLETED.value and jobs:
+                raise Exception(JobResponse.JOB_400_Revert_Complete_STATUS)
+
+            if jobs:
+                raise Exception(JobResponse.JOB_400_INVALID_IN_PROGRESS_STATUS)
+
+            job_employee = JobEmployee.objects.get(job=job, employee=user)
+            if job_employee.status != JobStatus.EMPLOYEE_ARRIVING.value:
+                raise Exception(JobResponse.JOB_400_START_COMMUTE_FIRST)
+    if new_status == EmployeeJobStatus.CANCELLED.value:
+        job_employee = JobEmployee.objects.get(job=job, employee=user)
+        if cancellation_reason == CancellationReason.NO_SHOW.value:
+            if job_employee.status != JobStatus.EMPLOYEE_ARRIVING.value:
+                raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEE_CANCEL_Reason)
+            job.status = JobStatus.CANCELLED.value
+            JobEmployee.objects.filter(job=job).update(
+                status=EmployeeJobStatus.CANCELLED.value
+            )
+
+            job_employee.save(update_fields=["status", "cancellation_reason"])
+            job.save(update_fields=["status"])
+        else:
+
+            job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+            job.save(update_fields=["status"])
+        job_employee.status = EmployeeJobStatus.CANCELLED.value
+        job_employee.cancellation_reason = cancellation_reason
+        job_employee.save(update_fields=["status", "cancellation_reason"])
+        return
+
+    JobEmployee.objects.filter(job=job, employee=user).update(status=new_status)
+
+
+def handle_job_completion(job, user, new_status, request):
+    """
+    Handle the completion of a job by updating the status of inventory items and job status.
+
+    Args:
+        job (Job): The job object being completed.
+        user (User): The user who is completing the job.
+        new_status (str): The new status to be set for the job.
+        request (Request): The request object containing additional data.
+
+    Raises:
+        Exception: If an item instance is not assigned to the user.
+    """
+    used_inventory = request.data.get("used_inventory")
+    from inventories.models import ItemAssignment, ItemInstance
+    from inventories.enums import ItemStatus, ItemAssignmentStatus
+
+    if used_inventory:
+
+        used_inventory_list = json.loads(used_inventory)
+        for item_id in used_inventory_list:
+            item_instance = ItemInstance.objects.get(id=int(item_id))
+            # Check if the item instance is assigned to the worker and job
+            is_assigned = check_item_instance_assigned_to_worker_and_job(
+                item_instance, job, user
+            )
+
+            if not is_assigned:
+                raise Exception(f"{item_instance.id} is not assigned to you")
+
+            # Update item instance status to 'USED'
+            item_instance.status = ItemStatus.USED.value
+            item_instance.save()
+
+            # Update item assignment status to 'USED'
+            assignment = ItemAssignment.objects.get(item_instance=item_instance)
+            assignment.status = ItemAssignmentStatus.USED.value
+            assignment.save()
+
+    # Check job completion or cancellation status
+
+    users = []
+    if (
+        job.status == JobStatus.COMPLETED.value
+        or job.status == JobStatus.CANCELLED.value
+        or job.status == JobStatus.ESCALATED_TO_COORDINATOR.value
+    ):
+        if user._get_user_type() in [
+            UserTypes.EMPLOYEE.value,
+            UserTypes.SERVICE_PROVIDER.value,
+        ]:
+
+            employee_job = JobEmployee.objects.filter(job=job, employee=user).first()
+            if (
+                employee_job.status == EmployeeJobStatus.CANCELLED.value
+                or employee_job.status == EmployeeJobStatus.COMPLETED.value
+            ):
+                users.append(user)
+
+        elif (
+            user._get_user_type() == UserTypes.CLIENT.value
+            or user._get_user_type() == UserTypes.COORDINATOR.value
+        ):
+            users = job.employees.all()
+
+        other_items = get_item_instance_assigned_to_worker_and_job(job, users)
+
+        for item in other_items:
+            item.status = ItemAssignmentStatus.UNUSED.value
+            item.save()
+
+    if job.status == JobStatus.COMPLETED.value:
+
+        job.booking.end_time = datetime.today().now()
+        job.booking.save()

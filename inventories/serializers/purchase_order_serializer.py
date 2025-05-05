@@ -44,38 +44,38 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         for line_item, updated_data in zip(line_items, line_items_data):
             barcode = updated_data.get("barcode", line_item.barcode)
             warranty = updated_data.get("warranty", line_item.warranty)
-            receieved_quantity = updated_data.get(
-                "receieved_quantity", line_item.receieved_quantity
+            received_quantity = updated_data.get(
+                "received_quantity", line_item.received_quantity
             )
             markup = updated_data.get("markup", line_item.markup)
-            if receieved_quantity > line_item.ordered_quantity:
+            if received_quantity > line_item.ordered_quantity:
                 raise ValueError(
-                    f"Recieved Quantity can not be greater than ordered quantity."
+                    f"Received Quantity can not be greater than ordered quantity."
                 )
 
             if not barcode:
                 raise ValueError(
                     f"Barcode is required for item {line_item.item.id} when delivered."
                 )
-            cumulative_recieve_quantity = (
-                line_item.receieved_quantity + receieved_quantity
+            cumulative_received_quantity = (
+                line_item.received_quantity + received_quantity
             )
 
-            if cumulative_recieve_quantity > line_item.ordered_quantity:
+            if cumulative_received_quantity > line_item.ordered_quantity:
                 raise ValueError(
-                    f"Recieved Quantity can not be greater than ordered quantity."
+                    f"Received Quantity can not be greater than ordered quantity."
                 )
 
             previous_barcode = line_item.barcode
 
             line_item.barcode = barcode
             line_item.warranty = warranty
-            line_item.receieved_quantity = (
-                line_item.receieved_quantity + receieved_quantity
+            line_item.received_quantity = (
+                line_item.received_quantity + received_quantity
             )
             line_item.markup = markup
             line_item.total_amount = (
-                line_item.receieved_quantity * line_item.buying_price
+                line_item.received_quantity * line_item.buying_price
             )
             line_item.save()
             inventory, _ = Inventory.objects.get_or_create(vendor=instance.vendor)
@@ -90,21 +90,21 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
                     batch_number=barcode,
                     warranty=warranty,
                     inventory=inventory,
-                    quantity=receieved_quantity,
+                    quantity=received_quantity,
                     purchase_price=line_item.buying_price,
                     markup=markup,
                 )
             else:
                 batch.batch_number = barcode
                 batch.warranty = warranty
-                batch.quantity += receieved_quantity
+                batch.quantity += received_quantity
                 batch.purchase_price = line_item.buying_price
                 batch.markup = markup
                 batch.save()
 
             instances = [
                 ItemInstance(batch=batch, status=ItemStatus.UNASSIGNED)
-                for _ in range(receieved_quantity)
+                for _ in range(received_quantity)
             ]
             ItemInstance.objects.bulk_create(instances)
 
@@ -161,7 +161,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
                 instance.line_items.aggregate(
                     total_amount=Sum(
                         ExpressionWrapper(
-                            F("receieved_quantity") * F("buying_price"),
+                            F("received_quantity") * F("buying_price"),
                             output_field=FloatField(),
                         )
                     )
