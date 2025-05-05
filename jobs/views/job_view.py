@@ -70,7 +70,7 @@ from jobs.tasks.worker_assignment_task import (
 from django.db.models import Prefetch
 from notifications.models import Notification
 
-
+# This method isn't using anywhere.
 def process_job_data(request):
     attachments_data = []
     attachment_keys = [key for key in request.data.keys() if "attachments" in key]
@@ -102,6 +102,7 @@ def process_job_data(request):
     return job_data, attachments_data
 
 
+# This method isn't using anywhere.
 def save_attachments(attachments_data, job):
     """
     Function to save attachments for a job.

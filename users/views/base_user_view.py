@@ -65,6 +65,7 @@ class UserViewSet(viewsets.ViewSet):
             "last_name": user.last_name,
             "status": user.status,
             "user_type": user_type,
+            "profile_picture": user.profile_picture if user.profile_picture else None
         }
 
         return Response(user_data, status=status.HTTP_200_OK)

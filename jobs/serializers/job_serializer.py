@@ -1,10 +1,8 @@
+from django.contrib.contenttypes.models import ContentType
 from rest_framework.serializers import ModelSerializer
+from rest_framework import serializers
 from users.serializers import ClientSerializer, EmployeeSerializer
-
-from jobs.serializers import (
-    AttachmentSerializer,
-)
-from jobs.models import Job, JobEmployee
+from jobs.models import Job, JobEmployee, Media
 
 
 class JobEmployeeSerializer(ModelSerializer):
@@ -20,7 +18,8 @@ class JobSerializer(ModelSerializer):
     Serializer for the Job model.
     """
 
-    attachments = AttachmentSerializer(many=True, required=False)
+    media = serializers.SerializerMethodField()
+
 
     class Meta:
         model = Job
@@ -42,3 +41,10 @@ class JobSerializer(ModelSerializer):
             instance.segregation_type
         ).data
         return representation
+
+    def get_media(self, obj):
+        from jobs.serializers import MediaSerializer
+
+        content_type = ContentType.objects.get_for_model(obj)
+        media_qs = Media.objects.filter(content_type=content_type, object_id=obj.id)
+        return MediaSerializer(media_qs, many=True).data
