@@ -26,6 +26,18 @@ class JobBasicSerializer(ModelSerializer):
     inventory_prices = SerializerMethodField()
     category = SerializerMethodField()
     sub_category = SerializerMethodField()
+    date = SerializerMethodField()
+    start_time = SerializerMethodField()
+    end_time = SerializerMethodField()
+
+    def get_date(self, obj):
+        return obj.booking.date if hasattr(obj, "booking") else None
+
+    def get_start_time(self, obj):
+        return obj.booking.start_time if hasattr(obj, "booking") else None
+
+    def get_end_time(self, obj):
+        return obj.booking.end_time if hasattr(obj, "booking") else None
 
     def get_category(self, obj):
         category_hierarchy = get_category_hierarchy(obj)
@@ -34,7 +46,7 @@ class JobBasicSerializer(ModelSerializer):
 
     def get_sub_category(self, obj):
         category_hierarchy = get_category_hierarchy(obj)
-        return (category_hierarchy[0] if len(category_hierarchy) > 1 else None,)
+        return category_hierarchy[0] if len(category_hierarchy) > 1 else None
 
     def get_inventory_prices(self, obj):
         return get_inventory_price_against_a_job(obj)

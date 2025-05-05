@@ -37,3 +37,4 @@ class InventoryDelivery(Timestamp, StatusHistoryMixin):
 
     class Meta:
         unique_together = ["inventory_request", "delivery_worker"]
+        ordering = ["-created_at"]
