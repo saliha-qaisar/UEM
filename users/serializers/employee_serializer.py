@@ -238,5 +238,4 @@ class EmployeeBasicSerializer(serializers.ModelSerializer):
         model = Employee
         fields = [
             "id",
-            "skills",
         ] + CommonUserFieldsMixin.common_fields

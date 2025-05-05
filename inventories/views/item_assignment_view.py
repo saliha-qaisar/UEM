@@ -158,14 +158,14 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                             items_assigned.append(
                                 {item: sum(item_batches_assigned.values())}
                             )
-                    if not delivery_worker_id:
+                    if alloted_items != [] and not delivery_worker_id:
 
                         inventory_request.status = (
                             InventoryRequestStatus.ASSIGNED_WORKER.value
                         )
                         inventory_request.save_with_user(user=user)
 
-                    if delivery_worker_id:
+                    if alloted_items != [] and delivery_worker_id:
                         delivery_worker = Employee.objects.get(id=delivery_worker_id)
                         inventory_delivery = {
                             "inventory_request": inventory_request.id,

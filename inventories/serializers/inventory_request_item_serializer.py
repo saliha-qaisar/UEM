@@ -7,7 +7,14 @@ class InventoryRequestItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = InventoryRequestItem
-        fields = "__all__"
+        fields = [
+            "item",
+            "quantity",
+            "accepted_quantity",
+            "status",
+            "sale_price",
+            "approved_by",
+        ]
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)

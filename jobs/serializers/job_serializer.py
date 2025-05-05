@@ -1,4 +1,5 @@
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
+from jobs.utils.job_utility import get_category_hierarchy
 from users.serializers import ClientSerializer, EmployeeSerializer
 
 from jobs.serializers import (
@@ -23,6 +24,17 @@ class JobBasicSerializer(ModelSerializer):
 
     attachments = AttachmentSerializer(many=True, required=False)
     inventory_prices = SerializerMethodField()
+    category = SerializerMethodField()
+    sub_category = SerializerMethodField()
+
+    def get_category(self, obj):
+        category_hierarchy = get_category_hierarchy(obj)
+
+        return category_hierarchy[1] if category_hierarchy else None
+
+    def get_sub_category(self, obj):
+        category_hierarchy = get_category_hierarchy(obj)
+        return (category_hierarchy[0] if len(category_hierarchy) > 1 else None,)
 
     def get_inventory_prices(self, obj):
         return get_inventory_price_against_a_job(obj)
@@ -35,11 +47,11 @@ class JobBasicSerializer(ModelSerializer):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
         representation["client"] = ClientSerializer(instance.client).data
-        from jobs.serializers.seggregationn_type_serializer import (
-            SegregationTypeSerializer,
+        from jobs.serializers import (
+            SegregationTypeBasicSerializer,
         )
 
-        representation["segregation_type"] = SegregationTypeSerializer(
+        representation["segregation_type"] = SegregationTypeBasicSerializer(
             instance.segregation_type
         ).data
 
