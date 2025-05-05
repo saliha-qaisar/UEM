@@ -37,8 +37,17 @@ from jobs.utils import (
     get_valid_segregation_and_categories,
     get_job_employees_from_employee_id_and_status,
     get_employee_jobs_in_date_range,
+    handle_client_status_update,
+    handle_employee_status_update,
+    handle_job_completion,
 )
-from jobs.enums import JobType, JobStatus, JobResponse
+from jobs.enums import (
+    JobType,
+    JobStatus,
+    JobResponse,
+    EmployeeJobStatus,
+    CancellationReason,
+)
 from jobs.filter_sets import JobFilter, EmployeeJobFilter, ServiceProviderSearchFilter
 from jobs.permissions import (
     IsAdminOrCoordinatorOrClientItself,
@@ -161,6 +170,20 @@ class JobViewSet(ModelViewSet):
             return [IsAuthenticated(), CanViewEmployeeJobs()]
 
         return super().get_permissions()
+
+    def _get_prefetched_job(self, pk):
+        return get_object_or_404(
+            self.get_queryset()
+            .select_related("segregation_type", "segregation_type__category", "booking")
+            .prefetch_related(
+                Prefetch(
+                    "jobemployee_set",
+                    queryset=JobEmployee.objects.select_related("employee"),
+                    to_attr="assigned_employees",
+                )
+            ),
+            pk=pk,
+        )
 
     def create(self, request, *args, **kwargs):
         try:
@@ -1046,130 +1069,88 @@ class JobViewSet(ModelViewSet):
             with transaction.atomic():
                 try:
                     job = self.get_object()
-
-                    if (
-                        request.data["status"] == JobStatus.COMPLETED.value
-                        and job.status != JobStatus.IN_PROGRESS.value
-                    ):
-
-                        raise Exception(JobResponse.JOB_400_INVALID_Complete_STATUS)
-
+                    new_status = request.data.get("status")
                     user = get_user_from_token(request)
 
-                    if user._get_user_type() == UserTypes.CLIENT.value:
-                        if (
-                            request.data["status"] == JobStatus.CANCELLED.value
-                            and job.status == JobStatus.EMPLOYEE_ARRIVING.value
-                        ):
-                            raise Exception(JobResponse.JOB_400_INVALID_CANCEL_STATUS)
+                    # --------------------- Handles Completion of Job Only if its in Progress------------------------
+
+                    if (
+                        new_status == JobStatus.COMPLETED.value
+                        and job.status != JobStatus.IN_PROGRESS.value
+                    ):
+                        raise Exception(JobResponse.JOB_400_INVALID_Complete_STATUS)
+
+                    user_type = user._get_user_type()
+
+                    # --------------------- Handles Client Side Cancellation of Job Only if Employees has not started commute------------------------
+
+                    if user_type == UserTypes.CLIENT.value:
+                        cancellation_reason = request.data.get(
+                            "cancellation_reason", None
+                        )
+                        handle_client_status_update(
+                            job, new_status, cancellation_reason
+                        )
+
+                    # --------------------- Handles Worker Side Cancellation of Job------------------------
+                    # Cancels Job if reason is no show
+                    # restrict only employees that they can start only one job at a time.
 
                     if (
                         user._get_user_type() == UserTypes.EMPLOYEE.value
                         or user._get_user_type() == UserTypes.SERVICE_PROVIDER.value
                     ):
-                        if user._get_user_type() == UserTypes.EMPLOYEE.value:
-                            if request.data["status"] == JobStatus.IN_PROGRESS.value:
-                                jobs = get_job_employees_from_employee_id_and_status(
-                                    employee_id=user.id,
-                                    status=[JobStatus.IN_PROGRESS.value],
-                                )
-                                if job.status == JobStatus.COMPLETED.value:
-                                    if len(jobs) != 0:
-                                        raise Exception(
-                                            JobResponse.JOB_400_Revert_Complete_STATUS
-                                        )
 
-                                elif jobs:
-                                    raise Exception(
-                                        JobResponse.JOB_400_INVALID_IN_PROGRESS_STATUS
-                                    )
-                                elif len(jobs) == 0:
-                                    job_employee = JobEmployee.objects.get(
-                                        job=job, employee=user
-                                    )
-                                    if (
-                                        job_employee.status
-                                        != JobStatus.EMPLOYEE_ARRIVING.value
-                                    ):
-                                        raise Exception(
-                                            JobResponse.JOB_400_START_COMMUTE_FIRST
-                                        )
-
-                        job_employee = JobEmployee.objects.filter(
-                            job=job, employee=user
-                        ).update(status=request.data["status"])
+                        cancellation_reason = request.data.get(
+                            "cancellation_reason", None
+                        )
+                        if (
+                            new_status == EmployeeJobStatus.CANCELLED.value
+                            and not cancellation_reason
+                        ):
+                            raise Exception(
+                                JobResponse.JOB_400_INVALID_EMPLOYEE_CANCEL_STATUS
+                            )
+                        handle_employee_status_update(
+                            job, user, new_status, cancellation_reason
+                        )
 
                     serializer = self.get_serializer(
                         job, data=request.data, partial=True
                     )
+
                     if serializer.is_valid():
-                        serializer.save()
-
-                        if request.data["status"] == JobStatus.COMPLETED.value:
-                            if request.data.get("used_inventory", None):
-                                from inventories.models import (
-                                    ItemAssignment,
-                                    ItemInstance,
-                                )
-                                from inventories.enums import (
-                                    ItemStatus,
-                                    ItemAssignmentStatus,
-                                )
-
-                                used_inventory = json.loads(
-                                    request.data["used_inventory"]
-                                )
-                                for item in used_inventory:
-
-                                    item_instance = ItemInstance.objects.get(
-                                        id=int(item)
-                                    )
-                                    is_Assigned = (
-                                        check_item_instance_assigned_to_worker_and_job(
-                                            item_instance, job, user
-                                        )
-                                    )
-                                    if not is_Assigned:
-                                        raise Exception(
-                                            f"{item_instance.id} is not assigned to you"
-                                        )
-                                    item_instance.status = ItemStatus.USED.value
-                                    item_instance.save()
-                                    inventory = ItemAssignment.objects.get(
-                                        item_instance=item_instance
-                                    )
-                                    inventory.status = ItemAssignmentStatus.USED.value
-                                    inventory.save()
-                                other_assigned_items = (
-                                    get_item_instance_assigned_to_worker_and_job(
-                                        job, user
-                                    )
-                                )
-                                for item in other_assigned_items:
-                                    item.status = ItemAssignmentStatus.UNUSED.value
-                                    item.save()
-
-                            job.booking.end_time = datetime.today().now()
-                            job.booking.save()
+                        if user_type in [
+                            UserTypes.CLIENT.value,
+                            UserTypes.COORDINATOR.value,
+                        ] or (
+                            user_type
+                            in [
+                                UserTypes.EMPLOYEE.value,
+                                UserTypes.SERVICE_PROVIDER.value,
+                            ]
+                            and not (
+                                new_status == EmployeeJobStatus.CANCELLED.value
+                                and cancellation_reason
+                                != CancellationReason.NO_SHOW.value
+                            )
+                        ):
+                            serializer.save()
+                        if serializer.data.get("status") in [
+                            JobStatus.COMPLETED.value,
+                            JobStatus.CANCELLED.value,
+                            JobStatus.ESCALATED_TO_COORDINATOR.value,
+                        ]:
+                            handle_job_completion(
+                                job, user, new_status=new_status, request=request
+                            )
 
                     else:
                         raise ValidationError(
                             format_serializer_errors(serializer=serializer)
                         )
-                    job = get_object_or_404(
-                        self.get_queryset()
-                        .select_related(
-                            "segregation_type", "segregation_type__category", "booking"
-                        )
-                        .prefetch_related(
-                            Prefetch(
-                                "jobemployee_set",
-                                queryset=JobEmployee.objects.select_related("employee"),
-                                to_attr="assigned_employees",
-                            )
-                        ),
-                        pk=pk,
-                    )
+                    serializer = self.get_serializer(job)
+                    job = self._get_prefetched_job(pk)
 
                     job_data = get_job_data(
                         job,
@@ -1183,7 +1164,7 @@ class JobViewSet(ModelViewSet):
                     err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {err_message}",
+                            "error": f"{err_message}",
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )

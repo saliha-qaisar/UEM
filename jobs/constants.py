@@ -55,6 +55,7 @@ COORDINATOR_JOB_PRIVATE_ACTION = [
 CLIENT_VALID_STATUSES = [
     JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
     JobStatus.EMPLOYEE_ACCEPTED.value,
+    JobStatus.EMPLOYEE_ARRIVING.value,
     JobStatus.IN_PROGRESS.value,
     JobStatus.PENDING_PAYMENT.value,
     JobStatus.PAID.value,

@@ -28,6 +28,9 @@ from .job_utility import (
     get_valid_segregation_and_categories,
     get_employee_jobs_in_date_range,
     get_job_or_404,
+    handle_client_status_update,
+    handle_employee_status_update,
+    handle_job_completion,
 )
 from .category_utility import (
     extract_images,
