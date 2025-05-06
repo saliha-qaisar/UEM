@@ -1,13 +1,15 @@
 from django.db import transaction
 from django.db.models import Q
+
+from django_filters.rest_framework import DjangoFilterBackend
+from datetime import date
+
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
-from rest_framework.filters import SearchFilter
-from django_filters.rest_framework import DjangoFilterBackend
-from datetime import date
+
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.views.employee_view import CustomPagination
@@ -18,7 +20,6 @@ from users.utils import (
 )
 
 from jobs.models import Job
-from jobs.enums import JobStatus
 
 from inventories.permissions import (
     CanCreateInventoryRequest,
@@ -32,7 +33,7 @@ from inventories.serializers import (
     InventoryInvoiceSerializer,
     InventoryRequestItemSerializer,
 )
-from inventories.enums import InventoryRequestStatus, DeliveryMode
+from inventories.enums import InventoryRequestStatus
 from inventories.filter_sets import (
     InventoryRequestItemSearchFilter,
     InventoryRequestFilter,
@@ -49,17 +50,17 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
 
     pagination_class = CustomPagination
 
-    # def get_permissions(self):
-    #     action = self.action or self.action_map.get(self.request.method.lower())
+    def get_permissions(self):
+        action = self.action or self.action_map.get(self.request.method.lower())
 
-    #     if action in [
-    #         GeneralActions.CREATE,
-    #     ]:
-    #         return [IsAuthenticated(), CanCreateInventoryRequest()]
-    #     if action == "get_pending_inventory_requests":
-    #         return [IsAuthenticated(), CanViewPendingInventoryRequest()]
+        if action in [
+            GeneralActions.CREATE,
+        ]:
+            return [IsAuthenticated(), CanCreateInventoryRequest()]
+        if action == "get_pending_inventory_requests":
+            return [IsAuthenticated(), CanViewPendingInventoryRequest()]
 
-    #     return super().get_permissions()
+        return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         try:
@@ -211,7 +212,7 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                         "job_start_time": inventory_request_item.inventory_request.job.booking.start_time,
                         "job_date": inventory_request_item.inventory_request.job.booking.date,
                         "status": inventory_request_item.status,
-                        "requested_qyantity": inventory_request_item.quantity,
+                        "requested_quantity": inventory_request_item.quantity,
                     }
                     items.append(assigned_item)
 
