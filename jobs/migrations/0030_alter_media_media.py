@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0026_media_oss_object_key"),
+        ("jobs", "0029_media_oss_object_key"),
     ]
 
     operations = [

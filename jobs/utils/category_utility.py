@@ -35,7 +35,9 @@ def save_attachments(media_by_child, category_lookup, user):
                         content_type=content_type,
                         object_id=sub_category.id,
                         oss_object_key=media_info["oss_object_key"],
-                        media=media_info["media_url"],  # This can be a placeholder, since file isn't uploaded locally
+                        media=media_info[
+                            "media_url"
+                        ],  # This can be a placeholder, since file isn't uploaded locally
                         metadata=media_info.get("metadata", {}),
                         upload_by=user,
                     )
@@ -47,7 +49,9 @@ def save_attachments(media_by_child, category_lookup, user):
 def delete_attachments(subcategory):
     try:
         content_type = ContentType.objects.get_for_model(subcategory)
-        media_files = Media.objects.filter(content_type=content_type, object_id=subcategory.id)
+        media_files = Media.objects.filter(
+            content_type=content_type, object_id=subcategory.id
+        )
 
         if media_files.exists():
             media_files.delete()

@@ -47,7 +47,9 @@ class ServiceProviderSerializer(EmployeeSerializer):
         attachments don't exist on Model Level.
 
         """
-        media = Media.objects.filter(content_type=ContentType.objects.get_for_model(obj), object_id=obj.id)
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
+        )
         serializer = MediaSerializer(media, many=True)
         return serializer.data
 
@@ -112,6 +114,8 @@ class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
         attachments don't exist on Model Level.
 
         """
-        media = Media.objects.filter(content_type=ContentType.objects.get_for_model(obj), object_id=obj.id)
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
+        )
         serializer = MediaSerializer(media, many=True)
         return serializer.data

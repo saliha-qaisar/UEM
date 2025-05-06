@@ -59,10 +59,10 @@ def save_media_for_service_provider(media_urls_json, service_provider, user):
             Media(
                 content_type=content_type,
                 object_id=service_provider.id,
-                media=os.getenv('ALI_OSS_ENDPOINT') + url,
+                media=os.getenv("ALI_OSS_ENDPOINT") + url,
                 oss_object_key=url,
                 upload_by=user,
-                metadata={}
+                metadata={},
             )
             for url in media_urls
         ]
@@ -80,8 +80,10 @@ def delete_media_of_service_provider(service_provider):
     """
     try:
 
-        media = Media.objects.filter(content_type=ContentType.objects.get_for_model(service_provider),
-                                     object_id=service_provider.id)
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(service_provider),
+            object_id=service_provider.id,
+        )
 
         for med in media:
             med.delete()
@@ -351,9 +353,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 service_provider = serializer.instance
 
                 if media_urls_json:
-                    delete_media_of_service_provider(
-                        service_provider=service_provider
-                    )
+                    delete_media_of_service_provider(service_provider=service_provider)
                     user = get_user_from_token(request)
                     save_media_for_service_provider(
                         media_urls_json=media_urls_json,

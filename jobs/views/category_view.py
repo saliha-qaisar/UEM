@@ -345,7 +345,7 @@ class CategoryViewSet(ModelViewSet):
                                         f"Segregation type with ID {segregation_type_id} does not exist."
                                     )
 
-                    #get user from request
+                    # get user from request
                     user = get_user_from_token(request)
 
                     # extract media by child

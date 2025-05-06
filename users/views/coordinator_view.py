@@ -103,9 +103,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             serializer.is_valid(raise_exception=True)
         except ValidationError:
             return Response(
-                {
-                    "error": UserResponse.USER_401_UNAUTHORIZED
-                },
+                {"error": UserResponse.USER_401_UNAUTHORIZED},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         except Exception as e:

@@ -29,7 +29,9 @@ class MediaViewSet(viewsets.ViewSet):
         file_name = serializer.validated_data["file_name"]
         content_type = serializer.validated_data["content_type"]
 
-        signed_url, oss_object_key = generate_presigned_upload_url(file_name, content_type)
+        signed_url, oss_object_key = generate_presigned_upload_url(
+            file_name, content_type
+        )
 
         return Response(
             {
@@ -37,7 +39,7 @@ class MediaViewSet(viewsets.ViewSet):
                 "oss_object_key": oss_object_key,
                 "expire_in_seconds": 3600,
             },
-            status=status.HTTP_200_OK
+            status=status.HTTP_200_OK,
         )
 
     @action(detail=False, methods=["post"], url_path="verify-upload")
@@ -56,12 +58,12 @@ class MediaViewSet(viewsets.ViewSet):
                 # Verify file exists in OSS
                 auth = oss2.Auth(
                     os.getenv("ALI_OSS_ACCESS_KEY_ID"),
-                    os.getenv("ALI_OSS_ACCESS_KEY_SECRET")
+                    os.getenv("ALI_OSS_ACCESS_KEY_SECRET"),
                 )
                 bucket = oss2.Bucket(
                     auth,
                     os.getenv("ALI_OSS_ENDPOINT"),
-                    os.getenv("ALI_OSS_BUCKET_NAME")
+                    os.getenv("ALI_OSS_BUCKET_NAME"),
                 )
 
                 try:
@@ -69,33 +71,35 @@ class MediaViewSet(viewsets.ViewSet):
                 except oss2.exceptions.NoSuchKey:
                     return Response(
                         {"error": "File not found in OSS"},
-                        status=status.HTTP_404_NOT_FOUND
+                        status=status.HTTP_404_NOT_FOUND,
                     )
 
                 validated_data["metadata"] = {
                     "file_size": file_info.content_length,
-                    "content_type": file_info.headers.get("Content-Type")
+                    "content_type": file_info.headers.get("Content-Type"),
                 }
 
                 if not validated_data.get("media"):
-                    validated_data["media"] = f"{os.getenv('ALI_OSS_ENDPOINT')}{oss_object_key}"
+                    validated_data["media"] = (
+                        f"{os.getenv('ALI_OSS_ENDPOINT')}{oss_object_key}"
+                    )
 
-                if not validated_data.get("upload_by") and request.user.is_authenticated:
+                if (
+                    not validated_data.get("upload_by")
+                    and request.user.is_authenticated
+                ):
                     validated_data["upload_by"] = request.user
 
                 media = Media.objects.create(**validated_data)
 
                 return Response(
-                    ConfirmUploadSerializer(media).data,
-                    status=status.HTTP_201_CREATED
+                    ConfirmUploadSerializer(media).data, status=status.HTTP_201_CREATED
                 )
             except Exception as e:
                 transaction.set_rollback(True)
                 err_message = clean_error_message(str(e))
                 print(str(e))
                 return Response(
-                        {
-                            "error": f"{err_message}"
-                        },
+                    {"error": f"{err_message}"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )

@@ -2,7 +2,7 @@ from django.contrib.contenttypes.models import ContentType
 from rest_framework.serializers import ModelSerializer
 from rest_framework import serializers
 from jobs.models.segregation_type import SegregationType
-from jobs.serializers import (CategoryTypeSerializer)
+from jobs.serializers import CategoryTypeSerializer
 from jobs.models import Category, Media
 from jobs.serializers.seggregationn_type_serializer import SegregationTypeSerializer
 
@@ -51,6 +51,7 @@ class CategorySerializer(ModelSerializer):
 
     def get_media(self, obj):
         from jobs.models.media import Media
+
         """
         This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
         It fetches all attachments for a category and append it to that category in segregation_types field.
