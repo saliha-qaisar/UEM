@@ -183,6 +183,7 @@ class EmployeeSerializer(serializers.Serializer):
 
 class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     skills = serializers.CharField(required=False)
+    addresses = serializers.SerializerMethodField()
 
     class Meta:
         model = Employee
@@ -215,7 +216,11 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             if instance.skills
             else None
         )
+
         return representation
+
+    def get_addresses(self, obj):
+        return AddressSerializer(obj.addresses, many=True).data
 
 
 class EmployeeBasicSerializer(serializers.ModelSerializer):

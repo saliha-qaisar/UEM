@@ -1109,18 +1109,19 @@
 								"method": "GET",
 								"header": [],
 								"url": {
-									"raw": "{{base_user}}/api/users/employee?Page=1",
+									"raw": "{{base_user}}/api/users/employee/?page=1",
 									"host": [
 										"{{base_user}}"
 									],
 									"path": [
 										"api",
 										"users",
-										"employee"
+										"employee",
+										""
 									],
 									"query": [
 										{
-											"key": "Page",
+											"key": "page",
 											"value": "1"
 										}
 									]
@@ -1727,6 +1728,164 @@
 									]
 								},
 								"url": "{{base_user}}/api/users/vendor/51/"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Addresses",
+					"item": [
+						{
+							"name": "Get All Addresses",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/users/address/?page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"address",
+										""
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Addresses",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "address",
+											"value": "Mughal Pura Bus Stop, Faisalabad Division, Lahore Sheikhupura Faisalabad Road, Faisalabad City Tehsil 38700, Pakistan",
+											"type": "text"
+										},
+										{
+											"key": "latitude",
+											"value": "31.4511339",
+											"type": "text"
+										},
+										{
+											"key": "longitude",
+											"value": "73.1108259",
+											"type": "text"
+										},
+										{
+											"key": "active",
+											"value": "True",
+											"type": "text"
+										},
+										{
+											"key": "user",
+											"value": "21",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/address/"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Employee Addresses",
+							"protocolProfileBehavior": {
+								"disableBodyPruning": true
+							},
+							"request": {
+								"method": "GET",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "employee_id",
+											"value": "20",
+											"type": "text",
+											"disabled": true
+										}
+									]
+								},
+								"url": {
+									"raw": "{{base_user}}/api/users/address/get-addresses-of-employees/?employee_id=18",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"address",
+										"get-addresses-of-employees",
+										""
+									],
+									"query": [
+										{
+											"key": "employee_id",
+											"value": "18"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get My addresses",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/users/address/get-my-addresses/",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"address",
+										"get-my-addresses",
+										""
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1",
+											"disabled": true
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Activate the Operational Address",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "active",
+											"value": "true",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/address/8/"
 							},
 							"response": []
 						}
@@ -2749,7 +2908,7 @@
 							]
 						},
 						"url": {
-							"raw": "{{base_user}}/api/jobs/?page=1",
+							"raw": "{{base_user}}/api/jobs/",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2776,7 +2935,8 @@
 								},
 								{
 									"key": "page",
-									"value": "1"
+									"value": "1",
+									"disabled": true
 								}
 							]
 						}
@@ -4224,7 +4384,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"inventory_request\": 20,\n  \"delivery_worker\": 13,\n  \"allocated_item\": [\n    {\n      \"item\": 4,\n      \"barcodes\": [\n        { \"barcode\": \"SN90000000094\", \"quantity\": 2 }\n      ]\n    },\n    {\n      \"item\": 3,\n      \"barcodes\": [\n        { \"barcode\": \"SN90000000095\", \"quantity\": 2 }\n        // { \"barcode\": \"SN90000000090\", \"quantity\": 4 }\n      ]\n    }\n  ]\n}\n",
+									"raw": "{\n  \"inventory_request\": 21,\n  \"delivery_worker\": 13,\n  \"allocated_item\": [\n    // {\n    //   \"item\": 4,\n    //   \"barcodes\": [\n    //     { \"barcode\": \"SN90000000094\", \"quantity\": 2 }\n    //   ]\n    // },\n    {\n      \"item\": 3,\n      \"barcodes\": [\n        { \"barcode\": \"SN90000000095\", \"quantity\": 2 }\n        // { \"barcode\": \"SN90000000090\", \"quantity\": 4 }\n      ]\n    }\n  ]\n}\n",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -5346,7 +5506,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"job\": 4,\n  \"employee\":15,\n  \"delivery_mode\": \"Delivery\",\n  \"inventory_items\": [\n    {\n      \"item\": 3,\n      \"quantity\": 8,\n      \"sale_price\":226.0\n    },\n    {\n      \"item\": 4,\n      \"quantity\": 7,\n      \"sale_price\":226.0\n    }\n  ]\n}",
+									"raw": "{\n  \"job\":5,\n  \"employee\":15,\n//   \"delivery_mode\": \"Delivery\",\n  \"inventory_items\": [\n    {\n      \"item\": 3,\n      \"quantity\": 2,\n      \"sale_price\":226.0\n    }\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"

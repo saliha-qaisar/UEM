@@ -5,6 +5,7 @@ from rest_framework import serializers
 
 from users.enums import HistoryType
 from users.models import Coordinator
+from users.serializers.address_serializer import AddressSerializer
 from users.serializers.history_serializer import HistorySerializer
 from users.utils import CommonUserFieldsMixin, History, authenticate_and_generate_token
 
@@ -16,6 +17,7 @@ TOKEN_TIMEOUT = os.getenv("TOKEN_TIMEOUT")
 class CoordinatorSerializer(serializers.ModelSerializer):
     current_designation = serializers.SerializerMethodField()
     previous_designations = serializers.SerializerMethodField()
+    addresses = serializers.SerializerMethodField()
 
     class Meta:
         model = Coordinator
@@ -24,7 +26,11 @@ class CoordinatorSerializer(serializers.ModelSerializer):
             "designation",
             "current_designation",
             "previous_designations",
+            "addresses",
         ] + CommonUserFieldsMixin.common_fields
+
+    def get_addresses(self, obj):
+        return AddressSerializer(obj.addresses, many=True).data
 
     def get_current_designation(self, obj):
         """Returns the current designation history as a nested serialized field."""
@@ -47,6 +53,7 @@ class CoordinatorSerializer(serializers.ModelSerializer):
 
 
 class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = Coordinator
         fields = [
