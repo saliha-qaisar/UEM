@@ -38,4 +38,4 @@ class InventoryReturnRequest(Timestamp, StatusHistoryMixin):
     notes = models.TextField(null=True, blank=True)
 
     def __str__(self):
-        return f"Request {self.id} - Inventory Request: {self.inventory_request.id} - Status: {self.status} -processed By: {self.processed_by.first_name}"
+        return f"Request {self.id} - Inventory Request: {self.item_assignment.id} - Status: {self.status}"

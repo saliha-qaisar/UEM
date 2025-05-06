@@ -271,6 +271,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 "item_name": item.item.name,
                 "barcode": item.item.barcode,
                 "sale_price": item.sale_price,
+                "quantity": item.quantity,
             }
             for item in pending_payment_items
         ],
@@ -280,6 +281,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 "item_name": item.item.name,
                 "barcode": item.item.barcode,
                 "sale_price": item.sale_price,
+                "quantity": item.quantity,
             }
             for item in pending_assignment_items
         ],
