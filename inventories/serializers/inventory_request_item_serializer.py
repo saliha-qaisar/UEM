@@ -14,7 +14,9 @@ class InventoryRequestItemSerializer(serializers.ModelSerializer):
             "status",
             "sale_price",
             "approved_by",
+            "inventory_request",
         ]
+        extra_kwargs = {"inventory_request": {"write_only": True}}
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
