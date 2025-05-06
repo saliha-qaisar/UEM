@@ -107,7 +107,7 @@ class SkillViewSet(ModelViewSet):
                 serializer.save()
                 return Response(
                     {
-                        "details": SkillResponse.SKILL_400_PARTIAL_UPDATION,
+                        "details": SkillResponse.SKILL_200_PARTIAL_UPDATION,
                         "data": serializer.data,
                     },
                     status=status.HTTP_200_OK,

@@ -32,8 +32,8 @@ def validate_iqama_number(value):
     10 numeric characters.
     """
 
-    if not re.match(r"^\d{10}$", value):
-        raise ValidationError("Iqama Number must be exactly 10 numeric digits.")
+    if not 10 <= len(str(value)) <= 15:
+        raise ValidationError("Iqama Number must be in a range of 10-15 digits.")
 
 
 def validate_iqama_expiry_date(value):
@@ -232,6 +232,7 @@ class Employee(BaseUser):
         Raises:
             ValidationError: If any validation check fails.
         """
+        self.full_clean()
         creation = True
 
         if self.pk:
