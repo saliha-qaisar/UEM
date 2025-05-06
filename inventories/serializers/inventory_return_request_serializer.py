@@ -6,7 +6,7 @@ from inventories.serializers.item_assignment_serializer import (
 from users.serializers import EmployeeBasicSerializer
 
 
-class InventoryRetuenRequestSerializer(serializers.ModelSerializer):
+class InventoryReturnRequestSerializer(serializers.ModelSerializer):
     employee = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
