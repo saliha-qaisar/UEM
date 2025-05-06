@@ -82,7 +82,16 @@ class ItemBasicSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Item
-        fields = "__all__"
+        fields = [
+            "id",
+            "name",
+            "description",
+            "category",
+            "quantity",
+            "barcode",
+            "price",
+            "image",
+        ]
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
