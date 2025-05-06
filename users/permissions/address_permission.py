@@ -1,0 +1,22 @@
+from rest_framework.permissions import BasePermission
+from users.enums import UserTypes
+
+
+class AddressPermission(BasePermission):
+    """
+    Custom permission to allow only Coordinators and Super Admins to manage address.
+    Employees can access their own addresses and add their addresses.
+    Or Activate the address.
+    """
+
+    def has_permission(self, request, view):
+        if request.user and request.user.is_authenticated:
+            if request.user._get_user_type() in [
+                UserTypes.COORDINATOR,
+                UserTypes.ADMIN,
+                UserTypes.EMPLOYEE,
+                UserTypes.SERVICE_PROVIDER,
+            ]:
+                return True
+
+        return False

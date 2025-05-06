@@ -7,6 +7,7 @@ from rest_framework import serializers
 
 from users.enums import HistoryType
 from users.models import Employee
+from users.serializers.address_serializer import AddressSerializer
 from users.serializers.history_serializer import HistorySerializer
 from users.serializers.skill_serializer import SkillSerializer
 from users.utils import CommonUserFieldsMixin, History
@@ -51,6 +52,7 @@ class EmployeeSerializer(serializers.Serializer):
     date_of_birth = serializers.DateField(required=False)
     gender = serializers.CharField(required=False)
     status = serializers.CharField(required=False)
+    addresses = serializers.SerializerMethodField()
 
     def validate_iqama_expiry_date(self, value):
         if value and value < date.today():
@@ -135,10 +137,13 @@ class EmployeeSerializer(serializers.Serializer):
                     serialized_data.append(None)
         return serialized_data
 
+    def get_addresses(self, obj):
+        return AddressSerializer(obj.addresses, many=True).data
+
     def to_representation(self, instance):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
-        from users.serializers import SkillSerializer
+        from users.serializers import SkillSerializer, AddressSerializer
 
         representation["skills"] = (
             SkillSerializer(instance.skills, many=True).data
@@ -178,6 +183,7 @@ class EmployeeSerializer(serializers.Serializer):
 
 class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     skills = serializers.CharField(required=False)
+    addresses = serializers.SerializerMethodField()
 
     class Meta:
         model = Employee
@@ -210,7 +216,11 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             if instance.skills
             else None
         )
+
         return representation
+
+    def get_addresses(self, obj):
+        return AddressSerializer(obj.addresses, many=True).data
 
 
 class EmployeeBasicSerializer(serializers.ModelSerializer):

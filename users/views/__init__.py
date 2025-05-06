@@ -16,3 +16,4 @@ from .leave_type_view import LeaveTypeViewSet
 from .public_holiday_view import PublicHolidayViewSet
 from .assigned_leave_view import AssignedLeaveViewSet
 from .availed_leave_view import AvailedLeaveViewSet
+from .address_view import AddressViewSet
