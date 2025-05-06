@@ -1,0 +1,123 @@
+from rest_framework.viewsets import ModelViewSet
+from rest_framework.permissions import IsAuthenticated
+
+from rest_framework.decorators import action
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+
+
+from users.models import Address
+from users.models.employee import Employee
+from users.serializers.address_serializer import AddressSerializer
+from users.permissions import IsAdminOrSuperAdmin
+from rest_framework.response import Response
+from rest_framework import status
+from users.utils import format_serializer_errors
+
+from users.utils.serializers_utility import clean_error_message
+from users.views.employee_view import CustomPagination
+from users.permissions import AddressPermission
+from users.utils.user_utility import get_user_from_token
+
+
+class AddressViewSet(ModelViewSet):
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated, AddressPermission]
+    queryset = Address.objects.all()
+    serializer_class = AddressSerializer
+    pagination_class = CustomPagination
+
+    def create(self, request, *args, **kwargs):
+        try:
+            serializer = self.get_serializer(data=request.data)
+            if serializer.is_valid():
+                Address.objects.filter(user=request.user).update(active=False)
+                serializer.save()
+
+                return Response(
+                    {
+                        "details": "Address created successfully",
+                        "data": serializer.data,
+                    },
+                    status=status.HTTP_201_CREATED,
+                )
+            else:
+                return Response(
+                    {"error": format_serializer_errors(serializer=serializer)},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    def partial_update(self, request, *args, **kwargs):
+        try:
+            allowed_fields = {"active"}
+            incoming_fields = set(request.data.keys())
+            disallowed = incoming_fields - allowed_fields
+            if disallowed:
+                return Response(
+                    {
+                        "error": f"Fields not allowed for activation of address : {', '.join(disallowed)}"
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            instance = self.get_object()
+
+            serializer = AddressSerializer(instance, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(
+                    {
+                        "details": "Address updated successfully",
+                        "data": serializer.data,
+                    },
+                    status=status.HTTP_200_OK,
+                )
+            return Response(
+                {"error": format_serializer_errors(serializer=serializer)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="get-addresses-of-employees",
+        permission_classes=[IsAdminOrSuperAdmin],
+    )
+    def get_addresses_of_employees(self, request):
+        query_param = request.query_params.get("employee_id")
+        if not query_param:
+            raise ValueError("employee_id is required")
+        employee = Employee.objects.get(id=query_param)
+
+        addresses = Address.objects.filter(user=employee)
+        page = self.paginate_queryset(addresses)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = self.get_serializer(addresses, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["get"], url_path="get-my-addresses")
+    def get_my_addresses(self, request):
+
+        employee = get_user_from_token(request)
+
+        addresses = Address.objects.filter(user=employee)
+        page = self.paginate_queryset(addresses)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = self.get_serializer(addresses, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)

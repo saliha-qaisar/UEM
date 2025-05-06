@@ -24,7 +24,7 @@ def validate_inventory_post_data(data: dict):
             error_messages.append("Inventory request not found.")
         else:
             # 2. If delivery mode is DELIVERY, delivery_worker is required
-            if (
+            if alloted_items != [] and (
                 inventory_request.delivery_mode == DeliveryMode.DELIVERY.value
                 and not delivery_worker
             ):

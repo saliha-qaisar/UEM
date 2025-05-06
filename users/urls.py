@@ -13,6 +13,7 @@ from users.views import (
     PublicHolidayViewSet,
     AssignedLeaveViewSet,
     AvailedLeaveViewSet,
+    AddressViewSet,
 )
 
 router = DefaultRouter()
@@ -28,6 +29,7 @@ router.register("leave-type", LeaveTypeViewSet, basename="leavetype")
 router.register("public-holiday", PublicHolidayViewSet, basename="publicholiday")
 router.register("assigned-leaves", AssignedLeaveViewSet, basename="assignedleaves")
 router.register("avail-leaves", AvailedLeaveViewSet, basename="availleaves")
+router.register("address", AddressViewSet, basename="address")
 
 urlpatterns = [
     path("", include(router.urls)),

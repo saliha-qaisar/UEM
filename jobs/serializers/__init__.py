@@ -8,6 +8,9 @@ from .job_category_serializer import JobCategorySerializer
 from .job_serializer import JobSerializer, JobBasicSerializer
 from .category_type_serializer import CategoryTypeSerializer
 from .allowed_type_serializer import AllowedParentTypeSerializer
-from .seggregationn_type_serializer import SegregationTypeSerializer
+from .seggregationn_type_serializer import (
+    SegregationTypeSerializer,
+    SegregationTypeBasicSerializer,
+)
 from .category_serializer import CategorySerializer
 from .media_serializer import MediaSerializer

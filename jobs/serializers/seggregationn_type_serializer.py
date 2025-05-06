@@ -1,4 +1,4 @@
-from rest_framework.serializers import ModelSerializer
+from rest_framework.serializers import ModelSerializer, SerializerMethodField
 from jobs.models import SegregationType
 from jobs.models import CategoryUnitPrice
 from users.serializers.skill_serializer import SkillSerializer
@@ -26,3 +26,15 @@ class SegregationTypeSerializer(ModelSerializer):
             instance.price_per_unit, many=True
         ).data
         return representation
+
+
+class SegregationTypeBasicSerializer(ModelSerializer):
+
+    price = SerializerMethodField()
+
+    def get_price(self, obj):
+        return obj.price_per_unit.first().price
+
+    class Meta:
+        model = SegregationType
+        fields = ["id", "name", "price"]
