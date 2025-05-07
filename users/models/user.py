@@ -24,7 +24,6 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         upload_to="assets/profile_pic", null=True, blank=True
     )
     date_of_birth = models.DateField(null=True, blank=True)
-    authenticated_at = models.DateTimeField(null=True, blank=True)
     last_activity = models.DateTimeField(null=True, blank=True)
     is_logged_in = models.BooleanField(default=False, blank=True)
     is_blocked = models.BooleanField(default=False)
@@ -32,7 +31,6 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         max_length=10, choices=GENDER_TYPE_CHOICES, null=True, blank=True
     )
     is_staff = models.BooleanField(default=False)
-    token = models.CharField(max_length=256, blank=True, null=True)
     status = models.CharField(
         max_length=50, choices=USER_STATUS_CHOICES, default=UserStatus.ON_BOARDED
     )
