@@ -4,6 +4,8 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from dotenv import load_dotenv
 
+from users.models.user_token import UserToken
+
 load_dotenv()
 
 JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
@@ -41,12 +43,14 @@ def authenticate_and_generate_token(user):
 
     access_token = encode_token(payload)
 
-    user.authenticated_at = now
+    UserToken.objects.create(
+        user=user,
+        token=access_token,
+        created_at=now,
+    )
+
     user.last_activity = now
     user.is_logged_in = True
-    user.token = access_token
-    user.save(
-        update_fields=["authenticated_at", "last_activity", "is_logged_in", "token"]
-    )
+    user.save(update_fields=["last_activity", "is_logged_in"])
 
     return access_token

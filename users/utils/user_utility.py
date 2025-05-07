@@ -50,10 +50,9 @@ def get_employee_or_404(phone_number):
 
 
 def get_user_from_token(request):
-    from users.models import Client, Employee, Coordinator, ServiceProvider
+    from users.models import Client, Employee, Coordinator, ServiceProvider, UserToken
 
     auth_header = request.headers.get("Authorization")
-    from users.models import Client, Employee, Coordinator, ServiceProvider
 
     if not auth_header or not auth_header.startswith("Bearer "):
         return None
@@ -61,7 +60,6 @@ def get_user_from_token(request):
     token = auth_header.split(" ")[1]
 
     try:
-        from users.models import Client, Employee, Coordinator, ServiceProvider
 
         payload = decode_token(token)
         user_id = payload.get("id")
@@ -75,7 +73,11 @@ def get_user_from_token(request):
         elif user._get_user_type() == UserTypes.SERVICE_PROVIDER:
             user = ServiceProvider.objects.get(id=user_id)
 
-        if token != user.token:
+        user_token = UserToken.objects.filter(
+            user=user, token=token, is_active=True
+        ).first()
+
+        if not user_token or token != user_token.token:
             raise ValidationError("Invalid token")
 
         return user
