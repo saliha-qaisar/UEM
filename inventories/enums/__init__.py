@@ -25,3 +25,4 @@ from .inventory_return_status import (
     InventoryReturnStatus,
     INVENTORY_RETURN_STATUS_CHOICES,
 )
+from .payment_status import PaymentStatus

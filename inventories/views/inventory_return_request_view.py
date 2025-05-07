@@ -56,8 +56,9 @@ class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
                             instance.item_assignment.status = (
                                 ItemAssignmentStatus.REQUESTED_RETURNED.value
                             )
+                            instance.item_assignment.save_with_user(request.user)
                             instance.save_with_user(request.user)
-                            # full_serializer_items = self.get_serializer(instance)
+
                             full_serializer_items = InventoryReturnRequestSerializer(
                                 instance, context={"request": request}
                             )
