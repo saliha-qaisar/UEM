@@ -25,7 +25,7 @@ class JobBasicSerializer(ModelSerializer):
     Serializer for the Job model.
     """
 
-    attachments = AttachmentSerializer(many=True, required=False)
+    media = serializers.SerializerMethodField()
     inventory_prices = SerializerMethodField()
     category = SerializerMethodField()
     sub_category = SerializerMethodField()
@@ -71,6 +71,13 @@ class JobBasicSerializer(ModelSerializer):
         ).data
 
         return representation
+
+    def get_media(self, obj):
+        from jobs.serializers import MediaSerializer
+
+        content_type = ContentType.objects.get_for_model(obj)
+        media_qs = Media.objects.filter(content_type=content_type, object_id=obj.id)
+        return MediaSerializer(media_qs, many=True).data
 
 
 class JobSerializer(ModelSerializer):

@@ -61,9 +61,7 @@ class ItemViewSet(viewsets.ModelViewSet):
                 request_data["category"] = category.id
             else:
                 raise Exception("Category is required")
-            if request.FILES.get("image", None):
 
-                request_data["image"] = request.FILES.get("image", None)
             serializer = self.get_serializer(data=request_data)
             if serializer.is_valid():
                 serializer.save()

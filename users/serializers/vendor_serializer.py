@@ -1,3 +1,5 @@
+import ast
+
 from rest_framework import serializers
 
 from users.models import Vendor
@@ -32,9 +34,7 @@ class VendorSerializer(serializers.ModelSerializer):
 
 
 class VendorRegistrationSerializer(serializers.ModelSerializer):
-    documents = serializers.ListField(
-        child=serializers.FileField(), write_only=True, required=False
-    )
+    documents = serializers.ListField(child=serializers.CharField(), write_only=True)
     uploaded_documents = VendorDocumentSerializer(
         source="documents", many=True, read_only=True
     )
