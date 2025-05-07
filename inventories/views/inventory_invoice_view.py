@@ -1,4 +1,5 @@
 from django.db import transaction
+import json
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
@@ -7,7 +8,7 @@ from rest_framework.response import Response
 from inventories.models import InventoryInvoice
 from inventories.serializers import InventoryInvoiceSerializer
 from inventories.permissions import CanPayInventoryInvoice
-from inventories.enums import InventoryRequestStatus
+from inventories.enums import InventoryRequestStatus, PaymentStatus
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums.user_actions import GeneralActions
@@ -57,36 +58,61 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
             if job_id:
                 job = get_job_or_404(int(job_id))
 
-            invoice = InventoryInvoice.objects.filter(inventory_request__job=job)
+            invoice = InventoryInvoice.objects.filter(
+                inventory_request__job=job, status=PaymentStatus.PENDING.value
+            )
             serializer = InventoryInvoiceSerializer(invoice, many=True)
             return Response(serializer.data)
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=True, methods=["patch"], url_path="pay-invoice-against-job")
+    @action(detail=False, methods=["patch"], url_path="pay-invoices-against-job")
     def pay_invoices_against_job(self, request, pk=None):
         try:
             with transaction.atomic():
                 try:
+                    invoice_ids_json = request.data.get("invoice_ids", [])
 
-                    invoice = self.get_object()
-                    if invoice.status == "Paid":
-                        raise Exception("Invoice already paid")
-                    invoice.status = "Paid"
-                    invoice.save()
-                    invoice.inventory_request.status = (
-                        InventoryRequestStatus.PENDING_ASSIGNMENT.value
+                    if not invoice_ids_json:
+                        raise Exception("Please provide a list of invoice IDs.")
+
+                    invoice_ids = json.loads(invoice_ids_json)
+                    if not invoice_ids or not isinstance(invoice_ids, list):
+                        raise Exception("Please provide a list of invoice IDs.")
+
+                    paid_invoices = []
+
+                    invoices = (
+                        self.queryset.filter(id__in=invoice_ids)
+                        .select_related("inventory_request")
+                        .prefetch_related("inventory_request__inventory_request_items")
                     )
-                    invoice.inventory_request.save()
-                    request_items = (
-                        invoice.inventory_request.inventory_request_items.all()
-                    )
-                    for item in request_items:
-                        item.status = InventoryRequestStatus.PENDING_ASSIGNMENT.value
-                        item.save()
-                    serializer = InventoryInvoiceSerializer(invoice)
-                    return Response(serializer.data)
+                    found_ids = [inv.id for inv in invoices]
+                    missing_ids = set(invoice_ids) - set(found_ids)
+                    if missing_ids:
+                        raise Exception(f"Some invoices not found: {list(missing_ids)}")
+
+                    for invoice in invoices:
+                        if invoice.status == "Paid":
+                            raise Exception(f"Invoice {invoice.id} already paid")
+                        invoice.status = "Paid"
+                        invoice.save()
+                        invoice.inventory_request.status = (
+                            InventoryRequestStatus.PENDING_ASSIGNMENT.value
+                        )
+                        invoice.inventory_request.save()
+                        request_items = (
+                            invoice.inventory_request.inventory_request_items.all()
+                        )
+                        for item in request_items:
+                            item.status = (
+                                InventoryRequestStatus.PENDING_ASSIGNMENT.value
+                            )
+                            item.save()
+
+                        paid_invoices.append(InventoryInvoiceSerializer(invoice).data)
+                    return Response(paid_invoices)
                 except Exception as e:
                     transaction.set_rollback(True)
                     err_message = clean_error_message(str(e))
