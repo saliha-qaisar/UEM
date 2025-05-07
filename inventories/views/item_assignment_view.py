@@ -1,6 +1,12 @@
-from rest_framework import viewsets, status
 from django.db import transaction
+
+from rest_framework import viewsets, status
 from rest_framework.filters import SearchFilter
+from rest_framework.response import Response
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+
+
 from inventories.enums.delivery_mode import DeliveryMode
 from inventories.enums.inventory_request_status import InventoryRequestStatus
 from inventories.enums.item_assignment_status import ItemAssignmentStatus
@@ -12,16 +18,15 @@ from inventories.models import (
 )
 from inventories.models.batch import Batch
 from inventories.models.item_instance import ItemInstance
-from rest_framework.decorators import action
+
 from inventories.serializers import (
     ItemAssignmentSerializer,
     InventoryDeliverySerializer,
 )
 from inventories.enums import ItemStatus, ItemAssignmentStatus
 from inventories.utils import validate_inventory_post_data
-from rest_framework.permissions import IsAuthenticated
+
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from rest_framework.response import Response
 from users.models.employee import Employee
 from users.utils.serializers_utility import (
     clean_error_message,
@@ -29,6 +34,7 @@ from users.utils.serializers_utility import (
 )
 from users.utils.user_utility import get_user_from_token
 from users.views.employee_view import CustomPagination
+from users.permissions import IsAdminOrSuperAdmin
 
 
 class ItemAssignmentViewSet(viewsets.ModelViewSet):
@@ -98,6 +104,10 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                                 batch = Batch.objects.filter(
                                     batch_number=batch_number
                                 ).first()
+                                if not batch:
+                                    raise Exception(
+                                        f"For item {item.name}- barcode {batch_number}: Batch not found"
+                                    )
                                 available_quantity = batch.get_available_quantity()
                                 if (
                                     requested_quantity < 0

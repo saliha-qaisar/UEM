@@ -199,6 +199,7 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "iqama_expiry_date",
             "shifts",
             "skills",
+            "addresses",
         ] + CommonUserFieldsMixin.common_fields
 
     def create(self, validated_data):
