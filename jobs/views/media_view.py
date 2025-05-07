@@ -24,23 +24,30 @@ class MediaViewSet(viewsets.ViewSet):
         """
         Generate a pre-signed OSS URL for direct file uploads.
         """
-        serializer = GenerateSignedURLSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        file_name = serializer.validated_data["file_name"]
-        content_type = serializer.validated_data["content_type"]
+        try:
+            serializer = GenerateSignedURLSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            file_name = serializer.validated_data["file_name"]
+            content_type = serializer.validated_data["content_type"]
 
-        signed_url, oss_object_key = generate_presigned_upload_url(
-            file_name, content_type
-        )
+            signed_url, oss_object_key = generate_presigned_upload_url(
+                file_name, content_type
+            )
 
-        return Response(
-            {
-                "signed_url": signed_url,
-                "oss_object_key": oss_object_key,
-                "expire_in_seconds": 3600,
-            },
-            status=status.HTTP_200_OK,
-        )
+            return Response(
+                {
+                    "signed_url": signed_url,
+                    "oss_object_key": oss_object_key,
+                    "expire_in_seconds": 3600,
+                },
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     @action(detail=False, methods=["post"], url_path="verify-upload")
     def verify_upload(self, request):
@@ -98,7 +105,6 @@ class MediaViewSet(viewsets.ViewSet):
             except Exception as e:
                 transaction.set_rollback(True)
                 err_message = clean_error_message(str(e))
-                print(str(e))
                 return Response(
                     {"error": f"{err_message}"},
                     status=status.HTTP_400_BAD_REQUEST,
