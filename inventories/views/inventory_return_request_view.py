@@ -7,7 +7,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
 
 from inventories.models import InventoryReturnRequest, ItemAssignment
-from inventories.serializers import InventoryRetuenRequestSerializer
+from inventories.serializers import InventoryReturnRequestSerializer
 from inventories.enums import InventoryReturnStatus, ItemAssignmentStatus, ItemStatus
 from inventories.filter_sets import (
     InventoryReturnRequestFilter,
@@ -17,14 +17,13 @@ from users.authentications.logged_in_authentication import UserLoggedInAuthentic
 
 from users.views.employee_view import CustomPagination
 from users.utils import clean_error_message, format_serializer_errors
-import json
 
 
 class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = InventoryReturnRequest.objects.all()
-    serializer_class = InventoryRetuenRequestSerializer
+    serializer_class = InventoryReturnRequestSerializer
     filter_backends = [InventoryReturnRequestItemSearchFilter, DjangoFilterBackend]
     filterset_class = InventoryReturnRequestFilter
 
@@ -42,7 +41,8 @@ class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
                         if item_assignment.status == ItemAssignmentStatus.USED.value:
                             raise Exception("Item is already Used.")
                         return_request = InventoryReturnRequest.objects.filter(
-                            item_assignment=item_assignment
+                            item_assignment=item_assignment,
+                            status__in=[InventoryReturnStatus.PENDING.value],
                         )
                         if return_request.exists():
                             raise Exception(
@@ -52,12 +52,18 @@ class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
                         serializer = self.get_serializer(data=request_data)
                         if serializer.is_valid():
                             instance = serializer.save()
-                            full_serializer = self.get_serializer(instance)
-                            item_assignment.status = (
+
+                            instance.item_assignment.status = (
                                 ItemAssignmentStatus.REQUESTED_RETURNED.value
                             )
-                            item_assignment.save_with_user(request.user)
-                            returned_requests.append(full_serializer.data)
+                            instance.item_assignment.save_with_user(request.user)
+                            instance.save_with_user(request.user)
+
+                            full_serializer_items = InventoryReturnRequestSerializer(
+                                instance, context={"request": request}
+                            )
+
+                            returned_requests.append(full_serializer_items.data)
 
                         else:
                             raise Exception(

@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from users.authentications import UserLoggedInAuthentication
 from users.enums import UserTypes, DeliveryWorkerSkill
 from users.models.user import BaseUser
+from users.models.user_token import UserToken
 from users.utils import get_user_from_token
 from users.enums import UserResponse
 
@@ -28,11 +29,18 @@ class UserViewSet(viewsets.ViewSet):
         user = request.user
 
         now = datetime.now(tz=timezone.utc)
-        user.authenticated_at = now - timedelta(hours=TOKEN_TIMEOUT)
 
-        user.is_logged_in = False
+        auth_header = request.headers.get("Authorization", "")
+        token_value = auth_header.replace("Bearer ", "").replace("Token ", "")
+        user_token = UserToken.objects.filter(
+            user=user, token=token_value, is_active=True
+        ).delete()
 
-        user.save(update_fields=["authenticated_at", "is_logged_in"])
+        has_active_tokens = UserToken.objects.filter(user=user, is_active=True).exists()
+        if not has_active_tokens:
+            user.is_logged_in = False
+
+            user.save(update_fields=["is_logged_in"])
 
         if hasattr(user, "phone_number"):
             cache.delete(f"otp_{user.phone_number}")

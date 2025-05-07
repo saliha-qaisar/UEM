@@ -34,11 +34,6 @@ class UserLoggedInAuthentication(BaseAuthentication):
 
         now = datetime.now(tz=timezone.utc)
 
-        if user.authenticated_at and (
-            (now - user.authenticated_at) > timedelta(hours=int(TOKEN_TIMEOUT))
-        ):
-            raise AuthenticationFailed("Authentication expired. Please log in again.")
-
         if user.last_activity and (
             (now - user.last_activity) > timedelta(hours=int(SESSION_TIMEOUT))
         ):

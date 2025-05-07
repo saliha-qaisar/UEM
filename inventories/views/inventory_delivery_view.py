@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Q
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
@@ -25,6 +26,10 @@ class InventoryDeliveryViewSet(viewsets.ModelViewSet):
     serializer_class = InventoryDeliverySerializer
     filter_backends = [SearchFilter, DjangoFilterBackend]
     filterset_class = InventoryDeliveryFilter
+    search_fields = [
+        "inventory_request__job__id",
+        "inventory_request__job__segregation_type__name",
+    ]
     pagination_class = CustomPagination
 
     @action(
@@ -45,6 +50,14 @@ class InventoryDeliveryViewSet(viewsets.ModelViewSet):
             status_filter = request.query_params.get("status")
             if status_filter:
                 deliveries = deliveries.filter(status=status_filter)
+            search_query = request.query_params.get("search")
+            if search_query:
+                deliveries = deliveries.filter(
+                    Q(inventory_request__job__id__icontains=search_query)
+                    | Q(
+                        inventory_request__job__segregation_type__name__icontains=search_query
+                    )
+                )
 
             # Paginate the queryset
             page = self.paginate_queryset(deliveries)

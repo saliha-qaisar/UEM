@@ -12,3 +12,4 @@ from .holiday import Holiday
 from .leave_type import LeaveType
 from .assigned_leave import AssignedLeave
 from .availed_leave import AvailedLeave
+from .user_token import UserToken
