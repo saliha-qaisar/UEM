@@ -27,6 +27,7 @@ from inventories.enums import ItemStatus, ItemAssignmentStatus
 from inventories.utils import validate_inventory_post_data
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.enums.user_actions import GeneralActions
 from users.models.employee import Employee
 from users.utils.serializers_utility import (
     clean_error_message,
@@ -49,6 +50,11 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
         "status",
     ]
     pagination_class = CustomPagination
+
+    def get_permissions(self):
+        if self.action in [GeneralActions.CREATE]:
+            return [IsAdminOrSuperAdmin()]
+        return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         try:

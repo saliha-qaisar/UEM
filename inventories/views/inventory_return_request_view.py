@@ -13,10 +13,13 @@ from inventories.filter_sets import (
     InventoryReturnRequestFilter,
     InventoryReturnRequestItemSearchFilter,
 )
+from inventories.permissions import CanRequestInventoryReturn
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-
+from users.permissions import IsAdminOrSuperAdmin
 from users.views.employee_view import CustomPagination
 from users.utils import clean_error_message, format_serializer_errors
+from users.enums import GeneralActions
+from users.utils import get_user_from_token
 
 
 class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
@@ -29,15 +32,33 @@ class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
 
     pagination_class = CustomPagination
 
+    def get_permissions(self):
+        if self.action in [GeneralActions.CREATE]:
+            permission_classes = [IsAuthenticated, CanRequestInventoryReturn]
+        if self.action in [
+            GeneralActions.PARTIAL_UPDATE,
+            GeneralActions.List,
+            GeneralActions.Retrieve,
+        ]:
+            permission_classes = [IsAdminOrSuperAdmin]
+        elif self.action == GeneralActions.DESTROY:
+            permission_classes = []
+        else:
+            permission_classes = [IsAuthenticated]
+        return [permission() for permission in permission_classes]
+
     def create(self, request, *args, **kwargs):
         try:
             with transaction.atomic():
                 try:
+                    user = get_user_from_token(request=request)
                     item_assignments_ids = request.data.get("item_assignments", [])
                     returned_requests = []
                     for item in item_assignments_ids:
                         request_data = {"item_assignment": item}
                         item_assignment = ItemAssignment.objects.get(id=item)
+                        if item_assignment.inventory_request.employee.id != user.id:
+                            raise Exception("You are not allowed to return this item.")
                         if item_assignment.status == ItemAssignmentStatus.USED.value:
                             raise Exception("Item is already Used.")
                         return_request = InventoryReturnRequest.objects.filter(
