@@ -1,4 +1,5 @@
 from rest_framework.exceptions import ValidationError
+
 from users.enums import UserStatus
 from users.enums.user_types import UserTypes
 from users.models import BaseUser
@@ -9,9 +10,14 @@ from users.utils.serializers_utility import clean_error_message
 
 def activate_user(user):
     if user.status != UserStatus.ACTIVE.value:
+        from jobs.utils.slot_utility import append_employee_in_associated_slots
+
         user.is_active = True
         user.status = UserStatus.ACTIVE.value
         user.save(update_fields=["status"])
+        user_type = user._get_user_type()
+        if user_type == UserTypes.EMPLOYEE or user_type == UserTypes.SERVICE_PROVIDER:
+            append_employee_in_associated_slots.delay(user.id)
 
 
 def get_user_or_404(phone_number):
