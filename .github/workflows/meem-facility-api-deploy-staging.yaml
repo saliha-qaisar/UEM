@@ -28,6 +28,7 @@ jobs:
 
       - name: Prepare SSH Key
         run: |
+          [ -d ~/.ssh ] || mkdir ~/.ssh
           echo "$SSH_PRIVATE_KEY" > private_key.pem
           chmod 600 private_key.pem
           ssh-keyscan -H "$ECS_IP" >> ~/.ssh/known_hosts
