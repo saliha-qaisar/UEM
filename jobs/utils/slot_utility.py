@@ -778,7 +778,7 @@ def append_employee_in_associated_slots(user_id, segregation_type=None):
                 target_emp.effective_date,
             )
     except Exception as e:
-        print("An error occured while updating the slots for employee", e)
+        print("An error occurred while updating the slots for employee", e)
 
 
 def pop_out_employee_from_slots(slot, employee):
@@ -807,7 +807,7 @@ def cancel_and_esclate_jobs_to_coordinator(employee, delete_jobs=None):
             job.save()
     except Exception as e:
         raise Exception(
-            f"An error occured while trying to cancel jobs from employee{employee}"
+            f"An error occurred while trying to cancel jobs from employee{employee}"
         )
 
 
@@ -858,7 +858,7 @@ def remove_employee_from_slots(employee, segregation_type=None):
 
     except Exception as e:
         raise Exception(
-            f"An error occured while trying to remove employee {employee} from slots {str(e)}"
+            f"An error occurred while trying to remove employee {employee} from slots {str(e)}"
         )
 
 
@@ -870,7 +870,7 @@ def update_slots_and_upcoming_jobs_of_offboarded_employees(user_id):
         cancel_and_esclate_jobs_to_coordinator(employee=employee)
     except Exception as e:
         print(
-            "An error occured while updatinng slots and upcoming jobs of offboarded employees",
+            "An error occurred while updating slots and upcoming jobs of offboarded employees",
             e,
         )
 
@@ -966,7 +966,7 @@ def update_slots_of_employee_according_to_shifts(emp_id):
                     job.save()
     except Exception as e:
         print(
-            "An error occured while updatinng slots and upcoming jobs of  employees if shifts are changed",
+            "An error occurred while updating slots and upcoming jobs of  employees if shifts are changed",
             e,
         )
 
@@ -1013,7 +1013,7 @@ def delete_employee_in_segregation_based_on_deleted_skills(skill_ids, employee_i
     segregation_types = get_segregations_against_skills(skill_ids)
     employee_skill_ids = set(target_emp.skills.values_list("id", flat=True))
     valid_segregations = []
-    print("Here are the before segregations", segregation_types)
+    print("Here are the before segregation", segregation_types)
     for segregation in segregation_types:
         segregation_skill_ids = set(segregation.skills.values_list("id", flat=True))
         common_skills = segregation_skill_ids.intersection(employee_skill_ids) - set(
@@ -1092,7 +1092,7 @@ def append_new_employees_in_segregations_based_upon_added_skills(all_segregation
                     )
     except Exception as e:
         raise Exception(
-            f"An error occured while addinng employees in segregations based upon skills . Error: {str(e)}"
+            f"An error occurred while adding employees in segregation based upon skills . Error: {str(e)}"
         )
 
 
@@ -1131,11 +1131,11 @@ def delete_employee_from_segregations_based_on_deleted_skills_of_segregation(
                             deleted_jobs.append({"job": jobs, "employee": emp})
 
                 print(
-                    f" For Segregation tupe {segregation_type.name} ----  Deleted employees",
+                    f" For Segregation type {segregation_type.name} ----  Deleted employees",
                     deleted_employees,
                 )
                 print(
-                    f" {segregation_type.name} ----Jobs Associated with those emplloyyes and segregations",
+                    f" {segregation_type.name} ----Jobs Associated with those employees and segregations",
                     deleted_jobs,
                 )
                 for jobs in deleted_jobs:
@@ -1150,7 +1150,7 @@ def delete_employee_from_segregations_based_on_deleted_skills_of_segregation(
 
     except Exception as e:
         raise Exception(
-            f"An error occured while adding  and deleting employees in/from segregations based upon skills, {str(e)}"
+            f"An error occurred while adding  and deleting employees in/from segregations based upon skills, {str(e)}"
         )
 
 
@@ -1168,7 +1168,7 @@ def append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_
         return "Task Executed Successfully"
     except Exception as e:
         raise Exception(
-            f"An error occured while adding  and deleting employees in/from segregations based upon skills"
+            f"An error occurred while adding  and deleting employees in/from segregations based upon skills"
         )
 
 
@@ -1227,3 +1227,55 @@ def remove_employee_from_slots_on_date(
 
     except Exception as e:
         print(f"Error removing employee from slots: {str(e)}")
+
+
+def mark_employees_available_in_slots(job_employees, date_start_time, no_of_hours):
+
+    slots = get_slots_within_range(
+        segregation_type_id=job_employees[0].job.segregation_type.id,
+        start_time=date_start_time,
+        no_of_hours=no_of_hours,
+    )
+    for slot in slots:
+        for employee in job_employees:
+            created_slot = SlotEmployee.objects.filter(
+                slot=slot, employee=employee.employee
+            ).first()
+            if created_slot:
+                created_slot.job_count = created_slot.job_count + employee.count
+                created_slot.save()
+            else:
+                SlotEmployee.objects.create(
+                    slot=slot, employee=employee.employee, job_count=employee.count
+                )
+
+            buffer_start_time = date_start_time + timedelta(hours=no_of_hours)
+            buffer_end_time = buffer_start_time + timedelta(minutes=30)
+            is_buffer_valid = is_within_shift(
+                employee.employee,
+                buffer_start_time.time(),
+                buffer_end_time.time(),
+                buffer_start_time.date(),
+            )
+            if is_buffer_valid:
+
+                buffer_slots = get_slots_within_range_for_buffer(
+                    segregation_type_id=job_employees[0].job.segregation_type.id,
+                    start_time=buffer_start_time,
+                    end_time=buffer_end_time,
+                )
+                for buffer_slot in buffer_slots:
+                    created_buffer_slot = SlotEmployee.objects.filter(
+                        slot=buffer_slot, employee=employee.employee
+                    ).first()
+                    if created_buffer_slot:
+                        created_buffer_slot.job_count = (
+                            created_buffer_slot.job_count + employee.count
+                        )
+                        created_buffer_slot.save()
+                    else:
+                        SlotEmployee.objects.create(
+                            slot=buffer_slot,
+                            employee=employee.employee,
+                            job_count=employee.count,
+                        )

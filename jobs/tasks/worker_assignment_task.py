@@ -139,9 +139,7 @@ def worker_assignment_task(job, booking):
         Employee.objects.prefetch_related(
             Prefetch(
                 "addresses",
-                queryset=Address.objects.filter(
-                    latitude__isnull=False, longitude__isnull=False
-                ),
+                queryset=Address.objects.filter(active=True),
             )
         )
         .filter(id__in=map(int, targeted_employees.keys()))
@@ -251,7 +249,7 @@ def worker_assignment_task(job, booking):
     job = Job.objects.get(id=job["id"])
     if sum(assigned_employees.values()) < number_of_employees:
         print("Not enough employees assigned")
-        task_status = "Not enough employees assigned, Esclated the job to coordinator"
+        task_status = "Not enough employees assigned, Escalated the job to coordinator"
         job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
         job.save()
     else:

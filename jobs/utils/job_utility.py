@@ -1,15 +1,11 @@
-from datetime import datetime, timezone, timedelta
 import json
+from datetime import datetime, timezone, timedelta
+
+from django.utils.timezone import now
 from django.db.models import Prefetch, Count, Q
 from rest_framework.exceptions import ValidationError
 
 
-from inventories.enums.inventory_request_status import InventoryRequestStatus
-from inventories.utils.inventory_request_util import (
-    check_item_instance_assigned_to_worker_and_job,
-    get_used_inventory_of_job,
-    get_item_instance_assigned_to_worker_and_job,
-)
 from jobs.enums import (
     JobStatus,
     JobType,
@@ -19,14 +15,18 @@ from jobs.enums import (
 )
 from jobs.constants import (
     CLIENT_VALID_STATUSES,
-    EMPLOYEE_VALID_STATUSES,
 )
+
 from jobs.models import Job, JobEmployee, Category, SegregationType
 
 from users.utils.user_utility import get_user_by_id, get_user_from_token
 from users.enums import EmployeePaymentType, UserTypes
 
+from inventories.enums.inventory_request_status import InventoryRequestStatus
 from inventories.utils import (
+    check_item_instance_assigned_to_worker_and_job,
+    get_used_inventory_of_job,
+    get_item_instance_assigned_to_worker_and_job,
     get_assigned_inventory_of_job,
     get_pending_assignment_inventory_of_job,
     get_pending_payment_inventory_of_job,
@@ -523,19 +523,35 @@ def get_job_or_404(job_id):
 
 
 def handle_client_status_update(job, new_status, cancellation_reason=None):
+    """
+    Handles the status update for the client.
+    """
     if new_status == JobStatus.CANCELLED.value:
         if job.status == JobStatus.EMPLOYEE_ARRIVING.value:
             raise Exception(JobResponse.JOB_400_INVALID_CANCEL_STATUS)
+        from .slot_utility import mark_employees_available_in_slots
 
         if cancellation_reason:
+
             job.cancellation_reason = cancellation_reason
-            JobEmployee.objects.filter(job=job).update(
-                status=EmployeeJobStatus.CANCELLED.value
-            )
             job.save(update_fields=["cancellation_reason"])
+        job.status = JobStatus.CANCELLED.value
+        job.save(update_fields=["status"])
+        JobEmployee.objects.filter(job=job).update(
+            status=EmployeeJobStatus.CANCELLED.value
+        )
+        job_employees = JobEmployee.objects.select_related("employee").filter(job=job)
+
+        job_datetime = datetime.combine(job.booking.date, job.booking.start_time)
+        job_datetime = job_datetime.replace(tzinfo=now().tzinfo)
+        cutoff_time = now() + timedelta(minutes=30)
+        if job_datetime >= cutoff_time:
+            no_of_hours = get_job_hours(job)
+            mark_employees_available_in_slots(job_employees, job_datetime, no_of_hours)
 
 
 def handle_employee_status_update(job, user, new_status, cancellation_reason):
+
     if user._get_user_type() == UserTypes.EMPLOYEE.value:
         if new_status == JobStatus.IN_PROGRESS.value:
 
@@ -550,27 +566,62 @@ def handle_employee_status_update(job, user, new_status, cancellation_reason):
                 raise Exception(JobResponse.JOB_400_INVALID_IN_PROGRESS_STATUS)
 
             job_employee = JobEmployee.objects.get(job=job, employee=user)
+
             if job_employee.status != JobStatus.EMPLOYEE_ARRIVING.value:
+
                 raise Exception(JobResponse.JOB_400_START_COMMUTE_FIRST)
+
     if new_status == EmployeeJobStatus.CANCELLED.value:
-        job_employee = JobEmployee.objects.get(job=job, employee=user)
+        job_employee = JobEmployee.objects.select_related("employee").get(
+            job=job, employee=user
+        )
+        from .slot_utility import mark_employees_available_in_slots
+
+        job_datetime = datetime.combine(job.booking.date, job.booking.start_time)
+        job_datetime = job_datetime.replace(tzinfo=now().tzinfo)
+        cutoff_time = now() + timedelta(minutes=30)
+
         if cancellation_reason == CancellationReason.NO_SHOW.value:
+
             if job_employee.status != JobStatus.EMPLOYEE_ARRIVING.value:
+
                 raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEE_CANCEL_Reason)
+
             job.status = JobStatus.CANCELLED.value
+            job_employees = JobEmployee.objects.select_related("employee").filter(
+                job=job
+            )
+
             JobEmployee.objects.filter(job=job).update(
                 status=EmployeeJobStatus.CANCELLED.value
             )
-
             job_employee.save(update_fields=["status", "cancellation_reason"])
+
             job.save(update_fields=["status"])
+
+            ###-----------POP EMPLOYEE BACK IN SLOTS IF CANCELLED A FUTURE JOB---------------------------
+
+            if job_datetime >= cutoff_time:
+                no_of_hours = get_job_hours(job)
+                mark_employees_available_in_slots(
+                    job_employees, job_datetime, no_of_hours
+                )
+
         else:
 
             job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
             job.save(update_fields=["status"])
+
+            if job_datetime >= cutoff_time:
+                no_of_hours = get_job_hours(job)
+                mark_employees_available_in_slots(
+                    [job_employee], job_datetime, no_of_hours
+                )
+
         job_employee.status = EmployeeJobStatus.CANCELLED.value
         job_employee.cancellation_reason = cancellation_reason
         job_employee.save(update_fields=["status", "cancellation_reason"])
+
         return
 
     JobEmployee.objects.filter(job=job, employee=user).update(status=new_status)

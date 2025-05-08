@@ -939,16 +939,15 @@
 						{
 							"name": "Employee Signup",
 							"protocolProfileBehavior": {
-								"disabledSystemHeaders": {
-									"content-type": true
-								}
+								"disabledSystemHeaders": {}
 							},
 							"request": {
 								"method": "POST",
 								"header": [
 									{
 										"key": "Content-Type",
-										"value": "multipart/form-data; boundary=<calculated when request is sent>"
+										"value": "multipart/form-data; boundary=<calculated when request is sent>",
+										"disabled": true
 									}
 								],
 								"body": {
@@ -3565,6 +3564,42 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "Get Valid Job Skills",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/users/skill/get-jobs-valid-skills/?page=1&name=Jugnu and Jennyt",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"skill",
+								"get-jobs-valid-skills",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "search",
+									"value": "Plu",
+									"disabled": true
+								},
+								{
+									"key": "name",
+									"value": "Jugnu and Jennyt"
+								}
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -4935,8 +4970,20 @@
 						{
 							"name": "Pay Invoices",
 							"request": {
-								"method": "GET",
-								"header": []
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "invoice_ids",
+											"value": "[34,32]",
+											"type": "text",
+											"disabled": true
+										}
+									]
+								},
+								"url": "{{base_user}}/api/inventories/inventory-invoice/pay-invoices-against-job/"
 							},
 							"response": []
 						},
@@ -5465,14 +5512,14 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"barcode\":\"CH8ui980278\",\n    \"warranty\":\"2030-09-08\"\n}",
+									"raw": "{\n    // \"barcode\":\"CH8ui980278\",\n    // \"warranty\":\"2030-09-08\",\n    \"markup\":20\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "{{base_user}}/api/inventories/batch/3/"
+								"url": "{{base_user}}/api/inventories/batch/9/"
 							},
 							"response": []
 						},

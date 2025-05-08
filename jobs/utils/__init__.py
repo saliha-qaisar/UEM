@@ -39,6 +39,7 @@ from .category_utility import (
     parse_nested_querydict,
     extract_deleted_ids,
     delete_attachments,
+    is_valid_structure,
 )
 from .segregation_utility import get_segregation_type_or_404
 from .slot_utility import (
@@ -57,4 +58,5 @@ from .slot_utility import (
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation,
     remove_employee_from_slots_on_date,
+    mark_employees_available_in_slots,
 )

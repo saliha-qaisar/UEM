@@ -1,22 +1,23 @@
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated
-
+from rest_framework.filters import SearchFilter
 from rest_framework.decorators import action
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-
-
-from users.models import Address
-from users.models.employee import Employee
-from users.serializers.address_serializer import AddressSerializer
-from users.permissions import IsAdminOrSuperAdmin
 from rest_framework.response import Response
 from rest_framework import status
-from users.utils import format_serializer_errors
 
-from users.utils.serializers_utility import clean_error_message
+from django_filters.rest_framework import DjangoFilterBackend
+
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.models import Address, Employee
+from users.serializers import AddressSerializer
+from users.permissions import IsAdminOrSuperAdmin
+from users.utils import (
+    format_serializer_errors,
+    clean_error_message,
+    get_user_from_token,
+)
 from users.views.employee_view import CustomPagination
 from users.permissions import AddressPermission
-from users.utils.user_utility import get_user_from_token
 
 
 class AddressViewSet(ModelViewSet):
@@ -24,6 +25,8 @@ class AddressViewSet(ModelViewSet):
     permission_classes = [IsAuthenticated, AddressPermission]
     queryset = Address.objects.all()
     serializer_class = AddressSerializer
+    filter_backends = [DjangoFilterBackend, SearchFilter]
+    search_fields = ["address"]
     pagination_class = CustomPagination
 
     def create(self, request, *args, **kwargs):

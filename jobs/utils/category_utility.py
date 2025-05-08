@@ -81,24 +81,56 @@ def convert_dict_to_list(dict_data):
         return dict_data
 
 
+def is_valid_structure(data):
+    if (
+        "children" not in data
+        or not isinstance(data["children"], list)
+        or not data["children"]
+    ):
+        raise Exception(
+            f"Please add at least one Sub Category under the main category.{data.get('name', 'Unknown')}"
+        )
+
+    for child in data["children"]:
+        if child["name"] == "":
+            raise Exception(
+                f"Please provide name for Sub Category '{child.get('name', 'Unknown')}'."
+            )
+        if (
+            "type" not in child
+            or not isinstance(child["type"], list)
+            or not child["type"]
+        ):
+            raise Exception(
+                f"Please add at least one Job Type under the Sub Category '{child.get('name', 'Unknown')}'."
+            )
+
+    return True
+
+
 def parse_nested_querydict(querydict):
     """Convert QueryDict into a proper nested dictionary, handling files correctly"""
-    data = defaultdict(dict)
+    try:
+        data = defaultdict(dict)
 
-    for key, value in querydict.lists():
-        if isinstance(value[0], str):
-            keys = key.replace("][", ".").replace("[", ".").replace("]", "").split(".")
-            temp = data
-            for k in keys[:-1]:
-                temp = temp.setdefault(k, {})
+        for key, value in querydict.lists():
+            if isinstance(value[0], str):
+                keys = (
+                    key.replace("][", ".").replace("[", ".").replace("]", "").split(".")
+                )
+                temp = data
+                for k in keys[:-1]:
+                    temp = temp.setdefault(k, {})
 
-            try:
-                parsed_value = json.loads(value[0])
-                temp[keys[-1]] = parsed_value
-            except (json.JSONDecodeError, TypeError):
-                temp[keys[-1]] = value[0]
+                try:
+                    parsed_value = json.loads(value[0])
+                    temp[keys[-1]] = parsed_value
+                except (json.JSONDecodeError, TypeError):
+                    temp[keys[-1]] = value[0]
 
-    return convert_dict_to_list(data)
+        return convert_dict_to_list(data)
+    except Exception:
+        return Exception("Please provide valid data structure")
 
 
 def extract_deleted_ids(current, parent):

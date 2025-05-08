@@ -1,18 +1,23 @@
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.filters import SearchFilter
 
+from django_filters.rest_framework import DjangoFilterBackend
+
+
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.constants.user import SKILL_PRIVATE_ACTIONS
 from users.models import Skill
 from users.serializers.skill_serializer import SkillSerializer
 from users.permissions import IsAdminOrSuperAdmin
-from rest_framework.response import Response
-from rest_framework import status
 from users.utils import format_serializer_errors
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter
+
+
 from users.filter_sets import SkillFilter
-from users.enums import SkillResponse
+from users.enums import SkillResponse, DeliveryWorkerSkill
 from users.utils.serializers_utility import clean_error_message
 from users.views.employee_view import CustomPagination
 
@@ -122,3 +127,23 @@ class SkillViewSet(ModelViewSet):
                 {"error": f"{SkillResponse.SKILL_400_PARTIAL_UPDATION} {err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    @action(detail=False, methods=["get"], url_path="get-jobs-valid-skills")
+    def get_jobs_valid_skills(self, request):
+        skills = Skill.objects.all().exclude(
+            name=DeliveryWorkerSkill.DELIVERY_WORKER.value
+        )
+        name = request.query_params.get("name")
+        if name:
+            skills = skills.filter(name=name)
+
+        search = request.query_params.get("search")
+        if search:
+            skills = skills.filter(name__icontains=search)
+        if request.query_params.get("page", None):
+            page = self.paginate_queryset(skills)
+            if page is not None:
+                serializer = SkillSerializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
+        serializer = SkillSerializer(skills, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)

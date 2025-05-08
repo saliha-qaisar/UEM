@@ -28,6 +28,7 @@ from jobs.utils import (
     extract_deleted_ids,
     delete_attachments,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation,
+    is_valid_structure,
 )
 from users.utils.serializers_utility import clean_error_message
 
@@ -54,6 +55,8 @@ class CategoryViewSet(ModelViewSet):
                     )
                     request_data = request.POST.copy()
                     data = parse_nested_querydict(request_data)
+                    is_valid_structure(data)
+
                     category = None
 
                     try:
@@ -184,6 +187,7 @@ class CategoryViewSet(ModelViewSet):
                     )
                     request_data = request.POST.copy()
                     data = parse_nested_querydict(request_data)
+                    is_valid_structure(data)
                     category = self.get_object()
                     serializer = CategorySerializer(instance=category)
                     parent_category = serializer.instance

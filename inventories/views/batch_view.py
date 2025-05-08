@@ -33,7 +33,11 @@ class BatchViewSet(viewsets.ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         try:
-            allowed_fields = {"barcode", "warranty"}
+            allowed_fields = {
+                "barcode",
+                "warranty",
+                "markup",
+            }
             incoming_fields = set(request.data.keys())
             disallowed = incoming_fields - allowed_fields
             if disallowed:
@@ -44,10 +48,17 @@ class BatchViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             instance = self.get_object()
-            updated_data = {
-                "batch_number": request.data.get("barcode"),
-                "warranty": request.data.get("warranty"),
-            }
+            updated_data = {}
+
+            if request.data.get("barcode") is not None:
+                updated_data["batch_number"] = request.data.get("barcode")
+
+            if request.data.get("warranty") is not None:
+                updated_data["warranty"] = request.data.get("warranty")
+
+            if request.data.get("markup") is not None:
+                updated_data["markup"] = request.data.get("markup")
+
             serializer = self.get_serializer(instance, data=updated_data, partial=True)
             if serializer.is_valid():
                 serializer.save()
