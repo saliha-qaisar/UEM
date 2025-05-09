@@ -257,6 +257,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             {
                 "id": assignment.item_instance.id,
                 "item_name": assignment.item_instance.batch.item.name,
+                "item_barcode": assignment.item_instance.batch.item.barcode,
                 "barcode": assignment.item_instance.batch.batch_number,
                 "status": assignment.status,
                 "price": assignment.inventory_request.inventory_request_items.get(
@@ -269,7 +270,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             {
                 "id": item.item.id,
                 "item_name": item.item.name,
-                "barcode": item.item.barcode,
+                "item_barcode": item.item.barcode,
                 "sale_price": item.sale_price,
                 "quantity": item.quantity,
             }
@@ -279,7 +280,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             {
                 "id": item.item.id,
                 "item_name": item.item.name,
-                "barcode": item.item.barcode,
+                "item_barcode": item.item.barcode,
                 "sale_price": item.sale_price,
                 "quantity": item.quantity,
             }
@@ -291,6 +292,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             {
                 "id": item.item_instance.id,
                 "item_name": item.item_instance.batch.item.name,
+                "item_barcode": item.item_instance.batch.item.barcode,
                 "barcode": item.item_instance.batch.batch_number,
                 "sale_price": item.item_instance.batch.item.get_price(),
             }
@@ -298,7 +300,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         ]
     inventory_logs = []
 
-    if user_type == UserTypes.COORDINATOR.value:
+    if user_type == UserTypes.COORDINATOR.value or user_type == UserTypes.ADMIN.value:
         from inventories.models import InventoryRequest, ItemAssignment
 
         inventory_requests = InventoryRequest.objects.filter(job=job)
@@ -316,6 +318,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                         inventory_item = {
                             "item_id": inventory_request_item.item.id,
                             "item_name": inventory_request_item.item.name,
+                            "item_barcode": inventory_request_item.item.barcode,
                             "status": inventory_request_item.status,
                             "barcode": None,
                             "sale_price": inventory_request_item.sale_price,
@@ -331,6 +334,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                     inventory_item = {
                         "item_id": item_assignment.item_instance.batch.item.id,
                         "item_name": item_assignment.item_instance.batch.item.name,
+                        "item_barcode": item_assignment.item_instance.batch.item.barcode,
                         "status": item_assignment.status,
                         "barcode": item_assignment.item_instance.batch.batch_number,
                         "sale_price": item_assignment.item_instance.batch.item.get_price(),
