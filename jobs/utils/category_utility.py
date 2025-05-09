@@ -82,6 +82,10 @@ def convert_dict_to_list(dict_data):
 
 
 def is_valid_structure(data):
+    if "name" not in data or data["name"] == "":
+        raise Exception(
+            f"Please provide name for Category '{data.get('name', 'Unknown')}'."
+        )
     if (
         "children" not in data
         or not isinstance(data["children"], list)
@@ -104,6 +108,47 @@ def is_valid_structure(data):
             raise Exception(
                 f"Please add at least one Job Type under the Sub Category '{child.get('name', 'Unknown')}'."
             )
+        for job_type in child["type"]:
+
+            required_fields = [
+                "job_type",
+                "name",
+                "no_of_employees",
+                "number_of_hours",
+                "price",
+                "skills",
+            ]
+            for field in required_fields:
+                if field not in job_type:
+                    raise Exception(
+                        f"Missing '{field}' in job type under Sub Category '{child.get('name', 'Unknown')}'."
+                    )
+            if (
+                not isinstance(job_type["job_type"], str)
+                or not job_type["job_type"].strip()
+            ):
+                raise Exception("Please provide a valid job_type.")
+
+            if not isinstance(job_type["name"], str) or not job_type["name"].strip():
+                raise Exception("Please provide a valid name in job type.")
+
+            if not isinstance(job_type["no_of_employees"], (str, int)):
+                raise Exception(
+                    "Invalid 'no_of_employees', should be string or integer."
+                )
+
+            if not isinstance(job_type["number_of_hours"], (str, int)):
+                raise Exception(
+                    "Invalid 'number_of_hours', should be string or integer."
+                )
+
+            if not isinstance(job_type["price"], (int, float)):
+                raise Exception("Invalid 'price', should be a number.")
+            if job_type["price"] <= 0:
+                raise Exception("Invalid 'price', should be a positive number.")
+
+            if not isinstance(job_type["skills"], list):
+                raise Exception("Invalid 'skills', should be a list.")
 
     return True
 
