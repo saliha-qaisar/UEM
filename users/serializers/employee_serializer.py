@@ -54,12 +54,13 @@ class EmployeeSerializer(serializers.Serializer):
     status = serializers.CharField(required=False)
     addresses = serializers.SerializerMethodField()
 
-    def validate_iqama_expiry_date(self, value):
-        if value and value < date.today():
+    def validate(self, attrs):
+        iqama_expiry_date = attrs.get("iqama_expiry_date")
+        if iqama_expiry_date and iqama_expiry_date < date.today():
             raise serializers.ValidationError(
-                "Iqama expiry date cannot be in the past."
+                {"iqama_expiry_date": "Iqama expiry date cannot be in the past."}
             )
-        return value
+        return attrs
 
     def get_current_designation(self, obj):
         """Returns the current designation history as a nested serialized field."""
