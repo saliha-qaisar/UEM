@@ -169,13 +169,12 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                 request, inventory_request, self
             )
 
-            # Apply filters manually
             filterset = InventoryRequestFilter(request.GET, queryset=inventory_request)
             inventory_request = filterset.qs
 
             page = self.paginate_queryset(inventory_request)
             if page is not None:
-                serializer = InventoryRequestSerializer(inventory_request, many=True)
+                serializer = InventoryRequestSerializer(page, many=True)
                 return self.get_paginated_response(serializer.data)
             serializer = InventoryRequestSerializer(inventory_request, many=True)
             return Response(serializer.data)
@@ -228,7 +227,7 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
 
             page = self.paginate_queryset(items)
             if page is not None:
-                return self.get_paginated_response(items)
+                return self.get_paginated_response(page)
 
             return Response(
                 items,

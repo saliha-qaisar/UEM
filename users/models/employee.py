@@ -188,8 +188,6 @@ class Employee(BaseUser):
                 raise ValidationError("Please Add iqama number")
             if self.iqama_expiry_date == None or self.iqama_expiry_date == "":
                 raise ValidationError("Please Add iqama expiry date")
-            validate_iqama_number(self.iqama_number)
-            validate_iqama_expiry_date(self.iqama_expiry_date)
 
         if self.effective_date == None or self.shifts == []:
             raise ValidationError("Please Add shifts in proper format")
@@ -267,6 +265,9 @@ class Employee(BaseUser):
                 )
 
         else:
+            if self.__class__.__name__ != "ServiceProvider":
+                validate_iqama_expiry_date(self.iqama_expiry_date)
+                validate_iqama_number(self.iqama_number)
             if self.designation:
                 self.designation_history = self.update_history(
                     self.designation_history, self.designation.id
@@ -281,6 +282,7 @@ class Employee(BaseUser):
                     self.effective_date.isoformat(),
                     self.shifts,
                 )
+
         try:
             effective_date = self.effective_date
 
