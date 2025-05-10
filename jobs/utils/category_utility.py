@@ -34,11 +34,8 @@ def save_attachments(media_by_child, category_lookup, user):
                     Media(
                         content_type=content_type,
                         object_id=sub_category.id,
-                        oss_object_key=media_info["oss_object_key"],
-                        media=media_info[
-                            "media_url"
-                        ],  # This can be a placeholder, since file isn't uploaded locally
-                        metadata=media_info.get("metadata", {}),
+                        oss_object_key=media_info,
+                        # metadata=media_info.get("metadata", {}),
                         upload_by=user,
                     )
                 )

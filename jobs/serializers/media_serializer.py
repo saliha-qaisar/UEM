@@ -20,6 +20,23 @@ class MediaSerializer(serializers.ModelSerializer):
         read_only_fields = ["metadata", "upload_at", "upload_by"]
 
 
+class MediaBasicSerializer(serializers.ModelSerializer):
+    media_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Media
+        fields = [
+            "id",
+            "media_url",
+            "upload_at",
+            "upload_by",
+        ]
+        read_only_fields = ["upload_at", "upload_by"]
+
+    def get_media_url(self, obj):
+        return obj.oss_object_key
+
+
 class GenerateSignedURLSerializer(serializers.Serializer):
     file_name = serializers.CharField()
     content_type = serializers.CharField()

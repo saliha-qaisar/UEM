@@ -30,7 +30,7 @@ class MediaViewSet(viewsets.ViewSet):
             file_name = serializer.validated_data["file_name"]
             content_type = serializer.validated_data["content_type"]
 
-            signed_url, oss_object_key = generate_presigned_upload_url(
+            signed_url, oss_object_key, full_url = generate_presigned_upload_url(
                 file_name, content_type
             )
 
@@ -39,6 +39,7 @@ class MediaViewSet(viewsets.ViewSet):
                     "signed_url": signed_url,
                     "oss_object_key": oss_object_key,
                     "expire_in_seconds": 3600,
+                    "full_url": full_url,
                 },
                 status=status.HTTP_200_OK,
             )

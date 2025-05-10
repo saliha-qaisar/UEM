@@ -8,12 +8,18 @@ from users.models.vendor_document import VendorDocument
 
 
 class VendorDocumentSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = VendorDocument
         fields = "__all__"
 
 
 class VendorSerializer(serializers.ModelSerializer):
+    documents = serializers.ListField(child=serializers.CharField(), write_only=True)
+    uploaded_documents = VendorDocumentSerializer(
+        source="documents", many=True, read_only=True
+    )
+
     class Meta:
         model = Vendor
         fields = [
@@ -30,7 +36,23 @@ class VendorSerializer(serializers.ModelSerializer):
             "crn",
             "iban",
             "address",
+            "documents",
+            "uploaded_documents",
         ]
+
+    def update(self, instance, validated_data):
+        documents_data = validated_data.pop("documents", [])
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+
+        if documents_data is not None:
+            instance.documents.all().delete()
+            for document in documents_data:
+                VendorDocument.objects.create(vendor=instance, document=document)
+
+        return instance
 
 
 class VendorRegistrationSerializer(serializers.ModelSerializer):

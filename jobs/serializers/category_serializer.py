@@ -62,9 +62,7 @@ class CategorySerializer(ModelSerializer):
         media_qs = Media.objects.filter(content_type=content_type, object_id=obj.id)
         return [
             {
-                "oss_object_key": media.oss_object_key,
-                "media_url": media.media.url if media.media else None,
-                "metadata": media.metadata,
+                "media_url": media.oss_object_key,
             }
             for media in media_qs
         ]

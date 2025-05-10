@@ -17,6 +17,7 @@ from jobs.utils import (
     update_slots_of_employee_according_to_shifts,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
 )
+from jobs.utils.category_utility import parse_nested_querydict
 from users.enums.leaves_types_status import LeavesTypesStatus
 from users.models.leave_type import LeaveType
 from users.permissions import (
@@ -51,20 +52,21 @@ def save_media_for_service_provider(media_urls_json, service_provider, user):
     Function to save media for a service provider
     This can be reused across create, update, and partial_update methods.
     """
+
     try:
-        media_urls = json.loads(media_urls_json)
+        if media_urls_json is None:
+            return
         content_type = ContentType.objects.get_for_model(service_provider)
 
         media_instances = [
             Media(
                 content_type=content_type,
                 object_id=service_provider.id,
-                media=os.getenv("ALI_OSS_ENDPOINT") + url,
                 oss_object_key=url,
                 upload_by=user,
                 metadata={},
             )
-            for url in media_urls
+            for url in media_urls_json
         ]
 
         Media.objects.bulk_create(media_instances)
@@ -138,8 +140,10 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 try:
                     post_data = request.POST.copy()
-                    media_urls_json = request.POST.get("media_urls")
                     validate_employee_request(post_data)
+                    data = parse_nested_querydict(post_data)
+
+                    media_urls_json = data.get("media_urls", None)
                     shifts_string = post_data["shifts"]
                     if shifts_string:
                         shifts_dict = json.loads(shifts_string)
@@ -200,6 +204,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 try:
                     post_data = request.POST.copy()
                     validate_employee_request(post_data)
+                    data = parse_nested_querydict(post_data)
+
+                    media_urls_json = data.get("media_urls", None)
                     shifts_string = post_data["shifts"]
                     post_data.pop("shifts")
                     shifts_dict = {}
@@ -212,7 +219,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
 
                     instance = self.get_object()
                     post_data["shifts"] = json.dumps(shifts_dict)
-                    media_urls_json = request.POST.get("media_urls")
+
                     previous_skill_ids = set(
                         instance.skills.values_list("id", flat=True)
                     )
@@ -304,6 +311,8 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
         try:
             shifts = []
             post_data = request.POST.copy()
+            data = parse_nested_querydict(post_data)
+            media_urls_json = data.get("media_urls", None)
             effective_date = post_data.get("effective_date", None)
             if "shifts" in post_data:
                 shifts = (
@@ -311,7 +320,6 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     if isinstance(post_data.get("shifts", []), str)
                     else post_data.get("shifts", [])
                 )
-            media_urls_json = request.POST.get("media_urls")
 
             if bool(effective_date) != bool(shifts):
                 raise ValidationError(
@@ -366,7 +374,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     )
                 if post_data.get("status", None) != UserStatus.OFF_BOARDED.value and (
                     (effective_date and post_data["shifts"])
-                    or post_data["workload_limit"]
+                    or post_data.get("workload_limit", None)
                 ):
                     set_shifts = True
 

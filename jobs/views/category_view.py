@@ -146,6 +146,7 @@ class CategoryViewSet(ModelViewSet):
                     for i, child in enumerate(data["children"]):
                         if "media" in child:
                             media_by_child[str(i)] = child["media"]
+
                     save_attachments(media_by_child, category_lookup, user)
                     category_serializer = CategorySerializer(instance=category)
 

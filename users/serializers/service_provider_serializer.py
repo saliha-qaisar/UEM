@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from rest_framework import serializers
 
 from jobs.models import Media
-from jobs.serializers import MediaSerializer
+from jobs.serializers import MediaBasicSerializer
 from users.models import ServiceProvider
 from users.serializers import EmployeeSerializer, EmployeeRegistrationSerializer
 
@@ -50,7 +50,7 @@ class ServiceProviderSerializer(EmployeeSerializer):
         media = Media.objects.filter(
             content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
         )
-        serializer = MediaSerializer(media, many=True)
+        serializer = MediaBasicSerializer(media, many=True)
         return serializer.data
 
     def update(self, instance, validated_data, partial=False):
@@ -117,5 +117,5 @@ class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
         media = Media.objects.filter(
             content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
         )
-        serializer = MediaSerializer(media, many=True)
+        serializer = MediaBasicSerializer(media, many=True)
         return serializer.data
