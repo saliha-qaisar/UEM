@@ -122,14 +122,6 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK,
         )
 
-        return Response(
-            {
-                "details": UserResponse.USER_200_LOGIN_SUCCESSFUL,
-                "data": serializer.validated_data,
-            },
-            status=status.HTTP_200_OK,
-        )
-
     @action(detail=False, methods=["post"], url_path="forgot-password-link")
     def forgot_password_link(self, request, *args, **kwargs):
         """
