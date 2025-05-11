@@ -198,6 +198,8 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "id", flat=True
     )
     from users.models.service_provider import ServiceProvider
+    from jobs.models.media import Media
+    from django.contrib.contenttypes.models import ContentType
 
     inventory_prices = get_inventory_price_against_a_job(job)
 
@@ -206,6 +208,19 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         if employee._get_user_type() == UserTypes.SERVICE_PROVIDER.value:
             service_provider = ServiceProvider.objects.get(id=employee.id)
             job.assigned_employees[i].employee = service_provider
+
+    # Fetch media files attached to the job. (For now media remains empty as creation won't store media_files atm)
+    content_type = ContentType.objects.get_for_model(job)
+    media_files = Media.objects.filter(content_type=content_type, object_id=job.id)
+
+    media_list = [
+        {
+            "media_url": media.media.url if media.media else None,
+            "oss_object_key": media.oss_object_key,
+            "metadata": media.metadata,
+        }
+        for media in media_files
+    ]
 
     job_info = {
         "job_id": job.id,
@@ -253,6 +268,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "additional_notes": job.additional_notes,
         "feedback": job.feedback,
         "rating": job.rating,
+        "media": media_list,
         "available_inventory": [
             {
                 "id": assignment.item_instance.id,

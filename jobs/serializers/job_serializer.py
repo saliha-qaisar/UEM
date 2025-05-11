@@ -1,3 +1,7 @@
+from django.contrib.contenttypes.models import ContentType
+from rest_framework import serializers
+from users.serializers import ClientSerializer, EmployeeSerializer
+from jobs.models import Job, JobEmployee, Media
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
 from jobs.utils.job_utility import get_category_hierarchy
 from users.serializers import ClientSerializer, EmployeeSerializer
@@ -5,7 +9,6 @@ from users.serializers import ClientSerializer, EmployeeSerializer
 from jobs.serializers import (
     AttachmentSerializer,
 )
-from jobs.models import Job, JobEmployee
 from inventories.utils import get_inventory_price_against_a_job
 
 
@@ -22,7 +25,7 @@ class JobBasicSerializer(ModelSerializer):
     Serializer for the Job model.
     """
 
-    attachments = AttachmentSerializer(many=True, required=False)
+    media = serializers.SerializerMethodField()
     inventory_prices = SerializerMethodField()
     category = SerializerMethodField()
     sub_category = SerializerMethodField()
@@ -69,13 +72,20 @@ class JobBasicSerializer(ModelSerializer):
 
         return representation
 
+    def get_media(self, obj):
+        from jobs.serializers import MediaSerializer
+
+        content_type = ContentType.objects.get_for_model(obj)
+        media_qs = Media.objects.filter(content_type=content_type, object_id=obj.id)
+        return MediaSerializer(media_qs, many=True).data
+
 
 class JobSerializer(ModelSerializer):
     """
     Serializer for the Job model.
     """
 
-    attachments = AttachmentSerializer(many=True, required=False)
+    media = serializers.SerializerMethodField()
     inventory_prices = SerializerMethodField()
 
     class Meta:
@@ -102,3 +112,10 @@ class JobSerializer(ModelSerializer):
         ).data
 
         return representation
+
+    def get_media(self, obj):
+        from jobs.serializers import MediaSerializer
+
+        content_type = ContentType.objects.get_for_model(obj)
+        media_qs = Media.objects.filter(content_type=content_type, object_id=obj.id)
+        return MediaSerializer(media_qs, many=True).data

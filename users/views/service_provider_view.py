@@ -1,4 +1,7 @@
+import os
 from datetime import datetime
+
+from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 import json
 from celery import chain
@@ -7,12 +10,14 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
 from rest_framework import status, viewsets
 from rest_framework.response import Response
-from jobs.models.attachment import Attachment
+
+from jobs.models import Media
 from jobs.utils import (
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
 )
+from jobs.utils.category_utility import parse_nested_querydict
 from users.enums.leaves_types_status import LeavesTypesStatus
 from users.models.leave_type import LeaveType
 from users.permissions import (
@@ -42,40 +47,48 @@ from users.filter_sets import ServiceProviderFilter
 from users.enums import UserStatus
 
 
-def save_attachments_for_service_provider(attachments_files, service_provider, user):
+def save_media_for_service_provider(media_urls_json, service_provider, user):
     """
-    Function to save attachments for a service provider
+    Function to save media for a service provider
+    This can be reused across create, update, and partial_update methods.
+    """
+
+    try:
+        if media_urls_json is None:
+            return
+        content_type = ContentType.objects.get_for_model(service_provider)
+
+        media_instances = [
+            Media(
+                content_type=content_type,
+                object_id=service_provider.id,
+                oss_object_key=url,
+                upload_by=user,
+                metadata={},
+            )
+            for url in media_urls_json
+        ]
+
+        Media.objects.bulk_create(media_instances)
+    except Exception as e:
+        print("Error saving media URLs:", e)
+        raise ValidationError("Failed to save media URLs.")
+
+
+def delete_media_of_service_provider(service_provider):
+    """
+    Function to delete media for a job category.
     This can be reused across create, update, and partial_update methods.
     """
     try:
 
-        attachments = []
-        for file in attachments_files:
-
-            attachments.append(
-                Attachment(
-                    service_provider=service_provider, media=file, upload_by=user
-                )
-            )
-
-        if attachments:
-            Attachment.objects.bulk_create(attachments)
-    except Exception as e:
-        return ValidationError(
-            f"Error Occured while trying to save attachments while Adding Attachments"
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(service_provider),
+            object_id=service_provider.id,
         )
 
-
-def delete_attachments_of_service_provider(service_provider):
-    """
-    Function to delete attachments for a job category.
-    This can be reused across create, update, and partial_update methods.
-    """
-    try:
-
-        attachments = Attachment.objects.filter(service_provider=service_provider).all()
-        for attachment in attachments:
-            attachment.delete()
+        for med in media:
+            med.delete()
 
     except Exception as e:
         return Exception(
@@ -127,8 +140,10 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 try:
                     post_data = request.POST.copy()
-                    attachments = request.FILES.getlist("attachment")
                     validate_employee_request(post_data)
+                    data = parse_nested_querydict(post_data)
+
+                    media_urls_json = data.get("media_urls", None)
                     shifts_string = post_data["shifts"]
                     if shifts_string:
                         shifts_dict = json.loads(shifts_string)
@@ -145,8 +160,8 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         )
                         create_assigned_leaves([service_provider], leaves)
                         user = get_user_from_token(request)
-                        save_attachments_for_service_provider(
-                            attachments_files=attachments,
+                        save_media_for_service_provider(
+                            media_urls_json=media_urls_json,
                             service_provider=service_provider,
                             user=user,
                         )
@@ -189,6 +204,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 try:
                     post_data = request.POST.copy()
                     validate_employee_request(post_data)
+                    data = parse_nested_querydict(post_data)
+
+                    media_urls_json = data.get("media_urls", None)
                     shifts_string = post_data["shifts"]
                     post_data.pop("shifts")
                     shifts_dict = {}
@@ -201,7 +219,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
 
                     instance = self.get_object()
                     post_data["shifts"] = json.dumps(shifts_dict)
-                    attachments = request.FILES.getlist("attachment", None)
+
                     previous_skill_ids = set(
                         instance.skills.values_list("id", flat=True)
                     )
@@ -211,12 +229,12 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         serializer.save()
                         service_provider = serializer.instance
 
-                        delete_attachments_of_service_provider(
+                        delete_media_of_service_provider(
                             service_provider=service_provider
                         )
                         user = get_user_from_token(request)
-                        save_attachments_for_service_provider(
-                            attachments_files=attachments,
+                        save_media_for_service_provider(
+                            media_urls_json=media_urls_json,
                             service_provider=service_provider,
                             user=user,
                         )
@@ -293,6 +311,8 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
         try:
             shifts = []
             post_data = request.POST.copy()
+            data = parse_nested_querydict(post_data)
+            media_urls_json = data.get("media_urls", None)
             effective_date = post_data.get("effective_date", None)
             if "shifts" in post_data:
                 shifts = (
@@ -300,7 +320,6 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     if isinstance(post_data.get("shifts", []), str)
                     else post_data.get("shifts", [])
                 )
-            attachments = request.FILES.getlist("attachment", None)
 
             if bool(effective_date) != bool(shifts):
                 raise ValidationError(
@@ -341,13 +360,11 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 serializer.update(instance, validated_data=post_data, partial=True)
                 service_provider = serializer.instance
 
-                if attachments:
-                    delete_attachments_of_service_provider(
-                        service_provider=service_provider
-                    )
+                if media_urls_json:
+                    delete_media_of_service_provider(service_provider=service_provider)
                     user = get_user_from_token(request)
-                    save_attachments_for_service_provider(
-                        attachments_files=attachments,
+                    save_media_for_service_provider(
+                        media_urls_json=media_urls_json,
                         service_provider=service_provider,
                         user=user,
                     )
@@ -357,7 +374,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     )
                 if post_data.get("status", None) != UserStatus.OFF_BOARDED.value and (
                     (effective_date and post_data["shifts"])
-                    or post_data["workload_limit"]
+                    or post_data.get("workload_limit", None)
                 ):
                     set_shifts = True
 

@@ -18,7 +18,7 @@ class ItemSerializer(serializers.ModelSerializer):
     quantity = serializers.SerializerMethodField()
     barcode = serializers.CharField(read_only=True)
     price = serializers.SerializerMethodField()
-    image = serializers.ImageField(required=False)
+    image = serializers.CharField(required=False)
 
     class Meta:
         model = Item

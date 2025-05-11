@@ -74,6 +74,7 @@ class UserViewSet(viewsets.ViewSet):
             "last_name": user.last_name,
             "status": user.status,
             "user_type": user_type,
+            "profile_picture": user.profile_picture if user.profile_picture else None,
         }
 
         if user_type == UserTypes.EMPLOYEE or user_type == UserTypes.SERVICE_PROVIDER:

@@ -29,12 +29,7 @@ class Item(Timestamp):
     minimum_markup = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
     is_consumable = models.BooleanField(default=False)
     barcode = models.CharField(max_length=50, unique=True, blank=True)
-    image = models.ImageField(
-        upload_to="item_images/",
-        null=True,
-        blank=True,
-        validators=[validate_image_format],
-    )
+    image = models.CharField(max_length=1000, blank=True, null=True)
     skill_set = models.ManyToManyField(Skill, blank=True)
 
     class Meta:

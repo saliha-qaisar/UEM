@@ -1,12 +1,9 @@
+from django.contrib.contenttypes.models import ContentType
 from rest_framework.serializers import ModelSerializer
 from rest_framework import serializers
-from jobs.models.attachment import Attachment
 from jobs.models.segregation_type import SegregationType
-from jobs.serializers import (
-    AttachmentSerializer,
-    CategoryTypeSerializer,
-)
-from jobs.models import Category
+from jobs.serializers import CategoryTypeSerializer
+from jobs.models import Category, Media
 from jobs.serializers.seggregationn_type_serializer import SegregationTypeSerializer
 
 
@@ -15,7 +12,7 @@ class CategorySerializer(ModelSerializer):
     Serializer for the Job model.
     """
 
-    attachments = serializers.SerializerMethodField()
+    media = serializers.SerializerMethodField()
     segregation_types = serializers.SerializerMethodField()
     children = serializers.SerializerMethodField()
 
@@ -26,7 +23,7 @@ class CategorySerializer(ModelSerializer):
             "name",
             "description",
             "segregation_types",
-            "attachments",
+            "media",
             "category_type",
             "parent_category",
             "is_active",
@@ -52,16 +49,23 @@ class CategorySerializer(ModelSerializer):
         serializer = CategorySerializer(children, many=True)
         return serializer.data
 
-    def get_attachments(self, obj):
+    def get_media(self, obj):
+        from jobs.models.media import Media
+
         """
         This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
         It fetches all attachments for a category and append it to that category in segregation_types field.
         attachments don't exist on Model Level.
 
         """
-        attachments = Attachment.objects.filter(category=obj)  #
-        serializer = AttachmentSerializer(attachments, many=True)
-        return serializer.data
+        content_type = ContentType.objects.get_for_model(Category)
+        media_qs = Media.objects.filter(content_type=content_type, object_id=obj.id)
+        return [
+            {
+                "media_url": media.oss_object_key,
+            }
+            for media in media_qs
+        ]
 
     def get_segregation_types(self, obj):
         """

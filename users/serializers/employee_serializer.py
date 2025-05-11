@@ -48,7 +48,7 @@ class EmployeeSerializer(serializers.Serializer):
     first_name = serializers.CharField(required=True)
     last_name = serializers.CharField(required=True)
     phone_number = serializers.CharField(required=True)
-    profile_picture = serializers.ImageField(required=False, allow_null=True)
+    profile_picture = serializers.CharField(required=False, allow_null=True)
     date_of_birth = serializers.DateField(required=False)
     gender = serializers.CharField(required=False)
     status = serializers.CharField(required=False)
@@ -206,6 +206,7 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data["username"] = validated_data["phone_number"]
         skills = json.loads(validated_data.pop("skills"))
+
         employee = Employee.objects.create_employee(**validated_data)
         employee.skills.set(skills)
         return employee

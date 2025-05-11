@@ -176,9 +176,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                     effective_date = post_data["effective_date"]
                     effective_date = datetime.strptime(effective_date, "%Y-%m-%d")
-                    post_data["profile_picture"] = request.FILES.get(
-                        "profile_picture", None
-                    )
+
                     post_data["shifts"] = json.dumps(shifts_dict)
 
                     serializer = EmployeeRegistrationSerializer(data=post_data)
@@ -248,7 +246,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             previous_skill_ids = set(instance.skills.values_list("id", flat=True))
 
             post_data["shifts"] = json.dumps(shifts_dict)
-            post_data["profile_picture"] = request.FILES.get("profile_picture", None)
             serializer = EmployeeSerializer(instance, data=post_data)
             if serializer.is_valid():
                 serializer.save()
@@ -306,9 +303,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     else post_data.get("shifts", [])
                 )
 
-            profile_pic = request.FILES.get("profile_picture", None)
-            if profile_pic != None:
-                post_data["profile_picture"] = profile_pic
             if bool(effective_date) != bool(shifts):
                 raise ValidationError(
                     "Effective date and shifts must be provided together."

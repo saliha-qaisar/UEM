@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "ae67ba2f-eb97-4d17-bdda-a00d832270db",
+		"_postman_id": "5fa359b1-7e2a-425f-bd66-89e2d8e356fa",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -469,7 +469,7 @@
 												},
 												{
 													"key": "phone_number",
-													"value": "+923098685004",
+													"value": "+923098685103",
 													"type": "text"
 												},
 												{
@@ -479,7 +479,7 @@
 												},
 												{
 													"key": "first_name",
-													"value": "Kamran",
+													"value": "Kamran-44d",
 													"type": "text"
 												},
 												{
@@ -494,7 +494,7 @@
 												},
 												{
 													"key": "effective_date",
-													"value": "2025-03-21",
+													"value": "2025-05-21",
 													"type": "text"
 												},
 												{
@@ -504,7 +504,7 @@
 												},
 												{
 													"key": "skills",
-													"value": "[1,3,4]",
+													"value": "[1,3]",
 													"type": "text"
 												},
 												{
@@ -524,44 +524,33 @@
 												},
 												{
 													"key": "company_name",
-													"value": "Meem Facility-api-2",
+													"value": "Meem Facility-api-84d",
 													"type": "text"
 												},
 												{
 													"key": "vat_number",
-													"value": "Ch19802",
+													"value": "Ch19805334d",
 													"type": "text"
 												},
 												{
 													"key": "iban_number",
-													"value": "Ch19802",
+													"value": "Ch1980334d",
 													"type": "text"
 												},
 												{
 													"key": "company_registration_number",
-													"value": "Ch19802",
+													"value": "Ch1980534d",
 													"type": "text"
 												},
 												{
-													"key": "attachment",
-													"type": "file",
-													"src": [
-														"/Users/dev/Downloads/Apple-Pay-Merchant-Integration-Guide.pdf",
-														"/Users/dev/Downloads/August.jpg",
-														"/Users/dev/Downloads/CAR.jpg"
-													]
+													"key": "media_urls[0]",
+													"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+													"type": "text"
 												},
 												{
-													"key": "attachment",
-													"type": "file",
-													"src": "/Users/dev/Downloads/BMW.jpg",
-													"disabled": true
-												},
-												{
-													"key": "attachment",
-													"type": "file",
-													"src": "/Users/dev/Downloads/20241024_000617.jpg",
-													"disabled": true
+													"key": "media_urls[1]",
+													"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+													"type": "text"
 												}
 											]
 										},
@@ -900,7 +889,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923094147421\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923094147420\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -960,7 +949,7 @@
 										},
 										{
 											"key": "phone_number",
-											"value": "+923094147406",
+											"value": "+923094147428",
 											"type": "text"
 										},
 										{
@@ -970,7 +959,7 @@
 										},
 										{
 											"key": "first_name",
-											"value": "John",
+											"value": "Checker bravo",
 											"type": "text"
 										},
 										{
@@ -985,7 +974,7 @@
 										},
 										{
 											"key": "effective_date",
-											"value": "2025-03-25",
+											"value": "2025-05-11",
 											"type": "text"
 										},
 										{
@@ -997,11 +986,12 @@
 										{
 											"key": "reporting_to",
 											"value": "",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "skills",
-											"value": "[1]",
+											"value": "[1,2,3]",
 											"type": "text"
 										},
 										{
@@ -1024,12 +1014,12 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "1091091109",
+											"value": "10910911109100",
 											"type": "text"
 										},
 										{
 											"key": "iqama_expiry_date",
-											"value": "2029-09-10",
+											"value": "2024-09-10",
 											"type": "text"
 										},
 										{
@@ -1052,12 +1042,13 @@
 										{
 											"key": "payment_type_additional_pay",
 											"value": "",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "profile_picture",
-											"type": "file",
-											"src": "/Users/dev/Downloads/20241024_000617.jpg"
+											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+											"type": "text"
 										}
 									]
 								},
@@ -1558,12 +1549,12 @@
 									"formdata": [
 										{
 											"key": "email",
-											"value": "meem_facility_1@gmail.com",
+											"value": "sssss@gmail.com",
 											"type": "text"
 										},
 										{
 											"key": "first_name",
-											"value": "Badar_1",
+											"value": "Badar_1hdjjdsss",
 											"type": "text"
 										},
 										{
@@ -1573,7 +1564,7 @@
 										},
 										{
 											"key": "phone_number",
-											"value": "+923008080823",
+											"value": "+923008080822",
 											"type": "text"
 										},
 										{
@@ -1593,39 +1584,37 @@
 										},
 										{
 											"key": "company_name",
-											"value": "MeemFacility_1",
+											"value": "MeemFacility_193322",
 											"type": "text"
 										},
 										{
 											"key": "vat_number",
-											"value": "PK782999201",
+											"value": "PK782999201322",
 											"type": "text"
 										},
 										{
 											"key": "crn",
-											"value": "PK782999201",
+											"value": "PK782999201322",
 											"type": "text"
 										},
 										{
 											"key": "iban",
-											"value": "PK782999201",
+											"value": "PK782999201222",
 											"type": "text"
 										},
 										{
 											"key": "documents",
-											"type": "file",
-											"src": [],
-											"disabled": true
+											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/documents/7c23ce54-03c9-4942-8228-68bf8c0cae54.txt",
+											"type": "text"
 										},
 										{
 											"key": "documents",
-											"type": "file",
-											"src": [],
-											"disabled": true
+											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/documents/7c23ce54-03c9-4942-8228-68bf8c0cae54.txt",
+											"type": "text"
 										},
 										{
 											"key": "address",
-											"value": "Riyadh",
+											"value": "Riyadhddd",
 											"type": "text"
 										}
 									]
@@ -1720,13 +1709,24 @@
 									"mode": "formdata",
 									"formdata": [
 										{
-											"key": "first_nam",
-											"value": "vendorupdated@gmail.com",
+											"key": "first_name",
+											"value": "Chehee@gmail.com",
 											"type": "text"
+										},
+										{
+											"key": "documents",
+											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/documents/7c23ce54-03c9-4942-8228-68bf8c0cae54.txt",
+											"type": "text"
+										},
+										{
+											"key": "documents",
+											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/documents/7c23ce54-03c9-4942-8228-68bf8c0cae54.txt",
+											"type": "text",
+											"disabled": true
 										}
 									]
 								},
-								"url": "{{base_user}}/api/users/vendor/51/"
+								"url": "{{base_user}}/api/users/vendor/46/"
 							},
 							"response": []
 						}
@@ -1771,17 +1771,17 @@
 									"formdata": [
 										{
 											"key": "address",
-											"value": "Mughal Pura Bus Stop, Faisalabad Division, Lahore Sheikhupura Faisalabad Road, Faisalabad City Tehsil 38700, Pakistan",
+											"value": "Ibn Sanein, Riyadh 12251, Saudi Arabia",
 											"type": "text"
 										},
 										{
 											"key": "latitude",
-											"value": "31.4511339",
+											"value": "24.7132",
 											"type": "text"
 										},
 										{
 											"key": "longitude",
-											"value": "73.1108259",
+											"value": "46.678",
 											"type": "text"
 										},
 										{
@@ -1791,7 +1791,7 @@
 										},
 										{
 											"key": "user",
-											"value": "21",
+											"value": "94",
 											"type": "text"
 										}
 									]
@@ -1896,12 +1896,12 @@
 						"auth": {
 							"type": "bearer",
 							"bearer": {
-								"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTIsImV4cCI6MjUzMDM1MDU2OSwicGhvbmVfbnVtYmVyIjoiKzkyMzE2NDY4NjY0MSJ9.Zg1er20TlPey_Yqm38GCnl6htF7F9jQ9t3ytpoFiYKM"
+								"token": "{{auth_token}}"
 							}
 						},
 						"method": "POST",
 						"header": [],
-						"url": "http://localhost:8000/api/users/logout/"
+						"url": "{{base_user}}/api/users/logout/"
 					},
 					"response": []
 				},
@@ -2324,7 +2324,8 @@
 							{
 								"key": "Content-Type",
 								"value": "multipart/form-data",
-								"type": "text"
+								"type": "text",
+								"disabled": true
 							},
 							{
 								"key": "Authorization",
@@ -2377,7 +2378,7 @@
 								},
 								{
 									"key": "client",
-									"value": "3",
+									"value": "51",
 									"type": "text"
 								},
 								{
@@ -2393,22 +2394,22 @@
 								},
 								{
 									"key": "scheduled_time",
-									"value": "1743179400000",
+									"value": "1746736200000",
 									"type": "text"
 								},
 								{
 									"key": "address",
-									"value": "Allama Iqbal, Town,Lahore,Pakistan",
+									"value": "AL QURESHI,SAUDI ARABIA",
 									"type": "text"
 								},
 								{
 									"key": "latitude",
-									"value": "31.5107859",
+									"value": "24.7132595",
 									"type": "text"
 								},
 								{
 									"key": "longitude",
-									"value": "74.2880069",
+									"value": "46.6796064",
 									"type": "text"
 								},
 								{
@@ -3022,7 +3023,8 @@
 					"name": "Search job fields",
 					"request": {
 						"method": "GET",
-						"header": []
+						"header": [],
+						"url": ""
 					},
 					"response": []
 				},
@@ -3651,12 +3653,12 @@
 							"formdata": [
 								{
 									"key": "name",
-									"value": "Electrical Services",
+									"value": "Cheeni",
 									"type": "text"
 								},
 								{
 									"key": "children[0][name]",
-									"value": "CCTV",
+									"value": "CHHEEoo",
 									"type": "text"
 								},
 								{
@@ -3666,7 +3668,7 @@
 								},
 								{
 									"key": "children[0][type][0][name]",
-									"value": "Toilet Pot Blockage",
+									"value": "dddd Blockage",
 									"type": "text"
 								},
 								{
@@ -3676,7 +3678,7 @@
 								},
 								{
 									"key": "children[0][type][0][price]",
-									"value": "10",
+									"value": "100",
 									"type": "text"
 								},
 								{
@@ -3694,44 +3696,56 @@
 								{
 									"key": "children[0][type][1][name]",
 									"value": "Washbasin/Sewer Unclogging",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[0][type][1][job_type]",
 									"value": "Hourly",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[0][type][1][price]",
 									"value": "15",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[0][type][0][skills]",
-									"value": "[2,5,4]",
+									"value": "[1,2,3]",
 									"type": "text"
 								},
 								{
 									"key": "children[0][type][1][skills]",
-									"value": "[1,5]",
+									"value": "[1,2]",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "children[0][media][0]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
 									"type": "text"
 								},
 								{
-									"key": "children[0][images][0]",
-									"type": "file",
-									"src": [],
-									"disabled": true
+									"key": "children[0][media][1]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
 								},
 								{
-									"key": "children[0][images][1]",
-									"type": "file",
-									"src": "/Users/dev/Downloads/August.jpg",
-									"disabled": true
+									"key": "children[0][media][2]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "children[1][media][0]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
 								},
 								{
 									"key": "children[1][images][0]",
-									"type": "file",
-									"src": "/Users/dev/Downloads/BMW.jpg",
+									"value": "",
+									"type": "text",
 									"disabled": true
 								},
 								{
@@ -3743,62 +3757,62 @@
 								{
 									"key": "children[1][name]",
 									"value": "New Added -sub-2",
-									"type": "text",
-									"disabled": true
+									"type": "text"
 								},
 								{
 									"key": "children[1][description]",
 									"value": "jsjjskks",
-									"type": "text",
-									"disabled": true
+									"type": "text"
 								},
 								{
-									"key": "children[0][type][2][name]",
+									"key": "children[1][type][0][name]",
 									"value": "drain Cleaning",
 									"type": "text"
 								},
 								{
 									"key": "children[1][type][0][job_type]",
 									"value": "Hourly",
-									"type": "text",
-									"disabled": true
+									"type": "text"
 								},
 								{
 									"key": "children[1][type][0][price]",
 									"value": "99",
-									"type": "text",
-									"disabled": true
+									"type": "text"
 								},
 								{
 									"key": "children[1][type][0][skills]",
 									"value": "[2]",
-									"type": "text",
-									"disabled": true
+									"type": "text"
 								},
 								{
 									"key": "children[0][type][2][job_type]",
 									"value": "Fixed",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[0][type][2][price]",
 									"value": "20",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[0][type][2][skills]",
 									"value": "[5,4]",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[0][type][2][number_of_hours]",
 									"value": "1",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "children[0][type][2][no_of_employees]",
 									"value": "1",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								}
 							]
 						},
@@ -3957,7 +3971,7 @@
 									"type": "text"
 								},
 								{
-									"key": "children[1][images][0]",
+									"key": "children[1][media][0]",
 									"type": "file",
 									"src": "/Users/dev/Desktop/child-1-0.png"
 								},
@@ -3968,7 +3982,7 @@
 									"disabled": true
 								},
 								{
-									"key": "children[0][images][0]",
+									"key": "children[0][media][0]",
 									"type": "file",
 									"src": "/Users/dev/Desktop/child-0-0.png"
 								}
@@ -4484,7 +4498,7 @@
 								"method": "GET",
 								"header": [],
 								"url": {
-									"raw": "{{base_user}}/api/inventories/item-assignment/get-unused-item-of-worker/?employee_id=15&page=1",
+									"raw": "{{base_user}}/api/inventories/item-assignment/get-unused-item-of-worker/?employee_id=10&page=1",
 									"host": [
 										"{{base_user}}"
 									],
@@ -4498,7 +4512,7 @@
 									"query": [
 										{
 											"key": "employee_id",
-											"value": "15"
+											"value": "10"
 										},
 										{
 											"key": "page",
@@ -4932,7 +4946,8 @@
 							"name": "Get Invoice against job for client",
 							"request": {
 								"method": "GET",
-								"header": []
+								"header": [],
+								"url": ""
 							},
 							"response": []
 						},
@@ -5893,7 +5908,8 @@
 					"name": "Assigned Leaves of Employees",
 					"request": {
 						"method": "GET",
-						"header": []
+						"header": [],
+						"url": ""
 					},
 					"response": []
 				}
@@ -5970,7 +5986,8 @@
 					"name": "Get pending leaves for coordinator",
 					"request": {
 						"method": "GET",
-						"header": []
+						"header": [],
+						"url": ""
 					},
 					"response": []
 				},
@@ -5978,7 +5995,8 @@
 					"name": "Approve or reject Leave",
 					"request": {
 						"method": "GET",
-						"header": []
+						"header": [],
+						"url": ""
 					},
 					"response": []
 				}
@@ -6082,7 +6100,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"item_assignments\":[40]\n}",
+							"raw": "{\n    \"item_assignments\":[49]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -6099,7 +6117,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/inventories/inventory-return-request/?page=1&search=PVS",
+							"raw": "{{base_user}}/api/inventories/inventory-return-request/?page=1",
 							"host": [
 								"{{base_user}}"
 							],
@@ -6113,10 +6131,6 @@
 								{
 									"key": "page",
 									"value": "1"
-								},
-								{
-									"key": "search",
-									"value": "PVS"
 								},
 								{
 									"key": "barcode",
@@ -6150,14 +6164,14 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"status\":\"Received\"\n}",
+							"raw": "{\n    \"status\":\"Not Received\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
 								}
 							}
 						},
-						"url": "{{base_user}}/api/inventories/inventory-return-request/7/"
+						"url": "{{base_user}}/api/inventories/inventory-return-request/20/"
 					},
 					"response": []
 				},
@@ -6165,7 +6179,61 @@
 					"name": "New Request",
 					"request": {
 						"method": "GET",
-						"header": []
+						"header": [],
+						"url": ""
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "File Upload",
+			"item": [
+				{
+					"name": "Generate Signed URL",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTMsImV4cCI6MjUzODQzOTgwNywicGhvbmVfbnVtYmVyIjoiKzkyMzA5ODc4OTgwMCJ9.l-EZDOHHUL6QGbmwaeIn-VpGCTuhNsF0k6PngyQlKD8"
+							}
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"file_name\": \"example.png\",\n  \"content_type\": \"image/png\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "localhost:8080/api/jobs/media/generate-signed-url/"
+					},
+					"response": []
+				},
+				{
+					"name": "Verify Media Upload",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTMsImV4cCI6MjUzODQzOTgwNywicGhvbmVfbnVtYmVyIjoiKzkyMzA5ODc4OTgwMCJ9.l-EZDOHHUL6QGbmwaeIn-VpGCTuhNsF0k6PngyQlKD8"
+							}
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"oss_object_key\": \"meem-facility/attachments/fc720e2e-33b4-45a6-8321-e52ec5484589.png\",\n  \"object_id\": 1,\n  \"content_type\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "localhost:8080/api/jobs/media/verify-upload/"
 					},
 					"response": []
 				}
@@ -6208,7 +6276,7 @@
 		},
 		{
 			"key": "base_user",
-			"value": "http://localhost:8000",
+			"value": "http://8.213.38.193",
 			"type": "string"
 		}
 	]
