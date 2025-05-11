@@ -6,7 +6,6 @@ from django.db import transaction
 from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
@@ -103,7 +102,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             serializer.is_valid(raise_exception=True)
         except ValidationError:
             return Response(
-                {"error": UserResponse.USER_401_UNAUTHORIZED},
+                {"error": UserResponse.USER_400_BAD_REQUEST},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         except Exception as e:
@@ -114,14 +113,6 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        return Response(
-            {
-                "details": UserResponse.USER_200_LOGIN_SUCCESSFUL,
-                "data": serializer.validated_data,
-            },
-            status=status.HTTP_200_OK,
-        )
-
         return Response(
             {
                 "details": UserResponse.USER_200_LOGIN_SUCCESSFUL,
