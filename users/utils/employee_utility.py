@@ -11,4 +11,4 @@ def get_employee_or_service_provider(employee_id):
             target_emp = ServiceProvider.objects.get(id=employee_id)
         return target_emp
     except Exception as e:
-        return Exception("Invalid employee id")
+        return Exception("Invalid employee or service provider ID.")
