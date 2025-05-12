@@ -106,6 +106,7 @@ class ItemViewSet(viewsets.ModelViewSet):
             items = (
                 Item.objects.filter(skill_set__in=job_skills).distinct().order_by("id")
             )
+            items = [item for item in items if item.get_available_quantity() != 0]
 
             if search_query:
                 batch_quantity_subquery = (

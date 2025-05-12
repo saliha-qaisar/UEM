@@ -39,7 +39,7 @@ def get_jobs_by_type(job_sub_category_type_id):
     Helper function to retrieve jobs based on Seggregation type.
     """
     return (
-        Job.objects.filter(Segregation_type__id=job_sub_category_type_id)
+        Job.objects.filter(segregation_type__id=job_sub_category_type_id)
         .exclude(status__in=[JobStatus.COMPLETED.value, JobStatus.CANCELLED.value])
         .distinct()
     )
@@ -50,7 +50,7 @@ def get_jobs_against_sub_category(job_sub_category_type_id):
     Helper function to retrieve jobs based on Sub Category Type id.
     """
     return (
-        Job.objects.filter(Segregation_type__category__id=job_sub_category_type_id)
+        Job.objects.filter(segregation_type__category__id=job_sub_category_type_id)
         .exclude(status__in=[JobStatus.COMPLETED.value, JobStatus.CANCELLED.value])
         .distinct()
     )
@@ -62,7 +62,7 @@ def get_jobs_against_category(job_category_type_id):
     """
     return (
         Job.objects.filter(
-            Segregation_type__category__parent_category__id=job_category_type_id
+            segregation_type__category__parent_category__id=job_category_type_id
         )
         .exclude(status__in=[JobStatus.COMPLETED.value, JobStatus.CANCELLED.value])
         .distinct()
@@ -190,13 +190,24 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     pending_assignment_items = get_pending_assignment_inventory_of_job(job)
     used_inventory_item = get_used_inventory_of_job(job)
 
-    seegregation_object["name"] = job.segregation_type.name
-    seegregation_object["type"] = job.segregation_type.job_type
-    seegregation_object["no_of_employees"] = job.segregation_type.no_of_employees
-    seegregation_object["no_of_hours"] = job.segregation_type.no_of_hours
-    seegregation_object["skills"] = job.segregation_type.skills.values_list(
-        "id", flat=True
+    seegregation_object["name"] = (
+        job.segregation_type.name if job.segregation_type else None
     )
+    seegregation_object["type"] = (
+        job.segregation_type.job_type if job.segregation_type else None
+    )
+    seegregation_object["no_of_employees"] = (
+        job.segregation_type.no_of_employees if job.segregation_type else None
+    )
+    seegregation_object["no_of_hours"] = (
+        job.segregation_type.no_of_hours if job.segregation_type else None
+    )
+    seegregation_object["skills"] = (
+        job.segregation_type.skills.values_list("id", flat=True)
+        if job.segregation_type
+        else None
+    )
+
     from users.models.service_provider import ServiceProvider
     from jobs.models.media import Media
     from django.contrib.contenttypes.models import ContentType
@@ -240,7 +251,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "start_time": (job.booking.start_time if hasattr(job, "booking") else None),
         "employee_count": job.employees.count(),
         "earnings": (earning if job.status == JobStatus.COMPLETED.value else None),
-        "estimated_complete_time": get_job_hours(job),
+        "estimated_complete_time": get_job_hours(job) if job.segregation_type else None,
         "prev_job": job.prev_job.id if job.prev_job else None,
         "employees": [
             {
@@ -273,6 +284,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             {
                 "id": assignment.item_instance.id,
                 "item_name": assignment.item_instance.batch.item.name,
+                "image": assignment.item_instance.batch.item.image,
                 "item_barcode": assignment.item_instance.batch.item.barcode,
                 "barcode": assignment.item_instance.batch.batch_number,
                 "status": assignment.status,
@@ -287,6 +299,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 "id": item.item.id,
                 "item_name": item.item.name,
                 "item_barcode": item.item.barcode,
+                "image": item.item.image,
                 "sale_price": item.sale_price,
                 "quantity": item.quantity,
             }
@@ -297,6 +310,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 "id": item.item.id,
                 "item_name": item.item.name,
                 "item_barcode": item.item.barcode,
+                "image": item.item.image,
                 "sale_price": item.sale_price,
                 "quantity": item.quantity,
             }
@@ -309,6 +323,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 "id": item.item_instance.id,
                 "item_name": item.item_instance.batch.item.name,
                 "item_barcode": item.item_instance.batch.item.barcode,
+                "image": item.item_instance.batch.item.image,
                 "barcode": item.item_instance.batch.batch_number,
                 "sale_price": item.item_instance.batch.item.get_price(),
             }
@@ -335,6 +350,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                             "item_id": inventory_request_item.item.id,
                             "item_name": inventory_request_item.item.name,
                             "item_barcode": inventory_request_item.item.barcode,
+                            "image": inventory_request_item.item.image,
                             "status": inventory_request_item.status,
                             "barcode": None,
                             "sale_price": inventory_request_item.sale_price,
@@ -351,6 +367,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                         "item_id": item_assignment.item_instance.batch.item.id,
                         "item_name": item_assignment.item_instance.batch.item.name,
                         "item_barcode": item_assignment.item_instance.batch.item.barcode,
+                        "image": item_assignment.item_instance.batch.item.image,
                         "status": item_assignment.status,
                         "barcode": item_assignment.item_instance.batch.batch_number,
                         "sale_price": item_assignment.item_instance.batch.item.get_price(),
