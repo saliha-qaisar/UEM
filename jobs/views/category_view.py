@@ -20,7 +20,7 @@ from users.utils import format_serializer_errors, get_user_from_token
 from jobs.enums import JobType, CategoryTypes, CategoryResponse
 from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
 from jobs.serializers import CategorySerializer, SegregationTypeSerializer
-
+import copy
 
 from jobs.utils import (
     get_jobs_against_category,
@@ -391,8 +391,25 @@ class CategoryViewSet(ModelViewSet):
                             lambda: create_slots.delay(created_segregation)
                         )
                     if len(all_updated_segregations_with_skills) > 0:
+                        # segregation_ids = [item['segregation_id'] for item in all_updated_segregations_with_skills]
+                        safe_data_for_celery = []
+                        for item in all_updated_segregations_with_skills:
+                            safe_item = copy.deepcopy(item)
+                            safe_item["previous_skills"] = list(
+                                safe_item["previous_skills"]
+                            )
+                            safe_item["current_skills"] = list(
+                                safe_item["current_skills"]
+                            )
+                            safe_item["new_skills"] = list(safe_item["new_skills"])
+                            safe_item["deleted_skills"] = list(
+                                safe_item["deleted_skills"]
+                            )
+
+                            safe_data_for_celery.append(safe_item)
+
                         append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation.delay(
-                            all_updated_segregations_with_skills
+                            safe_data_for_celery
                         )
 
                     return Response(
