@@ -237,8 +237,8 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "job_id": job.id,
         "category": category_hierarchy[1] if category_hierarchy else None,
         "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
-        "price": job.price if job.price else None,
-        "inventory_price": inventory_prices,
+        "price": job.price if job.price else 0.0,
+        "inventory_price": inventory_prices if inventory_prices else 0.0,
         "job_type": seegregation_object,
         "address": job.address,
         "latitude": job.latitude,
@@ -312,7 +312,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 "item_name": item.item.name,
                 "item_barcode": item.item.barcode,
                 "image": item.item.image,
-                "sale_price": item.sale_price,
+                "sale_price": item.sale_price if item.sale_price else 0.0,
                 "quantity": item.quantity,
             }
             for item in pending_assignment_items
@@ -354,7 +354,11 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                             "image": inventory_request_item.item.image,
                             "status": inventory_request_item.status,
                             "barcode": None,
-                            "sale_price": inventory_request_item.sale_price,
+                            "sale_price": (
+                                inventory_request_item.sale_price
+                                if inventory_request_item.sale_price
+                                else 0.0
+                            ),
                             "worker_assigned_id": None,
                             "worker_assigned_name": None,
                         }

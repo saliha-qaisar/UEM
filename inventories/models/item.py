@@ -79,4 +79,4 @@ class Item(Timestamp):
         purchase_price = self.batches.first().purchase_price
         markup = self.batches.first().markup
         sale_price = purchase_price * (markup / 100) + purchase_price
-        return sale_price
+        return sale_price if sale_price else 0.0
