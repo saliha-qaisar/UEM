@@ -235,6 +235,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             shifts_string = post_data["shifts"]
             post_data.pop("shifts")
             shifts_dict = {}
+            if post_data["profile_picture"] == "":
+                post_data["profile_picture"] = None
 
             if shifts_string:
                 shifts_dict = json.loads(shifts_string)
@@ -302,6 +304,12 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     if isinstance(post_data.get("shifts", []), str)
                     else post_data.get("shifts", [])
                 )
+
+            if (
+                "profile_picture" in post_data
+                and post_data.get("profile_picture", None) == ""
+            ):
+                post_data["profile_picture"] = None
 
             if bool(effective_date) != bool(shifts):
                 raise ValidationError(

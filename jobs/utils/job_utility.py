@@ -265,6 +265,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                     == UserTypes.SERVICE_PROVIDER.value
                     else None
                 ),
+                "profile_picture": employee.employee.profile_picture,
                 "Count": employee.count,
                 "Status": (employee.status),
                 "Cancellation_Reason": employee.cancellation_reason,
