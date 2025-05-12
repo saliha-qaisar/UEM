@@ -53,6 +53,7 @@ class UserViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=["get"])
     def me(self, request):
+        from users.serializers import AddressSerializer
 
         user = get_user_from_token(request)
 
@@ -65,6 +66,7 @@ class UserViewSet(viewsets.ViewSet):
             id=user.id
         )
         user_type = user._get_user_type()
+        address_obj = user.addresses.filter(active=True).first()
 
         user_data = {
             "id": user.id,
@@ -75,6 +77,7 @@ class UserViewSet(viewsets.ViewSet):
             "status": user.status,
             "user_type": user_type,
             "profile_picture": user.profile_picture if user.profile_picture else None,
+            "address": AddressSerializer(address_obj).data if address_obj else None,
         }
 
         if user_type == UserTypes.EMPLOYEE or user_type == UserTypes.SERVICE_PROVIDER:
