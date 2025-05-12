@@ -1109,13 +1109,14 @@ def delete_employee_from_segregations_based_on_deleted_skills_of_segregation(
             segregation_skill_ids = set(
                 segregation_type.skills.values_list("id", flat=True)
             )
+
             if len(segregation.get("deleted_skills", None)) > 0:
                 employees_associated_with_deleted_skills = Employee.objects.filter(
                     skills__in=segregation["deleted_skills"], is_active=True
                 ).distinct()
-
                 deleted_employees = []
                 deleted_jobs = []
+
                 for emp in employees_associated_with_deleted_skills:
                     employee_skill_ids = set(emp.skills.values_list("id", flat=True))
 
@@ -1143,10 +1144,10 @@ def delete_employee_from_segregations_based_on_deleted_skills_of_segregation(
                         employee=jobs["employee"], delete_jobs=jobs["job"]
                     )
 
-            for emp in deleted_employees:
-                remove_employee_from_slots(
-                    employee=emp, segregation_type=[segregation_type]
-                )
+                for emp in deleted_employees:
+                    remove_employee_from_slots(
+                        employee=emp, segregation_type=[segregation_type]
+                    )
 
     except Exception as e:
         raise Exception(
