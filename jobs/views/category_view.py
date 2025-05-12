@@ -196,8 +196,15 @@ class CategoryViewSet(ModelViewSet):
                     request_data = request.POST.copy()
                     data = parse_nested_querydict(request_data)
                     is_valid_structure(data)
+                    category_name = data["name"]
                     category = self.get_object()
-                    serializer = CategorySerializer(instance=category)
+                    serializer = CategorySerializer(
+                        instance=category, data={"name": category_name}, partial=True
+                    )
+                    if serializer.is_valid():
+                        serializer.save()
+                    else:
+                        raise Exception(format_serializer_errors(serializer=serializer))
                     parent_category = serializer.instance
 
                     if "children" in data and isinstance(data["children"], list):
