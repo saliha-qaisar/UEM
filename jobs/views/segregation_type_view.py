@@ -11,5 +11,5 @@ from jobs.serializers import SegregationTypeSerializer
 class SegregationTypeViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
-    queryset = SegregationType.objects.all()
+    queryset = SegregationType.objects.all().filter(is_active=True)
     serializer_class = SegregationTypeSerializer

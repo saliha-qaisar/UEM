@@ -631,7 +631,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     def get_delivery_workers(self, request, *args, **kwargs):
         try:
             delivery_workers = Employee.objects.filter(
-                skills__name=DeliveryWorkerSkill.DELIVERY_WORKER.value, is_active=True
+                skills__name=DeliveryWorkerSkill.DELIVERY_WORKER.value,
+                status=UserStatus.ACTIVE.value,
             )
             page = self.paginate_queryset(delivery_workers)
             if page is not None:
