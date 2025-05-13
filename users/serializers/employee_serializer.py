@@ -32,7 +32,7 @@ class EmployeeSerializer(serializers.Serializer):
     )
     designation = serializers.CharField(max_length=255, required=False)
     reporting_to = serializers.IntegerField(required=False)
-    iqama_number = serializers.CharField(max_length=10, required=False)
+    iqama_number = serializers.CharField(required=False)
     iqama_expiry_date = serializers.DateField(required=False)
     effective_date = serializers.DateField(required=False)
 

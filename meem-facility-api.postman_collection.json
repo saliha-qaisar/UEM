@@ -1134,13 +1134,12 @@
 										},
 										{
 											"key": "profile_picture",
-											"type": "file",
-											"src": "/Users/dev/Downloads/image (1).png",
-											"disabled": true
+											"value": "",
+											"type": "text"
 										},
 										{
 											"key": "skills",
-											"value": "2",
+											"value": "",
 											"type": "text",
 											"disabled": true
 										},
@@ -3834,7 +3833,7 @@
 					"request": {
 						"method": "DELETE",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/category/74/"
+						"url": "{{base_user}}/api/jobs/category/9/"
 					},
 					"response": []
 				},
@@ -3998,7 +3997,7 @@
 						"method": "DELETE",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/category/del-sub-categories/?sub-category-id=94",
+							"raw": "{{base_user}}/api/jobs/category/del-sub-categories/?sub-category-id=3",
 							"host": [
 								"{{base_user}}"
 							],
@@ -4012,7 +4011,7 @@
 							"query": [
 								{
 									"key": "sub-category-id",
-									"value": "94"
+									"value": "3"
 								}
 							]
 						}
@@ -4025,6 +4024,33 @@
 						"method": "GET",
 						"header": [],
 						"url": "{{base_user}}/api/jobs/segregationtype/"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Type",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/del-type/?type-id=9",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"del-type",
+								""
+							],
+							"query": [
+								{
+									"key": "type-id",
+									"value": "9"
+								}
+							]
+						}
 					},
 					"response": []
 				}
@@ -5527,14 +5553,14 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    // \"barcode\":\"CH8ui980278\",\n    // \"warranty\":\"2030-09-08\",\n    \"markup\":20\n}",
+									"raw": "{\n    \"barcode\":\"CH8ui980278\",\n    \"warranty\":\"2030-09-08\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
 										}
 									}
 								},
-								"url": "{{base_user}}/api/inventories/batch/9/"
+								"url": "{{base_user}}/api/inventories/batch/3/"
 							},
 							"response": []
 						},

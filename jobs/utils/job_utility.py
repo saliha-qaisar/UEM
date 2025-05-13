@@ -207,6 +207,9 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         if job.segregation_type
         else None
     )
+    seegregation_object["is_active"] = (
+        job.segregation_type.is_active if job.segregation_type else False
+    )
 
     from users.models.service_provider import ServiceProvider
     from jobs.models.media import Media
@@ -250,7 +253,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "date": job.booking.date if hasattr(job, "booking") else None,
         "start_time": (job.booking.start_time if hasattr(job, "booking") else None),
         "employee_count": job.employees.count(),
-        "earnings": (earning if job.status == JobStatus.COMPLETED.value else None),
+        "earnings": (earning if job.status == JobStatus.COMPLETED.value else 0.0),
         "estimated_complete_time": get_job_hours(job) if job.segregation_type else None,
         "prev_job": job.prev_job.id if job.prev_job else None,
         "employees": [

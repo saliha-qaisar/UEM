@@ -40,7 +40,7 @@ from users.utils.serializers_utility import clean_error_message
 class CategoryViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
-    queryset = Category.objects.all()
+    queryset = Category.objects.filter(is_active=True)
     filter_backends = [DjangoFilterBackend, SearchFilter]
     search_fields = ["name", "parent_category__name"]
     serializer_class = CategorySerializer
@@ -343,16 +343,14 @@ class CategoryViewSet(ModelViewSet):
                         try:
                             sub_category = Category.objects.get(id=id)
                             jobs = get_jobs_against_sub_category(sub_category.id)
-                            # if sub_category.SegregationType.count() > 0:
-                            #     raise Exception(
-                            #         "This Sub Category cannot be deleted as there are types associated with it."
-                            #     )
+
                             if jobs.count() > 0:
                                 raise Exception(
                                     "Sub Category - {sub_category.name} cannot be deleted as there are active or scheduled jobs associated with it."
                                 )
 
-                            sub_category.delete()
+                            sub_category.is_active = False
+                            sub_category.save()
                         except Exception as e:
                             continue
                     for items in seggregation_type_ids_to_delete:
@@ -369,7 +367,8 @@ class CategoryViewSet(ModelViewSet):
                                     segregation_type = SegregationType.objects.get(
                                         id=segregation_type_id
                                     )
-                                    segregation_type.delete()
+                                    segregation_type.is_active = False
+                                    segregation_type.save()
                                     print(
                                         f"Deleted segregation type with ID: {segregation_type_id}"
                                     )
@@ -442,13 +441,14 @@ class CategoryViewSet(ModelViewSet):
         try:
 
             category = self.get_object()
-            if category.children.count() > 0:
+            if category.children.filter(is_active=True).count() > 0:
                 raise Exception(
                     "This Category cannot be deleted as there are sub-categories associated with it."
                 )
 
             else:
-                category.delete()
+                category.is_active = False
+                category.save()
 
                 return Response(
                     {"details": CategoryResponse.CATEGORY_204_DELETION},
@@ -466,7 +466,9 @@ class CategoryViewSet(ModelViewSet):
     )
     def get_categories(self, request):
         try:
-            categories = Category.objects.filter(parent_category__isnull=True)
+            categories = Category.objects.filter(
+                parent_category__isnull=True, is_active=True
+            )
             search_term = request.query_params.get("search")
             if search_term:
                 categories = categories.filter(
@@ -490,7 +492,7 @@ class CategoryViewSet(ModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            category = Category.objects.get(id=category_id)
+            category = Category.objects.get(id=category_id, is_active=True)
 
             subcategories = category.children.all()
             search_term = request.query_params.get("search")
@@ -515,9 +517,9 @@ class CategoryViewSet(ModelViewSet):
     def del_sub_categories(self, request):
         try:
             sub_catgory_id = request.query_params.get("sub-category-id")
-            sub_category = Category.objects.get(id=sub_catgory_id)
+            sub_category = Category.objects.get(id=sub_catgory_id, is_active=True)
 
-            if sub_category.SegregationType.count() > 0:
+            if sub_category.SegregationType.filter(is_active=True).count() > 0:
                 raise Exception(
                     "This Sub Category cannot be deleted as there are types associated with it."
                 )
@@ -529,7 +531,8 @@ class CategoryViewSet(ModelViewSet):
                 )
             else:
 
-                sub_category.delete()
+                sub_category.is_active = False
+                sub_category.save()
                 return Response(
                     {
                         "details": CategoryResponse.CATEGORY_SUB_CATEGORY_TYPE_204_DELETION
@@ -552,7 +555,8 @@ class CategoryViewSet(ModelViewSet):
                     "This type cannot be deleted as there are active or scheduled jobs associated with it."
                 )
             else:
-                type.delete()
+                type.is_active = False
+                type.save()
                 return Response(
                     {"details": CategoryResponse.CATEGORY_JOB_TYPE_204_DELETION},
                     status=status.HTTP_204_NO_CONTENT,

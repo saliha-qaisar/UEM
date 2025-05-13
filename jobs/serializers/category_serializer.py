@@ -45,7 +45,7 @@ class CategorySerializer(ModelSerializer):
         children field doesn't exist on Model Level.
 
         """
-        children = obj.children.all()
+        children = obj.children.filter(is_active=True)
         serializer = CategorySerializer(children, many=True)
         return serializer.data
 
@@ -74,6 +74,6 @@ class CategorySerializer(ModelSerializer):
         segregation_types don't exist on Model Level.
 
         """
-        segregation_types = SegregationType.objects.filter(category=obj)
+        segregation_types = SegregationType.objects.filter(category=obj, is_active=True)
         serializer = SegregationTypeSerializer(segregation_types, many=True)
         return serializer.data

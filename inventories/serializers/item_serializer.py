@@ -18,7 +18,7 @@ class ItemSerializer(serializers.ModelSerializer):
     quantity = serializers.SerializerMethodField()
     barcode = serializers.CharField(read_only=True)
     price = serializers.SerializerMethodField()
-    image = serializers.CharField(required=False)
+    image = serializers.CharField(required=False, allow_null=True)
 
     class Meta:
         model = Item
@@ -55,8 +55,9 @@ class ItemSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         """
-        Updates an existing Item instance with skill_set handling.
+        Updates an existing Item instance with ski handling.
         """
+
         skill_set = validated_data.pop("skill_set", None)
         instance = super().update(instance, validated_data)
         skill_set = parse_skill_set(skill_set) if skill_set else []

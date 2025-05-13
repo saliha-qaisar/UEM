@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError
 
 from inventories.enums import DeliveryMode, InventoryRequestStatus, ItemAssignmentStatus
-from django.db.models import Sum
+from django.db.models import Sum, Q
 
 #
 
@@ -86,7 +86,6 @@ def get_assigned_inventory_of_job(job, employee_id=None):
         item_assignments = ItemAssignment.objects.filter(
             inventory_request__job=job,
             status__in=[
-                ItemAssignmentStatus.ASSIGNED_TO_DELIVERY.value,
                 ItemAssignmentStatus.ASSIGNED.value,
             ],
             inventory_request__employee__id=employee_id,
@@ -96,7 +95,6 @@ def get_assigned_inventory_of_job(job, employee_id=None):
         item_assignments = ItemAssignment.objects.filter(
             inventory_request__job=job,
             status__in=[
-                ItemAssignmentStatus.ASSIGNED_TO_DELIVERY.value,
                 ItemAssignmentStatus.ASSIGNED.value,
             ],
         )
@@ -141,27 +139,24 @@ def get_pending_payment_inventory_of_job(job):
 
 
 def get_pending_assignment_inventory_of_job(job):
-    from inventories.models.inventory_request import InventoryRequest
 
-    pending_assignment_items = []
-
-    inventory_requests_pending_payment = InventoryRequest.objects.filter(
-        job=job,
-        status__in=[
-            InventoryRequestStatus.PENDING_ASSIGNMENT.value,
-        ],
+    from inventories.models import InventoryRequestItem
+    from inventories.enums import (
+        InventoryRequestStatus,
+        DeliveryMode,
     )
-    for inventory_request_item_pending_payment in inventory_requests_pending_payment:
-        inventory_request_items = (
-            inventory_request_item_pending_payment.inventory_request_items.all()
+
+    return (
+        InventoryRequestItem.objects.filter(inventory_request__job=job)
+        .filter(
+            Q(status=InventoryRequestStatus.PENDING_ASSIGNMENT.value)
+            | Q(
+                status=InventoryRequestStatus.ASSIGNED_DELIVERY.value,
+                inventory_request__delivery_mode=DeliveryMode.DELIVERY.value,
+            )
         )
-        for inventory_request_item in inventory_request_items:
-            if (
-                inventory_request_item.status
-                == InventoryRequestStatus.PENDING_ASSIGNMENT.value
-            ):
-                pending_assignment_items.append(inventory_request_item)
-    return pending_assignment_items
+        .select_related("inventory_request")
+    )
 
 
 def get_inventory_price_against_a_job(job):

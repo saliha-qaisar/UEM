@@ -86,10 +86,10 @@ def create_slots(segregration_type_ids=None):
         if segregration_type_ids and segregration_type_ids != []:
 
             segregation_types = SegregationType.objects.filter(
-                id__in=segregration_type_ids
+                id__in=segregration_type_ids, is_active=True
             )
         else:
-            segregation_types = SegregationType.objects.all()
+            segregation_types = SegregationType.objects.all().filter(is_active=True)
 
         if not segregation_types.exists():
             print("No SegregationType instances found")
@@ -167,7 +167,7 @@ def create_slots_for_one_day():
     from users.models import Employee, ServiceProvider
 
     try:
-        segregation_types = SegregationType.objects.all()
+        segregation_types = SegregationType.objects.all().filter(is_active=True)
 
         if not segregation_types.exists():
             print("No SegregationType instances found.")
@@ -679,7 +679,9 @@ def get_selected_slots_with_employees(segregation_type_id, start_time, no_of_hou
 def get_seggregations_against_employee(target_emp):
 
     emp_skills = target_emp.skills.all()
-    targeted_segregation_types = SegregationType.objects.filter(skills__in=emp_skills)
+    targeted_segregation_types = SegregationType.objects.filter(
+        skills__in=emp_skills
+    ).filter(is_active=True)
     return targeted_segregation_types
 
 
@@ -687,9 +689,11 @@ def get_segregations_against_skills(skills_ids):
     if not skills_ids:
         return SegregationType.objects.none()
 
-    targeted_segregation_types = SegregationType.objects.filter(
-        skills__in=skills_ids
-    ).distinct()
+    targeted_segregation_types = (
+        SegregationType.objects.filter(skills__in=skills_ids)
+        .filter(is_active=True)
+        .distinct()
+    )
     return targeted_segregation_types
 
 
@@ -769,7 +773,9 @@ def append_employee_in_associated_slots(user_id, segregation_type=None):
 
                     current_date += timedelta(days=1)
 
-            print(f"Updated {len(slots_created)} slots for the next month.")
+            print(
+                f"Updated {len(slots_created)} slots for the next month. for segregations {segregation_types}"
+            )
 
         else:
             print(

@@ -54,6 +54,9 @@ class ItemViewSet(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         try:
             request_data = request.POST.copy()
+
+            if request_data.get("image", None) == "":
+                request_data["image"] = None
             category_name = request_data.get("category", None)
             if category_name:
                 request_data.pop("category")
@@ -77,7 +80,10 @@ class ItemViewSet(viewsets.ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         try:
             item = self.get_object()
-            serializer = self.get_serializer(item, data=request.data, partial=True)
+            request_data = request.POST.copy()
+            if request_data.get("image", None) == "":
+                request_data["image"] = None
+            serializer = self.get_serializer(item, data=request_data, partial=True)
             if serializer.is_valid():
                 serializer.save()
                 return Response(serializer.data, status=status.HTTP_200_OK)

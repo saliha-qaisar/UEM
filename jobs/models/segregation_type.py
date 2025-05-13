@@ -42,6 +42,7 @@ class SegregationType(Timestamp):
         blank=True,
         related_name="SegregationType",
     )
+    is_active = models.BooleanField(default=True)
 
     class Meta:
         unique_together = ("name", "category")
