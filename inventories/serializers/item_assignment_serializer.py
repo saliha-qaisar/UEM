@@ -18,6 +18,7 @@ class ItemAssignmentSerializer(serializers.ModelSerializer):
     job_date = serializers.SerializerMethodField()
     job_start_time = serializers.SerializerMethodField()
     item_name = serializers.SerializerMethodField()
+    image = serializers.SerializerMethodField()
 
     def get_price(self, obj):
         return obj.inventory_request.inventory_request_items.get(
@@ -38,6 +39,9 @@ class ItemAssignmentSerializer(serializers.ModelSerializer):
 
     def get_item_name(self, obj):
         return obj.item_instance.batch.item.name
+
+    def get_image(self, obj):
+        return obj.item_instance.batch.item.image
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
