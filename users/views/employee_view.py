@@ -23,6 +23,7 @@ from jobs.utils import (
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
+    append_employee_in_associated_slots,
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
@@ -34,7 +35,7 @@ from users.enums import (
     DeliveryWorkerSkill,
     LeavesTypesStatus,
 )
-from users.models import Employee, Skill, LeaveType
+from users.models import Employee, Skill, LeaveType, UserToken
 from users.permissions import (
     CustomUserPermission,
     IsEmployeeActive,
@@ -347,10 +348,17 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                 serializer.update(instance, validated_data=post_data, partial=True)
 
-                if post_data.get("status", None) == UserStatus.OFF_BOARDED.value:
+                if post_data.get("status", None) in [
+                    UserStatus.OFF_BOARDED.value,
+                    UserStatus.INACTIVE.value,
+                ]:
+
+                    UserToken.objects.filter(user=serializer.instance).delete()
                     update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
                         user_id=serializer.instance.id
                     )
+                if post_data.get("status", None) == UserStatus.ACTIVE.value:
+                    append_employee_in_associated_slots.delay(serializer.instance.id)
                 if (
                     post_data.get("status", None) != UserStatus.OFF_BOARDED.value
                     and effective_date
