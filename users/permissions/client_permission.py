@@ -20,7 +20,7 @@ class IsClientActive(BasePermission):
             raise PermissionDenied("No client found with this phone number.")
 
         if client.status == UserStatus.INACTIVE.value:
-            raise PermissionDenied("Your account is inactive, Please contact Admin!.")
+            raise PermissionDenied("Your account is inactive, Please contact Admin!")
 
         if client.status == UserStatus.OFF_BOARDED.value:
             raise PermissionDenied(
