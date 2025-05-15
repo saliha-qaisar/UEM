@@ -8,6 +8,7 @@ class CanCreateInventoryRequest(BasePermission):
 
         if request.user.is_superuser or request.user._get_user_type() in [
             UserTypes.EMPLOYEE,
+            UserTypes.SERVICE_PROVIDER,
         ]:
             from jobs.models import Job
 
