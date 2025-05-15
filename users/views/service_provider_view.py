@@ -16,6 +16,7 @@ from jobs.utils import (
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
+    append_employee_in_associated_slots,
 )
 from jobs.utils.category_utility import parse_nested_querydict
 from users.enums.leaves_types_status import LeavesTypesStatus
@@ -368,10 +369,15 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         service_provider=service_provider,
                         user=user,
                     )
-                if post_data.get("status", None) == UserStatus.OFF_BOARDED.value:
+                if post_data.get("status", None) in [
+                    UserStatus.OFF_BOARDED.value,
+                    UserStatus.INACTIVE.value,
+                ]:
                     update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
                         user_id=serializer.instance.id
                     )
+                if post_data.get("status", None) == UserStatus.ACTIVE.value:
+                    append_employee_in_associated_slots.delay(serializer.instance.id)
                 if post_data.get("status", None) != UserStatus.OFF_BOARDED.value and (
                     (effective_date and post_data["shifts"])
                     or post_data.get("workload_limit", None)
