@@ -20,7 +20,7 @@ class IsEmployeeActive(BasePermission):
             raise PermissionDenied("No employee found with this phone number.")
 
         if employee.status == UserStatus.INACTIVE.value:
-            raise PermissionDenied("Your account is inactive, Please contact Admin!.")
+            raise PermissionDenied("Your account is inactive, Please contact Admin!")
 
         if employee.status == UserStatus.OFF_BOARDED.value:
             raise PermissionDenied(

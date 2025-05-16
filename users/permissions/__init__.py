@@ -22,3 +22,4 @@ from .service_provider_permissions import (
 from .vendor_permission import VendorPermission
 from .availed_leave_permissions import IsAdminOrWorkerHimself
 from .address_permission import AddressPermission
+from .client_permission import IsClientActive

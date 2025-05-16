@@ -9,6 +9,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from users.enums.user_actions import GeneralActions
 from users.serializers import (
     ClientRegistrationSerializer,
     ClientSerializer,
@@ -27,8 +28,8 @@ from users.utils import (
 )
 from users.authentications import UserLoggedInAuthentication
 from users.constants import CLIENT_PUBLIC_ACTIONS
-from users.models import Client
-from users.permissions import CustomUserPermission
+from users.models import Client, UserToken
+from users.permissions import CustomUserPermission, IsClientActive
 from users.enums import UserStatus, UserResponse, ClientResponse
 from django_filters.rest_framework import DjangoFilterBackend
 
@@ -54,6 +55,8 @@ class ClientViewSet(viewsets.ModelViewSet):
     pagination_class = CustomPagination
 
     def get_permissions(self):
+        if self.action in [GeneralActions.Login]:
+            return [IsClientActive()]
         if self.action in CLIENT_PUBLIC_ACTIONS:
             return []
         return super().get_permissions()
@@ -136,9 +139,11 @@ class ClientViewSet(viewsets.ModelViewSet):
                 serializer = ClientSerializer(
                     instance, data=data_to_update, partial=True
                 )
+
                 if serializer.is_valid():
                     client = serializer.save()
-
+                    if client.status == UserStatus.INACTIVE.value:
+                        UserToken.objects.filter(user=client).delete()
                     return Response(
                         {
                             "details": "Client is Successfully updated",
