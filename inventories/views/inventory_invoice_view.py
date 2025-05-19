@@ -7,7 +7,7 @@ from rest_framework.response import Response
 
 from inventories.models import InventoryInvoice
 from inventories.serializers import InventoryInvoiceSerializer
-from inventories.permissions import CanPayInventoryInvoice
+from inventories.permissions import CanPayOrRejectInventoryInvoice
 from inventories.enums import InventoryRequestStatus, PaymentStatus
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
@@ -28,8 +28,8 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         action = self.action or self.action_map.get(self.request.method.lower())
 
-        if action == "pay_invoices_against_job":
-            return [IsAuthenticated(), CanPayInventoryInvoice()]
+        if action in ["pay_invoices_against_job", "reject_invoices_against_job"]:
+            return [IsAuthenticated(), CanPayOrRejectInventoryInvoice()]
 
         return super().get_permissions()
 
@@ -94,14 +94,18 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
                         raise Exception(f"Some invoices not found: {list(missing_ids)}")
 
                     for invoice in invoices:
-                        if invoice.status == "Paid":
+                        if invoice.status == PaymentStatus.PAID.value:
                             raise Exception(f"Invoice {invoice.id} already paid")
-                        invoice.status = "Paid"
-                        invoice.save()
+                        if invoice.status == PaymentStatus.CANCELLED.value:
+                            raise Exception(
+                                f"You have already rejected Invoice {invoice.id}. "
+                            )
+                        invoice.status = PaymentStatus.PAID.value
+                        invoice.save_with_user(request.user)
                         invoice.inventory_request.status = (
                             InventoryRequestStatus.PENDING_ASSIGNMENT.value
                         )
-                        invoice.inventory_request.save()
+                        invoice.inventory_request.save_with_user(request.user)
                         request_items = (
                             invoice.inventory_request.inventory_request_items.all()
                         )
@@ -109,7 +113,65 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
                             item.status = (
                                 InventoryRequestStatus.PENDING_ASSIGNMENT.value
                             )
-                            item.save()
+                            item.save_with_user(request.user)
+
+                        paid_invoices.append(InventoryInvoiceSerializer(invoice).data)
+                    return Response(paid_invoices)
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {"error": err_message}, status=status.HTTP_400_BAD_REQUEST
+                    )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["patch"], url_path="reject-invoices-against-job")
+    def reject_invoices_against_job(self, request, pk=None):
+        try:
+            with transaction.atomic():
+                try:
+                    invoice_ids_json = request.data.get("invoice_ids", [])
+
+                    if not invoice_ids_json:
+                        raise Exception("Please provide a list of invoice IDs.")
+
+                    invoice_ids = json.loads(invoice_ids_json)
+                    if not invoice_ids or not isinstance(invoice_ids, list):
+                        raise Exception("Please provide a list of invoice IDs.")
+
+                    paid_invoices = []
+
+                    invoices = (
+                        self.queryset.filter(id__in=invoice_ids)
+                        .select_related("inventory_request")
+                        .prefetch_related("inventory_request__inventory_request_items")
+                    )
+                    found_ids = [inv.id for inv in invoices]
+                    missing_ids = set(invoice_ids) - set(found_ids)
+                    if missing_ids:
+                        raise Exception(f"Some invoices not found: {list(missing_ids)}")
+
+                    for invoice in invoices:
+                        if invoice.status == PaymentStatus.PAID.value:
+                            raise Exception(f"Invoice {invoice.id} already paid.")
+                        if invoice.status == PaymentStatus.CANCELLED.value:
+                            raise Exception(
+                                f"You have already rejected Invoice {invoice.id}. "
+                            )
+                        invoice.status = PaymentStatus.CANCELLED.value
+                        invoice.save_with_user(request.user)
+                        invoice.inventory_request.status = (
+                            InventoryRequestStatus.REJECTED.value
+                        )
+                        invoice.inventory_request.save_with_user(request.user)
+                        request_items = (
+                            invoice.inventory_request.inventory_request_items.all()
+                        )
+                        for item in request_items:
+                            item.status = InventoryRequestStatus.REJECTED.value
+                            item.save_with_user(request.user)
 
                         paid_invoices.append(InventoryInvoiceSerializer(invoice).data)
                     return Response(paid_invoices)

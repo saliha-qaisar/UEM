@@ -5057,6 +5057,25 @@
 								}
 							},
 							"response": []
+						},
+						{
+							"name": "Reject Invoices",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "invoice_ids",
+											"value": "[3]",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/inventories/inventory-invoice/reject-invoices-against-job/"
+							},
+							"response": []
 						}
 					]
 				},
