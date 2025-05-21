@@ -624,9 +624,6 @@ def handle_employee_status_update(
             if job_employee.status != JobStatus.EMPLOYEE_ARRIVING.value:
 
                 raise Exception(JobResponse.JOB_400_START_COMMUTE_FIRST)
-    import pdb
-
-    pdb.set_trace()
 
     if new_status == EmployeeJobStatus.CANCELLED.value:
         job_employee = JobEmployee.objects.select_related("employee").get(
