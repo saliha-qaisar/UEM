@@ -1,5 +1,6 @@
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
+from jobs.serializers.media_serializer import MediaSerializer
 from users.serializers import ClientSerializer, EmployeeSerializer
 from jobs.models import Job, JobEmployee, Media
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
@@ -14,10 +15,17 @@ from inventories.utils import get_inventory_price_against_a_job
 
 class JobEmployeeSerializer(ModelSerializer):
     employee = EmployeeSerializer()
+    proof_of_arrival = MediaSerializer(required=False, allow_null=True, many=True)
 
     class Meta:
         model = JobEmployee
-        fields = ["employee", "count", "status"]
+        fields = [
+            "employee",
+            "count",
+            "status",
+            "cancellation_reason",
+            "proof_of_arrival",
+        ]
 
 
 class JobBasicSerializer(ModelSerializer):
@@ -25,7 +33,6 @@ class JobBasicSerializer(ModelSerializer):
     Serializer for the Job model.
     """
 
-    media = serializers.SerializerMethodField()
     inventory_prices = SerializerMethodField()
     category = SerializerMethodField()
     sub_category = SerializerMethodField()
@@ -72,20 +79,12 @@ class JobBasicSerializer(ModelSerializer):
 
         return representation
 
-    def get_media(self, obj):
-        from jobs.serializers import MediaSerializer
-
-        content_type = ContentType.objects.get_for_model(obj)
-        media_qs = Media.objects.filter(content_type=content_type, object_id=obj.id)
-        return MediaSerializer(media_qs, many=True).data
-
 
 class JobSerializer(ModelSerializer):
     """
     Serializer for the Job model.
     """
 
-    media = serializers.SerializerMethodField()
     inventory_prices = SerializerMethodField()
 
     class Meta:
@@ -112,10 +111,3 @@ class JobSerializer(ModelSerializer):
         ).data
 
         return representation
-
-    def get_media(self, obj):
-        from jobs.serializers import MediaSerializer
-
-        content_type = ContentType.objects.get_for_model(obj)
-        media_qs = Media.objects.filter(content_type=content_type, object_id=obj.id)
-        return MediaSerializer(media_qs, many=True).data

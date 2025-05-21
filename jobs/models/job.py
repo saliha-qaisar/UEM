@@ -12,6 +12,8 @@ from jobs.enums import (
     EMPLOYEE_JOB_STATUS_CHOICES,
 )
 from users.models.timestamp import Timestamp
+from .media import Media
+from django.contrib.contenttypes.fields import GenericRelation
 
 
 class JobEmployee(models.Model):
@@ -28,6 +30,7 @@ class JobEmployee(models.Model):
         default=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
     )
     cancellation_reason = models.TextField(null=True, blank=True)
+    proof_of_arrival = GenericRelation(Media, related_query_name="jobemployee")
 
     class Meta:
         unique_together = ("job", "employee")
