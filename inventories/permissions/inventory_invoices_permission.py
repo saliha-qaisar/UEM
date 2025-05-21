@@ -3,7 +3,7 @@ from rest_framework.exceptions import PermissionDenied
 from users.enums import UserStatus, UserTypes
 
 
-class CanPayInventoryInvoice(BasePermission):
+class CanPayOrRejectInventoryInvoice(BasePermission):
     def has_permission(self, request, view):
 
         if request.user.is_superuser or request.user._get_user_type() in [

@@ -33,7 +33,7 @@ from inventories.serializers import (
     InventoryInvoiceSerializer,
     InventoryRequestItemSerializer,
 )
-from inventories.enums import InventoryRequestStatus
+from inventories.enums import InventoryRequestStatus, PaymentStatus
 from inventories.filter_sets import (
     InventoryRequestItemSearchFilter,
     InventoryRequestFilter,
@@ -155,21 +155,25 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
         Get Pending inventory requests
         """
         try:
-
-            inventory_request = InventoryRequest.objects.filter(
-                status__in=[
-                    InventoryRequestStatus.PENDING_ASSIGNMENT.value,
-                    InventoryRequestStatus.ASSIGNED_DELIVERY.value,
-                    InventoryRequestStatus.ASSIGNED_WORKER.value,
-                    InventoryRequestStatus.REJECTED.value,
-                ],
-            )
+            inventory_requests = InventoryRequest.objects.filter(
+                Q(
+                    status__in=[
+                        InventoryRequestStatus.PENDING_ASSIGNMENT.value,
+                        InventoryRequestStatus.ASSIGNED_DELIVERY.value,
+                        InventoryRequestStatus.ASSIGNED_WORKER.value,
+                    ]
+                )
+                | Q(
+                    status=InventoryRequestStatus.REJECTED.value,
+                    inventory_invoices__status=PaymentStatus.PAID.value,
+                )
+            ).distinct()
             search_filter = InventoryRequestItemSearchFilter()
             inventory_request = search_filter.filter_queryset(
-                request, inventory_request, self
+                request, inventory_requests, self
             )
 
-            filterset = InventoryRequestFilter(request.GET, queryset=inventory_request)
+            filterset = InventoryRequestFilter(request.GET, queryset=inventory_requests)
             inventory_request = filterset.qs
 
             page = self.paginate_queryset(inventory_request)

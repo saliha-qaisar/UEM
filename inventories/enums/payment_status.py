@@ -10,8 +10,9 @@ class PaymentStatus(StrEnum):
     COMPLETED = "Completed"
     FAILED = "Failed"
     PARTIALLY_PAID = "Partially Paid"
+    PAID = "Paid"
     REFUNDED = "Refunded"
-    CANCELLED = "Cancelled"
+    CANCELLED = "Rejected"
 
 
 PAYMENT_STATUS_CHOICES = [(status.value, status.value) for status in PaymentStatus]
