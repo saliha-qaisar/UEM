@@ -40,3 +40,4 @@ class JobResponse(StrEnum):
         "You can not cancel job without providing the cancellation reason."
     )
     JOB_400_INVALID_EMPLOYEE_CANCEL_Reason = "You can not cancel job with reason `Client not present on site.` without starting the commute"
+    JOB_400_INVALID_PROOF_OF_ARRIVAL = "You can not cancel job with reason `Client not present on site.` without providing proof of arrival."

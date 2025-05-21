@@ -3,8 +3,9 @@ from datetime import datetime, timezone, timedelta
 
 from django.utils.timezone import now
 from django.db.models import Prefetch, Count, Q
-from rest_framework.exceptions import ValidationError
+from django.contrib.contenttypes.models import ContentType
 
+from rest_framework.exceptions import ValidationError
 
 from jobs.enums import (
     JobStatus,
@@ -17,7 +18,7 @@ from jobs.constants import (
     CLIENT_VALID_STATUSES,
 )
 
-from jobs.models import Job, JobEmployee, Category, SegregationType
+from jobs.models import Job, JobEmployee, Category, SegregationType, Media
 
 from users.utils.user_utility import get_user_by_id, get_user_from_token
 from users.enums import EmployeePaymentType, UserTypes
@@ -272,6 +273,12 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 "Count": employee.count,
                 "Status": (employee.status),
                 "Cancellation_Reason": employee.cancellation_reason,
+                "proof_of_arrival": [
+                    {
+                        "media_url": media.oss_object_key if media else None,
+                    }
+                    for media in employee.proof_of_arrival.all()
+                ],
             }
             for employee in job.assigned_employees
         ],
@@ -595,7 +602,9 @@ def handle_client_status_update(job, new_status, cancellation_reason=None):
             mark_employees_available_in_slots(job_employees, job_datetime, no_of_hours)
 
 
-def handle_employee_status_update(job, user, new_status, cancellation_reason):
+def handle_employee_status_update(
+    job, user, new_status, cancellation_reason, proof_of_arrival=None
+):
 
     if user._get_user_type() == UserTypes.EMPLOYEE.value:
         if new_status == JobStatus.IN_PROGRESS.value:
@@ -631,6 +640,8 @@ def handle_employee_status_update(job, user, new_status, cancellation_reason):
             if job_employee.status != JobStatus.EMPLOYEE_ARRIVING.value:
 
                 raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEE_CANCEL_Reason)
+            if not proof_of_arrival:
+                raise Exception(JobResponse.JOB_400_INVALID_PROOF_OF_ARRIVAL)
 
             job.status = JobStatus.CANCELLED.value
             job_employees = JobEmployee.objects.select_related("employee").filter(
@@ -640,6 +651,15 @@ def handle_employee_status_update(job, user, new_status, cancellation_reason):
             JobEmployee.objects.filter(job=job).update(
                 status=EmployeeJobStatus.CANCELLED.value
             )
+            content_type = ContentType.objects.get(model="jobemployee")
+
+            for i in proof_of_arrival:
+                Media.objects.create(
+                    content_type=content_type,
+                    object_id=job.id,
+                    oss_object_key=i,
+                    upload_by=user,
+                )
             job_employee.save(update_fields=["status", "cancellation_reason"])
 
             job.save(update_fields=["status"])

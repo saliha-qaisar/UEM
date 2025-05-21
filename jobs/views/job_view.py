@@ -1,17 +1,17 @@
-from datetime import datetime, timedelta, date
-import json
+from datetime import datetime, timedelta
+
 from django.db.models import Prefetch
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter
+
 
 from rest_framework.exceptions import ValidationError
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.parsers import MultiPartParser, FormParser
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status, filters
 
@@ -41,6 +41,12 @@ from jobs.utils import (
     handle_employee_status_update,
     handle_job_completion,
 )
+from jobs.tasks.worker_assignment_task import (
+    update_or_remove_employee,
+    get_combined_slots_with_buffer,
+    worker_assignment_task,
+)
+
 from jobs.enums import (
     JobType,
     JobStatus,
@@ -64,6 +70,7 @@ from jobs.constants import (
     COORDINATOR_JOB_PRIVATE_ACTION,
 )
 
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.utils import format_serializer_errors, get_employee_or_service_provider
 from users.enums import EmployeePaymentType, GeneralActions, UserTypes
 from users.permissions import IsAdminOrSuperAdmin
@@ -71,17 +78,14 @@ from users.utils.public_holiday_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
 from users.views import CustomPagination
-from jobs.tasks.worker_assignment_task import (
-    update_or_remove_employee,
-    get_combined_slots_with_buffer,
-    worker_assignment_task,
-)
-from django.db.models import Prefetch
-from notifications.models import Notification
+
+
 from inventories.utils import (
     check_item_instance_assigned_to_worker_and_job,
     get_item_instance_assigned_to_worker_and_job,
 )
+
+from notifications.models import Notification
 
 
 # This method isn't using anywhere.
@@ -1112,8 +1116,11 @@ class JobViewSet(ModelViewSet):
                             raise Exception(
                                 JobResponse.JOB_400_INVALID_EMPLOYEE_CANCEL_STATUS
                             )
+                        proof_of_arrival = request.data.getlist(
+                            "proof_of_arrival", None
+                        )
                         handle_employee_status_update(
-                            job, user, new_status, cancellation_reason
+                            job, user, new_status, cancellation_reason, proof_of_arrival
                         )
 
                     serializer = self.get_serializer(

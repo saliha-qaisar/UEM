@@ -431,6 +431,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     def login(self, request, *args, **kwargs):
         try:
             phone_number = request.data.get("phone_number")
+            from notifications.models import Notification
 
             user = get_employee_or_404(phone_number)
 
