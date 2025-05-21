@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from django.forms import ValidationError
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
@@ -19,6 +19,9 @@ from jobs.utils import (
 )
 from users.utils.serializers_utility import clean_error_message
 from jobs.enums import JobType
+import os
+
+AVAILABLE_SLOT_DAYS = int(os.getenv("NO_OF_SLOT_DAYS", 7))
 
 
 class SlotViewSet(ModelViewSet):
@@ -99,7 +102,7 @@ class SlotViewSet(ModelViewSet):
                 raise ValidationError("Selected date is a holiday.")
 
             slots = get_all_available_slots_with_spillage_against_date(
-                date, no_of_hours, no_of_employees, seggregation_type, job
+                date, int(no_of_hours), int(no_of_employees), seggregation_type, job
             )
 
             return Response(slots)
@@ -107,4 +110,74 @@ class SlotViewSet(ModelViewSet):
         except Exception as e:
             err_msg = clean_error_message(str(e))
 
+            return Response({"error": err_msg}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False, methods=["get"], url_path="get_available_slots_next_seven_days"
+    )
+    def get_available_slots_next_seven_days(self, request):
+        """
+        Retrieves available slots for the next 7 days starting from today.
+
+        Query Parameters:
+            - segregation_type_id (int): Required. ID of the job sub-category type.
+            - number_of_hours (Optional[int]): Required for Hourly type jobs.
+            - number_of_workers (Optional[int]): Required for Hourly type jobs.
+            - job_id (Optional[int]): If editing an existing job, its ID.
+
+        Returns:
+            - dict: Keys as dates, values as list of available slots.
+        """
+        try:
+            segregation_type_id = request.query_params.get("segregation_type_id")
+            no_of_hours = request.query_params.get("number_of_hours")
+            no_of_employees = request.query_params.get("number_of_workers")
+            job_id = request.query_params.get("job_id")
+
+            if not segregation_type_id:
+                raise ValidationError("Parameter 'segregation_type_id' is required.")
+
+            segregation_type = get_segregation_type_or_404(
+                segregation_type_id=segregation_type_id
+            )
+
+            if segregation_type.job_type == JobType.FIXED.value:
+                no_of_hours = segregation_type.no_of_hours
+                no_of_employees = segregation_type.no_of_employees
+            else:
+                if not no_of_hours or not no_of_employees:
+                    raise ValidationError(
+                        "Parameters 'number_of_hours' and 'number_of_workers' are required for Hourly type jobs."
+                    )
+
+            job = None
+            if job_id:
+                job = get_job_with_job_employees_by_id(int(job_id))
+
+            today = datetime.today().date()
+            results = {}
+
+            for i in range(AVAILABLE_SLOT_DAYS):
+                current_date = today + timedelta(days=i)
+
+                if check_holiday(current_date):
+                    results[str(current_date)] = []
+                    continue
+
+                try:
+                    slots = get_all_available_slots_with_spillage_against_date(
+                        str(current_date),
+                        no_of_hours,
+                        no_of_employees,
+                        segregation_type,
+                        job,
+                    )
+                    results[str(current_date)] = slots
+                except Exception as slot_error:
+                    raise Exception(slot_error)
+
+            return Response(results, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            err_msg = clean_error_message(str(e))
             return Response({"error": err_msg}, status=status.HTTP_400_BAD_REQUEST)
