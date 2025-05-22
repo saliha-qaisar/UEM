@@ -1,6 +1,7 @@
 import os
 from celery import shared_task
 from dotenv import load_dotenv
+
 from collections import deque
 
 from datetime import date, datetime, time, timedelta
@@ -163,7 +164,7 @@ def create_slots(segregration_type_ids=None):
 
 
 @shared_task
-def create_slots_for_one_day():
+def create_slots_for_one_day(slot_creation_date=None):
     from users.models import Employee, ServiceProvider
 
     try:
@@ -174,11 +175,13 @@ def create_slots_for_one_day():
             return None
 
         slots_created = []
-        target_date = date.today() + timedelta(days=NO_OF_SLOT_DAYS + 1)
+        target_date = slot_creation_date
+        if not slot_creation_date:
+            target_date = date.today() + timedelta(days=NO_OF_SLOT_DAYS)
 
         for segregation_type in segregation_types:
             matching_employees = Employee.objects.filter(
-                skills__in=segregation_type.skills.all()
+                skills__in=segregation_type.skills.all(), is_active=True
             ).distinct()
 
             slot_duration = timedelta(minutes=15)
@@ -199,7 +202,7 @@ def create_slots_for_one_day():
                 )
                 if created:
                     print(
-                        f"Created a slot with start time {start_time} and end time {end_time}"
+                        f"Created Slot for segregation_type {segregation_type.name}: {target_date}:{current_time.time()} - {slot_end_time} "
                     )
 
                 valid_employees = []
@@ -1286,3 +1289,17 @@ def mark_employees_available_in_slots(job_employees, date_start_time, no_of_hour
                             employee=employee.employee,
                             job_count=employee.count,
                         )
+
+
+@shared_task
+def delete_previous_slots(target_date=None):
+
+    if target_date:
+        SlotEmployee.objects.filter(slot__date=target_date).delete()
+        Slot.objects.filter(date=target_date).delete()
+        print(f"Previous slots deleted for {target_date}")
+    else:
+        today = date.today()
+        SlotEmployee.objects.filter(slot__date__lt=today).delete()
+        Slot.objects.filter(date__lt=today).delete()
+        print("Previous slots deleted")

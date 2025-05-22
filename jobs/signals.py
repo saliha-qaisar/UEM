@@ -43,3 +43,15 @@ def setup_periodic_tasks(sender, **kwargs):
                 task="jobs.utils.slot_utility.create_slots_for_one_day",
                 defaults={"kwargs": json.dumps({})},
             )
+            daily_schedule_deletion, _ = CrontabSchedule.objects.get_or_create(
+                minute="0", hour="1"
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Delete Employee Previous Slots",
+                defaults={
+                    "crontab": daily_schedule_deletion,
+                    "task": "jobs.utils.slot_utility.delete_previous_slots",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )

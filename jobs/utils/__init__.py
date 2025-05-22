@@ -59,4 +59,5 @@ from .slot_utility import (
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation,
     remove_employee_from_slots_on_date,
     mark_employees_available_in_slots,
+    delete_previous_slots,
 )

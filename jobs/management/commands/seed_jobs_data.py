@@ -17,7 +17,12 @@ from jobs.models import (
     AllowedParentType,
     CategoryUnitPrice,
 )
-from jobs.utils.slot_utility import check_slots_availability, create_slots
+from jobs.utils.slot_utility import (
+    check_slots_availability,
+    create_slots,
+    create_slots_for_one_day,
+    delete_previous_slots,
+)
 from users.models import Employee, Client
 from django.utils.timezone import now
 from jobs.constants import day_mapping, month_mapping
@@ -60,15 +65,44 @@ def get_valid_days(year, month, week):
 class Command(BaseCommand):
     help = "Seed database with sample data for jobs-related models."
 
-    def handle(self, *args, **kwargs):
-        self.seed_categories_types()
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--seed",
+            type=str,
+            help="Specify which seed method to run (e.g. job, slot, category)",
+        )
+        parser.add_argument(
+            "--date",
+            type=str,
+            help="Optional date input for seeders (format: YYYY-MM-DD)",
+        )
+
+    def handle(self, *args, **options):
+        seed = options.get("seed")
+        date_str = options.get("date")
+
+        date_obj = None
+        if date_str:
+            try:
+                date_obj = datetime.strptime(date_str, "%Y-%m-%d").date()
+            except ValueError:
+                self.stdout.write(
+                    self.style.ERROR("Invalid date format. Use YYYY-MM-DD.")
+                )
+                return
+        if seed == "one_day_slot":
+            self.seed_slots_for_one_day(date_obj)
+        elif seed == "slot":
+            self.seed_slots()
+        elif seed == "delete_slot":
+            delete_previous_slots(date_obj)
 
         # self.seed_job_categories()
         # self.seed_job_subcategories()
         # self.seed_job()
         # self.seed_calendars()
         # self.seed_shifts()
-        self.seed_slots()
+
         # self.seed_bookings()
         self.stdout.write(self.style.SUCCESS("Successfully seeded database!"))
 
@@ -259,6 +293,12 @@ class Command(BaseCommand):
 
     def seed_slots(self):
         create_slots()
+
+    def seed_slots_for_one_day(self, date_obj=None):
+        create_slots_for_one_day(date_obj)
+
+    def delete_previous_slots(self, date_obj):
+        delete_previous_slots(date_obj)
 
     def seed_bookings(self):
         slot = Slot.objects.first()
