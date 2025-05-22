@@ -15,6 +15,7 @@ from users.models import (
     AssignedLeave,
     AvailedLeave,
     UserToken,
+    ContactSupport,
 )
 from django.contrib.auth.password_validation import validate_password
 
@@ -215,3 +216,4 @@ admin.site.register(LeaveType)
 admin.site.register(AssignedLeave)
 admin.site.register(AvailedLeave)
 admin.site.register(UserToken)
+admin.site.register(ContactSupport)

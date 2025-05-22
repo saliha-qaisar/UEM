@@ -55,6 +55,7 @@ class InventoryRequest(Timestamp, StatusHistoryMixin):
                 JobStatus.EMPLOYEE_ARRIVING,
                 JobStatus.CANCELLED,
             ]
+            and self.status != InventoryRequestStatus.REJECTED.value
         ):
             raise ValidationError("Self Pick Up  is not valid for active jobs.")
         return super().clean()
