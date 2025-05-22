@@ -90,20 +90,20 @@ class Command(BaseCommand):
                     self.style.ERROR("Invalid date format. Use YYYY-MM-DD.")
                 )
                 return
+
+        ### If manually wants to trigger seeding of a targeted date or the next valid date
         if seed == "one_day_slot":
             self.seed_slots_for_one_day(date_obj)
+
         elif seed == "slot":
+            ### If manually wants to trigger seeding of slots for all segregation's
             self.seed_slots()
         elif seed == "delete_slot":
+            ### If manually wants to trigger deletion of previous slots or a targeted date
             delete_previous_slots(date_obj)
 
-        # self.seed_job_categories()
-        # self.seed_job_subcategories()
-        # self.seed_job()
-        # self.seed_calendars()
-        # self.seed_shifts()
+        self.seed_categories_types()
 
-        # self.seed_bookings()
         self.stdout.write(self.style.SUCCESS("Successfully seeded database!"))
 
     def seed_categories_types(self):
@@ -126,170 +126,170 @@ class Command(BaseCommand):
                 self.style.SUCCESS(f"Set job-category as parent of job-sub-category")
             )
 
-    def seed_job_categories(self):
-        """
-        Creates sample Categories, if they don't already exist.
+    # def seed_job_categories(self):
+    #     """
+    #     Creates sample Categories, if they don't already exist.
 
-        Currently hard-coded to create the categories:
-        - Plumbing
-        - Electrical
-        - Cleaning
-        - Carpentry
-        """
-        categories = ["Electrical", "Plumbing", "Cleaning", "Carpentry"]
-        category_type, _ = CategoryType.objects.get_or_create(
-            name=Category.JOB_CATEGORY.value
-        )
-        for name in categories:
-            # Check if category already exists
-            if not Category.objects.filter(
-                name=name, category_type=category_type
-            ).exists():
-                category = Category(
-                    name=name,
-                    category_type=category_type,
-                    no_of_employees=1,
-                    is_active=True,
-                )
-                category.save()  # Save manually instead of using get_or_create()
-                print(f"Created: {category}")
+    #     Currently hard-coded to create the categories:
+    #     - Plumbing
+    #     - Electrical
+    #     - Cleaning
+    #     - Carpentry
+    #     """
+    #     categories = ["Electrical", "Plumbing", "Cleaning", "Carpentry"]
+    #     category_type, _ = CategoryType.objects.get_or_create(
+    #         name=Category.JOB_CATEGORY.value
+    #     )
+    #     for name in categories:
+    #         # Check if category already exists
+    #         if not Category.objects.filter(
+    #             name=name, category_type=category_type
+    #         ).exists():
+    #             category = Category(
+    #                 name=name,
+    #                 category_type=category_type,
+    #                 no_of_employees=1,
+    #                 is_active=True,
+    #             )
+    #             category.save()  # Save manually instead of using get_or_create()
+    #             print(f"Created: {category}")
 
-    def seed_job_subcategories(self):
-        categories = list(Category.objects.filter(category_type__name="job-category"))
-        sub_category_type, _ = CategoryType.objects.get_or_create(
-            name="job-sub-category"
-        )
-        price_per_unit = CategoryUnitPrice(
-            title_of_unit="Number of Lights", unit=1, price=50.0
-        )
+    # def seed_job_subcategories(self):
+    #     categories = list(Category.objects.filter(category_type__name="job-category"))
+    #     sub_category_type, _ = CategoryType.objects.get_or_create(
+    #         name="job-sub-category"
+    #     )
+    #     price_per_unit = CategoryUnitPrice(
+    #         title_of_unit="Number of Lights", unit=1, price=50.0
+    #     )
 
-        subcategories = [
-            {"name": "Install Lights", "duration": 30},
-            {"name": "Fix Leaks", "duration": 45},
-            {"name": "Deep Cleaning", "duration": 60},
-            {"name": "Furniture Assembly", "duration": 90},
-        ]
+    #     subcategories = [
+    #         {"name": "Install Lights", "duration": 30},
+    #         {"name": "Fix Leaks", "duration": 45},
+    #         {"name": "Deep Cleaning", "duration": 60},
+    #         {"name": "Furniture Assembly", "duration": 90},
+    #     ]
 
-        for i, subcat in enumerate(subcategories):
-            parent_category = categories[i] if i < len(categories) else None
+    #     for i, subcat in enumerate(subcategories):
+    #         parent_category = categories[i] if i < len(categories) else None
 
-            try:
-                with transaction.atomic():
-                    # Create subcategory
-                    subcategory = Category.objects.create(
-                        name=subcat["name"],
-                        category_type=sub_category_type,
-                        parent_category=parent_category,
-                        duration=subcat["duration"],
-                        no_of_employees=1,
-                        is_active=True,
-                    )
+    #         try:
+    #             with transaction.atomic():
+    #                 # Create subcategory
+    #                 subcategory = Category.objects.create(
+    #                     name=subcat["name"],
+    #                     category_type=sub_category_type,
+    #                     parent_category=parent_category,
+    #                     duration=subcat["duration"],
+    #                     no_of_employees=1,
+    #                     is_active=True,
+    #                 )
 
-                    # Add price_per_unit before validation kicks in
-                    subcategory.price_per_unit.add(price_per_unit)
+    #                 # Add price_per_unit before validation kicks in
+    #                 subcategory.price_per_unit.add(price_per_unit)
 
-                    # Validate and save again
-                    subcategory.full_clean()  # Ensure all validations pass
-                    subcategory.save()  # Save the changes
-            except ValidationError as e:
-                print(f"⚠️ Validation Error for : {e}")
+    #                 # Validate and save again
+    #                 subcategory.full_clean()  # Ensure all validations pass
+    #                 subcategory.save()  # Save the changes
+    #         except ValidationError as e:
+    #             print(f"⚠️ Validation Error for : {e}")
 
-    def seed_job(self):
-        client = Client.objects.first()
-        job_category = JobCategory.objects.first()
-        job_subcategory = JobSubcategory.objects.filter(
-            parent_categories=job_category
-        ).first()
+    # def seed_job(self):
+    #     client = Client.objects.first()
+    #     job_category = JobCategory.objects.first()
+    #     job_subcategory = JobSubcategory.objects.filter(
+    #         parent_categories=job_category
+    #     ).first()
 
-        if not client or not job_category or not job_subcategory:
-            print(
-                "Missing related data: Please ensure clients, job categories, and subcategories are seeded."
-            )
-            return
+    #     if not client or not job_category or not job_subcategory:
+    #         print(
+    #             "Missing related data: Please ensure clients, job categories, and subcategories are seeded."
+    #         )
+    #         return
 
-        employee = Employee.objects.first()
-        jobs_data = [
-            {
-                "client": client,
-                "job_subcategory": job_subcategory,
-                "schedule_medium": "One Time",
-                "status": "Pending Scheduling",
-                "additional_notes": "This is a recurring job.",
-                "rating": 4.5,
-                "feedback": "Great service!",
-                "location": "location 1",
-            },
-            {
-                "client": client,
-                "job_subcategory": job_subcategory,
-                "schedule_medium": "One Time",
-                "status": "Completed",
-                "additional_notes": "This job was completed successfully.",
-                "rating": 5.0,
-                "feedback": "Excellent job!",
-                "location": "location 2",
-            },
-        ]
+    #     employee = Employee.objects.first()
+    #     jobs_data = [
+    #         {
+    #             "client": client,
+    #             "job_subcategory": job_subcategory,
+    #             "schedule_medium": "One Time",
+    #             "status": "Pending Scheduling",
+    #             "additional_notes": "This is a recurring job.",
+    #             "rating": 4.5,
+    #             "feedback": "Great service!",
+    #             "location": "location 1",
+    #         },
+    #         {
+    #             "client": client,
+    #             "job_subcategory": job_subcategory,
+    #             "schedule_medium": "One Time",
+    #             "status": "Completed",
+    #             "additional_notes": "This job was completed successfully.",
+    #             "rating": 5.0,
+    #             "feedback": "Excellent job!",
+    #             "location": "location 2",
+    #         },
+    #     ]
 
-        for data in jobs_data:
-            job = Job.objects.create(**data)
+    #     for data in jobs_data:
+    #         job = Job.objects.create(**data)
 
-            if employee:
-                job.employees.add(employee)
+    #         if employee:
+    #             job.employees.add(employee)
 
-    def seed_calendars(self):
-        employees = Employee.objects.all()
-        current_year = now().year
+    # def seed_calendars(self):
+    #     employees = Employee.objects.all()
+    #     current_year = now().year
 
-        for employee in employees:
-            for month in range(1, 13):
-                first_weekday, days_in_month = calendar.monthrange(current_year, month)
-                weeks_in_month = (days_in_month + first_weekday) // 7
-                if (days_in_month + first_weekday) % 7 != 0:
-                    weeks_in_month += 1
-                for week in range(1, weeks_in_month + 1):
-                    Calendar.objects.get_or_create(
-                        employee=employee,
-                        year=current_year,
-                        month=month,
-                        week=week,
-                    )
+    #     for employee in employees:
+    #         for month in range(1, 13):
+    #             first_weekday, days_in_month = calendar.monthrange(current_year, month)
+    #             weeks_in_month = (days_in_month + first_weekday) // 7
+    #             if (days_in_month + first_weekday) % 7 != 0:
+    #                 weeks_in_month += 1
+    #             for week in range(1, weeks_in_month + 1):
+    #                 Calendar.objects.get_or_create(
+    #                     employee=employee,
+    #                     year=current_year,
+    #                     month=month,
+    #                     week=week,
+    #                 )
 
-    def seed_shifts(self):
-        calendars = Calendar.objects.all()
+    # def seed_shifts(self):
+    #     calendars = Calendar.objects.all()
 
-        for calendar in calendars:
-            # Get valid days and dates for the calendar's week
-            valid_days, _ = get_valid_days(calendar.year, calendar.month, calendar.week)
+    #     for calendar in calendars:
+    #         # Get valid days and dates for the calendar's week
+    #         valid_days, _ = get_valid_days(calendar.year, calendar.month, calendar.week)
 
-            # Map weekday integers to their names
+    #         # Map weekday integers to their names
 
-            # Initialize shift data
-            shifts_data = {
-                day_mapping[day]: ["09:00 - 13:00", "14:00 - 19:00"]
-                for day in valid_days
-            }
+    #         # Initialize shift data
+    #         shifts_data = {
+    #             day_mapping[day]: ["09:00 - 13:00", "14:00 - 19:00"]
+    #             for day in valid_days
+    #         }
 
-            # Prepare data for the Shift model
-            shift_fields = {
-                "calendar": calendar,
-            }
+    #         # Prepare data for the Shift model
+    #         shift_fields = {
+    #             "calendar": calendar,
+    #         }
 
-            for day_name in day_mapping.values():
-                shift_fields[day_name] = shifts_data.get(
-                    day_name, []
-                )  # Empty for invalid days
+    #         for day_name in day_mapping.values():
+    #             shift_fields[day_name] = shifts_data.get(
+    #                 day_name, []
+    #             )  # Empty for invalid days
 
-            # Create or update the shift object
-            shift, created = Shift.objects.get_or_create(
-                calendar=calendar, defaults=shift_fields
-            )
+    #         # Create or update the shift object
+    #         shift, created = Shift.objects.get_or_create(
+    #             calendar=calendar, defaults=shift_fields
+    #         )
 
-            if not created:
-                # If the shift object already exists, update its fields
-                for day_name, shifts in shift_fields.items():
-                    setattr(shift, day_name, shifts)
-                shift.save()
+    #         if not created:
+    #             # If the shift object already exists, update its fields
+    #             for day_name, shifts in shift_fields.items():
+    #                 setattr(shift, day_name, shifts)
+    #             shift.save()
 
     def seed_slots(self):
         create_slots()
@@ -299,13 +299,3 @@ class Command(BaseCommand):
 
     def delete_previous_slots(self, date_obj):
         delete_previous_slots(date_obj)
-
-    def seed_bookings(self):
-        slot = Slot.objects.first()
-        job = Job.objects.first()
-        Booking.objects.get_or_create(
-            job=job,
-            start_time=slot.start_time,
-            end_time=slot.end_time,
-            date=slot.date,
-        )
