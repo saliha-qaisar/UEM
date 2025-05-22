@@ -144,26 +144,26 @@ python manage.py collectstatic --noinput
 ### 14. Helpful Commands to Manually Seed data:
 #### ✅ To seed slots of a specific date
 ```bash
-python manage.py seed_jobs --seed one_day_slot --date 2025-05-30
+python3 manage.py seed_jobs_data --seed one_day_slot --date 2025-05-30
 ```
 
 #### ✅ To seed slots of next valid date
 ```bash
-python manage.py seed_jobs --seed one_day_slot
+python3 manage.py seed_jobs_data --seed one_day_slot
 
 ```
 #### ✅ To delete previous slots
 ```bash
-python manage.py seed_jobs --seed  delete_slot
+python3 manage.py seed_jobs_data --seed  delete_slot
 ```
 
 #### ✅ To delete slots of a specific date
 ```bash
-python manage.py seed_jobs --seed  delete_slot --date 2025-05-30
+python3 manage.py seed_jobs_data --seed  delete_slot --date 2025-05-30
 ```
 #### ✅ To create slots of all Segregation's
 ```bash
-python manage.py seed_jobs --seed  slot
+python3 manage.py seed_jobs_data --seed  slot
 ```
 
 ---

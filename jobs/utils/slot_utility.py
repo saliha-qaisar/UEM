@@ -177,7 +177,7 @@ def create_slots_for_one_day(slot_creation_date=None):
         slots_created = []
         target_date = slot_creation_date
         if not slot_creation_date:
-            target_date = date.today() + timedelta(days=NO_OF_SLOT_DAYS)
+            target_date = date.today() + timedelta(days=NO_OF_SLOT_DAYS + 1)
 
         for segregation_type in segregation_types:
             matching_employees = Employee.objects.filter(

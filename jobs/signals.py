@@ -35,13 +35,16 @@ def setup_periodic_tasks(sender, **kwargs):
             )
 
             daily_schedule, _ = CrontabSchedule.objects.get_or_create(
-                minute="0", hour="2"
+                minute="0", hour="23"
             )
-            PeriodicTask.objects.get_or_create(
-                crontab=daily_schedule,
+            PeriodicTask.objects.update_or_create(
                 name="Create Employee Slots",
-                task="jobs.utils.slot_utility.create_slots_for_one_day",
-                defaults={"kwargs": json.dumps({})},
+                defaults={
+                    "crontab": daily_schedule,
+                    "task": "jobs.utils.slot_utility.create_slots_for_one_day",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
             )
             daily_schedule_deletion, _ = CrontabSchedule.objects.get_or_create(
                 minute="0", hour="1"
