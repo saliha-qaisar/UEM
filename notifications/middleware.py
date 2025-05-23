@@ -12,27 +12,55 @@ User = get_user_model()
 
 class WebSocketJWTAuthMiddleware(BaseMiddleware):
     async def __call__(self, scope, receive, send):
-        """Middleware to authenticate WebSocket connections using JWT tokens from query params."""
+        # Extract token from query string
         query_string = parse_qs(scope["query_string"].decode())
         token = query_string.get("token", [None])[0]
 
         if token:
-            scope["user"] = await self.get_user_from_token(token)
+            try:
+                # Remove 'Bearer ' prefix if present
+                if token.startswith('Bearer '):
+                    token = token[7:]
+
+                scope["user"] = await self.get_user_from_token(token)
+                print(
+                    f"User authenticated: {scope['user'].id if not isinstance(scope['user'], AnonymousUser) else 'Anonymous'}"
+                )
+            except Exception as e:
+                print(f"Token authentication error: {str(e)}")
+                scope["user"] = AnonymousUser()
         else:
+            print("No token provided in WebSocket connection")
             scope["user"] = AnonymousUser()
 
         if isinstance(scope["user"], AnonymousUser):
-            await send({"type": "websocket.close", "code": 403})
+            print("Authentication failed, closing WebSocket connection")
+            await send({"type": "websocket.close", "code": 4003})
             return
 
         return await super().__call__(scope, receive, send)
 
     @sync_to_async
     def get_user_from_token(self, token):
-        """Decode JWT token and retrieve the user."""
         try:
             payload = decode_token(token)
             user_id = payload.get("id")
-            return User.objects.get(id=user_id)
-        except (jwt.ExpiredSignatureError, jwt.DecodeError, User.DoesNotExist):
+            if not user_id:
+                print("No user ID in token payload")
+                return AnonymousUser()
+
+            user = User.objects.get(id=user_id)
+            print(f"User found: {user.id}")
+            return user
+        except jwt.ExpiredSignatureError:
+            print("Token expired")
+            return AnonymousUser()
+        except jwt.DecodeError:
+            print("Token decode error")
+            return AnonymousUser()
+        except User.DoesNotExist:
+            print(f"User does not exist")
+            return AnonymousUser()
+        except Exception as e:
+            print(f"Unexpected error: {str(e)}")
             return AnonymousUser()

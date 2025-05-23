@@ -431,7 +431,15 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     def login(self, request, *args, **kwargs):
         try:
             phone_number = request.data.get("phone_number")
-            from notifications.models import Notification
+            from notifications.utils import create_notification_and_broadcast
+
+            create_notification_and_broadcast(
+                2,
+                "Login",
+                f"Login Attempt by {phone_number}",
+                "http://localhost:5173/",
+                "User Account",
+            )
 
             user = get_employee_or_404(phone_number)
 
