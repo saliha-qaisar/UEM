@@ -139,4 +139,31 @@ Now we are using uvicorn it doesn't automatically load static files. We have to 
 ```bash
 python manage.py collectstatic --noinput
 ```
+
+
+### 14. Helpful Commands to Manually Seed data:
+#### ✅ To seed slots of a specific date
+```bash
+python3 manage.py seed_jobs_data --seed one_day_slot --date 2025-05-30
+```
+
+#### ✅ To seed slots of next valid date
+```bash
+python3 manage.py seed_jobs_data --seed one_day_slot
+
+```
+#### ✅ To delete previous slots
+```bash
+python3 manage.py seed_jobs_data --seed  delete_slot
+```
+
+#### ✅ To delete slots of a specific date
+```bash
+python3 manage.py seed_jobs_data --seed  delete_slot --date 2025-05-30
+```
+#### ✅ To create slots of all Segregation's
+```bash
+python3 manage.py seed_jobs_data --seed  slot
+```
+
 ---
