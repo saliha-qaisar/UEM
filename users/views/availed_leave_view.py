@@ -168,11 +168,22 @@ class AvailedLeaveViewSet(ModelViewSet):
     def get_availed_leaves_of_employee(self, request, *args, **kwargs):
         try:
             employee_id = request.query_params.get("employee_id", None)
+            status_param = request.query_params.get("status", None)
             if not employee_id:
                 raise ValueError("employee_id is required")
             employee = Employee.objects.get(id=employee_id)
 
-            availed_leaves = AvailedLeave.objects.filter(employee=employee)
+            availed_leaves = AvailedLeave.objects.filter(
+                assigned_leave__employee=employee
+            )
+            if status_param:
+                filterset = AvailedLeaveFilter(
+                    request.query_params, queryset=availed_leaves, request=request
+                )
+                if filterset.is_valid():
+                    availed_leaves = filterset.qs
+                else:
+                    raise Exception("Invalid query params")
             page = self.paginate_queryset(availed_leaves)
             if page is not None:
                 serializer = self.get_serializer(page, many=True)
