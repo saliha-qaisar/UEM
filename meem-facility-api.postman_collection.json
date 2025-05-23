@@ -2295,6 +2295,45 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "Get Slots of Next Seven days",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/slots/get_available_slots_next_seven_days/?number_of_hours=1&number_of_workers=1&segregation_type_id=15&page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"slots",
+								"get_available_slots_next_seven_days",
+								""
+							],
+							"query": [
+								{
+									"key": "number_of_hours",
+									"value": "1"
+								},
+								{
+									"key": "number_of_workers",
+									"value": "1"
+								},
+								{
+									"key": "segregation_type_id",
+									"value": "15"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -3560,42 +3599,6 @@
 								{
 									"key": "name",
 									"value": "Plumber,Electrician"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Get Valid Job Skills",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_user}}/api/users/skill/get-jobs-valid-skills/?page=1&name=Jugnu and Jennyt",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"users",
-								"skill",
-								"get-jobs-valid-skills",
-								""
-							],
-							"query": [
-								{
-									"key": "page",
-									"value": "1"
-								},
-								{
-									"key": "search",
-									"value": "Plu",
-									"disabled": true
-								},
-								{
-									"key": "name",
-									"value": "Jugnu and Jennyt"
 								}
 							]
 						}
@@ -5068,7 +5071,7 @@
 									"formdata": [
 										{
 											"key": "invoice_ids",
-											"value": "[3]",
+											"value": "[6]",
 											"type": "text"
 										}
 									]
@@ -5951,10 +5954,40 @@
 			"item": [
 				{
 					"name": "Assigned Leaves of Employees",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": ""
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "employee_id",
+									"value": "11",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_user}}/api/users/assigned-leaves/get-assigned-leaves-of-employees?employee_id=14",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"assigned-leaves",
+								"get-assigned-leaves-of-employees"
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "14"
+								}
+							]
+						}
 					},
 					"response": []
 				}
@@ -6023,7 +6056,33 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/users/avail-leaves/"
+						"url": {
+							"raw": "{{base_user}}/api/users/avail-leaves/get-availed-leaves-of-employee/?status=Pending,History,Approved,Rejected&employee_id=14&page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"avail-leaves",
+								"get-availed-leaves-of-employee",
+								""
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "Pending,History,Approved,Rejected"
+								},
+								{
+									"key": "employee_id",
+									"value": "14"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
 					},
 					"response": []
 				},
@@ -6032,16 +6091,26 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": ""
+						"url": "{{base_user}}/api/users/avail-leaves/get_pending_leaves_for_coordinator"
 					},
 					"response": []
 				},
 				{
 					"name": "Approve or reject Leave",
 					"request": {
-						"method": "GET",
+						"method": "PATCH",
 						"header": [],
-						"url": ""
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "Approved",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/users/avail-leaves/1/approve-or-reject-leave/"
 					},
 					"response": []
 				}
@@ -6279,6 +6348,95 @@
 							}
 						},
 						"url": "localhost:8080/api/jobs/media/verify-upload/"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Contact Support",
+			"item": [
+				{
+					"name": "Create Contact Support",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "phone_number",
+									"value": "+923098687903",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/users/contact-support/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Contact Support",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/users/contact-support/1/?page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"contact-support",
+								"1",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Contact Support",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "phone_number",
+									"value": "+923227889810",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_user}}/api/users/contact-support/1/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"contact-support",
+								"1",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1",
+									"disabled": true
+								}
+							]
+						}
 					},
 					"response": []
 				}
