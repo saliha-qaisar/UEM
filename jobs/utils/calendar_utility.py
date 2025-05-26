@@ -39,32 +39,37 @@ def create_calendar_for_employee(employee, month):
             )
 
 
-@shared_task
+@shared_task(queue="default", routing_key="task.append_employee")
 def create_employee_calendars():
     """
     Cron JOB
     Fetch all employees and create their calendar for the upcoming year.
     """
-    year = datetime.now().year + 1
-    from users.models import Employee
+    try:
+        year = datetime.now().year + 1
+        from users.models import Employee
 
-    employees = Employee.objects.all()
+        employees = Employee.objects.all()
 
-    for employee in employees:
-        if not employee.is_active:
-            continue
+        for employee in employees:
+            if not employee.is_active:
+                continue
 
-        for month in range(1, 13):
-            weeks_in_month = get_num_weeks_sunday_start(year, month)
-            for week in range(1, weeks_in_month + 1):
-                Calendar.objects.get_or_create(
-                    employee=employee,
-                    year=year,
-                    month=month,
-                    week=week,
-                )
+            for month in range(1, 13):
+                weeks_in_month = get_num_weeks_sunday_start(year, month)
+                for week in range(1, weeks_in_month + 1):
+                    Calendar.objects.get_or_create(
+                        employee=employee,
+                        year=year,
+                        month=month,
+                        week=week,
+                    )
 
-    return f"Employee calendars for {year} created successfully!"
+        return f"Employee calendars for {year} created successfully!"
+
+    except Exception as e:
+
+        return f"Error creating employee calendars: {str(e)}"
 
 
 def get_calendar_ids_between_dates(start_date, end_date):

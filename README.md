@@ -116,7 +116,7 @@ Download Redis from [Memurai](https://www.memurai.com/) or [MSOpenTech Redis](ht
 ### 10. Start Celery Worker
 After installing Redis, start the Celery worker using:
 ```bash
-celery -A meem_facility_api worker --loglevel=info
+ celery -A meem_facility_api worker -Q worker_assignment,default,nightly --loglevel=info -c 2 -E
 ```
 ---
 

@@ -8,4 +8,6 @@ class ContactSupport(Timestamp):
     Model representing a Contact Support.
     """
 
-    phone_number = PhoneNumberField(max_length=250, unique=True)
+    phone_number = PhoneNumberField(
+        max_length=250, unique=True, blank=False, null=False
+    )

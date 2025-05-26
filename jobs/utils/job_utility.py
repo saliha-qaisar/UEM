@@ -282,11 +282,21 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             }
             for employee in job.assigned_employees
         ],
-        "client_id": job.client.id,
-        "client_name": job.client.first_name,
-        "client_phone_number": str(job.client.phone_number),
-        "no_of_employees": job.no_of_employees,
-        "no_of_hours": job.no_of_hours,
+        "client_id": job.client.id if job.client else None,
+        "client_name": job.client.first_name if job.client else None,
+        "client_phone_number": str(job.client.phone_number) if job.client else None,
+        "no_of_employees": (
+            job.no_of_employees
+            if seegregation_object
+            and seegregation_object["type"] == JobType.HOURLY.value
+            else (seegregation_object["no_of_employees"])
+        ),
+        "no_of_hours": (
+            job.no_of_hours
+            if seegregation_object
+            and seegregation_object["type"] == JobType.HOURLY.value
+            else (seegregation_object["no_of_hours"])
+        ),
         "additional_notes": job.additional_notes,
         "feedback": job.feedback,
         "rating": job.rating,

@@ -77,7 +77,7 @@ def get_upcoming_jobs_of_employee(employee):
     return jobs
 
 
-@shared_task
+@shared_task(queue="default", routing_key="task.create_slots")
 def create_slots(segregration_type_ids=None):
     from users.models import Employee, ServiceProvider
 
@@ -163,7 +163,7 @@ def create_slots(segregration_type_ids=None):
         print(f"An error occurred while creating slots for the next month. {str(e)}")
 
 
-@shared_task
+@shared_task(queue="nightly", routing_key="nightly.create_slots_for_one_day")
 def create_slots_for_one_day(slot_creation_date=None):
     from users.models import Employee, ServiceProvider
 
@@ -682,9 +682,11 @@ def get_selected_slots_with_employees(segregation_type_id, start_time, no_of_hou
 def get_seggregations_against_employee(target_emp):
 
     emp_skills = target_emp.skills.all()
-    targeted_segregation_types = SegregationType.objects.filter(
-        skills__in=emp_skills
-    ).filter(is_active=True)
+    targeted_segregation_types = (
+        SegregationType.objects.filter(skills__in=emp_skills)
+        .filter(is_active=True)
+        .distinct()
+    )
     return targeted_segregation_types
 
 
@@ -700,7 +702,7 @@ def get_segregations_against_skills(skills_ids):
     return targeted_segregation_types
 
 
-@shared_task
+@shared_task(queue="default", routing_key="task.append_employee_in_associated_slots")
 def append_employee_in_associated_slots(user_id, segregation_type=None):
     try:
         segregation_types = None
@@ -714,7 +716,7 @@ def append_employee_in_associated_slots(user_id, segregation_type=None):
         today_date = date.today()
         last_date_of_slots = today_date + timedelta(days=NO_OF_SLOT_DAYS)
 
-        if today_date <= target_emp.effective_date <= last_date_of_slots:
+        if target_emp.effective_date <= last_date_of_slots:
             print("Effective date is within the range.")
             start_date = target_emp.effective_date
             end_date = last_date_of_slots
@@ -792,9 +794,12 @@ def append_employee_in_associated_slots(user_id, segregation_type=None):
 
 def pop_out_employee_from_slots(slot, employee):
     try:
-        slot = SlotEmployee.objects.filter(slot=slot, employee=employee)
-        if slot:
-            slot.delete()
+        slot_employee = SlotEmployee.objects.filter(slot=slot, employee=employee)
+        if slot_employee:
+            print(
+                "Popped out that slot_employee from slot", slot_employee, slot, employee
+            )
+            slot_employee.delete()
             return True
         return False
     except Exception as e:
@@ -871,7 +876,10 @@ def remove_employee_from_slots(employee, segregation_type=None):
         )
 
 
-@shared_task
+@shared_task(
+    queue="default",
+    routing_key="task.update_slots_and_upcoming_jobs_of_offboarded_employees",
+)
 def update_slots_and_upcoming_jobs_of_offboarded_employees(user_id):
     try:
         employee = get_employee_or_service_provider(user_id)
@@ -884,7 +892,9 @@ def update_slots_and_upcoming_jobs_of_offboarded_employees(user_id):
         )
 
 
-@shared_task
+@shared_task(
+    queue="default", routing_key="task.update_slots_of_employee_according_to_shifts"
+)
 def update_slots_of_employee_according_to_shifts(emp_id):
     try:
         from jobs.tasks.worker_assignment_task import (
@@ -1041,7 +1051,10 @@ def delete_employee_in_segregation_based_on_deleted_skills(skill_ids, employee_i
     cancel_and_esclate_jobs_to_coordinator(target_emp, jobs)
 
 
-@shared_task
+@shared_task(
+    queue="default",
+    routing_key="task.append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills",
+)
 def append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills(
     added_skills, deleted_skills, employee_id
 ):
@@ -1164,7 +1177,10 @@ def delete_employee_from_segregations_based_on_deleted_skills_of_segregation(
         )
 
 
-@shared_task
+@shared_task(
+    queue="default",
+    routing_key="task.append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation",
+)
 def append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation(
     all_segregations,
 ):
@@ -1291,15 +1307,19 @@ def mark_employees_available_in_slots(job_employees, date_start_time, no_of_hour
                         )
 
 
-@shared_task
+@shared_task(queue="nightly", routing_key="nightly.delete_previous_slots")
 def delete_previous_slots(target_date=None):
+    try:
 
-    if target_date:
-        SlotEmployee.objects.filter(slot__date=target_date).delete()
-        Slot.objects.filter(date=target_date).delete()
-        print(f"Previous slots deleted for {target_date}")
-    else:
-        today = date.today()
-        SlotEmployee.objects.filter(slot__date__lt=today).delete()
-        Slot.objects.filter(date__lt=today).delete()
-        print("Previous slots deleted")
+        if target_date:
+            SlotEmployee.objects.filter(slot__date=target_date).delete()
+            Slot.objects.filter(date=target_date).delete()
+            print(f"Previous slots deleted for {target_date}")
+        else:
+            today = date.today()
+            SlotEmployee.objects.filter(slot__date__lt=today).delete()
+            Slot.objects.filter(date__lt=today).delete()
+            print("Previous slots deleted")
+
+    except Exception as e:
+        print(f"Failed to delete previous slots: {str(e)}")

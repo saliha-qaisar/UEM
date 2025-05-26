@@ -61,7 +61,9 @@ def generate_auth_link(user):
     return f"{EMPLOYEE_AUTH_URL}?token={str(token)}"
 
 
-@shared_task(bind=True, max_retries=3)
+@shared_task(
+    bind=True, queue="default", routing_key="task.send_phone_otp", max_retries=3
+)
 def send_phone_otp(self, phone_number):
     """
     Background task to send OTP via Twilio with automatic retries in case of failure.

@@ -6,7 +6,7 @@ from users.models import Employee, Skill
 from django.core.exceptions import ValidationError
 
 
-@shared_task
+@shared_task(queue="default", routing_key="task.process_csv_worker")
 def process_csv_worker(file_path):
     try:
         df = pd.read_csv(file_path, dtype=str)
