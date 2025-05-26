@@ -373,12 +373,15 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     UserStatus.OFF_BOARDED.value,
                     UserStatus.INACTIVE.value,
                 ]:
-                    update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
+                    update_slots_and_upcoming_jobs_of_offboarded_employees(
                         user_id=serializer.instance.id
                     )
                 if post_data.get("status", None) == UserStatus.ACTIVE.value:
                     append_employee_in_associated_slots.delay(serializer.instance.id)
-                if post_data.get("status", None) != UserStatus.OFF_BOARDED.value and (
+                if post_data.get("status", None) not in [
+                    UserStatus.OFF_BOARDED.value,
+                    UserStatus.INACTIVE.value,
+                ] and (
                     (effective_date and post_data["shifts"])
                     or post_data.get("workload_limit", None)
                 ):

@@ -1,6 +1,6 @@
 from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated
-
+from rest_framework.decorators import action
 from django.forms import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
 
@@ -42,10 +42,7 @@ class ContactSupportViewSet(viewsets.ModelViewSet):
             existing_record = ContactSupport.objects.first()
 
             if existing_record:
-                # If exists, update it
-                serializer = self.get_serializer(
-                    existing_record, data=data, partial=True
-                )
+                serializer = self.get_serializer(existing_record, data=data)
             else:
                 # Else, create a new one
                 serializer = self.get_serializer(data=data)
@@ -54,7 +51,14 @@ class ContactSupportViewSet(viewsets.ModelViewSet):
             else:
                 raise ValidationError(format_serializer_errors(serializer=serializer))
 
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            return Response(
+                serializer.data,
+                status=(
+                    status.HTTP_201_CREATED
+                    if not existing_record
+                    else status.HTTP_200_OK
+                ),
+            )
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response(
@@ -85,3 +89,12 @@ class ContactSupportViewSet(viewsets.ModelViewSet):
                 {"error": f"{err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    @action(detail=False, methods=["get"], url_path="get-contact-support")
+    def get_contact_support(self, request):
+        try:
+            contact_support = ContactSupport.objects.first()
+            return Response(ContactSupportSerializer(instance=contact_support).data)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
