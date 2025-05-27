@@ -22,3 +22,6 @@ class AssignedLeave(Timestamp):
     employee = models.ForeignKey(
         "users.Employee", on_delete=models.CASCADE, related_name="assigned_leaves"
     )
+
+    class Meta:
+        unique_together = ("leave_type", "employee")

@@ -373,7 +373,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     UserStatus.OFF_BOARDED.value,
                     UserStatus.INACTIVE.value,
                 ]:
-                    update_slots_and_upcoming_jobs_of_offboarded_employees(
+                    update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
                         user_id=serializer.instance.id
                     )
                 if post_data.get("status", None) == UserStatus.ACTIVE.value:

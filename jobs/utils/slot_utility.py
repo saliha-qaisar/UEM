@@ -1198,8 +1198,12 @@ def append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_
         )
 
 
+@shared_task(
+    queue="default",
+    routing_key="task.remove_employee_from_slots_on_date",
+)
 def remove_employee_from_slots_on_date(
-    employee, start_date, end_date, segregation_types=None
+    employee_id, start_date, end_date, segregation_types=None
 ):
     """
     Removes an employee from all slots between start_date and end_date inclusive.
@@ -1212,6 +1216,7 @@ def remove_employee_from_slots_on_date(
     """
     try:
         removed_slots = []
+        employee = get_employee_or_service_provider(employee_id)
 
         if segregation_types is None:
             segregation_types = get_seggregations_against_employee(employee)
