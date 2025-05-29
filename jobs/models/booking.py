@@ -21,7 +21,7 @@ class Booking(Timestamp):
     date = models.DateField(validators=[MinValueValidator(limit_value=date.today)])
 
     def clean(self):
-        if self.start_time >= self.end_time:
+        if self.end_time and self.start_time >= self.end_time:
             raise ValidationError(
                 f"Invalid booking time: Start time {self.start_time} must be before end time {self.end_time}."
             )

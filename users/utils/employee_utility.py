@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 from users.enums.user_types import UserTypes
 
 
@@ -12,3 +13,66 @@ def get_employee_or_service_provider(employee_id):
         return target_emp
     except Exception as e:
         return Exception("Invalid employee or service provider ID.")
+
+
+def get_available_employees_for_slot(job):
+    """
+    Returns a list of employees whose shift includes the given time slot on the specified date,
+    and who possess the required skills for the job.
+
+    This function is used to filter valid employees based on required skills and job booking details
+    such as start time, end time, and date.
+
+    Args:
+        job (Job): The job for which employees are to be filtered.
+
+    Returns:
+        List[Employee]: A list of employees available during the given slot and matching the skill criteria.
+    """
+
+    available_employees = []
+    from users.models import Employee
+    from jobs.utils import get_shift_for_employee_on_date, get_job_hours
+
+    start_time = job.booking.start_time
+    slot_date = job.booking.date
+    start_datetime = datetime.combine(slot_date, start_time)
+    job_duration = timedelta(hours=int(get_job_hours(job)))
+    end_datetime = start_datetime + job_duration
+
+    slot_start = start_datetime.time()
+    slot_end = end_datetime.time()
+    skills = job.segregation_type.skills.all()
+
+    employees = Employee.objects.filter(
+        serviceprovider__isnull=True, is_active=True, skills__in=skills
+    ).distinct()
+
+    for employee in employees:
+        try:
+            shift_timings = get_shift_for_employee_on_date(
+                given_date=slot_date, employee=employee, only_shift=True
+            )
+
+            if not shift_timings:
+                continue
+
+            for shift_str in shift_timings:
+                try:
+                    shift_start_str, shift_end_str = shift_str.split(" - ")
+                    shift_start = datetime.strptime(
+                        shift_start_str.strip(), "%H:%M"
+                    ).time()
+                    shift_end = datetime.strptime(shift_end_str.strip(), "%H:%M").time()
+
+                    if shift_start <= slot_start and slot_end <= shift_end:
+                        available_employees.append(employee)
+                        break
+
+                except ValueError:
+                    raise Exception("Invalid shift time format.")
+
+        except Exception as e:
+            raise Exception(e)
+
+    return available_employees
