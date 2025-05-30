@@ -16,6 +16,7 @@ from jobs.utils import (
     get_shift_for_employee_on_date,
     filter_jobs_by_segregation_type_and_employees,
 )
+from jobs.utils.job_utility import get_job_hours
 from jobs.utils.segregation_utility import get_segregation_type_or_404
 from jobs.enums import JobStatus
 
@@ -428,8 +429,9 @@ def check_slots_availability(
 
 
 def get_all_available_slots_with_spillage_against_date(
-    date, no_of_hours, no_of_employees, segregation_type, job=None
+    date, no_of_hours, no_of_employees, segregation_type, job=None, assignment=False
 ):
+
     slots = []
     slots_with_employees_current_date = (
         Slot.objects.filter(date=date, segregation_type=segregation_type)
@@ -470,7 +472,7 @@ def get_all_available_slots_with_spillage_against_date(
 
     valid_time_ranges = filter_future_slots(slots=valid_ranges)
 
-    if job:
+    if job and assignment == False:
         filtered_slots_by_employees = {}
         employees = job.job_employees
         for emp in employees:
@@ -479,6 +481,32 @@ def get_all_available_slots_with_spillage_against_date(
             valid_time_ranges, filtered_slots_by_employees
         )
         return jobs_filtered_slots
+
+    if job and assignment == True:
+        job_start_time = job.booking.start_time
+        job_date = job.booking.date
+        start_datetime = datetime.combine(job_date, job_start_time)
+        job_duration = timedelta(hours=int(get_job_hours(job)))
+        job_end_datetime = start_datetime + job_duration
+
+        job_start = start_datetime.time()
+        job_end = job_end_datetime.time()
+
+        for slot in valid_time_ranges:
+            slot_start = (
+                slot["start_time"].time()
+                if isinstance(slot["start_time"], datetime)
+                else datetime.fromisoformat(slot["start_time"]).time()
+            )
+            slot_end = (
+                slot["end_time"].time()
+                if isinstance(slot["end_time"], datetime)
+                else datetime.fromisoformat(slot["end_time"]).time()
+            )
+
+            if slot_start == job_start and slot_end == job_end:
+                return [slot]
+        return []
 
     return valid_time_ranges
 
@@ -735,9 +763,6 @@ def append_employee_in_associated_slots(user_id, segregation_type=None):
 
                     while current_time <= end_of_day:
                         slot_end_time = (current_time + slot_duration).time()
-                        print(
-                            f"Updating slot for segregation_type {segregation_type} :----- {current_date}: {current_time} - {slot_end_time}----"
-                        )
 
                         slot = Slot.objects.filter(
                             segregation_type=segregation_type,
@@ -773,6 +798,9 @@ def append_employee_in_associated_slots(user_id, segregation_type=None):
                                     employee=valid_employee,
                                     defaults={"job_count": job_count},
                                 )
+                            print(
+                                f"Updating slot for segregation_type {segregation_type} :----- {current_date}: {current_time} - {slot_end_time}----"
+                            )
                             slots_created.append(slot)
                         current_time += slot_duration
 

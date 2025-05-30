@@ -137,6 +137,14 @@ def get_job_hours(job):
     )
 
 
+def get_job_employees(job):
+    return (
+        job.no_of_employees
+        if job.segregation_type.job_type == JobType.HOURLY.value
+        else job.segregation_type.no_of_employees
+    )
+
+
 def get_employee_earning_against_job(job, employee_id):
     job_employee = job.employees.filter(id=employee_id).first()
 

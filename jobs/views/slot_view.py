@@ -75,6 +75,7 @@ class SlotViewSet(ModelViewSet):
             no_of_employees = request.query_params.get("number_of_workers", None)
             segregation_type_id = request.query_params.get("segregation_type_id", None)
             job_id = request.query_params.get("job_id", None)
+            assignment = request.query_params.get("assignment", False)
 
             if not date or not segregation_type_id:
 
@@ -102,7 +103,12 @@ class SlotViewSet(ModelViewSet):
                 raise ValidationError("Selected date is a holiday.")
 
             slots = get_all_available_slots_with_spillage_against_date(
-                date, int(no_of_hours), int(no_of_employees), seggregation_type, job
+                date,
+                int(no_of_hours),
+                int(no_of_employees),
+                seggregation_type,
+                job,
+                assignment=assignment,
             )
 
             return Response(slots)

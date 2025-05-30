@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import os
 import urllib.parse
@@ -6,6 +6,7 @@ from celery import chain
 
 from django.core.cache import cache
 from django.db import transaction
+from django.db.models import Sum
 from django.shortcuts import redirect, render
 from django.forms import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
@@ -18,6 +19,8 @@ from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
 from rest_framework.pagination import PageNumberPagination
 
+from jobs.enums.employee_job_status import EmployeeJobStatus
+from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
     check_overlap_shifts,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
@@ -25,6 +28,8 @@ from jobs.utils import (
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
     append_employee_in_associated_slots,
 )
+from jobs.utils.job_utility import get_job_hours, get_job_employees
+from jobs.utils.slot_utility import get_all_available_slots_with_spillage_against_date
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
 from users.enums import (
@@ -41,6 +46,7 @@ from users.permissions import (
     IsEmployeeActive,
     CanUpdateOrDeleteEmployee,
     CanCreateOrViewAllEmployee,
+    IsAdminOrSuperAdmin,
 )
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 from users.utils import (
@@ -52,6 +58,7 @@ from users.utils import (
     generate_and_cached_otp,
     format_serializer_errors,
     clean_error_message,
+    get_available_employees_for_slot,
 )
 from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.celery_utils import process_csv_worker
@@ -160,6 +167,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             GeneralActions.DESTROY,
         ]:
             return [IsAuthenticated(), CanUpdateOrDeleteEmployee()]
+        elif action in ["get_valid_workers_against_job"]:
+            return [IsAdminOrSuperAdmin()]
 
         return super().get_permissions()
 
@@ -651,4 +660,60 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
             err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="get-valid-workers-against-job",
+        url_name="get-valid-workers-against-job",
+    )
+    def get_valid_workers_against_job(self, request, *args, **kwargs):
+        try:
+            job_id = request.query_params.get("job_id", None)
+            if not job_id:
+                raise ValueError("job_id is required")
+            job = Job.objects.get(id=job_id)
+
+            start_time = job.booking.start_time
+            total_count = (
+                JobEmployee.objects.filter(
+                    job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+                ).aggregate(total=Sum("count"))["total"]
+                or 0.0
+            )
+
+            accepted_employees = total_count
+            required_employees = get_job_employees(job)
+
+            if accepted_employees == required_employees:
+                raise Exception("All employees are already assigned to this job.")
+
+            slots = get_all_available_slots_with_spillage_against_date(
+                str(job.booking.date),
+                int(get_job_hours(job)),
+                int(1),
+                job.segregation_type.id,
+                job,
+                assignment=True,
+            )
+
+            if slots == []:
+                raise Exception("No Worker Available for this job")
+
+            employee_ids = list(slots[0]["employees"].keys())
+            employees = Employee.objects.filter(id__in=employee_ids)
+
+            page = self.paginate_queryset(employees)
+
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+
+                return self.get_paginated_response(serializer.data)
+
+            serializer = self.get_serializer(employees, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except Exception as e:
+            err_mess = clean_error_message(str(e))
+
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)

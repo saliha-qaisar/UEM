@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Sum
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
@@ -35,11 +35,13 @@ from jobs.utils import (
     get_job_with_job_employees_by_id,
     assign_employees_to_job,
     get_valid_segregation_and_categories,
-    get_job_employees_from_employee_id_and_status,
+    get_all_available_slots_with_spillage_against_date,
     get_employee_jobs_in_date_range,
     handle_client_status_update,
     handle_employee_status_update,
     handle_job_completion,
+    get_job_employees,
+    get_job_hours,
 )
 from jobs.tasks.worker_assignment_task import (
     update_or_remove_employee,
@@ -71,7 +73,11 @@ from jobs.constants import (
 )
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.utils import format_serializer_errors, get_employee_or_service_provider
+from users.utils import (
+    format_serializer_errors,
+    get_employee_or_service_provider,
+    get_available_employees_for_slot,
+)
 from users.enums import EmployeePaymentType, GeneralActions, UserTypes
 from users.permissions import IsAdminOrSuperAdmin
 from users.utils.public_holiday_utils import check_holiday
@@ -1219,6 +1225,121 @@ class JobViewSet(ModelViewSet):
             return Response(
                 {
                     "error": f"{JobResponse.JOB_400_UPDATION_ERROR} {err_message}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="assign_employees",
+        permission_classes=[IsAdminOrSuperAdmin],
+    )
+    def assign_employees(self, request, pk=None):
+        try:
+
+            job = self.get_object()
+            if list(request.data.keys()) != ["employee_ids"]:
+                raise Exception("Request body must contain only employee_ids key.")
+
+            employee_ids = request.data.get("employee_ids", None)
+            import json
+
+            employee_ids = json.loads(employee_ids)
+
+            if not isinstance(employee_ids, list):
+                raise Exception("employee_ids must be a list.")
+
+            total_count = (
+                JobEmployee.objects.filter(
+                    job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+                ).aggregate(total=Sum("count"))["total"]
+                or 0.0
+            )
+
+            accepted_employees = total_count
+            required_employees = get_job_employees(job)
+
+            if accepted_employees == required_employees:
+                raise Exception("All employees are already assigned to this job.")
+
+            remaining_employees = required_employees - accepted_employees
+            if len(employee_ids) > remaining_employees:
+                raise Exception(
+                    f"Only {remaining_employees} employees can be assigned to this job anymore."
+                )
+
+            available_employees_slot = (
+                get_all_available_slots_with_spillage_against_date(
+                    str(job.booking.date),
+                    int(get_job_hours(job)),
+                    int(get_job_employees(job)),
+                    job.segregation_type.id,
+                    job,
+                    assignment=True,
+                )
+            )
+
+            available_employee_ids = list(
+                available_employees_slot[0]["employees"].keys()
+            )
+            invalid_ids = [
+                emp_id
+                for emp_id in employee_ids
+                if emp_id not in available_employee_ids
+            ]
+
+            if invalid_ids:
+                raise Exception(
+                    f"The following employee IDs are not available for this job: {invalid_ids}"
+                )
+            slots = get_combined_slots_with_buffer(
+                segregation_type_id=job.segregation_type.id,
+                date=job.booking.date,
+                start_time=job.booking.start_time,
+                number_of_hours=get_job_hours(job),
+            )
+
+            for id in employee_ids:
+                employee = get_employee_or_service_provider(id)
+                if JobEmployee.objects.filter(job=job, employee=employee).first():
+                    raise Exception(
+                        f"Employee with id {id} is already assigned to this job."
+                    )
+                else:
+                    JobEmployee.objects.create(
+                        job=job,
+                        employee=employee,
+                        status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                    )
+                for slot in slots:
+                    update_or_remove_employee(slot, employee, 1)
+
+            total_count = (
+                JobEmployee.objects.filter(
+                    job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+                ).aggregate(total=Sum("count"))["total"]
+                or 0.0
+            )
+            if total_count == required_employees:
+                job.status = JobStatus.EMPLOYEE_ACCEPTED.value
+                job.save()
+            else:
+                job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+                job.save()
+            job = self._get_prefetched_job(pk)
+            job_data = get_job_data(
+                job,
+                get_category_hierarchy(job),
+                request=request,
+            )
+
+            return Response({"results": job_data}, status=status.HTTP_200_OK)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {
+                    "error": f"{err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
