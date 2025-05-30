@@ -39,6 +39,7 @@ class JobBasicSerializer(ModelSerializer):
     date = SerializerMethodField()
     start_time = SerializerMethodField()
     end_time = SerializerMethodField()
+    estimated_complete_time = SerializerMethodField()
 
     def get_date(self, obj):
         return obj.booking.date if hasattr(obj, "booking") else None
@@ -60,6 +61,11 @@ class JobBasicSerializer(ModelSerializer):
 
     def get_inventory_prices(self, obj):
         return get_inventory_price_against_a_job(obj)
+
+    def get_estimated_complete_time(self, obj):
+        from jobs.utils.job_utility import get_job_hours
+
+        return int(get_job_hours(obj))
 
     class Meta:
         model = Job
@@ -86,6 +92,7 @@ class JobSerializer(ModelSerializer):
     """
 
     inventory_prices = SerializerMethodField()
+    estimated_complete_time = SerializerMethodField()
 
     class Meta:
         model = Job
@@ -111,3 +118,8 @@ class JobSerializer(ModelSerializer):
         ).data
 
         return representation
+
+    def get_estimated_complete_time(self, obj):
+        from jobs.utils.job_utility import get_job_hours
+
+        return int(get_job_hours(obj))
