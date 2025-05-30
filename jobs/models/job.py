@@ -79,6 +79,7 @@ class Job(Timestamp):
     latitude = models.FloatField(default=0.0)
     longitude = models.FloatField(default=0.0)
     price = models.FloatField()
+    detailed_address = models.TextField(null=True, blank=True)
     additional_notes = models.TextField(null=True, blank=True)
     prev_subscribed_job = models.OneToOneField(
         "self",

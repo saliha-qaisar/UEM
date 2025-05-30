@@ -298,6 +298,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             else (seegregation_object["no_of_hours"])
         ),
         "additional_notes": job.additional_notes,
+        "detailed_address": job.detailed_address,
         "feedback": job.feedback,
         "rating": job.rating,
         "media": media_list,
