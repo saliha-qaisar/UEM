@@ -1504,6 +1504,37 @@
 								}
 							},
 							"response": []
+						},
+						{
+							"name": "Get Valid employees against A job",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_user}}/api/users/employee/get-valid-workers-against-job/?job_id=7&page=1",
+									"host": [
+										"{{base_user}}"
+									],
+									"path": [
+										"api",
+										"users",
+										"employee",
+										"get-valid-workers-against-job",
+										""
+									],
+									"query": [
+										{
+											"key": "job_id",
+											"value": "7"
+										},
+										{
+											"key": "page",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
 						}
 					]
 				},
@@ -3097,6 +3128,31 @@
 								}
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "Manually Assign employees",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "employee_ids",
+									"value": "[14,13]",
+									"type": "text"
+								},
+								{
+									"key": "statys",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/7/assign_employees/"
 					},
 					"response": []
 				}

@@ -18,6 +18,7 @@ from .job_utility import (
     get_client_jobs,
     get_jobs_against_job_employees,
     get_job_hours,
+    get_job_employees,
     get_employee_earning_against_job,
     get_job_data,
     filter_jobs_by_segregation_type_and_employees,
