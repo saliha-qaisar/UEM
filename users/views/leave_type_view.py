@@ -10,9 +10,13 @@ from rest_framework.response import Response
 from rest_framework import status
 from users.utils import format_serializer_errors
 from rest_framework.filters import SearchFilter
-from users.enums import LeavesTypesResponse
+from users.enums import LeavesTypesResponse, LeavesTypesStatus
 from rest_framework.exceptions import PermissionDenied
-from users.utils import clean_error_message, create_assigned_leaves
+from users.utils import (
+    clean_error_message,
+    create_assigned_leaves,
+    remove_assigned_leaves,
+)
 from users.views.employee_view import CustomPagination
 
 
@@ -98,6 +102,15 @@ class LeaveTypeViewSet(ModelViewSet):
             )
             if serializer.is_valid():
                 serializer.save()
+                from users.models.employee import Employee
+
+                if leave_status == LeavesTypesStatus.ACTIVE.value:
+
+                    employees = Employee.objects.filter(is_active=True)
+                    create_assigned_leaves(employees, [serializer.instance])
+                elif leave_status == LeavesTypesStatus.INACTIVE.value:
+                    employees = Employee.objects.filter(is_active=True)
+                    remove_assigned_leaves(employees, [serializer.instance])
 
                 return Response(
                     {

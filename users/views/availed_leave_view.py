@@ -37,7 +37,7 @@ from jobs.utils import (
     get_employee_jobs_in_date_range,
 )
 from jobs.filter_sets import JobFilter
-from jobs.enums import EmployeeJobStatus, JobStatus
+from jobs.enums import EmployeeJobStatus, JobStatus, CancellationReason
 from django.contrib.contenttypes.models import ContentType
 
 
@@ -244,10 +244,19 @@ class AvailedLeaveViewSet(ModelViewSet):
                             assigned_leave.utilized_count = (
                                 assigned_leave.utilized_count + leave_days
                             )
+                            if (
+                                assigned_leave.leave_type.count
+                                - assigned_leave.utilized_count
+                                < 0
+                            ):
+                                assigned_leave.utilized_count = (
+                                    assigned_leave.leave_type.count
+                                    - assigned_leave.utilized_count
+                                )
                             assigned_leave.save()
 
-                            remove_employee_from_slots_on_date(
-                                employee=leave.assigned_leave.employee,
+                            remove_employee_from_slots_on_date.delay(
+                                employee_id=leave.assigned_leave.employee.id,
                                 start_date=leave.start_date,
                                 end_date=leave.end_date,
                             )
@@ -279,12 +288,14 @@ class AvailedLeaveViewSet(ModelViewSet):
                                     job=job,
                                 ).first()
                                 job_employee.status = EmployeeJobStatus.CANCELLED.value
-                                job_employee.cancellation_reason = "Leave"
+                                job_employee.cancellation_reason = (
+                                    CancellationReason.NO_SHOW.value
+                                )
                                 job_employee.save()
                                 job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
                                 job.save()
-
-                        refreshed_serializer = self.get_serializer(serializer.instance)
+                        leave.refresh_from_db()
+                        refreshed_serializer = self.get_serializer(leave)
 
                         return Response(
                             {
