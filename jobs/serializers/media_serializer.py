@@ -16,8 +16,20 @@ class MediaSerializer(serializers.ModelSerializer):
             "metadata",
             "content_type",
             "object_id",
+            "media_type",
         ]
         read_only_fields = ["metadata", "upload_at", "upload_by"]
+
+    @staticmethod
+    def get_media_by_category(instance, category):
+        from django.contrib.contenttypes.models import ContentType
+
+        media_qs = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(instance),
+            object_id=instance.id,
+            media_type=category,
+        )
+        return MediaSerializer(media_qs, many=True).data
 
 
 class MediaBasicSerializer(serializers.ModelSerializer):
@@ -30,6 +42,7 @@ class MediaBasicSerializer(serializers.ModelSerializer):
             "media_url",
             "upload_at",
             "upload_by",
+            "media_type",
         ]
         read_only_fields = ["upload_at", "upload_by"]
 

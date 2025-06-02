@@ -1,13 +1,15 @@
 import os
 from django.db import models
-from django.forms import ValidationError
-from users.models.timestamp import Timestamp
-from PIL import Image
-import magic
-from moviepy.video.io.VideoFileClip import VideoFileClip
+
+
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
+
+
+from users.models.timestamp import Timestamp
+
+from jobs.enums import MediaType, MEDIA_TYPE_CHOICES
 
 
 class Media(Timestamp):
@@ -31,6 +33,11 @@ class Media(Timestamp):
         related_name="media_upload",
     )
     metadata = models.JSONField(default=dict, blank=True)
+    media_type = models.CharField(
+        max_length=50,
+        choices=MEDIA_TYPE_CHOICES,
+        default=MediaType.DEFAULT.value,
+    )
 
     def __str__(self):
         """

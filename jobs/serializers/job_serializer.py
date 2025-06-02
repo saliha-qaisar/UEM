@@ -1,10 +1,11 @@
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
-from jobs.serializers.media_serializer import MediaSerializer
+from jobs.serializers.media_serializer import MediaBasicSerializer, MediaSerializer
 from users.serializers import ClientSerializer, EmployeeSerializer
 from jobs.models import Job, JobEmployee, Media
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
 from jobs.utils.job_utility import get_category_hierarchy
+from jobs.enums import MediaType
 from users.serializers import ClientSerializer, EmployeeSerializer
 
 from jobs.serializers import (
@@ -15,7 +16,7 @@ from inventories.utils import get_inventory_price_against_a_job
 
 class JobEmployeeSerializer(ModelSerializer):
     employee = EmployeeSerializer()
-    proof_of_arrival = MediaSerializer(required=False, allow_null=True, many=True)
+    proof_of_arrival = SerializerMethodField()
 
     class Meta:
         model = JobEmployee
@@ -26,6 +27,9 @@ class JobEmployeeSerializer(ModelSerializer):
             "cancellation_reason",
             "proof_of_arrival",
         ]
+
+    def get_proof_of_arrival(self, obj):
+        return MediaSerializer.get_media_by_category(obj, MediaType.DEFAULT.value)
 
 
 class JobBasicSerializer(ModelSerializer):
@@ -39,6 +43,10 @@ class JobBasicSerializer(ModelSerializer):
     date = SerializerMethodField()
     start_time = SerializerMethodField()
     end_time = SerializerMethodField()
+    client_feedback_media = SerializerMethodField()
+    client_attachment_media = SerializerMethodField()
+    worker_before_media = SerializerMethodField()
+    worker_after_media = SerializerMethodField()
 
     def get_date(self, obj):
         return obj.booking.date if hasattr(obj, "booking") else None
@@ -60,6 +68,26 @@ class JobBasicSerializer(ModelSerializer):
 
     def get_inventory_prices(self, obj):
         return get_inventory_price_against_a_job(obj)
+
+    def get_client_feedback_media(self, obj):
+        return MediaSerializer.get_media_by_category(
+            obj, MediaType.CLIENT_FEEDBACK.value
+        )
+
+    def get_client_attachment_media(self, obj):
+        return MediaSerializer.get_media_by_category(
+            obj, MediaType.CLIENT_ATTACHMENT.value
+        )  # update type as needed
+
+    def get_worker_before_media(self, obj):
+        return MediaSerializer.get_media_by_category(
+            obj, MediaType.WORKER_BEFORE_JOB.value
+        )
+
+    def get_worker_after_media(self, obj):
+        return MediaSerializer.get_media_by_category(
+            obj, MediaType.WORKER_AFTER_JOB.value
+        )
 
     class Meta:
         model = Job
@@ -86,6 +114,10 @@ class JobSerializer(ModelSerializer):
     """
 
     inventory_prices = SerializerMethodField()
+    client_feedback_media = SerializerMethodField()
+    client_attachment_media = SerializerMethodField()
+    worker_before_media = SerializerMethodField()
+    worker_after_media = SerializerMethodField()
 
     class Meta:
         model = Job
@@ -93,6 +125,26 @@ class JobSerializer(ModelSerializer):
 
     def get_inventory_prices(self, obj):
         return get_inventory_price_against_a_job(obj)
+
+    def get_client_feedback_media(self, obj):
+        return MediaSerializer.get_media_by_category(
+            obj, MediaType.CLIENT_FEEDBACK.value
+        )
+
+    def get_client_attachment_media(self, obj):
+        return MediaSerializer.get_media_by_category(
+            obj, MediaType.CLIENT_ATTACHMENT.value
+        )  # update type as needed
+
+    def get_worker_before_media(self, obj):
+        return MediaSerializer.get_media_by_category(
+            obj, MediaType.WORKER_BEFORE_JOB.value
+        )
+
+    def get_worker_after_media(self, obj):
+        return MediaSerializer.get_media_by_category(
+            obj, MediaType.WORKER_AFTER_JOB.value
+        )
 
     def to_representation(self, instance):
         """Override to provide a nested representation."""

@@ -42,6 +42,8 @@ from jobs.utils import (
     handle_job_completion,
     get_job_employees,
     get_job_hours,
+    validate_request_keys,
+    upload_media,
 )
 from jobs.tasks.worker_assignment_task import (
     update_or_remove_employee,
@@ -55,6 +57,7 @@ from jobs.enums import (
     JobResponse,
     EmployeeJobStatus,
     CancellationReason,
+    MediaType,
 )
 from jobs.filter_sets import JobFilter, EmployeeJobFilter, ServiceProviderSearchFilter
 from jobs.permissions import (
@@ -76,9 +79,8 @@ from users.authentications.logged_in_authentication import UserLoggedInAuthentic
 from users.utils import (
     format_serializer_errors,
     get_employee_or_service_provider,
-    get_available_employees_for_slot,
 )
-from users.enums import EmployeePaymentType, GeneralActions, UserTypes
+from users.enums import GeneralActions, UserTypes
 from users.permissions import IsAdminOrSuperAdmin
 from users.utils.public_holiday_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
@@ -86,64 +88,7 @@ from users.utils.user_utility import get_user_from_token
 from users.views import CustomPagination
 
 
-from inventories.utils import (
-    check_item_instance_assigned_to_worker_and_job,
-    get_item_instance_assigned_to_worker_and_job,
-)
-
 from notifications.models import Notification
-
-
-# This method isn't using anywhere.
-def process_job_data(request):
-    attachments_data = []
-    attachment_keys = [key for key in request.data.keys() if "attachments" in key]
-
-    if attachment_keys:
-        max_index = max(
-            [int(key.split("[")[1].split("]")[0]) for key in attachment_keys]
-        )
-
-        for i in range(max_index + 1):
-            media = request.data.getlist(f"attachments[{i}][media]")
-            upload_by = request.data.getlist(f"attachments[{i}][upload_by]")
-            if media and upload_by:
-                attachments_data.append({"media": media[0], "upload_by": upload_by[0]})
-
-    job_data = {
-        key: value for key, value in request.data.items() if "attachments" not in key
-    }
-
-    employees_data = job_data.get("employees", None)
-    if employees_data:
-        if isinstance(employees_data, str):
-            employees_data = [int(emp.strip()) for emp in employees_data.split(",")]
-        elif isinstance(employees_data, list):
-            employees_data = [int(emp) for emp in employees_data]
-
-        job_data["employees"] = employees_data
-
-    return job_data, attachments_data
-
-
-# This method isn't using anywhere.
-def save_attachments(attachments_data, job):
-    """
-    Function to save attachments for a job.
-    This can be reused across create, update, and partial_update methods.
-    """
-
-    for attachment_data in attachments_data:
-        attachment_data["job"] = job.id
-        attachment_serializer = AttachmentSerializer(data=attachment_data)
-        if attachment_serializer.is_valid():
-            attachment_serializer.save()
-        else:
-            return Response(
-                {"error": format_serializer_errors(serializer=attachment_serializer)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-    return None
 
 
 class JobViewSet(ModelViewSet):
@@ -202,6 +147,13 @@ class JobViewSet(ModelViewSet):
                 try:
                     data = request.POST.copy()
                     scheduled_time = None
+                    client_attachment_media = data.getlist(
+                        "client_attachment_media", []
+                    )
+                    if len(client_attachment_media) > 3:
+                        raise Exception(
+                            JobResponse.JOB_400_CREATION_ERROR_MAX_UPLOAD_REACH
+                        )
 
                     if data.get("prev_job", None):
                         prev_job_id = data.get("prev_job")
@@ -324,6 +276,15 @@ class JobViewSet(ModelViewSet):
 
                     if serializer.is_valid():
                         job = serializer.save()
+                        user = get_user_from_token(request)
+
+                        if len(client_attachment_media) > 1:
+                            upload_media(
+                                job,
+                                client_attachment_media,
+                                MediaType.CLIENT_ATTACHMENT.value,
+                                user,
+                            )
                         booking_data = {
                             "job": job.id,
                             "scheduled_time": scheduled_time.time(),
@@ -1164,11 +1125,12 @@ class JobViewSet(ModelViewSet):
                             format_serializer_errors(serializer=serializer)
                         )
                     serializer = self.get_serializer(job)
-                    job = self._get_prefetched_job(pk)
+                    job.refresh_from_db()
+                    new_job = self._get_prefetched_job(job.id)
 
                     job_data = get_job_data(
-                        job,
-                        get_category_hierarchy(job),
+                        new_job,
+                        get_category_hierarchy(new_job),
                         request=request,
                     )
 
@@ -1202,16 +1164,45 @@ class JobViewSet(ModelViewSet):
 
             with transaction.atomic():
                 try:
+                    validate_request_keys(
+                        request.data,
+                        required_keys=["rating", "feedback"],
+                        optional_keys=["client_feedback_media"],
+                    )
+                    client_feedback_media = request.data.getlist(
+                        "client_feedback_media", []
+                    )
+
+                    if len(client_feedback_media) > 3:
+                        raise Exception(
+                            JobResponse.JOB_400_CREATION_ERROR_MAX_UPLOAD_REACH
+                        )
                     job = self.get_object()
+                    if job.status != JobStatus.COMPLETED.value:
+                        raise Exception(JobResponse.JOB_400_FEEDBACK_INVALID_STATUS)
+
                     serializer = self.get_serializer(
                         job, data=request.data, partial=True
                     )
                     if serializer.is_valid():
+
                         serializer.save()
+                        user = get_user_from_token(request)
+                        if len(client_feedback_media) > 1:
+                            upload_media(
+                                job,
+                                client_feedback_media,
+                                MediaType.CLIENT_FEEDBACK.value,
+                                user,
+                            )
 
                     else:
                         raise Exception(format_serializer_errors(serializer=serializer))
-                    return Response(serializer.data, status=status.HTTP_200_OK)
+                    job = self._get_prefetched_job(pk)
+                    job_data = get_job_data(
+                        job, get_category_hierarchy(job), request=request
+                    )
+                    return Response(job_data, status=status.HTTP_200_OK)
                 except Exception as e:
                     transaction.set_rollback(True)
                     return Response(
