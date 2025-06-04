@@ -20,6 +20,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.pagination import PageNumberPagination
 
 from jobs.enums.employee_job_status import EmployeeJobStatus
+from jobs.enums.job_status import JobStatus
 from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
     check_overlap_shifts,
@@ -674,6 +675,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             if not job_id:
                 raise ValueError("job_id is required")
             job = Job.objects.get(id=job_id)
+            if job.status in [JobStatus.COMPLETED.value, JobStatus.CANCELLED.value]:
+                raise Exception("Job is already completed or cancelled.")
 
             start_time = job.booking.start_time
             total_count = (

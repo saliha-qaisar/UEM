@@ -1243,7 +1243,13 @@ class JobViewSet(ModelViewSet):
 
             total_count = (
                 JobEmployee.objects.filter(
-                    job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+                    job=job,
+                    status_in=[
+                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                        EmployeeJobStatus.IN_PROGRESS.value,
+                        EmployeeJobStatus.COMPLETED.value,
+                    ],
                 ).aggregate(total=Sum("count"))["total"]
                 or 0.0
             )
@@ -1308,7 +1314,13 @@ class JobViewSet(ModelViewSet):
 
             total_count = (
                 JobEmployee.objects.filter(
-                    job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+                    job=job,
+                    status_in=[
+                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                        EmployeeJobStatus.IN_PROGRESS.value,
+                        EmployeeJobStatus.COMPLETED.value,
+                    ],
                 ).aggregate(total=Sum("count"))["total"]
                 or 0.0
             )
