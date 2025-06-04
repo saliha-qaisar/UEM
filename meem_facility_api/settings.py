@@ -5,6 +5,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
+from firebase_admin import initialize_app, credentials
+from google.auth import load_credentials_from_file
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -19,6 +21,11 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 DEBUG = eval(os.getenv("DEBUG", "False"))
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]", "*"]
+
+# FIREBASE_CREDENTIAL = credentials.Certificate(
+#    os.getenv("FIREBASE_CREDENTIAL")
+# )
+# firebase_admin.initialize_app(FIREBASE_CREDENTIAL)
 
 
 # Application definition
@@ -41,6 +48,7 @@ INSTALLED_APPS = [
     "django_celery_beat",
     "channels",
     "notifications",
+    "fcm_django",
 ]
 
 REST_FRAMEWORK = {
@@ -164,3 +172,34 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 
 ASGI_APPLICATION = "meem_facility_api.asgi.application"
+
+
+class CustomFirebaseCredentials(credentials.ApplicationDefault):
+    def __init__(self, account_file_path: str):
+        super().__init__()
+        self._account_file_path = account_file_path
+
+    def _load_credential(self):
+        if not self._g_credential:
+            self._g_credential, self._project_id = load_credentials_from_file(
+                self._account_file_path, scopes=credentials._scopes
+            )
+
+
+custom_credentials = CustomFirebaseCredentials(os.getenv("FIREBASE_CREDENTIAL"))
+FIREBASE_MESSAGING_APP = initialize_app(custom_credentials, name="messaging")
+
+FCM_DJANGO_SETTINGS = {
+    # an instance of firebase_admin.App to be used as default for all fcm-django requests
+    # default: None (the default Firebase app)
+    "DEFAULT_FIREBASE_APP": FIREBASE_MESSAGING_APP,
+    # default: _('FCM Django')
+    "APP_VERBOSE_NAME": "MEEM_facility_notifications",
+    # true if you want to have only one active device per registered user at a time
+    # default: False
+    "ONE_DEVICE_PER_USER": False,
+    # devices to which notifications cannot be sent,
+    # are deleted upon receiving error response from FCM
+    # default: False
+    "DELETE_INACTIVE_DEVICES": False,
+}
