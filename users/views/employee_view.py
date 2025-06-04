@@ -700,12 +700,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 job,
                 assignment=True,
             )
+            employees = []
 
-            if slots == []:
-                raise Exception("No Worker Available for this job")
+            if slots != []:
 
-            employee_ids = list(slots[0]["employees"].keys())
-            employees = Employee.objects.filter(id__in=employee_ids)
+                employee_ids = list(slots[0]["employees"].keys())
+                employees = Employee.objects.filter(
+                    id__in=employee_ids, status=UserStatus.ACTIVE.value
+                )
 
             page = self.paginate_queryset(employees)
 
