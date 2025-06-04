@@ -1239,6 +1239,8 @@ class JobViewSet(ModelViewSet):
             employee_ids = json.loads(employee_ids)
             if not isinstance(employee_ids, list):
                 raise Exception("employee_ids must be a list.")
+            if len(employee_ids) == 0:
+                raise Exception("employee_ids must not be empty.")
             if job.booking.date < datetime.today().date():
                 raise ValueError("Can not assign employee(s)to a past job.")
             total_count = (
