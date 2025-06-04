@@ -1237,13 +1237,21 @@ class JobViewSet(ModelViewSet):
             import json
 
             employee_ids = json.loads(employee_ids)
-
             if not isinstance(employee_ids, list):
                 raise Exception("employee_ids must be a list.")
-
+            if len(employee_ids) == 0:
+                raise Exception("employee_ids must not be empty.")
+            if job.booking.date < datetime.today().date():
+                raise ValueError("Can not assign employee(s)to a past job.")
             total_count = (
                 JobEmployee.objects.filter(
-                    job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+                    job=job,
+                    status__in=[
+                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                        EmployeeJobStatus.IN_PROGRESS.value,
+                        EmployeeJobStatus.COMPLETED.value,
+                    ],
                 ).aggregate(total=Sum("count"))["total"]
                 or 0.0
             )
@@ -1264,12 +1272,14 @@ class JobViewSet(ModelViewSet):
                 get_all_available_slots_with_spillage_against_date(
                     str(job.booking.date),
                     int(get_job_hours(job)),
-                    int(get_job_employees(job)),
+                    int(len(employee_ids)),
                     job.segregation_type.id,
                     job,
                     assignment=True,
                 )
             )
+            if len(available_employees_slot) == 0:
+                raise Exception("No employees are available for this job at this time.")
 
             available_employee_ids = list(
                 available_employees_slot[0]["employees"].keys()
@@ -1308,7 +1318,13 @@ class JobViewSet(ModelViewSet):
 
             total_count = (
                 JobEmployee.objects.filter(
-                    job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+                    job=job,
+                    status__in=[
+                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                        EmployeeJobStatus.IN_PROGRESS.value,
+                        EmployeeJobStatus.COMPLETED.value,
+                    ],
                 ).aggregate(total=Sum("count"))["total"]
                 or 0.0
             )
