@@ -46,16 +46,8 @@ class InventoryRequest(Timestamp, StatusHistoryMixin):
         super().save(*args, **kwargs)
 
     def clean(self):
-        if (
-            self.delivery_mode == DeliveryMode.SELF_PICK_UP.value
-            and self.job.status
-            in [
-                JobStatus.IN_PROGRESS,
-                JobStatus.COMPLETED,
-                JobStatus.EMPLOYEE_ARRIVING,
-                JobStatus.CANCELLED,
-            ]
-            and self.status != InventoryRequestStatus.REJECTED.value
-        ):
-            raise ValidationError("Self Pick Up  is not valid for active jobs.")
+        if self.job.status != JobStatus.IN_PROGRESS.value:
+            raise ValidationError(
+                "You can request inventory only  after starting the job"
+            )
         return super().clean()
