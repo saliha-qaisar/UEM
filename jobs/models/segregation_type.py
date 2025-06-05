@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, IntegrityError
 
 from users.models.timestamp import Timestamp
 from users.models.skill import Skill
@@ -15,7 +15,7 @@ class SegregationType(Timestamp):
     """
 
     title = models.CharField(max_length=250, null=True, blank=True)
-    name = models.CharField(max_length=250, unique=True)
+    name = models.CharField(max_length=250)
     no_of_hours = models.IntegerField(
         null=True, blank=True, validators=[MinValueValidator(0)], default=0
     )
@@ -45,7 +45,7 @@ class SegregationType(Timestamp):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        unique_together = ("name", "category")
+        unique_together = ("name", "category", "job_type")
 
     def __str__(self):
         """
@@ -71,4 +71,18 @@ class SegregationType(Timestamp):
         return super().clean()
 
     def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
+        try:
+            super().save(*args, **kwargs)
+        except (Exception, ValidationError, IntegrityError) as e:
+
+            message = str(e)
+
+            if "non_field-errors" in message:
+                raise ValidationError(
+                    {
+                        "name": "This name already exists under the selected parent category with same job type."
+                    }
+                )
+
+            else:
+                raise

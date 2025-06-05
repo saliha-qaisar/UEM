@@ -23,9 +23,7 @@ from jobs.serializers import CategorySerializer, SegregationTypeSerializer
 import copy
 
 from jobs.utils import (
-    get_jobs_against_category,
     get_jobs_against_sub_category,
-    extract_images,
     save_attachments,
     parse_nested_querydict,
     extract_deleted_ids,
@@ -66,10 +64,13 @@ class CategoryViewSet(ModelViewSet):
                     try:
                         category = Category.objects.get(name=data["name"].lower())
                     except Category.DoesNotExist:
+
                         category_data = {
                             "name": data["name"].lower(),
                             "category_type": job_category.id,
+                            "parent_category": None,
                         }
+
                         serializer = CategorySerializer(data=category_data)
                         if serializer.is_valid():
                             serializer.save()

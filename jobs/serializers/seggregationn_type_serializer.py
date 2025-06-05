@@ -3,6 +3,8 @@ from jobs.models import SegregationType
 from jobs.models import CategoryUnitPrice
 from users.serializers.skill_serializer import SkillSerializer
 
+from rest_framework.validators import UniqueTogetherValidator
+
 
 class CategoryUnitPriceSerializer(ModelSerializer):
 
@@ -16,6 +18,13 @@ class SegregationTypeSerializer(ModelSerializer):
     class Meta:
         model = SegregationType
         fields = "__all__"
+        validators = [
+            UniqueTogetherValidator(
+                queryset=SegregationType.objects.all(),
+                fields=["name", "category", "job_type"],
+                message="A segregation type with this name, category, and job type already exists.",
+            )
+        ]
 
     def to_representation(self, instance):
         """Override to provide a nested representation."""
@@ -38,3 +47,10 @@ class SegregationTypeBasicSerializer(ModelSerializer):
     class Meta:
         model = SegregationType
         fields = ["id", "name", "price"]
+        validators = [
+            UniqueTogetherValidator(
+                queryset=SegregationType.objects.all(),
+                fields=["name", "category", "job_type"],
+                message="A segregation type with this name, category, and job type already exists.",
+            )
+        ]
