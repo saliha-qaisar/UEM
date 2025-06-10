@@ -165,6 +165,7 @@ def get_employee_earning_against_job(job, employee_id):
 def get_job_data(job, category_hierarchy, earning=None, request=None):
     seegregation_object = {}
     status = job.status
+    user_type = None
 
     if request:
         user = get_user_from_token(request)
@@ -258,6 +259,27 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     )
     from jobs.serializers.media_serializer import MediaSerializer
 
+    filtered_employees = (
+        [
+            emp
+            for emp in job.assigned_employees
+            if emp.status
+            in [
+                EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                EmployeeJobStatus.IN_PROGRESS.value,
+                EmployeeJobStatus.COMPLETED.value,
+            ]
+        ]
+        if user_type
+        in [
+            UserTypes.EMPLOYEE.value,
+            UserTypes.SERVICE_PROVIDER.value,
+            UserTypes.CLIENT.value,
+        ]
+        else job.assigned_employees
+    )
+
     job_info = {
         "job_id": job.id,
         "category": category_hierarchy[1] if category_hierarchy else None,
@@ -303,7 +325,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                     )
                 ],
             }
-            for employee in job.assigned_employees
+            for employee in filtered_employees
         ],
         "client_id": job.client.id if job.client else None,
         "client_name": job.client.first_name if job.client else None,
