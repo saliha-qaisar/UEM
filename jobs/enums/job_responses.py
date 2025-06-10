@@ -45,3 +45,6 @@ class JobResponse(StrEnum):
     JOB_400_FEEDBACK_INVALID_STATUS = (
         "You can not provide feedback for a job that is not completed."
     )
+    JOB_400_INVALID_CANCELLATION_JOB_HAS_INVENTORY = (
+        "This job includes inventory. Please contact your coordinator "
+    )

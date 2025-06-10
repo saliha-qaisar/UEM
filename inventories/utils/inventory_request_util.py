@@ -208,3 +208,15 @@ def get_item_instance_assigned_to_worker_and_job(job, employees):
         ],
     )
     return item_assignment
+
+
+def get_active_inventory_requests_of_job(job):
+    from inventories.models.inventory_request import InventoryRequest
+
+    inventory_requests = InventoryRequest.objects.filter(job=job).exclude(
+        status__in=[
+            InventoryRequestStatus.REJECTED.value,
+            InventoryRequestStatus.RETURNED.value,
+        ]
+    )
+    return inventory_requests
