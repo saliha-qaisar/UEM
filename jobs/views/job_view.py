@@ -1074,11 +1074,6 @@ class JobViewSet(ModelViewSet):
                         or user._get_user_type() == UserTypes.SERVICE_PROVIDER.value
                     ):
                         # CHECK IF A JOB HAS ACTIVE INVENTORY REQUEST LINKED TO IT. RESTRICT CANCELLATION FROM WORKER SIDE
-                        inventory_request = get_active_inventory_requests_of_job(job)
-                        if inventory_request:
-                            raise Exception(
-                                JobResponse.JOB_400_INVALID_CANCELLATION_JOB_HAS_INVENTORY
-                            )
 
                         cancellation_reason = request.data.get(
                             "cancellation_reason", None
@@ -1090,6 +1085,14 @@ class JobViewSet(ModelViewSet):
                             raise Exception(
                                 JobResponse.JOB_400_INVALID_EMPLOYEE_CANCEL_STATUS
                             )
+                        if new_status == EmployeeJobStatus.CANCELLED.value:
+                            inventory_request = get_active_inventory_requests_of_job(
+                                job
+                            )
+                            if inventory_request:
+                                raise Exception(
+                                    JobResponse.JOB_400_INVALID_CANCELLATION_JOB_HAS_INVENTORY
+                                )
                         proof_of_arrival = request.data.getlist(
                             "proof_of_arrival", None
                         )
