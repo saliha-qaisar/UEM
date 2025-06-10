@@ -8,4 +8,5 @@ from .inventory_request_util import (
     get_used_inventory_of_job,
     check_item_instance_assigned_to_worker_and_job,
     get_item_instance_assigned_to_worker_and_job,
+    get_active_inventory_requests_of_job,
 )

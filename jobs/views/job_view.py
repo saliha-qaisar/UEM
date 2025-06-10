@@ -87,6 +87,7 @@ from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
 from users.views import CustomPagination
 
+from inventories.utils import get_active_inventory_requests_of_job
 
 from notifications.models import Notification
 
@@ -1072,6 +1073,12 @@ class JobViewSet(ModelViewSet):
                         user._get_user_type() == UserTypes.EMPLOYEE.value
                         or user._get_user_type() == UserTypes.SERVICE_PROVIDER.value
                     ):
+                        # CHECK IF A JOB HAS ACTIVE INVENTORY REQUEST LINKED TO IT. RESTRICT CANCELLATION FROM WORKER SIDE
+                        inventory_request = get_active_inventory_requests_of_job(job)
+                        if inventory_request:
+                            raise Exception(
+                                JobResponse.JOB_400_INVALID_CANCELLATION_JOB_HAS_INVENTORY
+                            )
 
                         cancellation_reason = request.data.get(
                             "cancellation_reason", None
@@ -1106,7 +1113,7 @@ class JobViewSet(ModelViewSet):
                             ]
                             and not (
                                 new_status == EmployeeJobStatus.CANCELLED.value
-                                and cancellation_reason
+                                or cancellation_reason
                                 != CancellationReason.NO_SHOW.value
                             )
                         ):
