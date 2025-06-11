@@ -48,3 +48,9 @@ class JobResponse(StrEnum):
     JOB_400_INVALID_CANCELLATION_JOB_HAS_INVENTORY = (
         "This job includes inventory. Please contact your coordinator "
     )
+    JOB_400_INVALID_PROOF_OF_START = (
+        "Required: Upload 1-3 photos of the job site before you can start"
+    )
+    JOB_400_INVALID_PROOF_OF_Completion = (
+        "Required: Upload 1-3 photos of the job site before you can complete the job"
+    )

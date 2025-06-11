@@ -1163,7 +1163,7 @@
 										}
 									]
 								},
-								"url": "{{base_user}}/api/users/employee/6/"
+								"url": "{{base_user}}/api/users/employee/3/"
 							},
 							"response": []
 						},
@@ -3041,7 +3041,7 @@
 							"formdata": [
 								{
 									"key": "status",
-									"value": "Cancelled",
+									"value": "Completed",
 									"type": "text"
 								},
 								{
@@ -3052,27 +3052,78 @@
 								},
 								{
 									"key": "cancellation_reason",
-									"value": "Client not present on site",
-									"type": "text"
+									"value": "awwdf",
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "proof_of_arrival",
 									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/d80c8098-860f-4f11-b36b-33a2257c691b.png",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "proof_of_arrival",
 									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/d80c8098-860f-4f11-b36b-33a2257c691b.png",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "proof_of_arrival",
 									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/d80c8098-860f-4f11-b36b-33a2257c691b.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "proof_of_start",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/d80c8098-860f-4f11-b36b-33a2257c691b.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "proof_of_start",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/d80c8098-860f-4f11-b36b-33a2257c691b.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "proof_of_start",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/d80c8098-860f-4f11-b36b-33a2257c691b.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "proof_of_start",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/d80c8098-860f-4f11-b36b-33a2257c691b.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "proof_of_completion",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/e2f07c55-adeb-4ca2-a337-536a01baafef.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "proof_of_completion",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/e2f07c55-adeb-4ca2-a337-536a01baafef.png",
 									"type": "text"
+								},
+								{
+									"key": "proof_of_completion",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/e2f07c55-adeb-4ca2-a337-536a01baafef.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "proof_of_completion",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/e2f07c55-adeb-4ca2-a337-536a01baafef.png",
+									"type": "text",
+									"disabled": true
 								}
 							]
 						},
-						"url": "{{base_user}}/api/jobs/22/update-status/"
+						"url": "{{base_user}}/api/jobs/26/update-status/"
 					},
 					"response": []
 				},
@@ -6526,6 +6577,14 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "New Request",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
 		}
 	],
 	"auth": {
