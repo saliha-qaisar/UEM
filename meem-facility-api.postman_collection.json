@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "5fa359b1-7e2a-425f-bd66-89e2d8e356fa",
+		"_postman_id": "07cf677b-ffa9-490d-8119-ed484fd6c983",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -1931,7 +1931,24 @@
 						},
 						"method": "POST",
 						"header": [],
-						"url": "{{base_user}}/api/users/logout/"
+						"url": {
+							"raw": "{{base_user}}/api/users/logout/?device_id=567890",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"logout",
+								""
+							],
+							"query": [
+								{
+									"key": "device_id",
+									"value": "567890"
+								}
+							]
+						}
 					},
 					"response": []
 				},
