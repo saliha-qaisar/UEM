@@ -22,6 +22,7 @@ from jobs.constants import (
 from jobs.models import Job, JobEmployee, Category, SegregationType, Media
 
 
+from jobs.utils.media_utility import upload_media
 from users.utils.user_utility import get_user_by_id, get_user_from_token
 from users.enums import EmployeePaymentType, UserTypes
 
@@ -682,8 +683,33 @@ def handle_client_status_update(job, new_status, cancellation_reason=None):
 
 
 def handle_employee_status_update(
-    job, user, new_status, cancellation_reason, proof_of_arrival=None
+    job,
+    user,
+    new_status,
+    cancellation_reason,
+    proof_of_arrival=None,
+    proof_of_start=None,
 ):
+    if new_status == JobStatus.IN_PROGRESS.value:
+
+        worker_before = job.worker_before_media.filter(
+            media_type=MediaType.WORKER_BEFORE_JOB
+        ).all()
+
+        if len(worker_before) == 0 and not proof_of_start:
+            raise Exception(JobResponse.JOB_400_INVALID_PROOF_OF_START)
+
+        if (len(worker_before) >= 3 and proof_of_start) or (
+            (len(proof_of_start) > 3) or (len(proof_of_start) + len(worker_before)) > 3
+        ):
+            raise Exception(JobResponse.JOB_400_CREATION_ERROR_MAX_UPLOAD_REACH)
+        if proof_of_start:
+            upload_media(
+                job,
+                proof_of_start,
+                MediaType.WORKER_BEFORE_JOB.value,
+                user,
+            )
 
     if user._get_user_type() == UserTypes.EMPLOYEE.value:
         if new_status == JobStatus.IN_PROGRESS.value:
@@ -773,7 +799,7 @@ def handle_employee_status_update(
     JobEmployee.objects.filter(job=job, employee=user).update(status=new_status)
 
 
-def handle_job_completion(job, user, new_status, request):
+def handle_job_completion(job, user, new_status, request, proof_of_completion=None):
     """
     Handle the completion of a job by updating the status of inventory items and job status.
 
@@ -824,6 +850,26 @@ def handle_job_completion(job, user, new_status, request):
             UserTypes.EMPLOYEE.value,
             UserTypes.SERVICE_PROVIDER.value,
         ]:
+            if new_status == EmployeeJobStatus.COMPLETED.value:
+                worker_after = job.worker_after_media.filter(
+                    media_type=MediaType.WORKER_AFTER_JOB
+                ).all()
+
+                if len(worker_after) == 0 and not proof_of_completion:
+                    raise Exception(JobResponse.JOB_400_INVALID_PROOF_OF_Completion)
+
+                if (len(worker_after) >= 3 and proof_of_completion) or (
+                    (len(proof_of_completion) > 3)
+                    or (len(proof_of_completion) + len(worker_after)) > 3
+                ):
+                    raise Exception(JobResponse.JOB_400_CREATION_ERROR_MAX_UPLOAD_REACH)
+                if proof_of_completion:
+                    upload_media(
+                        job,
+                        proof_of_completion,
+                        MediaType.WORKER_AFTER_JOB.value,
+                        user,
+                    )
 
             employee_job = JobEmployee.objects.filter(job=job, employee=user).first()
             if (
@@ -848,3 +894,45 @@ def handle_job_completion(job, user, new_status, request):
 
         job.booking.end_time = datetime.today().now()
         job.booking.save()
+
+
+def validate_status_update_payload(status, data):
+    if not status:
+        raise Exception("`status` is a required field.")
+
+    allowed_fields = {"status"}
+
+    if status == JobStatus.COMPLETED.value:
+
+        allowed_fields.update(["proof_of_completion", "used_inventory"])
+        extra_fields = set(data.keys()) - allowed_fields
+        if extra_fields:
+            raise Exception(
+                f"Only 'proof_of_completion' and 'used_inventory' are allowed with status COMPLETED. Found: {extra_fields}"
+            )
+
+    elif status == EmployeeJobStatus.CANCELLED.value:
+
+        cancellation_reason = data.get("cancellation_reason", NotImplemented)
+        proof_of_arrival = data.getlist("proof_of_arrival", [])
+        allowed_fields.update(["cancellation_reason", "proof_of_arrival"])
+        extra_fields = set(data.keys()) - allowed_fields
+
+        if extra_fields:
+            raise Exception(
+                f"Only 'cancellation_reason' and 'cancellation_reason' are allowed with status CANCELLED. Found: {extra_fields}"
+            )
+
+        if proof_of_arrival and cancellation_reason != CancellationReason.NO_SHOW.value:
+            raise Exception(
+                "`proof_of_arrival` is only allowed if cancellation reason is NO_SHOW."
+            )
+
+    elif status == JobStatus.IN_PROGRESS.value:
+
+        allowed_fields.update(["proof_of_start"])
+        if extra_fields:
+            raise Exception(
+                f"Only 'proof_of_start'is allowed with status In Progress. Found: {extra_fields}"
+            )
+        pass
