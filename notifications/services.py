@@ -21,22 +21,16 @@ def send_silent_notification_to_user(user, data_payload):
         for device in devices:
             # Construct the silent message
             message = messaging.Message(
-                data=data_payload,  # Only data - no notification
+                data=data_payload,
                 token=device.registration_id,
                 android=messaging.AndroidConfig(
                     priority="high",
-                    # Required for Android background handling
-                    notification=messaging.AndroidNotification(
-                        channel_id="high_importance_channel", sound="default"
-                    ),
+                    direct_boot_ok=True,
                 ),
                 apns=messaging.APNSConfig(
                     headers={"apns-priority": "10"},
                     payload=messaging.APNSPayload(
-                        aps=messaging.Aps(
-                            content_available=True,  # Silent notification
-                            sound="default",
-                        )
+                        aps=messaging.Aps(content_available=True)
                     ),
                 ),
             )
@@ -47,6 +41,7 @@ def send_silent_notification_to_user(user, data_payload):
                     {"device_id": device.id, "success": True, "message_id": response}
                 )
             except Exception as e:
+
                 results.append(
                     {"device_id": device.id, "success": False, "error": str(e)}
                 )

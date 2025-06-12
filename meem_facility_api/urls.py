@@ -20,6 +20,7 @@ urlpatterns = [
     path("api/users/", include("users.urls")),
     path("api/inventories/", include("inventories.urls")),
     path("api/jobs/", include("jobs.urls")),
+    path("api/notifications/", include("notifications.urls")),
     path("api/", include(router.urls)),
     re_path(
         r"^\.well-known/(?P<path>.*)$",

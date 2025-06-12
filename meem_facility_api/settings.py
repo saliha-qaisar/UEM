@@ -173,33 +173,8 @@ CELERY_TASK_SERIALIZER = "json"
 
 ASGI_APPLICATION = "meem_facility_api.asgi.application"
 
+import firebase_admin
+from firebase_admin import credentials
 
-class CustomFirebaseCredentials(credentials.ApplicationDefault):
-    def __init__(self, account_file_path: str):
-        super().__init__()
-        self._account_file_path = account_file_path
-
-    def _load_credential(self):
-        if not self._g_credential:
-            self._g_credential, self._project_id = load_credentials_from_file(
-                self._account_file_path, scopes=credentials._scopes
-            )
-
-
-custom_credentials = CustomFirebaseCredentials(os.getenv("FIREBASE_CREDENTIAL"))
-FIREBASE_MESSAGING_APP = initialize_app(custom_credentials, name="messaging")
-
-FCM_DJANGO_SETTINGS = {
-    # an instance of firebase_admin.App to be used as default for all fcm-django requests
-    # default: None (the default Firebase app)
-    "DEFAULT_FIREBASE_APP": FIREBASE_MESSAGING_APP,
-    # default: _('FCM Django')
-    "APP_VERBOSE_NAME": "MEEM_facility_notifications",
-    # true if you want to have only one active device per registered user at a time
-    # default: False
-    "ONE_DEVICE_PER_USER": False,
-    # devices to which notifications cannot be sent,
-    # are deleted upon receiving error response from FCM
-    # default: False
-    "DELETE_INACTIVE_DEVICES": False,
-}
+cred = credentials.Certificate(os.getenv("FIREBASE_CREDENTIAL"))
+firebase_admin.initialize_app(cred)
