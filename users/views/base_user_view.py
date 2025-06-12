@@ -14,6 +14,7 @@ from users.models.user import BaseUser
 from users.models.user_token import UserToken
 from users.utils import get_user_from_token
 from users.enums import UserResponse
+from fcm_django.models import FCMDevice
 
 load_dotenv()
 
@@ -27,6 +28,7 @@ class UserViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["post"])
     def logout(self, request):
         user = request.user
+        device_id = request.query_params.get("device_id", None)
 
         now = datetime.now(tz=timezone.utc)
 
@@ -37,6 +39,9 @@ class UserViewSet(viewsets.ViewSet):
         ).delete()
 
         has_active_tokens = UserToken.objects.filter(user=user, is_active=True).exists()
+
+        if device_id:
+            FCMDevice.objects.filter(user=user, device_id=device_id).delete()
         if not has_active_tokens:
             user.is_logged_in = False
 

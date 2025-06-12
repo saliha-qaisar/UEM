@@ -1,5 +1,6 @@
 from firebase_admin import messaging
 from fcm_django.models import FCMDevice
+from users.enums import UserStatus
 
 
 def send_silent_notification_to_user(user, data_payload):
@@ -11,6 +12,8 @@ def send_silent_notification_to_user(user, data_payload):
         data_payload: Dictionary with your data (no notification keys)
     """
     try:
+        if user.status != UserStatus.ACTIVE.value:
+            return {"success": False, "error": "User is not active"}
 
         devices = FCMDevice.objects.filter(user=user.id)
 
