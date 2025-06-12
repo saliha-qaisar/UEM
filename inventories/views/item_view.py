@@ -182,7 +182,8 @@ class ItemViewSet(viewsets.ModelViewSet):
     def get_available_quantity_against_barcode(self, request):
         try:
             barcode = request.query_params.get("barcode", None)
-            batch = Batch.objects.filter(batch_number=barcode).first()
+            item_id = request.query_params.get("item_id", None)
+            batch = Batch.objects.filter(batch_number=barcode, item__id=item_id).first()
             if batch:
                 quantity = batch.get_available_quantity()
                 response = {"available_quantity": quantity}
