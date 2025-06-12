@@ -91,7 +91,7 @@ from users.views import CustomPagination
 from inventories.utils import get_active_inventory_requests_of_job
 
 from notifications.models import Notification
-from notifications.services import send_silent_notification_to_user
+from notifications.utils import send_silent_notification_to_user
 
 
 class JobViewSet(ModelViewSet):

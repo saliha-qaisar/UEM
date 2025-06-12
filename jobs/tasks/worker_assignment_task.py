@@ -23,7 +23,7 @@ from users.models import Employee
 from users.models.address import Address
 from users.enums import DeliveryWorkerSkill
 from celery.utils.log import get_task_logger
-from notifications.services import send_silent_notification_to_user
+from notifications.utils import send_silent_notification_to_user
 from dotenv import load_dotenv
 
 load_dotenv(override=True)

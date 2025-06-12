@@ -22,7 +22,7 @@ from jobs.constants import (
 from jobs.models import Job, JobEmployee, Category, SegregationType, Media
 
 
-from notifications.services import send_silent_notification_to_user
+from notifications.utils import send_silent_notification_to_user
 from jobs.utils.media_utility import upload_media
 from users.utils.user_utility import get_user_by_id, get_user_from_token
 from users.enums import EmployeePaymentType, UserTypes

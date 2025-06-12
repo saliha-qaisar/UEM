@@ -18,6 +18,7 @@ def send_silent_notification_to_user(user, data_payload):
         devices = FCMDevice.objects.filter(user=user.id)
 
         if not devices.exists():
+            print("No devices registered")
             return {"success": False, "error": "No devices registered"}
 
         results = []
@@ -48,6 +49,7 @@ def send_silent_notification_to_user(user, data_payload):
                 results.append(
                     {"device_id": device.id, "success": False, "error": str(e)}
                 )
+        print(results)
 
         return {"success": any(r["success"] for r in results), "results": results}
 
