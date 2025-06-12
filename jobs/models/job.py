@@ -10,6 +10,8 @@ from jobs.enums import (
     JobType,
     EmployeeJobStatus,
     EMPLOYEE_JOB_STATUS_CHOICES,
+    MediaType,
+    MEDIA_TYPE_CHOICES,
 )
 from users.models.timestamp import Timestamp
 from .media import Media
@@ -103,6 +105,42 @@ class Job(Timestamp):
         default=0.0,
     )
     feedback = models.TextField(null=True, blank=True)
+
+    client_feedback_media = GenericRelation(
+        Media,
+        content_type_field="content_type",
+        object_id_field="object_id",
+        related_query_name="media_client_feedback",
+        related_name="media_client_feedback",
+        limit_choices_to={"media_type": MediaType.CLIENT_FEEDBACK},
+    )
+
+    client_attachment_media = GenericRelation(
+        Media,
+        content_type_field="content_type",
+        object_id_field="object_id",
+        related_query_name="client_attachment_media",
+        related_name="client_attachment_media",
+        limit_choices_to={"media_type": MediaType.CLIENT_ATTACHMENT},
+    )
+
+    worker_before_media = GenericRelation(
+        Media,
+        content_type_field="content_type",
+        object_id_field="object_id",
+        related_query_name="worker_before_media",
+        related_name="worker_before_media",
+        limit_choices_to={"media_type": MediaType.WORKER_BEFORE_JOB},
+    )
+
+    worker_after_media = GenericRelation(
+        Media,
+        content_type_field="content_type",
+        object_id_field="object_id",
+        related_query_name="worker_after_media",
+        related_name="worker_after_media",
+        limit_choices_to={"media_type": MediaType.WORKER_AFTER_JOB},
+    )
 
     def clean(self):
         """

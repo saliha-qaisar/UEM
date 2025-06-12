@@ -8,6 +8,7 @@ class JobResponse(StrEnum):
     """
 
     JOB_400_CREATION_ERROR = "An error occurred while creating the job."
+    JOB_400_CREATION_ERROR_MAX_UPLOAD_REACH = "You can upload up to 3 images."
     JOB_400_UPDATION_ERROR = "An error occurred while updating the job."
     JOB_400_PARTIAL_UPDATION_ERROR = (
         "An error occurred while partially updating the job."
@@ -41,3 +42,9 @@ class JobResponse(StrEnum):
     )
     JOB_400_INVALID_EMPLOYEE_CANCEL_Reason = "You can not cancel job with reason `Client not present on site.` without starting the commute"
     JOB_400_INVALID_PROOF_OF_ARRIVAL = "You can not cancel job with reason `Client not present on site.` without providing proof of arrival."
+    JOB_400_FEEDBACK_INVALID_STATUS = (
+        "You can not provide feedback for a job that is not completed."
+    )
+    JOB_400_INVALID_CANCELLATION_JOB_HAS_INVENTORY = (
+        "This job includes inventory. Please contact your coordinator "
+    )

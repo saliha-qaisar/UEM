@@ -2406,27 +2406,24 @@
 							"mode": "formdata",
 							"formdata": [
 								{
-									"key": "attachments[0][media]",
-									"type": "file",
-									"src": "/Users/dev/Downloads/BMW.jpg",
-									"disabled": true
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
 								},
 								{
-									"key": "attachments[0][upload_by]",
-									"value": "9",
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
 									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "status",
-									"value": "",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "attachments[1][media]",
-									"type": "file",
-									"src": "/Users/dev/meem-facility-api/attachments/Screenshot_2024-12-04_at_10.36.20_PM.png",
 									"disabled": true
 								},
 								{
@@ -2447,7 +2444,7 @@
 								},
 								{
 									"key": "client",
-									"value": "51",
+									"value": "4",
 									"type": "text"
 								},
 								{
@@ -2458,12 +2455,12 @@
 								},
 								{
 									"key": "segregation_type",
-									"value": "1",
+									"value": "7",
 									"type": "text"
 								},
 								{
 									"key": "scheduled_time",
-									"value": "1746736200000",
+									"value": "1749237300000",
 									"type": "text"
 								},
 								{
@@ -2473,12 +2470,12 @@
 								},
 								{
 									"key": "latitude",
-									"value": "24.7132595",
+									"value": "24.700776195383924",
 									"type": "text"
 								},
 								{
 									"key": "longitude",
-									"value": "46.6796064",
+									"value": "46.72134518623352",
 									"type": "text"
 								},
 								{
@@ -2488,13 +2485,31 @@
 								},
 								{
 									"key": "no_of_employees",
-									"value": "2",
+									"value": "1",
 									"type": "text"
 								},
 								{
 									"key": "detailed_address",
 									"value": "jdkhkjdjjduhk njfcukjwfu",
 									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
 								}
 							]
 						},
@@ -2982,7 +2997,7 @@
 							]
 						},
 						"url": {
-							"raw": "{{base_user}}/api/jobs/",
+							"raw": "{{base_user}}/api/jobs/?page=1",
 							"host": [
 								"{{base_user}}"
 							],
@@ -3009,8 +3024,7 @@
 								},
 								{
 									"key": "page",
-									"value": "1",
-									"disabled": true
+									"value": "1"
 								}
 							]
 						}
@@ -3027,23 +3041,38 @@
 							"formdata": [
 								{
 									"key": "status",
-									"value": "Completed",
+									"value": "Cancelled",
 									"type": "text"
 								},
 								{
 									"key": "used_inventory",
 									"value": "[1085]",
-									"type": "text"
+									"type": "text",
+									"disabled": true
 								},
 								{
 									"key": "cancellation_reason",
 									"value": "Client not present on site",
-									"type": "text",
-									"disabled": true
+									"type": "text"
+								},
+								{
+									"key": "proof_of_arrival",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/d80c8098-860f-4f11-b36b-33a2257c691b.png",
+									"type": "text"
+								},
+								{
+									"key": "proof_of_arrival",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/d80c8098-860f-4f11-b36b-33a2257c691b.png",
+									"type": "text"
+								},
+								{
+									"key": "proof_of_arrival",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/d80c8098-860f-4f11-b36b-33a2257c691b.png",
+									"type": "text"
 								}
 							]
 						},
-						"url": "{{base_user}}/api/jobs/4/update-status/"
+						"url": "{{base_user}}/api/jobs/22/update-status/"
 					},
 					"response": []
 				},
@@ -3062,34 +3091,29 @@
 								},
 								{
 									"key": "rating",
-									"value": "3",
+									"value": "4",
 									"type": "text"
+								},
+								{
+									"key": "client_feedback_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_feedback_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/e2f07c55-adeb-4ca2-a337-536a01baafef.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "client_feedback_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/e2f07c55-adeb-4ca2-a337-536a01baafef.png",
+									"type": "text",
+									"disabled": true
 								}
 							]
 						},
-						"url": {
-							"raw": "{{base_user}}/api/jobs/68/update-feedback-and-rating/?feedback=hgdhcgydc&rating=9",
-							"host": [
-								"{{base_user}}"
-							],
-							"path": [
-								"api",
-								"jobs",
-								"68",
-								"update-feedback-and-rating",
-								""
-							],
-							"query": [
-								{
-									"key": "feedback",
-									"value": "hgdhcgydc"
-								},
-								{
-									"key": "rating",
-									"value": "9"
-								}
-							]
-						}
+						"url": "{{base_user}}/api/jobs/22/update-feedback-and-rating/"
 					},
 					"response": []
 				},
@@ -6166,12 +6190,12 @@
 							"formdata": [
 								{
 									"key": "status",
-									"value": "Approved",
+									"value": "Rejected",
 									"type": "text"
 								}
 							]
 						},
-						"url": "{{base_user}}/api/users/avail-leaves/1/approve-or-reject-leave/"
+						"url": "{{base_user}}/api/users/avail-leaves/2/approve-or-reject-leave/"
 					},
 					"response": []
 				}

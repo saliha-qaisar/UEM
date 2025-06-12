@@ -1,6 +1,7 @@
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.serializers import ModelSerializer
 from rest_framework import serializers
+from jobs.models.category_type import CategoryType
 from jobs.models.segregation_type import SegregationType
 from jobs.serializers import CategoryTypeSerializer
 from jobs.models import Category, Media
@@ -11,6 +12,8 @@ class CategorySerializer(ModelSerializer):
     """
     Serializer for the Job model.
     """
+
+    name = serializers.CharField(validators=[])
 
     media = serializers.SerializerMethodField()
     segregation_types = serializers.SerializerMethodField()
@@ -77,3 +80,32 @@ class CategorySerializer(ModelSerializer):
         segregation_types = SegregationType.objects.filter(category=obj, is_active=True)
         serializer = SegregationTypeSerializer(segregation_types, many=True)
         return serializer.data
+
+    def validate(self, data):
+        name = data.get("name")
+        parent = data.get("parent_category")
+        instance = getattr(self, "instance", None)
+
+        qs = Category.objects.filter(name=name)
+
+        if parent:
+            qs = qs.filter(parent_category=parent)
+        else:
+            qs = qs.filter(parent_category__isnull=True)
+
+        if instance:
+            qs = qs.exclude(pk=instance.pk)
+
+        if qs.exists():
+            if parent:
+                raise serializers.ValidationError(
+                    {
+                        "name": "This name already exists under the selected parent category."
+                    }
+                )
+            else:
+                raise serializers.ValidationError(
+                    {"name": "This top-level category name already exists."}
+                )
+
+        return data

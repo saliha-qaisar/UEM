@@ -39,7 +39,9 @@ jobs:
           ssh -i private_key.pem root@$ECS_IP << 'EOF'
             cd meem-facility-api/
             source venv/bin/activate
+            apt update && apt upgrade -y
             git pull origin develop
+            pip install --upgrade pip
             pip install -r requirements.txt
             python3 manage.py migrate
             sudo systemctl restart celery celery-beat

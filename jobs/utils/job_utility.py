@@ -13,12 +13,14 @@ from jobs.enums import (
     JobResponse,
     EmployeeJobStatus,
     CancellationReason,
+    MediaType,
 )
 from jobs.constants import (
     CLIENT_VALID_STATUSES,
 )
 
 from jobs.models import Job, JobEmployee, Category, SegregationType, Media
+
 
 from users.utils.user_utility import get_user_by_id, get_user_from_token
 from users.enums import EmployeePaymentType, UserTypes
@@ -163,6 +165,7 @@ def get_employee_earning_against_job(job, employee_id):
 def get_job_data(job, category_hierarchy, earning=None, request=None):
     seegregation_object = {}
     status = job.status
+    user_type = None
 
     if request:
         user = get_user_from_token(request)
@@ -223,6 +226,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     from users.models.service_provider import ServiceProvider
     from jobs.models.media import Media
     from django.contrib.contenttypes.models import ContentType
+    from jobs.enums import MediaType
 
     inventory_prices = get_inventory_price_against_a_job(job)
 
@@ -232,18 +236,49 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             service_provider = ServiceProvider.objects.get(id=employee.id)
             job.assigned_employees[i].employee = service_provider
 
-    # Fetch media files attached to the job. (For now media remains empty as creation won't store media_files atm)
     content_type = ContentType.objects.get_for_model(job)
-    media_files = Media.objects.filter(content_type=content_type, object_id=job.id)
+    client_feedback_media = Media.objects.filter(
+        content_type=content_type,
+        object_id=job.id,
+        media_type=MediaType.CLIENT_FEEDBACK.value,
+    )
+    client_attachment_media = Media.objects.filter(
+        content_type=content_type,
+        object_id=job.id,
+        media_type=MediaType.CLIENT_ATTACHMENT.value,
+    )
+    worker_before_job_media = Media.objects.filter(
+        content_type=content_type,
+        object_id=job.id,
+        media_type=MediaType.WORKER_BEFORE_JOB.value,
+    )
+    worker_after_job_media = Media.objects.filter(
+        content_type=content_type,
+        object_id=job.id,
+        media_type=MediaType.WORKER_AFTER_JOB.value,
+    )
+    from jobs.serializers.media_serializer import MediaSerializer
 
-    media_list = [
-        {
-            "media_url": media.media.url if media.media else None,
-            "oss_object_key": media.oss_object_key,
-            "metadata": media.metadata,
-        }
-        for media in media_files
-    ]
+    filtered_employees = (
+        [
+            emp
+            for emp in job.assigned_employees
+            if emp.status
+            in [
+                EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                EmployeeJobStatus.IN_PROGRESS.value,
+                EmployeeJobStatus.COMPLETED.value,
+            ]
+        ]
+        if user_type
+        in [
+            UserTypes.EMPLOYEE.value,
+            UserTypes.SERVICE_PROVIDER.value,
+            UserTypes.CLIENT.value,
+        ]
+        else job.assigned_employees
+    )
 
     job_info = {
         "job_id": job.id,
@@ -283,12 +318,14 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 "Cancellation_Reason": employee.cancellation_reason,
                 "proof_of_arrival": [
                     {
-                        "media_url": media.oss_object_key if media else None,
+                        "media_url": media["oss_object_key"] if media else None,
                     }
-                    for media in employee.proof_of_arrival.all()
+                    for media in MediaSerializer.get_media_by_category(
+                        employee, MediaType.DEFAULT.value
+                    )
                 ],
             }
-            for employee in job.assigned_employees
+            for employee in filtered_employees
         ],
         "client_id": job.client.id if job.client else None,
         "client_name": job.client.first_name if job.client else None,
@@ -308,8 +345,31 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "additional_notes": job.additional_notes,
         "detailed_address": job.detailed_address,
         "feedback": job.feedback,
+        "client_feedback_media": [
+            {
+                "media_url": media.oss_object_key if media.oss_object_key else None,
+            }
+            for media in client_feedback_media
+        ],
+        "client_attachment_media": [
+            {
+                "media_url": media.oss_object_key if media.oss_object_key else None,
+            }
+            for media in client_attachment_media
+        ],
+        "worker_before_job_media": [
+            {
+                "media_url": media.oss_object_key if media.oss_object_key else None,
+            }
+            for media in worker_before_job_media
+        ],
+        "worker_after_job_media": [
+            {
+                "media_url": media.oss_object_key if media.oss_object_key else None,
+            }
+            for media in worker_after_job_media
+        ],
         "rating": job.rating,
-        "media": media_list,
         "available_inventory": [
             {
                 "id": assignment.item_instance.id,
@@ -675,9 +735,11 @@ def handle_employee_status_update(
             for i in proof_of_arrival:
                 Media.objects.create(
                     content_type=content_type,
-                    object_id=job.id,
+                    object_id=job_employee.id,
                     oss_object_key=i,
                     upload_by=user,
+                    metadata={},
+                    media_type=MediaType.DEFAULT.value,
                 )
             job_employee.save(update_fields=["status", "cancellation_reason"])
 
