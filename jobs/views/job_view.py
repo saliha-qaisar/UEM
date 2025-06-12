@@ -44,6 +44,7 @@ from jobs.utils import (
     get_job_hours,
     validate_request_keys,
     upload_media,
+    validate_status_update_payload,
 )
 from jobs.tasks.worker_assignment_task import (
     update_or_remove_employee,
@@ -1050,18 +1051,27 @@ class JobViewSet(ModelViewSet):
             with transaction.atomic():
                 try:
                     job = self.get_object()
+
                     new_status = request.data.get("status")
+                    validate_status_update_payload(new_status, request.data)
+                    proof_of_completion = request.data.getlist(
+                        "proof_of_completion", None
+                    )
                     user = get_user_from_token(request)
 
                     # --------------------- Handles Completion of Job Only if its in Progress------------------------
-
-                    if (
-                        new_status == JobStatus.COMPLETED.value
-                        and job.status != JobStatus.IN_PROGRESS.value
-                    ):
-                        raise Exception(JobResponse.JOB_400_INVALID_Complete_STATUS)
-
                     user_type = user._get_user_type()
+
+                    if new_status == JobStatus.COMPLETED.value:
+                        if job.status == JobStatus.COMPLETED.value:
+                            if not JobEmployee.objects.filter(
+                                job=job, status=EmployeeJobStatus.IN_PROGRESS.value
+                            ).exists():
+                                raise Exception(
+                                    JobResponse.JOB_400_INVALID_Complete_STATUS
+                                )
+                        elif job.status != JobStatus.IN_PROGRESS.value:
+                            raise Exception(JobResponse.JOB_400_INVALID_Complete_STATUS)
 
                     # --------------------- Handles Client Side Cancellation of Job Only if Employees has not started commute------------------------
 
@@ -1086,6 +1096,8 @@ class JobViewSet(ModelViewSet):
                         cancellation_reason = request.data.get(
                             "cancellation_reason", None
                         )
+                        proof_of_start = request.data.getlist("proof_of_start", None)
+
                         if (
                             new_status == EmployeeJobStatus.CANCELLED.value
                             and not cancellation_reason
@@ -1105,7 +1117,12 @@ class JobViewSet(ModelViewSet):
                             "proof_of_arrival", None
                         )
                         handle_employee_status_update(
-                            job, user, new_status, cancellation_reason, proof_of_arrival
+                            job,
+                            user,
+                            new_status,
+                            cancellation_reason,
+                            proof_of_arrival,
+                            proof_of_start,
                         )
 
                     serializer = self.get_serializer(
@@ -1113,6 +1130,7 @@ class JobViewSet(ModelViewSet):
                     )
 
                     if serializer.is_valid():
+
                         if user_type in [
                             UserTypes.CLIENT.value,
                             UserTypes.COORDINATOR.value,
@@ -1124,10 +1142,11 @@ class JobViewSet(ModelViewSet):
                             ]
                             and not (
                                 new_status == EmployeeJobStatus.CANCELLED.value
-                                or cancellation_reason
+                                and cancellation_reason
                                 != CancellationReason.NO_SHOW.value
                             )
                         ):
+
                             serializer.save()
                             payload = {
                                 "data_id": str(job.id),
@@ -1150,7 +1169,11 @@ class JobViewSet(ModelViewSet):
                             JobStatus.ESCALATED_TO_COORDINATOR.value,
                         ]:
                             handle_job_completion(
-                                job, user, new_status=new_status, request=request
+                                job,
+                                user,
+                                new_status=new_status,
+                                request=request,
+                                proof_of_completion=proof_of_completion,
                             )
 
                     else:
