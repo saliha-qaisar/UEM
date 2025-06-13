@@ -91,6 +91,7 @@ from users.views import CustomPagination
 from inventories.utils import get_active_inventory_requests_of_job
 
 from notifications.models import Notification
+from notifications.utils import send_silent_notification_to_user
 
 
 class JobViewSet(ModelViewSet):
@@ -314,6 +315,13 @@ class JobViewSet(ModelViewSet):
                                 worker_assignment_task.delay(
                                     job=serializer.data, booking=booking_serializer.data
                                 )
+                            payload = {
+                                "data_id": str(job.id),
+                                "type": "job_update",
+                            }
+                            send_silent_notification_to_user(
+                                user=job.client, data_payload=payload
+                            )
 
                             return Response(
                                 {
@@ -1140,6 +1148,21 @@ class JobViewSet(ModelViewSet):
                         ):
 
                             serializer.save()
+                            payload = {
+                                "data_id": str(job.id),
+                                "type": "job_update",
+                            }
+
+                            for employee in job.employees.all():
+                                payload["worker_id"] = str(employee.id)
+                                send_silent_notification_to_user(
+                                    user=employee, payload=payload
+                                )
+                            payload["client_id"] = str(job.client.id)
+                            send_silent_notification_to_user(
+                                user=job.client, payload=payload
+                            )
+
                         if serializer.data.get("status") in [
                             JobStatus.COMPLETED.value,
                             JobStatus.CANCELLED.value,
@@ -1367,6 +1390,21 @@ class JobViewSet(ModelViewSet):
             else:
                 job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
                 job.save()
+
+            payload = {
+                "data_id": job.id,
+                "type": "job_update",
+            }
+            from users.models import Employee
+
+            for id in employee_ids:
+                payload["worker_id"] = str(id)
+                employee = Employee.objects.filter(id=id).first()
+
+                send_silent_notification_to_user(user=employee, payload=payload)
+            payload["client_id"] = str(job.client.id)
+            send_silent_notification_to_user(user=job.client, payload=payload)
+
             job = self._get_prefetched_job(pk)
             job_data = get_job_data(
                 job,

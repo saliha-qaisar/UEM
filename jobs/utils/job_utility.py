@@ -22,6 +22,7 @@ from jobs.constants import (
 from jobs.models import Job, JobEmployee, Category, SegregationType, Media
 
 
+from notifications.utils import send_silent_notification_to_user
 from jobs.utils.media_utility import upload_media
 from users.utils.user_utility import get_user_by_id, get_user_from_token
 from users.enums import EmployeePaymentType, UserTypes
@@ -770,6 +771,16 @@ def handle_employee_status_update(
             job_employee.save(update_fields=["status", "cancellation_reason"])
 
             job.save(update_fields=["status"])
+            payload = {
+                "data_id": str(job.id),
+                "type": "job_update",
+            }
+
+            for employee in job.employees.all():
+                payload["worker_id"] = str(employee.id)
+                send_silent_notification_to_user(user=employee, payload=payload)
+            payload["client_id"] = str(job.client.id)
+            send_silent_notification_to_user(user=job.client, payload=payload)
 
             ###-----------POP EMPLOYEE BACK IN SLOTS IF CANCELLED A FUTURE JOB---------------------------
 

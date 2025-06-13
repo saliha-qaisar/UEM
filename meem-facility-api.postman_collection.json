@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "5fa359b1-7e2a-425f-bd66-89e2d8e356fa",
+		"_postman_id": "07cf677b-ffa9-490d-8119-ed484fd6c983",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "29426324"
@@ -1931,7 +1931,24 @@
 						},
 						"method": "POST",
 						"header": [],
-						"url": "{{base_user}}/api/users/logout/"
+						"url": {
+							"raw": "{{base_user}}/api/users/logout/?device_id=567890",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"logout",
+								""
+							],
+							"query": [
+								{
+									"key": "device_id",
+									"value": "567890"
+								}
+							]
+						}
 					},
 					"response": []
 				},
@@ -6579,10 +6596,42 @@
 			]
 		},
 		{
-			"name": "New Request",
+			"name": "Add FMC Token against the User",
 			"request": {
-				"method": "GET",
-				"header": []
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "BPfHchQRvNd7ujgbXnfeIppCFR3lJe3jzU0Z8ig6sYOndf4_k6NX0uFRlMQJqzVHy48kTJzac5MOuukaWTbFBRY",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "device_id",
+							"value": "783883",
+							"type": "text"
+						},
+						{
+							"key": "registration_token",
+							"value": "fUXIlF_oTwOnl49cPyXAg2:APA91bEtDphc_K_psnp395xY_MnPFA58RH88gIreibX0bruHYHTekODJ2A0KAL2FmIZr49VQ_53vkucLjCAnEAEsxoLDyVLCBXoupwdTUr_3ZUaiTczxdeQ",
+							"type": "text"
+						},
+						{
+							"key": "type",
+							"value": "ios",
+							"type": "text"
+						}
+					]
+				},
+				"url": "{{base_user}}/api/notifications/fcmregistration/"
 			},
 			"response": []
 		}

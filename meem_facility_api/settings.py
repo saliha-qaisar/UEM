@@ -5,6 +5,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
+from firebase_admin import initialize_app, credentials
+from google.auth import load_credentials_from_file
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -19,6 +21,11 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 DEBUG = eval(os.getenv("DEBUG", "False"))
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]", "*"]
+
+# FIREBASE_CREDENTIAL = credentials.Certificate(
+#    os.getenv("FIREBASE_CREDENTIAL")
+# )
+# firebase_admin.initialize_app(FIREBASE_CREDENTIAL)
 
 
 # Application definition
@@ -41,6 +48,7 @@ INSTALLED_APPS = [
     "django_celery_beat",
     "channels",
     "notifications",
+    "fcm_django",
 ]
 
 REST_FRAMEWORK = {
@@ -164,3 +172,9 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 
 ASGI_APPLICATION = "meem_facility_api.asgi.application"
+
+import firebase_admin
+from firebase_admin import credentials
+
+cred = credentials.Certificate(os.getenv("FIREBASE_CREDENTIAL"))
+firebase_admin.initialize_app(cred)
