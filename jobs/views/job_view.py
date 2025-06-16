@@ -1156,11 +1156,11 @@ class JobViewSet(ModelViewSet):
                             for employee in job.employees.all():
                                 payload["worker_id"] = str(employee.id)
                                 send_silent_notification_to_user(
-                                    user=employee, payload=payload
+                                    user=employee, data_payload=payload
                                 )
                             payload["client_id"] = str(job.client.id)
                             send_silent_notification_to_user(
-                                user=job.client, payload=payload
+                                user=job.client, data_payload=payload
                             )
 
                         if serializer.data.get("status") in [
@@ -1401,9 +1401,9 @@ class JobViewSet(ModelViewSet):
                 payload["worker_id"] = str(id)
                 employee = Employee.objects.filter(id=id).first()
 
-                send_silent_notification_to_user(user=employee, payload=payload)
+                send_silent_notification_to_user(user=employee, data_payload=payload)
             payload["client_id"] = str(job.client.id)
-            send_silent_notification_to_user(user=job.client, payload=payload)
+            send_silent_notification_to_user(user=job.client, data_payload=payload)
 
             job = self._get_prefetched_job(pk)
             job_data = get_job_data(
