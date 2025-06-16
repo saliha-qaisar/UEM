@@ -778,9 +778,9 @@ def handle_employee_status_update(
 
             for employee in job.employees.all():
                 payload["worker_id"] = str(employee.id)
-                send_silent_notification_to_user(user=employee, payload=payload)
+                send_silent_notification_to_user(user=employee, data_payload=payload)
             payload["client_id"] = str(job.client.id)
-            send_silent_notification_to_user(user=job.client, payload=payload)
+            send_silent_notification_to_user(user=job.client, data_payload=payload)
 
             ###-----------POP EMPLOYEE BACK IN SLOTS IF CANCELLED A FUTURE JOB---------------------------
 
