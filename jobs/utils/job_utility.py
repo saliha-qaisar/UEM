@@ -261,26 +261,30 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     )
     from jobs.serializers.media_serializer import MediaSerializer
 
-    filtered_employees = (
-        [
+    filtered_employees = job.assigned_employees
+
+    if user_type in [
+        UserTypes.CLIENT.value,
+        UserTypes.EMPLOYEE.value,
+        UserTypes.SERVICE_PROVIDER.value,
+    ]:
+        allowed_statuses = [
+            EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+            EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+            EmployeeJobStatus.IN_PROGRESS.value,
+            EmployeeJobStatus.COMPLETED.value,
+        ]
+
+        filtered_employees = [
             emp
             for emp in job.assigned_employees
-            if emp.status
-            in [
-                EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-                EmployeeJobStatus.IN_PROGRESS.value,
-                EmployeeJobStatus.COMPLETED.value,
-            ]
+            if emp.status in allowed_statuses
+            or (
+                emp.status == EmployeeJobStatus.CANCELLED.value
+                and user_type == UserTypes.EMPLOYEE.value
+                and emp.employee.id == request.user.id
+            )
         ]
-        if user_type
-        in [
-            UserTypes.EMPLOYEE.value,
-            UserTypes.SERVICE_PROVIDER.value,
-            UserTypes.CLIENT.value,
-        ]
-        else job.assigned_employees
-    )
 
     job_info = {
         "job_id": job.id,
