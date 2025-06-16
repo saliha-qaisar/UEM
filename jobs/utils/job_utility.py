@@ -942,6 +942,7 @@ def validate_status_update_payload(status, data):
     elif status == JobStatus.IN_PROGRESS.value:
 
         allowed_fields.update(["proof_of_start"])
+        extra_fields = set(data.keys()) - allowed_fields
         if extra_fields:
             raise Exception(
                 f"Only 'proof_of_start'is allowed with status In Progress. Found: {extra_fields}"
