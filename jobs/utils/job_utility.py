@@ -290,8 +290,8 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "job_id": job.id,
         "category": category_hierarchy[1] if category_hierarchy else None,
         "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
-        "price": job.price if job.price else 0.0,
-        "inventory_price": inventory_prices if inventory_prices else 0.0,
+        "price": round(job.price, 2) if job.price else 0.0,
+        "inventory_price": round(inventory_prices, 2) if inventory_prices else 0.0,
         "job_type": seegregation_object,
         "address": job.address,
         "latitude": job.latitude,
@@ -384,9 +384,12 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 "item_barcode": assignment.item_instance.batch.item.barcode,
                 "barcode": assignment.item_instance.batch.batch_number,
                 "status": assignment.status,
-                "price": assignment.inventory_request.inventory_request_items.get(
-                    item=assignment.item_instance.batch.item
-                ).sale_price,
+                "price": round(
+                    assignment.inventory_request.inventory_request_items.get(
+                        item=assignment.item_instance.batch.item
+                    ).sale_price,
+                    2,
+                ),
             }
             for assignment in item_assignments
         ],
@@ -396,7 +399,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 "item_name": item.item.name,
                 "item_barcode": item.item.barcode,
                 "image": item.item.image,
-                "sale_price": item.sale_price,
+                "sale_price": round(item.sale_price, 2),
                 "quantity": item.quantity,
             }
             for item in pending_payment_items
@@ -407,7 +410,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 "item_name": item.item.name,
                 "item_barcode": item.item.barcode,
                 "image": item.item.image,
-                "sale_price": item.sale_price if item.sale_price else 0.0,
+                "sale_price": round(item.sale_price, 2) if item.sale_price else 0.0,
                 "quantity": item.quantity,
             }
             for item in pending_assignment_items
@@ -450,7 +453,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                             "status": inventory_request_item.status,
                             "barcode": None,
                             "sale_price": (
-                                inventory_request_item.sale_price
+                                round(inventory_request_item.sale_price, 2)
                                 if inventory_request_item.sale_price
                                 else 0.0
                             ),

@@ -1244,7 +1244,7 @@ class JobViewSet(ModelViewSet):
 
                         serializer.save()
                         user = get_user_from_token(request)
-                        if len(client_feedback_media) > 1:
+                        if len(client_feedback_media) > 0:
                             upload_media(
                                 job,
                                 client_feedback_media,
