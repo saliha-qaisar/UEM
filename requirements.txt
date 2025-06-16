@@ -25,3 +25,4 @@ channels==4.2.0
 whitenoise==6.9.0
 oss2==2.19.1
 fcm-django==2.2.1
+firebase-admin==6.8.0
