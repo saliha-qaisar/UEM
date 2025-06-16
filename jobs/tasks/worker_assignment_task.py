@@ -277,7 +277,7 @@ def worker_assignment_task(self, job, booking):
             i = i + 1
         print("Total Employee Assignment", assigned_employees)
         task_status = "Task Finished"
-        job = Job.objects.get(id=job["id"])
+        job = Job.objects.filter(id=job["id"]).first()
         if sum(assigned_employees.values()) < number_of_employees:
             logger.warning(
                 "Not enough employees assigned, escalating job to coordinator."
