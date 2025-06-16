@@ -38,6 +38,7 @@ from inventories.filter_sets import (
     InventoryRequestItemSearchFilter,
     InventoryRequestFilter,
 )
+from notifications.utils import send_silent_notification_to_user
 
 
 class InventoryRequestViewSet(viewsets.ModelViewSet):
@@ -120,6 +121,14 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                         )
                         if invoice_serializer.is_valid():
                             invoice_serializer.save()
+                            client_payload = {
+                                "data_id": str(job.id),
+                                "type": "job_update",
+                                "client_id": str(job.client.id),
+                            }
+                            send_silent_notification_to_user(
+                                user=job.client, data_payload=client_payload
+                            )
 
                         else:
                             raise ValidationError(
