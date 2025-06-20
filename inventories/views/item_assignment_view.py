@@ -34,7 +34,7 @@ from users.utils.serializers_utility import (
     format_serializer_errors,
 )
 from users.utils.user_utility import get_user_from_token
-from users.views.employee_view import CustomPagination
+from users.pagination import CustomPagination
 from users.permissions import IsAdminOrSuperAdmin
 
 

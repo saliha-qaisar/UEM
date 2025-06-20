@@ -30,10 +30,52 @@ class CategoryAdmin(admin.ModelAdmin):
     list_filter = ("category_type", "is_active")
 
 
+@admin.register(SlotEmployee)
+class SlotEmployeeAdmin(admin.ModelAdmin):
+    list_display = (
+        "employee__first_name",
+        "slot__segregation_type__name",
+        "slot__date",
+        "slot__start_time",
+        "slot__end_time",
+    )
+    search_fields = (
+        "employee__first_name",
+        "slot__segregation_type__name",
+        "slot__date",
+    )
+    list_filter = (
+        "employee__first_name",
+        "slot__segregation_type__name",
+        "slot__date",
+        "slot__start_time",
+        "slot__end_time",
+    )
+
+
+@admin.register(Slot)
+class SlotAdmin(admin.ModelAdmin):
+    list_display = (
+        "employee__first_name",
+        "segregation_type__name",
+        "date",
+        "start_time",
+        "end_time",
+    )
+    search_fields = ("first_name", "segregation_type__name", "date")
+    list_filter = (
+        "first_name",
+        "segregation_type__name",
+        "date",
+        "start_time",
+        "end_time",
+    )
+
+
 admin.site.register(Calendar)
 admin.site.register(Shift)
-admin.site.register(Slot)
-admin.site.register(SlotEmployee)
+# admin.site.register(Slot)
+# admin.site.register(SlotEmployee)
 admin.site.register(Job)
 admin.site.register(JobEmployee)
 admin.site.register(Booking)

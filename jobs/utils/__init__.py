@@ -8,6 +8,7 @@ from .shift_utility import (
 from .calendar_utility import (
     create_calendar_for_employee,
     get_calendar_ids_between_dates,
+    get_num_weeks_sunday_start,
 )
 from .job_utility import (
     get_jobs_by_type,

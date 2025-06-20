@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 import json
 import os
 import urllib.parse
@@ -17,20 +17,21 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
-from rest_framework.pagination import PageNumberPagination
+
 
 from jobs.enums.employee_job_status import EmployeeJobStatus
 from jobs.enums.job_status import JobStatus
 from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
-    check_overlap_shifts,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
     append_employee_in_associated_slots,
+    get_all_available_slots_with_spillage_against_date,
+    get_job_hours,
+    get_job_employees,
 )
-from jobs.utils.job_utility import get_job_hours, get_job_employees
-from jobs.utils.slot_utility import get_all_available_slots_with_spillage_against_date
+
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
 from users.enums import (
@@ -52,6 +53,7 @@ from users.permissions import (
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 from users.utils import (
     decode_token,
+    validate_employee_request,
     generate_auth_link,
     send_phone_otp,
     get_employee_or_404,
@@ -59,11 +61,13 @@ from users.utils import (
     generate_and_cached_otp,
     format_serializer_errors,
     clean_error_message,
-    get_available_employees_for_slot,
+    create_assigned_leaves,
 )
-from users.utils.assigned_leave_utils import create_assigned_leaves
+
 from users.utils.celery_utils import process_csv_worker
+
 from users.filter_sets import EmployeeFilter
+from users.pagination import CustomPagination
 
 
 from dotenv import load_dotenv
@@ -73,70 +77,6 @@ load_dotenv(override=True)
 
 OTP_ATTEMPT_LIMIT = int(os.getenv("OTP_ATTEMPT_LIMIT"))
 OTP_BLOCK_TIME = int(os.getenv("OTP_BLOCK_TIME"))
-PAGE_SIZE = int(os.getenv("PAGE_SIZE", 10))
-MAX_PAGE_SIZE = int(os.getenv("MAX_PAGE_SIZE", 100))
-
-
-def validate_employee_request(request):
-    if request.get("skills", []) == []:
-        raise ValidationError("Please select atleast one skill.")
-    else:
-        skills = json.loads(request["skills"])
-        for skill in skills:
-            skill = Skill.objects.get(id=skill)
-            if (
-                skill.name == DeliveryWorkerSkill.DELIVERY_WORKER.value
-                and len(skills) > 1
-            ):
-                raise ValidationError(
-                    "Delivery Supervisor skill is not allowed with any other skills."
-                )
-
-    if request.get("effective_date", None) == None:
-        raise ValidationError("Effective date is required.")
-    effective_date = request["effective_date"]
-
-    if request.get("shifts", []) == []:
-        raise ValidationError("Please Add atleast one shift.")
-    else:
-        shifts = json.loads(request["shifts"])
-        try:
-            check_overlap_shifts(shifts)
-
-        except ValidationError as e:
-            raise e
-
-    effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
-    if effective_date < datetime.now().date():
-        raise ValidationError("Effective date cannot be in past.")
-
-
-class CustomPagination(PageNumberPagination):
-    page_size = PAGE_SIZE
-
-    def paginate_queryset(self, queryset, request, view=None):
-        page = request.query_params.get("page", None)
-
-        if not page:
-            return None
-
-        return super().paginate_queryset(queryset, request, view)
-
-    def get_paginated_response(self, data):
-        return Response(
-            {
-                "count": self.page.paginator.count,
-                "next": self.get_next_link(),
-                "previous": self.get_previous_link(),
-                "results": data,
-            }
-        )
-
-    def get_previous_link(self):
-        if self.page.number == 2:
-            base_url = self.request.build_absolute_uri(self.request.path)
-            return f"{base_url}?page=1"
-        return super().get_previous_link()
 
 
 class EmployeeViewSet(viewsets.ModelViewSet):

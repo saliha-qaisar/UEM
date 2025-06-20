@@ -16,7 +16,7 @@ from inventories.filter_sets import (
 from inventories.permissions import CanRequestInventoryReturn
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.permissions import IsAdminOrSuperAdmin
-from users.views.employee_view import CustomPagination
+from users.pagination import CustomPagination
 from users.utils import clean_error_message, format_serializer_errors
 from users.enums import GeneralActions
 from users.utils import get_user_from_token

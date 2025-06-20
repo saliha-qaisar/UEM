@@ -17,7 +17,7 @@ from users.utils import (
     create_assigned_leaves,
     remove_assigned_leaves,
 )
-from users.views.employee_view import CustomPagination
+from users.pagination import CustomPagination
 
 
 class LeaveTypeViewSet(ModelViewSet):
