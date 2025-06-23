@@ -76,6 +76,25 @@ class Category(Timestamp):
             if self.parent_category is None:
                 raise ValidationError("Parent Category is required.")
 
+    def is_only_in_hierarchy(self):
+        """
+        Check if this category is the only one at its level:
+        - If it has a parent, check if it's the only child of that parent.
+        - If it has no parent, check if it's the only top-level category.
+        """
+        if self.parent_category:
+            return (
+                not Category.objects.filter(parent_category=self.parent_category)
+                .exclude(pk=self.pk)
+                .exists()
+            )
+        else:
+            return (
+                not Category.objects.filter(parent_category__isnull=True)
+                .exclude(pk=self.pk)
+                .exists()
+            )
+
     def save(self, *args, **kwargs):
         try:
             self.full_clean()

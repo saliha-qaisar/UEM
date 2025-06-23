@@ -86,3 +86,24 @@ class SegregationType(Timestamp):
 
             else:
                 raise
+
+    def is_only_in_hierarchy(self):
+        """
+        Check if this category is the only one at its level:
+        - If it has a parent, check if it's the only child of that parent.
+        - If it has no parent, check if it's the only top-level category.
+        """
+        from jobs.models.category import Category
+
+        if self.category:
+            return (
+                not Category.objects.filter(id=self.category.id)
+                .exclude(pk=self.pk)
+                .exists()
+            )
+        else:
+            return (
+                not Category.objects.filter(parent_category__isnull=True)
+                .exclude(pk=self.pk)
+                .exists()
+            )
