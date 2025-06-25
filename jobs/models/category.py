@@ -36,6 +36,7 @@ class Category(Timestamp):
     class Meta:
         verbose_name = "Categories"
         verbose_name_plural = " Categories"
+        ordering = ["-created_at"]
         constraints = [
             models.UniqueConstraint(
                 fields=["parent_category", "name"],

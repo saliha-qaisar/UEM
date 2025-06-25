@@ -1,4 +1,5 @@
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.auth.models import AnonymousUser
 from rest_framework.serializers import ModelSerializer
 from rest_framework import serializers
 
@@ -8,6 +9,8 @@ from jobs.models import Category
 from jobs.serializers.seggregationn_type_serializer import SegregationTypeSerializer
 from jobs.enums import CategoryTypes
 from jobs.utils import get_jobs_against_category, get_jobs_against_sub_category
+
+from users.enums import UserTypes
 
 
 class CategorySerializer(ModelSerializer):
@@ -49,8 +52,20 @@ class CategorySerializer(ModelSerializer):
         """
         Recursively fetch active children categories.
         """
-        children = obj.children.filter(is_active=True).select_related("category_type")
-        serializer = CategorySerializer(children, many=True, context=self.context)
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        children_qs = obj.children.all()
+
+        if (
+            not user
+            or isinstance(user, AnonymousUser)
+            or user._get_user_type() != UserTypes.COORDINATOR.value
+        ):
+            children_qs = children_qs.filter(is_active=True).select_related(
+                "category_type"
+            )
+
+        serializer = CategorySerializer(children_qs, many=True, context=self.context)
         return serializer.data
 
     def get_media(self, obj):
@@ -78,7 +93,16 @@ class CategorySerializer(ModelSerializer):
         segregation_types don't exist on Model Level.
 
         """
-        segregation_types = SegregationType.objects.filter(category=obj, is_active=True)
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+
+        segregation_types = SegregationType.objects.filter(category=obj)
+        if (
+            not user
+            or isinstance(user, AnonymousUser)
+            or user._get_user_type() != UserTypes.COORDINATOR.value
+        ):
+            segregation_types = segregation_types.filter(is_active=True)
         serializer = SegregationTypeSerializer(segregation_types, many=True)
         return serializer.data
 

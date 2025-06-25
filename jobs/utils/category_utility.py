@@ -1,10 +1,12 @@
 from collections import defaultdict
 import json
-
+from django.db import transaction
 from django.contrib.contenttypes.models import ContentType
 from django.forms import ValidationError
 
-from jobs.models import Media
+from jobs.enums.categories_type import CategoryTypes
+from jobs.models import Media, SegregationType
+from jobs.utils import get_jobs_against_sub_category, get_jobs_by_type
 
 
 def extract_images(files):
@@ -182,3 +184,112 @@ def extract_deleted_ids(current, parent):
     existing_children_ids = set(child.id for child in parent)
     ids_to_remove = existing_children_ids - request_category_ids
     return ids_to_remove
+
+
+def delete_sub_category(sub_category):
+    """
+    Function  To delete sub category or its parent if the subcategory is the last node.
+    """
+    try:
+        sub_category_job_counts = get_jobs_against_sub_category(
+            sub_category.id, active=False
+        ).count()
+
+        if sub_category_job_counts > 0:
+            raise Exception(
+                "This Sub Category cannot be deleted as there are {sub_category_job_counts} jobs associated with it."
+            )
+
+        if sub_category.is_only_in_hierarchy():
+            sub_category.parent_category.delete()
+        else:
+            sub_category.delete()
+    except Exception as e:
+        raise e
+
+
+def delete_type(type):
+    """
+    Function To delete TYPE/SEGREGATION TYPE  or its parent if the TYPE/SEGREGATION TYPE is the last node.
+    """
+    try:
+        type_job_counts = get_jobs_by_type(type.id).count()
+        if type_job_counts > 0:
+            raise Exception(
+                "This type cannot be deleted as there are {type_job_counts} jobs associated with it."
+            )
+        if type.is_only_in_hierarchy():
+            delete_sub_category(type.category)
+        else:
+            type.delete()
+    except Exception as e:
+        raise e
+
+
+def toggle_children_and_segregations(category, new_status):
+    """
+    Recursively enable or disable all child categories and their segregation types.
+
+    Args:
+        category: The root category instance.
+        new_status: Boolean value to set for `is_active`.
+    """
+    visited = set()
+
+    @transaction.atomic
+    def _toggle_recursive(cat):
+        if cat.id in visited:
+            return
+        visited.add(cat.id)
+
+        if cat.is_active != new_status:
+            cat.is_active = new_status
+            cat.save(update_fields=["is_active"])
+
+        SegregationType.objects.filter(category=cat).exclude(
+            is_active=new_status
+        ).update(is_active=new_status)
+
+        for child in cat.children.all():
+            _toggle_recursive(child)
+
+    _toggle_recursive(category)
+
+
+def toggle_sub_category_status(category, status=None):
+    """
+    Toggle a sub-category's is_active status or optionally set it to whatever status is provided, handle its segregation types,
+    and optionally disable its parent if it's the last active child.
+
+    Raises:
+        Exception: If trying to enable while parent is inactive.
+    Returns:
+        bool: New is_active status.
+    """
+
+    new_status = status
+
+    if (
+        new_status is True
+        and category.parent_category
+        and not category.parent_category.is_active
+    ):
+        raise Exception(
+            "Parent Category is not active. You cannot activate the sub category."
+        )
+
+    with transaction.atomic():
+
+        category.is_active = new_status
+        category.save(update_fields=["is_active"])
+
+        SegregationType.objects.filter(category=category).exclude(
+            is_active=new_status
+        ).update(is_active=new_status)
+
+        if not new_status and category.parent_category:
+            if category.is_only_in_hierarchy():
+                category.parent_category.is_active = False
+                category.parent_category.save(update_fields=["is_active"])
+
+    return new_status

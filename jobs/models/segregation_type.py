@@ -38,8 +38,6 @@ class SegregationType(Timestamp):
     category = models.ForeignKey(
         "Category",
         on_delete=models.CASCADE,
-        null=True,
-        blank=True,
         related_name="SegregationType",
     )
     is_active = models.BooleanField(default=True)
@@ -71,21 +69,9 @@ class SegregationType(Timestamp):
         return super().clean()
 
     def save(self, *args, **kwargs):
-        try:
-            super().save(*args, **kwargs)
-        except (Exception, ValidationError, IntegrityError) as e:
+        self.full_clean()
 
-            message = str(e)
-
-            if "non_field-errors" in message:
-                raise ValidationError(
-                    {
-                        "name": "This name already exists under the selected parent category with same job type."
-                    }
-                )
-
-            else:
-                raise
+        super().save(*args, **kwargs)
 
     def is_only_in_hierarchy(self):
         """
@@ -96,14 +82,6 @@ class SegregationType(Timestamp):
         from jobs.models.category import Category
 
         if self.category:
-            return (
-                not Category.objects.filter(id=self.category.id)
-                .exclude(pk=self.pk)
-                .exists()
-            )
+            return not Category.objects.filter(id=self.category.id).exists()
         else:
-            return (
-                not Category.objects.filter(parent_category__isnull=True)
-                .exclude(pk=self.pk)
-                .exists()
-            )
+            return not Category.objects.filter(parent_category__isnull=True).exists()
