@@ -11,16 +11,6 @@ from jobs.constants import day_mapping, MAX_SHIFTS_MONTH
 from jobs.utils.calendar_utility import get_num_weeks_sunday_start
 from celery import shared_task
 
-ios_day_mapping = {
-    0: "sunday_shifts",
-    1: "monday_shifts",
-    2: "tuesday_shifts",
-    3: "wednesday_shifts",
-    4: "thursday_shifts",
-    5: "friday_shifts",
-    6: "saturday_shifts",
-}
-
 
 def check_overlap_shifts(shifts):
     """
@@ -305,6 +295,7 @@ def add_shifts_for_effective_date(employee, effective_date, shifts_dict):
 
     """
     try:
+
         effective_date = effective_date
         last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
 

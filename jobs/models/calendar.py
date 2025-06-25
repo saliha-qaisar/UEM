@@ -23,7 +23,7 @@ class Calendar(Timestamp):
         default=1, validators=[MinValueValidator(1), MaxValueValidator(12)]
     )
     week = models.PositiveSmallIntegerField(
-        default=1, validators=[MinValueValidator(1), MaxValueValidator(5)]
+        default=1, validators=[MinValueValidator(1), MaxValueValidator(6)]
     )
 
     class Meta:
@@ -33,12 +33,10 @@ class Calendar(Timestamp):
         """
         Custom validation to ensure the selected week is valid based on the year and month.
         """
-        first_weekday, days_in_month = calendar.monthrange(self.year, self.month)
 
-        weeks_in_month = (days_in_month + first_weekday) // 7
-        if (days_in_month + first_weekday) % 7 != 0:
-            weeks_in_month += 1
+        from jobs.utils import get_num_weeks_sunday_start
 
+        weeks_in_month = get_num_weeks_sunday_start(self.year, self.month)
         if not (1 <= self.week <= weeks_in_month):
             raise ValidationError(
                 {
@@ -53,3 +51,7 @@ class Calendar(Timestamp):
         """
 
         return f"Week Number  {self.week} of month {month_mapping[self.month]} {self.year} for {self.employee}"
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
