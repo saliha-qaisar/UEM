@@ -4255,6 +4255,34 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "Active Categories",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/get-active-categories/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"get-active-categories",
+								""
+							],
+							"query": [
+								{
+									"key": "type_id",
+									"value": "20",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},

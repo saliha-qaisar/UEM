@@ -668,3 +668,13 @@ class CategoryViewSet(ModelViewSet):
         except Exception as e:
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="get-active-categories")
+    def get_active_categories(self, request):
+        try:
+            categories = Category.objects.filter(is_active=True)
+            serializer = self.get_serializer(categories, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except Exception as e:
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
