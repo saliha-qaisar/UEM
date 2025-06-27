@@ -1,72 +1,69 @@
-from datetime import datetime, timedelta
 import json
 import os
 import urllib.parse
-from celery import chain
+from datetime import datetime, timedelta
 
+from celery import chain
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Sum
-from django.shortcuts import redirect, render
 from django.forms import ValidationError
+from django.shortcuts import redirect, render
 from django_filters.rest_framework import DjangoFilterBackend
-
-from rest_framework.filters import SearchFilter
+from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.filters import SearchFilter
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.parsers import MultiPartParser
-from rest_framework.pagination import PageNumberPagination
 
 from jobs.enums.employee_job_status import EmployeeJobStatus
 from jobs.enums.job_status import JobStatus
 from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
+    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
+    append_employee_in_associated_slots,
     check_overlap_shifts,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
-    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
-    append_employee_in_associated_slots,
 )
-from jobs.utils.job_utility import get_job_hours, get_job_employees
+from jobs.utils.job_utility import get_job_employees, get_job_hours
 from jobs.utils.slot_utility import get_all_available_slots_with_spillage_against_date
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
 from users.enums import (
-    GeneralActions,
-    UserResponse,
-    EmployeeResponse,
-    UserStatus,
     DeliveryWorkerSkill,
+    EmployeeResponse,
+    GeneralActions,
     LeavesTypesStatus,
+    UserResponse,
+    UserStatus,
 )
-from users.models import Employee, Skill, LeaveType, UserToken
+from users.filter_sets import EmployeeFilter
+from users.models import Employee, LeaveType, Skill, UserToken
 from users.permissions import (
-    CustomUserPermission,
-    IsEmployeeActive,
-    CanUpdateOrDeleteEmployee,
     CanCreateOrViewAllEmployee,
+    CanUpdateOrDeleteEmployee,
+    CustomUserPermission,
     IsAdminOrSuperAdmin,
+    IsEmployeeActive,
 )
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 from users.utils import (
+    clean_error_message,
     decode_token,
+    format_serializer_errors,
+    generate_and_cached_otp,
     generate_auth_link,
-    send_phone_otp,
+    get_available_employees_for_slot,
     get_employee_or_404,
     send_auth_link,
-    generate_and_cached_otp,
-    format_serializer_errors,
-    clean_error_message,
-    get_available_employees_for_slot,
+    send_phone_otp,
 )
 from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.celery_utils import process_csv_worker
-from users.filter_sets import EmployeeFilter
-
-
-from dotenv import load_dotenv
 
 load_dotenv(override=True)
 
@@ -91,6 +88,17 @@ def validate_employee_request(request):
                 raise ValidationError(
                     "Delivery Supervisor skill is not allowed with any other skills."
                 )
+
+    if not request.get("nationality"):
+        raise ValidationError("Nationality is required.")
+    if not request.get("joining_date"):
+        raise ValidationError("Joining date is required.")
+
+    joining_date_str = request.get("joining_date")
+    if joining_date_str:
+        joining_date = datetime.strptime(joining_date_str, "%Y-%m-%d").date()
+        if joining_date > datetime.now().date():
+            raise ValidationError("Joining date cannot be in the future.")
 
     if request.get("effective_date", None) == None:
         raise ValidationError("Effective date is required.")
@@ -175,7 +183,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         try:
-
             with transaction.atomic():
                 try:
                     post_data = request.POST.copy()
@@ -309,6 +316,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             shifts = []
             post_data = request.POST.copy()
             effective_date = post_data.get("effective_date", None)
+            joining_date = post_data.get("joining_date", None)
             if "shifts" in post_data:
                 shifts = (
                     json.loads(post_data.get("shifts", []))

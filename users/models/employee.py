@@ -1,29 +1,31 @@
-from datetime import date, datetime, timezone
 import json
+import re
+from datetime import date, datetime, timezone
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django_countries.fields import CountryField
+from phonenumber_field.modelfields import PhoneNumberField
+
 from jobs.utils.calendar_utility import create_calendar_for_employee
 from jobs.utils.shift_utility import (
     add_shifts_for_effective_date,
     convert_shifts_to_24_hour_format,
 )
+from users.constants.user import get_time_table
 from users.enums import (
-    EMPLOYEE_TYPE_CHOICES,
-    EmployeeType,
     EMPLOYEE_PAYMENT_TYPE_CHOICES,
+    EMPLOYEE_TYPE_CHOICES,
     EmployeePaymentType,
+    EmployeeType,
     UserTypes,
 )
 from users.models.designation import Designation
 from users.models.managers import EmployeeManager
 from users.models.user import BaseUser
 from users.utils import History
-from django.core.exceptions import ValidationError
-import re
-from users.constants.user import get_time_table
-from django.core.validators import MinValueValidator
 
 
 def validate_iqama_number(value):
@@ -97,6 +99,9 @@ class Employee(BaseUser):
     shifts = models.JSONField(default=get_time_table)
     last_live_logtitiude = models.FloatField(default=0.0)
     last_live_latitude = models.FloatField(default=0.0)
+    nationality = CountryField(blank=True, null=True)
+    joining_date = models.DateField(null=True, blank=True)
+    emergency_phone_number = PhoneNumberField(max_length=250, blank=True, null=True)
 
     objects = EmployeeManager()
 
@@ -188,6 +193,12 @@ class Employee(BaseUser):
                 raise ValidationError("Please Add iqama number")
             if self.iqama_expiry_date == None or self.iqama_expiry_date == "":
                 raise ValidationError("Please Add iqama expiry date")
+            if not self.nationality:
+                raise ValidationError("Please add nationality")
+            if not self.joining_date:
+                raise ValidationError("Please add joining date")
+            if not self.emergency_phone_number:
+                raise ValidationError("Please add Emergency phone number")
 
         if self.effective_date == None or self.shifts == []:
             raise ValidationError("Please Add shifts in proper format")
@@ -240,6 +251,10 @@ class Employee(BaseUser):
                 self.effective_date = datetime.strptime(
                     self.effective_date, "%Y-%m-%d"
                 ).date()
+            if isinstance(self.joining_date, str):
+                self.joining_date = datetime.strptime(
+                    self.joining_date, "%Y-%m-%d"
+                ).date()
             if isinstance(self.shifts, str):
                 self.shifts = json.loads(self.shifts)
 
@@ -268,6 +283,13 @@ class Employee(BaseUser):
             if self.__class__.__name__ != "ServiceProvider":
                 validate_iqama_expiry_date(self.iqama_expiry_date)
                 validate_iqama_number(self.iqama_number)
+            else:
+                # Clear worker-only fields for ServiceProvider
+                self.iqama_number = None
+                self.iqama_expiry_date = None
+                self.nationality = None
+                self.joining_date = None
+                self.emergency_phone_number = None
             if self.designation:
                 self.designation_history = self.update_history(
                     self.designation_history, self.designation.id

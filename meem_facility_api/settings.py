@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "channels",
     "notifications",
     "fcm_django",
+    "django_countries",
 ]
 
 REST_FRAMEWORK = {

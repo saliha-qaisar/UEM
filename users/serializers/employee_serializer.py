@@ -54,6 +54,10 @@ class EmployeeSerializer(serializers.Serializer):
     status = serializers.CharField(required=False)
     addresses = serializers.SerializerMethodField()
 
+    nationality = serializers.CharField(required=True)
+    joining_date = serializers.DateField(required=True)
+    emergency_phone_number = serializers.CharField(required=True)
+
     def validate(self, attrs):
         iqama_expiry_date = attrs.get("iqama_expiry_date")
         if iqama_expiry_date and iqama_expiry_date < date.today():
@@ -201,6 +205,9 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "shifts",
             "skills",
             "addresses",
+            "nationality",
+            "joining_date",
+            "emergency_phone_number",
         ] + CommonUserFieldsMixin.common_fields
 
     def create(self, validated_data):
