@@ -10,15 +10,6 @@ day_mapping = {
     6: "sunday",
 }
 
-ios_day_mapper = {
-    1: "monday",
-    2: "tuesday",
-    3: "wednesday",
-    4: "thursday",
-    5: "friday",
-    6: "saturday",
-    0: "sunday",
-}
 
 month_mapping = {
     1: "january",
