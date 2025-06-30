@@ -37,7 +37,7 @@ def populate_employee_placeholders(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("users", "0034_vendordocument_document_type_and_more"),
+        ("users", "0033_alter_assignedleave_options_and_more"),
     ]
 
     operations = [
