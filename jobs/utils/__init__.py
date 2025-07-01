@@ -43,6 +43,10 @@ from .category_utility import (
     extract_deleted_ids,
     delete_attachments,
     is_valid_structure,
+    delete_sub_category,
+    delete_type,
+    toggle_sub_category_status,
+    toggle_children_and_segregations,
 )
 from .segregation_utility import get_segregation_type_or_404
 from .slot_utility import (

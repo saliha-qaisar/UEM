@@ -14,3 +14,10 @@ class CategoryResponse(StrEnum):
     CATEGORY_404_NOT_FOUND = "Category not found."
     CATEGORY_JOB_TYPE_204_DELETION = "Job Type deleted Successfully."
     CATEGORY_SUB_CATEGORY_TYPE_204_DELETION = "Sub Category deleted Successfully."
+    CATEGORY_201_STATUS_UPDATED = "Category status Toggled successfully."
+    CATEGORY_SUB_CATEGORY_201_STATUS_UPDATED = (
+        "Sub Category status Toggled successfully."
+    )
+    CATEGORY_SUB_CATEGORY_TYPE_201_STATUS_UPDATED = (
+        "Segregation Type status Toggled successfully."
+    )

@@ -59,3 +59,7 @@ class Calendar(Timestamp):
         """
 
         return f"Week Number  {self.week} of month {month_mapping[self.month]} {self.year} for {self.employee}"
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)

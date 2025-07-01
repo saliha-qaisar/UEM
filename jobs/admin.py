@@ -72,8 +72,33 @@ class SlotAdmin(admin.ModelAdmin):
     )
 
 
+@admin.register(Shift)
+class ShiftAdmin(admin.ModelAdmin):
+    list_display = (
+        "calendar",
+        "calendar__employee__first_name",
+        "sunday",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+    )
+    search_fields = (
+        "calendar__year",
+        "calendar__month",
+        "calendar__employee__first_name",
+    )
+    list_filter = (
+        "calendar__year",
+        "calendar__month",
+        "calendar__employee__first_name",
+    )
+
+
 admin.site.register(Calendar)
-admin.site.register(Shift)
+# admin.site.register(Shift)
 # admin.site.register(Slot)
 # admin.site.register(SlotEmployee)
 admin.site.register(Job)
