@@ -1,5 +1,46 @@
 from datetime import datetime, timedelta
-from users.enums.user_types import UserTypes
+import json
+
+from django.forms import ValidationError
+
+from users.enums import UserTypes, DeliveryWorkerSkill
+from users.models.skill import Skill
+
+
+def validate_employee_request(request):
+    if request.get("skills", []) == []:
+        raise ValidationError("Please select atleast one skill.")
+    else:
+        skills = json.loads(request["skills"])
+        for skill in skills:
+            skill = Skill.objects.get(id=skill)
+            if (
+                skill.name == DeliveryWorkerSkill.DELIVERY_WORKER.value
+                and len(skills) > 1
+            ):
+                raise ValidationError(
+                    "Delivery Supervisor skill is not allowed with any other skills."
+                )
+
+    if request.get("effective_date", None) == None:
+        raise ValidationError("Effective date is required.")
+    effective_date = request["effective_date"]
+
+    if request.get("shifts", []) == []:
+        raise ValidationError("Please Add at least one shift.")
+    else:
+        shifts = json.loads(request["shifts"])
+        try:
+            from jobs.utils import check_overlap_shifts
+
+            check_overlap_shifts(shifts)
+
+        except ValidationError as e:
+            raise e
+
+    effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
+    if effective_date < datetime.now().date():
+        raise ValidationError("Effective date cannot be in past.")
 
 
 def get_employee_or_service_provider(employee_id):

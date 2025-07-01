@@ -1,13 +1,18 @@
 import os
 from datetime import datetime, timedelta, timezone
-from rest_framework.permissions import AllowAny
+
 from django.core.cache import cache
 from django.db import transaction
+from django_filters.rest_framework import DjangoFilterBackend
+
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
+
+from rest_framework.filters import SearchFilter
 
 from users.enums.user_actions import GeneralActions
 from users.serializers import (
@@ -31,11 +36,7 @@ from users.constants import CLIENT_PUBLIC_ACTIONS
 from users.models import Client, UserToken
 from users.permissions import CustomUserPermission, IsClientActive
 from users.enums import UserStatus, UserResponse, ClientResponse
-from django_filters.rest_framework import DjangoFilterBackend
-
-from rest_framework.filters import SearchFilter
-
-from users.views.employee_view import CustomPagination
+from users.pagination import CustomPagination
 from users.filter_sets import ClientFilter
 
 

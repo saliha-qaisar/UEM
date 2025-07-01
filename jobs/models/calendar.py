@@ -2,6 +2,7 @@ from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.forms import ValidationError
 from users.models.timestamp import Timestamp
+from django.utils.timezone import now
 import calendar
 from jobs.constants import month_mapping
 
@@ -44,6 +45,13 @@ class Calendar(Timestamp):
                     f"The month has {weeks_in_month} weeks."
                 }
             )
+
+    def save(self, *args, **kwargs):
+        """
+        Calls clean() before saving to enforce validation.
+        """
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         """

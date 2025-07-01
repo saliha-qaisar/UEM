@@ -86,7 +86,7 @@ from users.permissions import IsAdminOrSuperAdmin
 from users.utils.public_holiday_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
-from users.views import CustomPagination
+from users.pagination import CustomPagination
 
 from inventories.utils import get_active_inventory_requests_of_job
 
@@ -315,9 +315,13 @@ class JobViewSet(ModelViewSet):
                                     int(data["no_of_employees"]),
                                 )
                             else:
-                                worker_assignment_task.delay(
-                                    job=serializer.data, booking=booking_serializer.data
-                                )
+
+                                def post_commit_actions():
+                                    worker_assignment_task.delay(
+                                        job=serializer.data,
+                                        booking=booking_serializer.data,
+                                    )
+
                             payload = {
                                 "data_id": str(job.id),
                                 "type": "job_update",
@@ -330,6 +334,7 @@ class JobViewSet(ModelViewSet):
                             send_silent_notification_to_user(
                                 user=job.client, data_payload=payload
                             )
+                            transaction.on_commit(post_commit_actions)
 
                             return Response(
                                 {

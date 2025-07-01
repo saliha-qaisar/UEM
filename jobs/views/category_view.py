@@ -83,16 +83,15 @@ class CategoryViewSet(ModelViewSet):
                     category = None
 
                     try:
-                        category = Category.objects.get(name=data["name"].lower())
+                        category = Category.objects.get(name__iexact=data["name"])
                         if not category.is_active:
                             raise Exception(
                                 f"The category '{category.name}' is currently inactive. Updates are not allowed."
                             )
 
                     except Category.DoesNotExist:
-
                         category_data = {
-                            "name": data["name"].lower(),
+                            "name": data["name"],
                             "category_type": job_category.id,
                             "parent_category": None,
                         }
@@ -111,7 +110,7 @@ class CategoryViewSet(ModelViewSet):
                     category_lookup = {}
                     for i, child in enumerate(data["children"]):
                         sub_category = {
-                            "name": child["name"].lower(),
+                            "name": child["name"],
                             "parent_category": parent_category.id,
                             "category_type": job_sub_category.id,
                             "description": child["description"],
@@ -141,7 +140,7 @@ class CategoryViewSet(ModelViewSet):
                                         )
                                 seggregation_type = {
                                     "skills": type["skills"],
-                                    "name": type["name"].lower(),
+                                    "name": type["name"],
                                     "category": sub_category.id,
                                     "price_per_unit": [price.id],
                                     "job_type": type["job_type"],
@@ -265,7 +264,7 @@ class CategoryViewSet(ModelViewSet):
                             delete_attachments(sub_category)
                         else:
                             sub_category = {
-                                "name": child["name"].lower(),
+                                "name": child["name"],
                                 "parent_category": parent_category.id,
                                 "category_type": job_sub_category.id,
                                 "description": child["description"],
@@ -339,7 +338,7 @@ class CategoryViewSet(ModelViewSet):
                                         }
                                     )
 
-                                seggregation_type.name = type["name"].lower()
+                                seggregation_type.name = type["name"]
                                 seggregation_type.price = [price.id]
                                 seggregation_type.skills.set(type["skills"])
                                 seggregation_type.job_type = type["job_type"]
@@ -359,7 +358,7 @@ class CategoryViewSet(ModelViewSet):
 
                                 seggregation_type = {
                                     "skills": type["skills"],
-                                    "name": type["name"].lower(),
+                                    "name": type["name"],
                                     "category": sub_category.id,
                                     "price_per_unit": [price.id],
                                     "job_type": type["job_type"],

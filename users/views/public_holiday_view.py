@@ -1,6 +1,5 @@
 import datetime
-from datetime import date, datetime
-
+from datetime import datetime
 from django.forms import ValidationError
 
 from rest_framework.viewsets import ModelViewSet
@@ -10,6 +9,7 @@ from rest_framework import status
 from rest_framework.filters import SearchFilter
 from rest_framework.exceptions import PermissionDenied
 
+from jobs.utils import get_calendar_ids_between_dates
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.constants.user import PUBLIC_HOLIDAYS_PRIVATE_ACTIONS
@@ -17,11 +17,14 @@ from users.enums import PublicHolidayResponse
 from users.models import Holiday
 from users.serializers import PublicHolidaySerializer
 from users.permissions import IsAdminOrSuperAdmin
-from users.utils import format_serializer_errors, check_date_overlap
-from users.utils.serializers_utility import clean_error_message
-from users.views import CustomPagination
 
-from jobs.utils import get_calendar_ids_between_dates
+from users.utils import (
+    format_serializer_errors,
+    check_date_overlap,
+    clean_error_message,
+)
+
+from users.pagination import CustomPagination
 
 
 class PublicHolidayViewSet(ModelViewSet):

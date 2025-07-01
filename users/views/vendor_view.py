@@ -1,18 +1,18 @@
 from rest_framework import status, viewsets
 from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.filters import SearchFilter
+
+from django_filters.rest_framework import DjangoFilterBackend
 
 from users.models import Vendor
 from users.serializers import VendorSerializer, VendorRegistrationSerializer
-from users.utils import format_serializer_errors
+from users.utils import format_serializer_errors, clean_error_message
 from users.enums import VendorResponse
 from users.authentications import UserLoggedInAuthentication
 from users.permissions import VendorPermission
-from rest_framework.permissions import IsAuthenticated
-from django_filters.rest_framework import DjangoFilterBackend
 
-from users.utils.serializers_utility import clean_error_message
-from users.views.employee_view import CustomPagination
-from rest_framework.filters import SearchFilter
+from users.pagination import CustomPagination
 from users.filter_sets import VendorFilter
 
 

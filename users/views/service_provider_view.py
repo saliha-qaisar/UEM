@@ -1,14 +1,16 @@
-import os
 from datetime import datetime
+import json
+from celery import chain
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
-import json
-from celery import chain
 from django.forms import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
+
 from rest_framework.filters import SearchFilter
 from rest_framework import status, viewsets
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from jobs.models import Media
@@ -17,10 +19,10 @@ from jobs.utils import (
     update_slots_of_employee_according_to_shifts,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
     append_employee_in_associated_slots,
+    parse_nested_querydict,
 )
-from jobs.utils.category_utility import parse_nested_querydict
-from users.enums.leaves_types_status import LeavesTypesStatus
-from users.models.leave_type import LeaveType
+
+
 from users.permissions import (
     CustomUserPermission,
     IsserviceProviderActive,
@@ -29,23 +31,26 @@ from users.permissions import (
 )
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.constants.user import EMPLOYEE_PUBLIC_ACTIONS
-from users.enums import GeneralActions, ServiceProviderResponse
-from users.models import ServiceProvider
+from users.enums import (
+    GeneralActions,
+    ServiceProviderResponse,
+    LeavesTypesStatus,
+    UserStatus,
+)
+from users.models import ServiceProvider, LeaveType
 from users.serializers import (
     ServiceProviderSerializer,
     ServiceProviderRegistrationSerializer,
 )
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from users.utils.assigned_leave_utils import create_assigned_leaves
-from users.utils.serializers_utility import (
+from users.utils import (
     format_service_provider_serializer_errors,
     clean_error_message,
+    create_assigned_leaves,
+    get_user_from_token,
+    validate_employee_request,
 )
-from users.utils.user_utility import get_user_from_token
-from users.views import validate_employee_request, CustomPagination
 from users.filter_sets import ServiceProviderFilter
-from users.enums import UserStatus
+from users.pagination import CustomPagination
 
 
 def save_media_for_service_provider(media_urls_json, service_provider, user):
@@ -93,7 +98,7 @@ def delete_media_of_service_provider(service_provider):
 
     except Exception as e:
         return Exception(
-            f"Error occured while deleting the attachments for subcategory {service_provider}"
+            f"Error occurred while deleting the attachments for subcategory {service_provider}"
         )
 
 

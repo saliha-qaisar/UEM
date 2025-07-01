@@ -1,8 +1,10 @@
+from django.forms import ValidationError
+from django_filters.rest_framework import DjangoFilterBackend
+
+from rest_framework.response import Response
 from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
-from django.forms import ValidationError
-from django_filters.rest_framework import DjangoFilterBackend
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.models import ContactSupport
@@ -13,8 +15,7 @@ from users.utils import (
     clean_error_message,
 )
 from users.enums import GeneralActions
-from users.views.employee_view import CustomPagination
-from rest_framework.response import Response
+from users.pagination import CustomPagination
 
 
 class ContactSupportViewSet(viewsets.ModelViewSet):
