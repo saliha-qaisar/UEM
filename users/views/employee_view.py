@@ -94,12 +94,6 @@ def validate_employee_request(request):
     if not request.get("joining_date"):
         raise ValidationError("Joining date is required.")
 
-    joining_date_str = request.get("joining_date")
-    if joining_date_str:
-        joining_date = datetime.strptime(joining_date_str, "%Y-%m-%d").date()
-        if joining_date > datetime.now().date():
-            raise ValidationError("Joining date cannot be in the future.")
-
     if request.get("effective_date", None) == None:
         raise ValidationError("Effective date is required.")
     effective_date = request["effective_date"]
@@ -338,6 +332,10 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
                 if effective_date < datetime.now().date():
                     raise ValidationError("Effective date cannot be in the past.")
+
+            if joining_date != None:
+                joining_date = datetime.strptime(joining_date, "%Y-%m-%d").date()
+
             instance = self.get_object()
 
             if shifts != []:

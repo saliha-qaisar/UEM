@@ -1,6 +1,7 @@
-from datetime import date
 import json
 import re
+from datetime import date
+
 from django.forms import ValidationError
 from dotenv import load_dotenv
 from rest_framework import serializers
@@ -11,7 +12,6 @@ from users.serializers.address_serializer import AddressSerializer
 from users.serializers.history_serializer import HistorySerializer
 from users.serializers.skill_serializer import SkillSerializer
 from users.utils import CommonUserFieldsMixin, History
-
 
 load_dotenv(override=True)
 
@@ -148,7 +148,7 @@ class EmployeeSerializer(serializers.Serializer):
     def to_representation(self, instance):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
-        from users.serializers import SkillSerializer, AddressSerializer
+        from users.serializers import AddressSerializer, SkillSerializer
 
         representation["skills"] = (
             SkillSerializer(instance.skills, many=True).data
@@ -239,4 +239,7 @@ class EmployeeBasicSerializer(serializers.ModelSerializer):
         model = Employee
         fields = [
             "id",
+            "nationality",
+            "joining_date",
+            "emergency_phone_number",
         ] + CommonUserFieldsMixin.common_fields
