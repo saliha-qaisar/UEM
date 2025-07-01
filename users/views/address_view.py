@@ -16,7 +16,7 @@ from users.utils import (
     clean_error_message,
     get_user_from_token,
 )
-from users.views.employee_view import CustomPagination
+from users.pagination import CustomPagination
 from users.permissions import AddressPermission
 
 

@@ -12,7 +12,7 @@ from inventories.enums import InventoryRequestStatus, PaymentStatus
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums.user_actions import GeneralActions
-from users.views.employee_view import CustomPagination
+from users.pagination import CustomPagination
 from users.utils import clean_error_message
 
 from jobs.utils import get_job_or_404

@@ -27,7 +27,7 @@ from users.utils import get_employee_or_service_provider, check_holiday
 
 load_dotenv(override=True)
 
-NO_OF_SLOT_DAYS = int(os.getenv("NO_OF_SLOT_DAYS", 30))
+NO_OF_SLOT_DAYS = int(os.getenv("NO_OF_SLOT_DAYS", 7))
 
 
 def is_within_shift(employee, slot_start, slot_end, slot_date):
@@ -169,6 +169,7 @@ def create_slots_for_one_day(slot_creation_date=None):
     from users.models import Employee, ServiceProvider
 
     try:
+        print(f"Starting creating slots for {NO_OF_SLOT_DAYS} days.")
         segregation_types = SegregationType.objects.all().filter(is_active=True)
 
         if not segregation_types.exists():

@@ -12,7 +12,7 @@ from rest_framework.exceptions import ValidationError
 
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.views.employee_view import CustomPagination
+from users.pagination import CustomPagination
 from users.enums.user_actions import GeneralActions
 from users.utils import (
     format_serializer_errors,
