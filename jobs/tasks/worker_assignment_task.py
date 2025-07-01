@@ -23,7 +23,10 @@ from users.models import Employee
 from users.models.address import Address
 from users.enums import DeliveryWorkerSkill
 from celery.utils.log import get_task_logger
-from notifications.utils import send_silent_notification_to_user
+from notifications.utils import (
+    send_silent_notification_to_user,
+    push_notification_to_user,
+)
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
@@ -302,14 +305,20 @@ def worker_assignment_task(self, job, booking):
         }
         for emp_id in employee_ids:
             payload["worker_id"] = str(emp_id)
-            send_silent_notification_to_user(
-                user=Employee.objects.get(id=emp_id), data_payload=payload
-            )
+            emp = Employee.objects.get(id=emp_id)
+
+            send_silent_notification_to_user(user=emp, data_payload=payload)
         client_payload = {
             "data_id": str(job.id),
             "type": "job_update",
             "client_id": str(job.client.id),
         }
+        push_notification_to_user(
+            user=job.client,
+            title="Job Created Successfully",
+            message=f"{job.id}-[Job subcategory] job created. Awaiting worker acceptance.",
+        )
+
         send_silent_notification_to_user(user=job.client, data_payload=client_payload)
 
         notifications = [
