@@ -30,6 +30,7 @@ from jobs.utils import (
     update_slots_of_employee_according_to_shifts,
 )
 from jobs.utils.job_utility import get_job_employees, get_job_hours
+from jobs.utils.request_utility import validate_request_keys
 from jobs.utils.slot_utility import get_all_available_slots_with_spillage_against_date
 from users.authentications import UserLoggedInAuthentication
 from users.constants import EMPLOYEE_PUBLIC_ACTIONS
@@ -74,10 +75,48 @@ PAGE_SIZE = int(os.getenv("PAGE_SIZE", 10))
 MAX_PAGE_SIZE = int(os.getenv("MAX_PAGE_SIZE", 100))
 
 
-def validate_employee_request(request):
-    if request.get("skills", []) == []:
-        raise ValidationError("Please select atleast one skill.")
-    else:
+def validate_employee_request(
+    request, additional_required_keys=None, additional_optional_keys=None, partial=False
+):
+    # Common optional keys
+    common_optional_keys = {
+        "reporting_to",
+        "base_salary",
+        "payment_type_additional_pay",
+        "type",
+        "gender",
+    }
+
+    # Common required keys
+    common_required_keys = {
+        "skills",
+        "effective_date",
+        "shifts",
+        "payment_type",
+        "first_name",
+        "last_name",
+    }
+
+    if partial:
+        common_optional_keys.update(common_required_keys)
+        common_required_keys = None
+
+    required_keys = set(common_required_keys) if common_required_keys else set()
+    if additional_required_keys:
+        required_keys.update(additional_required_keys)
+
+    optional_keys = set(common_optional_keys)
+    if additional_optional_keys:
+        optional_keys.update(additional_optional_keys)
+
+    validate_request_keys(
+        request, required_keys=required_keys, optional_keys=optional_keys
+    )
+
+    # Validate skills
+    if "skills" in request:
+        if request.get("skills") in [None, "[]", ""]:
+            raise ValidationError("Please select at least one skill.")
         skills = json.loads(request["skills"])
         for skill in skills:
             skill = Skill.objects.get(id=skill)
@@ -89,28 +128,19 @@ def validate_employee_request(request):
                     "Delivery Supervisor skill is not allowed with any other skills."
                 )
 
-    if not request.get("nationality"):
-        raise ValidationError("Nationality is required.")
-    if not request.get("joining_date"):
-        raise ValidationError("Joining date is required.")
-
-    if request.get("effective_date", None) == None:
-        raise ValidationError("Effective date is required.")
-    effective_date = request["effective_date"]
-
-    if request.get("shifts", []) == []:
-        raise ValidationError("Please Add atleast one shift.")
-    else:
+    # Validate shifts
+    if "shifts" in request:
+        if request.get("shifts") in [None, "[]", ""]:
+            raise ValidationError("Please add at least one shift.")
         shifts = json.loads(request["shifts"])
-        try:
-            check_overlap_shifts(shifts)
+        check_overlap_shifts(shifts)
 
-        except ValidationError as e:
-            raise e
-
-    effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
-    if effective_date < datetime.now().date():
-        raise ValidationError("Effective date cannot be in past.")
+    # Validate effective date
+    if "effective_date" in request:
+        effective_date = request["effective_date"]
+        effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
+        if effective_date < datetime.now().date():
+            raise ValidationError("Effective date cannot be in past.")
 
 
 class CustomPagination(PageNumberPagination):
@@ -139,6 +169,21 @@ class CustomPagination(PageNumberPagination):
             base_url = self.request.build_absolute_uri(self.request.path)
             return f"{base_url}?page=1"
         return super().get_previous_link()
+
+
+# Employee-specific validation keys
+EMPLOYEE_REQUIRED_KEYS = {
+    "nationality",
+    "joining_date",
+    "iqama_number",
+    "iqama_expiry_date",
+    "emergency_phone_number",
+}
+
+EMPLOYEE_OPTIONAL_KEYS = {
+    "designation",
+    "profile_picture",
+}
 
 
 class EmployeeViewSet(viewsets.ModelViewSet):
@@ -180,7 +225,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 try:
                     post_data = request.POST.copy()
-                    validate_employee_request(post_data)
+                    validate_employee_request(
+                        post_data,
+                        additional_required_keys=EMPLOYEE_REQUIRED_KEYS,
+                        additional_optional_keys=EMPLOYEE_OPTIONAL_KEYS,
+                    )
 
                     shifts_string = post_data["shifts"]
                     if shifts_string:
@@ -243,7 +292,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         try:
 
             post_data = request.POST.copy()
-            validate_employee_request(post_data)
+
+            validate_employee_request(
+                post_data,
+                additional_required_keys=EMPLOYEE_REQUIRED_KEYS,
+                additional_optional_keys=EMPLOYEE_OPTIONAL_KEYS,
+            )
+
             shifts_string = post_data["shifts"]
             post_data.pop("shifts")
             shifts_dict = {}
@@ -307,10 +362,18 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         try:
+            post_data = request.POST.copy()
+            validate_employee_request(
+                post_data,
+                additional_optional_keys=EMPLOYEE_REQUIRED_KEYS
+                | EMPLOYEE_OPTIONAL_KEYS,
+                partial=True,
+            )
+
             shifts = []
             post_data = request.POST.copy()
             effective_date = post_data.get("effective_date", None)
-            joining_date = post_data.get("joining_date", None)
+
             if "shifts" in post_data:
                 shifts = (
                     json.loads(post_data.get("shifts", []))
@@ -328,20 +391,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 raise ValidationError(
                     "Effective date and shifts must be provided together."
                 )
-            if effective_date != None:
-                effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
-                if effective_date < datetime.now().date():
-                    raise ValidationError("Effective date cannot be in the past.")
-
-            if joining_date != None:
-                joining_date = datetime.strptime(joining_date, "%Y-%m-%d").date()
 
             instance = self.get_object()
 
             if shifts != []:
-
                 post_data.pop("shifts")
                 post_data["shifts"] = json.dumps(shifts)
+
             previous_skill_ids = None
             set_skills = False
             set_shifts = False
@@ -360,21 +416,22 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                 previous_skill_ids = set(instance.skills.values_list("id", flat=True))
             serializer = EmployeeSerializer(instance, data=post_data, partial=True)
-            if serializer.is_valid():
 
+            if serializer.is_valid():
                 serializer.update(instance, validated_data=post_data, partial=True)
 
                 if post_data.get("status", None) in [
                     UserStatus.OFF_BOARDED.value,
                     UserStatus.INACTIVE.value,
                 ]:
-
                     UserToken.objects.filter(user=serializer.instance).delete()
                     update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
                         user_id=serializer.instance.id
                     )
+
                 if post_data.get("status", None) == UserStatus.ACTIVE.value:
                     append_employee_in_associated_slots.delay(serializer.instance.id)
+
                 if (
                     post_data.get("status", None) != UserStatus.OFF_BOARDED.value
                     and effective_date
