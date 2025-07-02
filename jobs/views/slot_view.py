@@ -1,25 +1,28 @@
+import os
 from datetime import datetime, timedelta
+
 from django.forms import ValidationError
+
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.views import CustomPagination
-from users.utils import check_holiday
 
 from jobs.models import Slot
 from jobs.serializers import SlotSerializer
-from jobs.utils.segregation_utility import get_segregation_type_or_404
 from jobs.utils import (
     get_all_available_slots_with_spillage_against_date,
     get_job_with_job_employees_by_id,
+    get_segregation_type_or_404,
 )
-from users.utils.serializers_utility import clean_error_message
 from jobs.enums import JobType
-import os
+
+from users.utils import clean_error_message, check_holiday
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.pagination import CustomPagination
+
 
 AVAILABLE_SLOT_DAYS = int(os.getenv("NO_OF_SLOT_DAYS", 7))
 

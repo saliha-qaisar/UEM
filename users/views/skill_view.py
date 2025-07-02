@@ -14,12 +14,10 @@ from users.models import Skill
 from users.serializers.skill_serializer import SkillSerializer
 from users.permissions import IsAdminOrSuperAdmin
 from users.utils import format_serializer_errors
-
-
 from users.filter_sets import SkillFilter
 from users.enums import SkillResponse, DeliveryWorkerSkill
 from users.utils.serializers_utility import clean_error_message
-from users.views.employee_view import CustomPagination
+from users.pagination import CustomPagination
 
 
 class SkillViewSet(ModelViewSet):

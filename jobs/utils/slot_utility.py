@@ -1,33 +1,27 @@
 import os
+from collections import deque
+from datetime import date, datetime, time, timedelta
+
 from celery import shared_task
+from dateutil.relativedelta import relativedelta
+from django.db.models import Prefetch, Q, Sum
 from dotenv import load_dotenv
 
-from collections import deque
-
-from datetime import date, datetime, time, timedelta
-from dateutil.relativedelta import relativedelta
-
-from django.db.models import Sum, Prefetch
-from django.db.models import Q
-
-from jobs.models import SegregationType, Slot, Job, SlotEmployee
+from jobs.enums import JobStatus
+from jobs.models import Job, SegregationType, Slot, SlotEmployee
 from jobs.models.job import JobEmployee
 from jobs.utils import (
-    get_shift_for_employee_on_date,
     filter_jobs_by_segregation_type_and_employees,
+    get_shift_for_employee_on_date,
 )
 from jobs.utils.job_utility import get_job_hours
 from jobs.utils.segregation_utility import get_segregation_type_or_404
-from jobs.enums import JobStatus
-
-
 from users.enums import UserTypes
-from users.utils import get_employee_or_service_provider, check_holiday
-
+from users.utils import check_holiday
 
 load_dotenv(override=True)
 
-NO_OF_SLOT_DAYS = int(os.getenv("NO_OF_SLOT_DAYS", 30))
+NO_OF_SLOT_DAYS = int(os.getenv("NO_OF_SLOT_DAYS", 7))
 
 
 def is_within_shift(employee, slot_start, slot_end, slot_date):
@@ -169,6 +163,7 @@ def create_slots_for_one_day(slot_creation_date=None):
     from users.models import Employee, ServiceProvider
 
     try:
+        print(f"Starting creating slots for {NO_OF_SLOT_DAYS} days.")
         segregation_types = SegregationType.objects.all().filter(is_active=True)
 
         if not segregation_types.exists():

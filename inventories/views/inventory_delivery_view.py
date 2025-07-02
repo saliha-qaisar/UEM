@@ -15,7 +15,7 @@ from inventories.enums import InventoryRequestStatus, ItemAssignmentStatus
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 
 from users.models.employee import Employee
-from users.views.employee_view import CustomPagination
+from users.pagination import CustomPagination
 from users.utils import clean_error_message, format_serializer_errors
 
 

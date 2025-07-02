@@ -1,9 +1,12 @@
 import datetime
 import json
 from datetime import date, datetime
-from django.db import transaction
 
+from django.db import transaction
 from django.http import QueryDict
+from django.contrib.contenttypes.models import ContentType
+from django_filters.rest_framework import DjangoFilterBackend
+
 from urllib.parse import urlencode
 
 from rest_framework.viewsets import ModelViewSet
@@ -28,9 +31,10 @@ from users.utils import (
     check_date_overlap,
 )
 from users.utils.availed_leave_utils import check_leaves_overlap
-from users.views import CustomPagination
+from users.pagination import CustomPagination
 from users.filter_sets import AvailedLeaveFilter
-from django_filters.rest_framework import DjangoFilterBackend
+
+
 from jobs.models import Media, JobEmployee
 from jobs.utils import (
     remove_employee_from_slots_on_date,
@@ -38,7 +42,6 @@ from jobs.utils import (
 )
 from jobs.filter_sets import JobFilter
 from jobs.enums import EmployeeJobStatus, JobStatus, CancellationReason
-from django.contrib.contenttypes.models import ContentType
 
 
 class AvailedLeaveViewSet(ModelViewSet):

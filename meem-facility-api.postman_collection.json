@@ -1,9 +1,9 @@
 {
 	"info": {
-		"_postman_id": "07cf677b-ffa9-490d-8119-ed484fd6c983",
+		"_postman_id": "9e0b3219-6cd9-4f4a-9050-767ad6ec9af1",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "29426324"
+		"_exporter_id": "45211531"
 	},
 	"item": [
 		{
@@ -4168,7 +4168,7 @@
 						"method": "DELETE",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/category/del-sub-categories/?sub-category-id=3",
+							"raw": "{{base_user}}/api/jobs/category/del-sub-categories/?sub-category-id=20",
 							"host": [
 								"{{base_user}}"
 							],
@@ -4182,7 +4182,7 @@
 							"query": [
 								{
 									"key": "sub-category-id",
-									"value": "3"
+									"value": "20"
 								}
 							]
 						}
@@ -4204,7 +4204,7 @@
 						"method": "DELETE",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/category/del-type/?type-id=9",
+							"raw": "{{base_user}}/api/jobs/category/del-type/?type-id=30",
 							"host": [
 								"{{base_user}}"
 							],
@@ -4218,7 +4218,81 @@
 							"query": [
 								{
 									"key": "type-id",
-									"value": "9"
+									"value": "30"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Disable Or Enable Category",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/19/disable-or-enable-category/"
+					},
+					"response": []
+				},
+				{
+					"name": "Disable  Or Enable Sub Categories",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/26/disable-or-enable-sub-category/"
+					},
+					"response": []
+				},
+				{
+					"name": "Disable Or Enable Type",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/disable-or-enable-type/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"disable-or-enable-type",
+								""
+							],
+							"query": [
+								{
+									"key": "type_id",
+									"value": "20",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Active Categories",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/get-active-categories/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"get-active-categories",
+								""
+							],
+							"query": [
+								{
+									"key": "type_id",
+									"value": "20",
+									"disabled": true
 								}
 							]
 						}

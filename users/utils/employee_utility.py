@@ -1,5 +1,83 @@
+import json
 from datetime import datetime, timedelta
-from users.enums.user_types import UserTypes
+
+from django.forms import ValidationError
+
+from users.enums import DeliveryWorkerSkill, UserTypes
+from users.models.skill import Skill
+
+
+def validate_employee_request(
+    request, additional_required_keys=None, additional_optional_keys=None, partial=False
+):
+    from jobs.utils.request_utility import validate_request_keys
+    from jobs.utils.shift_utility import check_overlap_shifts
+
+    # Common optional keys
+    common_optional_keys = {
+        "reporting_to",
+        "base_salary",
+        "payment_type_additional_pay",
+        "type",
+        "gender",
+    }
+
+    # Common required keys
+    common_required_keys = {
+        "skills",
+        "effective_date",
+        "shifts",
+        "payment_type",
+        "first_name",
+        "last_name",
+        "phone_number",
+        "email",
+    }
+
+    if partial:
+        common_optional_keys.update(common_required_keys)
+        common_required_keys = None
+
+    required_keys = set(common_required_keys) if common_required_keys else set()
+    if additional_required_keys:
+        required_keys.update(additional_required_keys)
+
+    optional_keys = set(common_optional_keys)
+    if additional_optional_keys:
+        optional_keys.update(additional_optional_keys)
+
+    validate_request_keys(
+        request, required_keys=required_keys, optional_keys=optional_keys
+    )
+
+    # Validate skills
+    if "skills" in request:
+        if request.get("skills") in [None, "[]", ""]:
+            raise ValidationError("Please select at least one skill.")
+        skills = json.loads(request["skills"])
+        for skill in skills:
+            skill = Skill.objects.get(id=skill)
+            if (
+                skill.name == DeliveryWorkerSkill.DELIVERY_WORKER.value
+                and len(skills) > 1
+            ):
+                raise ValidationError(
+                    "Delivery Supervisor skill is not allowed with any other skills."
+                )
+
+    # Validate shifts
+    if "shifts" in request:
+        if request.get("shifts") in [None, "[]", ""]:
+            raise ValidationError("Please add at least one shift.")
+        shifts = json.loads(request["shifts"])
+        check_overlap_shifts(shifts)
+
+    # Validate effective date
+    if "effective_date" in request:
+        effective_date = request["effective_date"]
+        effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
+        if effective_date < datetime.now().date():
+            raise ValidationError("Effective date cannot be in past.")
 
 
 def get_employee_or_service_provider(employee_id):
@@ -31,8 +109,8 @@ def get_available_employees_for_slot(job):
     """
 
     available_employees = []
+    from jobs.utils import get_job_hours, get_shift_for_employee_on_date
     from users.models import Employee
-    from jobs.utils import get_shift_for_employee_on_date, get_job_hours
 
     start_time = job.booking.start_time
     slot_date = job.booking.date

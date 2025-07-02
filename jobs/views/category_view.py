@@ -1,6 +1,7 @@
 from django.forms import ValidationError
 from django.db import transaction
 from django.db.models import Q
+from django.contrib.auth.models import AnonymousUser
 from django_filters.rest_framework import DjangoFilterBackend
 
 from rest_framework.response import Response
@@ -11,26 +12,33 @@ from rest_framework.filters import SearchFilter
 from rest_framework import status
 
 
-from jobs.utils.slot_utility import create_slots
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.enums.delivery_worker_skill import DeliveryWorkerSkill
-from users.models.skill import Skill
-from users.utils import format_serializer_errors, get_user_from_token
-
+from jobs.utils import (
+    create_slots,
+    get_jobs_against_category,
+    delete_sub_category,
+    delete_type,
+    validate_request_keys,
+)
 from jobs.enums import JobType, CategoryTypes, CategoryResponse
 from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
 from jobs.serializers import CategorySerializer, SegregationTypeSerializer
-import copy
+
+
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.enums import DeliveryWorkerSkill, UserTypes
+from users.models.skill import Skill
+from users.utils import format_serializer_errors, get_user_from_token
+
 
 from jobs.utils import (
-    get_jobs_against_sub_category,
     save_attachments,
     parse_nested_querydict,
     extract_deleted_ids,
     delete_attachments,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation,
     is_valid_structure,
-    get_jobs_by_type,
+    toggle_children_and_segregations,
+    toggle_sub_category_status,
 )
 from users.utils.serializers_utility import clean_error_message
 
@@ -38,10 +46,23 @@ from users.utils.serializers_utility import clean_error_message
 class CategoryViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
-    queryset = Category.objects.filter(is_active=True)
+    # queryset = Category.objects.filter(is_active=True)
     filter_backends = [DjangoFilterBackend, SearchFilter]
     search_fields = ["name", "parent_category__name"]
     serializer_class = CategorySerializer
+
+    def get_queryset(self):
+        queryset = Category.objects.all()
+        user = self.request.user
+
+        if (
+            not user
+            or isinstance(user, AnonymousUser)
+            or user._get_user_type() != UserTypes.COORDINATOR.value
+        ):
+            queryset = queryset.filter(is_active=True)
+
+        return queryset
 
     def create(self, request, *args, **kwargs):
         try:
@@ -62,11 +83,15 @@ class CategoryViewSet(ModelViewSet):
                     category = None
 
                     try:
-                        category = Category.objects.get(name=data["name"].lower())
-                    except Category.DoesNotExist:
+                        category = Category.objects.get(name__iexact=data["name"])
+                        if not category.is_active:
+                            raise Exception(
+                                f"The category '{category.name}' is currently inactive. Updates are not allowed."
+                            )
 
+                    except Category.DoesNotExist:
                         category_data = {
-                            "name": data["name"].lower(),
+                            "name": data["name"],
                             "category_type": job_category.id,
                             "parent_category": None,
                         }
@@ -85,7 +110,7 @@ class CategoryViewSet(ModelViewSet):
                     category_lookup = {}
                     for i, child in enumerate(data["children"]):
                         sub_category = {
-                            "name": child["name"].lower(),
+                            "name": child["name"],
                             "parent_category": parent_category.id,
                             "category_type": job_sub_category.id,
                             "description": child["description"],
@@ -115,7 +140,7 @@ class CategoryViewSet(ModelViewSet):
                                         )
                                 seggregation_type = {
                                     "skills": type["skills"],
-                                    "name": type["name"].lower(),
+                                    "name": type["name"],
                                     "category": sub_category.id,
                                     "price_per_unit": [price.id],
                                     "job_type": type["job_type"],
@@ -199,6 +224,10 @@ class CategoryViewSet(ModelViewSet):
                     is_valid_structure(data)
                     category_name = data["name"]
                     category = self.get_object()
+                    if not category.is_active:
+                        raise Exception(
+                            f"The category '{category.name}' is currently inactive. Updates are not allowed."
+                        )
                     serializer = CategorySerializer(
                         instance=category, data={"name": category_name}, partial=True
                     )
@@ -220,6 +249,14 @@ class CategoryViewSet(ModelViewSet):
                         sub_category = None
                         if child_id:
                             sub_category = Category.objects.get(id=child_id)
+                            if (
+                                not sub_category.is_active
+                                or sub_category.parent_category.is_active == False
+                            ):
+                                raise Exception(
+                                    f"Updates are not allowed because the sub-category '{sub_category.name}' "
+                                    f"and/or its parent category '{sub_category.parent_category.name}' is inactive."
+                                )
                             sub_category.name = child["name"].lower()
                             sub_category.description = child["description"]
                             sub_category.save()
@@ -227,7 +264,7 @@ class CategoryViewSet(ModelViewSet):
                             delete_attachments(sub_category)
                         else:
                             sub_category = {
-                                "name": child["name"].lower(),
+                                "name": child["name"],
                                 "parent_category": parent_category.id,
                                 "category_type": job_sub_category.id,
                                 "description": child["description"],
@@ -266,6 +303,16 @@ class CategoryViewSet(ModelViewSet):
                                 seggregation_type = SegregationType.objects.get(
                                     id=type_id
                                 )
+                                if (
+                                    not seggregation_type.is_active
+                                    or seggregation_type.category.is_active == False
+                                    or seggregation_type.category.parent_category.is_active
+                                    == False
+                                ):
+                                    raise Exception(
+                                        f"Updates are not allowed because the segregation type '{seggregation_type.name}' "
+                                        f"and/or its parent category  is inactive."
+                                    )
                                 previous_skills = set(
                                     seggregation_type.skills.values_list(
                                         "id", flat=True
@@ -291,7 +338,7 @@ class CategoryViewSet(ModelViewSet):
                                         }
                                     )
 
-                                seggregation_type.name = type["name"].lower()
+                                seggregation_type.name = type["name"]
                                 seggregation_type.price = [price.id]
                                 seggregation_type.skills.set(type["skills"])
                                 seggregation_type.job_type = type["job_type"]
@@ -311,7 +358,7 @@ class CategoryViewSet(ModelViewSet):
 
                                 seggregation_type = {
                                     "skills": type["skills"],
-                                    "name": type["name"].lower(),
+                                    "name": type["name"],
                                     "category": sub_category.id,
                                     "price_per_unit": [price.id],
                                     "job_type": type["job_type"],
@@ -343,33 +390,19 @@ class CategoryViewSet(ModelViewSet):
                     for id in sub_category_ids_to_delete:
                         try:
                             sub_category = Category.objects.get(id=id)
-                            jobs = get_jobs_against_sub_category(sub_category.id)
-
-                            if jobs.count() > 0:
-                                raise Exception(
-                                    "Sub Category - {sub_category.name} cannot be deleted as there are active or scheduled jobs associated with it."
-                                )
-
-                            sub_category.is_active = False
-                            sub_category.save()
+                            delete_sub_category(sub_category=sub_category)
                         except Exception as e:
-                            continue
+                            print(f"Sub Category with ID {id} does not exist.")
                     for items in seggregation_type_ids_to_delete:
                         if items:
                             for instance in items:
 
                                 segregation_type_id = instance
                                 try:
-                                    job = get_jobs_by_type(segregation_type_id)
-                                    if len(job) > 0:
-                                        raise Exception(
-                                            "Job Type - {segregation_type.name} cannot be deleted as there are active or scheduled jobs associated with it."
-                                        )
                                     segregation_type = SegregationType.objects.get(
                                         id=segregation_type_id
                                     )
-                                    segregation_type.is_active = False
-                                    segregation_type.save()
+                                    delete_type(segregation_type)
                                     print(
                                         f"Deleted segregation type with ID: {segregation_type_id}"
                                     )
@@ -442,13 +475,17 @@ class CategoryViewSet(ModelViewSet):
         try:
 
             category = self.get_object()
-            if category.children.filter(is_active=True).count() > 0:
+
+            if category.category_type.name != CategoryTypes.JOB_CATEGORY:
+                raise Exception(f" {category.name } is not a Category.")
+            job_count = get_jobs_against_category(category.id).count()
+            if job_count > 0:
                 raise Exception(
-                    "This Category cannot be deleted as there are sub-categories associated with it."
+                    f"This Category cannot be deleted as there {job_count}  jobs associated with it."
                 )
 
             else:
-                category.is_active = False
+                category.delete()
                 category.save()
 
                 return Response(
@@ -467,9 +504,16 @@ class CategoryViewSet(ModelViewSet):
     )
     def get_categories(self, request):
         try:
+            user = get_user_from_token(request)
             categories = Category.objects.filter(
-                parent_category__isnull=True, is_active=True
+                parent_category__isnull=True,
             )
+            if (
+                not user
+                or isinstance(user, AnonymousUser)
+                or user._get_user_type() != UserTypes.COORDINATOR.value
+            ):
+                categories = categories.filter(is_active=True)
             search_term = request.query_params.get("search")
             if search_term:
                 categories = categories.filter(
@@ -515,54 +559,121 @@ class CategoryViewSet(ModelViewSet):
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["delete"], url_path="del-sub-categories")
-    def del_sub_categories(self, request):
+    def del_sub_categories(self, request, pk=None):
         try:
-            sub_catgory_id = request.query_params.get("sub-category-id")
-            sub_category = Category.objects.get(id=sub_catgory_id, is_active=True)
+            sub_category_id = request.query_params.get("sub-category-id")
 
-            if sub_category.SegregationType.filter(is_active=True).count() > 0:
-                raise Exception(
-                    "This Sub Category cannot be deleted as there are types associated with it."
-                )
+            sub_category = Category.objects.get(id=sub_category_id)
 
-            jobs = get_jobs_against_sub_category(sub_catgory_id)
-            if jobs.count() > 0:
-                raise Exception(
-                    "This type cannot be deleted as there are active or scheduled jobs associated with it."
-                )
+            if sub_category.category_type.name != CategoryTypes.JOB_SUB_CATEGORY:
+                raise Exception(f"{sub_category.name}  is not a Sub-Category.")
+
             else:
 
-                sub_category.is_active = False
-                sub_category.save()
-                return Response(
-                    {
-                        "details": CategoryResponse.CATEGORY_SUB_CATEGORY_TYPE_204_DELETION
-                    },
-                    status=status.HTTP_204_NO_CONTENT,
-                )
+                delete_sub_category(sub_category)
+
+            return Response(
+                {"details": CategoryResponse.CATEGORY_SUB_CATEGORY_TYPE_204_DELETION},
+                status=status.HTTP_204_NO_CONTENT,
+            )
         except Exception as e:
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["delete"], url_path="del-type")
-    def del_type(self, request):
+    def del_type(self, request, pk=None):
         try:
             type_id = request.query_params.get("type-id")
-            type = SegregationType.objects.get(id=type_id)
+            segregation_type = SegregationType.objects.get(id=type_id)
 
-            jobs = get_jobs_by_type(type_id)
-            if jobs.count() > 0:
-                raise Exception(
-                    "This type cannot be deleted as there are active or scheduled jobs associated with it."
-                )
-            else:
-                type.is_active = False
-                type.save()
-                return Response(
-                    {"details": CategoryResponse.CATEGORY_JOB_TYPE_204_DELETION},
-                    status=status.HTTP_204_NO_CONTENT,
-                )
+            delete_type(segregation_type)
 
+            return Response(
+                {"details": CategoryResponse.CATEGORY_JOB_TYPE_204_DELETION},
+                status=status.HTTP_204_NO_CONTENT,
+            )
+
+        except Exception as e:
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=["patch"], url_path="disable-or-enable-category")
+    def disable_or_enable_category(self, request, pk=None):
+        try:
+            category = self.get_object()
+
+            validate_request_keys(request.data)
+
+            if category.category_type.name != CategoryTypes.JOB_CATEGORY:
+                raise Exception(f" {category.name } is not a Category.")
+
+            new_status = not category.is_active
+            category.is_active = new_status
+            category.save(update_fields=["is_active"])
+
+            # Apply the same status to children and segregations
+            toggle_children_and_segregations(category, new_status)
+
+            return Response(
+                {"details": CategoryResponse.CATEGORY_201_STATUS_UPDATED},
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=["patch"], url_path="disable-or-enable-sub-category")
+    def disable_or_enable_sub_category(self, request, pk=None):
+        try:
+            category = self.get_object()
+
+            validate_request_keys(request.data)
+
+            if category.category_type.name != CategoryTypes.JOB_SUB_CATEGORY:
+                raise Exception(f" {category.name } is not a Sub Category.")
+
+            toggle_sub_category_status(category, status=not category.is_active)
+
+            return Response(
+                {"details": CategoryResponse.CATEGORY_SUB_CATEGORY_201_STATUS_UPDATED},
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["patch"], url_path="disable-or-enable-type")
+    def disable_or_enable_type(self, request, pk=None):
+        try:
+            validate_request_keys(request.data, ["type_id"])
+            segregation_type_id = request.query_params.get("type_id", None)
+
+            if segregation_type_id:
+                segregation_type = SegregationType.objects.get(id=segregation_type_id)
+            new_status = not segregation_type.is_active
+
+            if not new_status and segregation_type.is_only_in_hierarchy():
+                toggle_sub_category_status(segregation_type.category, status=False)
+
+            segregation_type.is_active = new_status
+            segregation_type.save(update_fields=["is_active"])
+
+            return Response(
+                {
+                    "details": CategoryResponse.CATEGORY_SUB_CATEGORY_TYPE_201_STATUS_UPDATED
+                },
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            err_mess = clean_error_message(str(e))
+            return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="get-active-categories")
+    def get_active_categories(self, request):
+        try:
+            categories = Category.objects.filter(is_active=True)
+            serializer = self.get_serializer(categories, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)

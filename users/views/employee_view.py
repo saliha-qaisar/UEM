@@ -1,7 +1,7 @@
 import json
 import os
 import urllib.parse
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from celery import chain
 from django.core.cache import cache
@@ -25,7 +25,6 @@ from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
     append_employee_in_associated_slots,
-    check_overlap_shifts,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
 )
@@ -44,6 +43,7 @@ from users.enums import (
 )
 from users.filter_sets import EmployeeFilter
 from users.models import Employee, LeaveType, Skill, UserToken
+from users.pagination import CustomPagination
 from users.permissions import (
     CanCreateOrViewAllEmployee,
     CanUpdateOrDeleteEmployee,
@@ -58,117 +58,15 @@ from users.utils import (
     format_serializer_errors,
     generate_and_cached_otp,
     generate_auth_link,
-    get_available_employees_for_slot,
     get_employee_or_404,
     send_auth_link,
     send_phone_otp,
+    validate_employee_request,
 )
 from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.celery_utils import process_csv_worker
 
 load_dotenv(override=True)
-
-
-OTP_ATTEMPT_LIMIT = int(os.getenv("OTP_ATTEMPT_LIMIT"))
-OTP_BLOCK_TIME = int(os.getenv("OTP_BLOCK_TIME"))
-PAGE_SIZE = int(os.getenv("PAGE_SIZE", 10))
-MAX_PAGE_SIZE = int(os.getenv("MAX_PAGE_SIZE", 100))
-
-
-def validate_employee_request(
-    request, additional_required_keys=None, additional_optional_keys=None, partial=False
-):
-    # Common optional keys
-    common_optional_keys = {
-        "reporting_to",
-        "base_salary",
-        "payment_type_additional_pay",
-        "type",
-        "gender",
-    }
-
-    # Common required keys
-    common_required_keys = {
-        "skills",
-        "effective_date",
-        "shifts",
-        "payment_type",
-        "first_name",
-        "last_name",
-    }
-
-    if partial:
-        common_optional_keys.update(common_required_keys)
-        common_required_keys = None
-
-    required_keys = set(common_required_keys) if common_required_keys else set()
-    if additional_required_keys:
-        required_keys.update(additional_required_keys)
-
-    optional_keys = set(common_optional_keys)
-    if additional_optional_keys:
-        optional_keys.update(additional_optional_keys)
-
-    validate_request_keys(
-        request, required_keys=required_keys, optional_keys=optional_keys
-    )
-
-    # Validate skills
-    if "skills" in request:
-        if request.get("skills") in [None, "[]", ""]:
-            raise ValidationError("Please select at least one skill.")
-        skills = json.loads(request["skills"])
-        for skill in skills:
-            skill = Skill.objects.get(id=skill)
-            if (
-                skill.name == DeliveryWorkerSkill.DELIVERY_WORKER.value
-                and len(skills) > 1
-            ):
-                raise ValidationError(
-                    "Delivery Supervisor skill is not allowed with any other skills."
-                )
-
-    # Validate shifts
-    if "shifts" in request:
-        if request.get("shifts") in [None, "[]", ""]:
-            raise ValidationError("Please add at least one shift.")
-        shifts = json.loads(request["shifts"])
-        check_overlap_shifts(shifts)
-
-    # Validate effective date
-    if "effective_date" in request:
-        effective_date = request["effective_date"]
-        effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
-        if effective_date < datetime.now().date():
-            raise ValidationError("Effective date cannot be in past.")
-
-
-class CustomPagination(PageNumberPagination):
-    page_size = PAGE_SIZE
-
-    def paginate_queryset(self, queryset, request, view=None):
-        page = request.query_params.get("page", None)
-
-        if not page:
-            return None
-
-        return super().paginate_queryset(queryset, request, view)
-
-    def get_paginated_response(self, data):
-        return Response(
-            {
-                "count": self.page.paginator.count,
-                "next": self.get_next_link(),
-                "previous": self.get_previous_link(),
-                "results": data,
-            }
-        )
-
-    def get_previous_link(self):
-        if self.page.number == 2:
-            base_url = self.request.build_absolute_uri(self.request.path)
-            return f"{base_url}?page=1"
-        return super().get_previous_link()
 
 
 # Employee-specific validation keys

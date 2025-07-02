@@ -33,6 +33,7 @@ from users.filter_sets import ServiceProviderFilter
 from users.models import ServiceProvider
 from users.models.leave_type import LeaveType
 from users.models.skill import Skill
+from users.pagination import CustomPagination
 from users.permissions import (
     CanCreateOrViewAllServiceprovider,
     CanUpdateOrDeleteServiceprovider,
@@ -43,13 +44,12 @@ from users.serializers import (
     ServiceProviderRegistrationSerializer,
     ServiceProviderSerializer,
 )
+from users.utils import get_user_from_token, validate_employee_request
 from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.serializers_utility import (
     clean_error_message,
     format_service_provider_serializer_errors,
 )
-from users.utils.user_utility import get_user_from_token
-from users.views import CustomPagination, validate_employee_request
 
 
 def save_media_for_service_provider(media_urls_json, service_provider, user):
@@ -97,7 +97,7 @@ def delete_media_of_service_provider(service_provider):
 
     except Exception as e:
         return Exception(
-            f"Error occured while deleting the attachments for subcategory {service_provider}"
+            f"Error occurred while deleting the attachments for subcategory {service_provider}"
         )
 
 
@@ -171,6 +171,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     post_data["shifts"] = json.dumps(shifts_dict)
 
                     serializer = ServiceProviderRegistrationSerializer(data=post_data)
+
                     if serializer.is_valid():
                         serializer.save()
                         service_provider = serializer.instance

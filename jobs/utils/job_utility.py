@@ -39,39 +39,49 @@ from inventories.utils import (
 )
 
 
-def get_jobs_by_type(job_sub_category_type_id):
+def get_jobs_by_type(job_sub_category_type_id, active=True):
     """
-    Helper function to retrieve jobs based on Seggregation type.
+    Helper function to retrieve jobs based on Segregation type.
     """
-    return (
-        Job.objects.filter(segregation_type__id=job_sub_category_type_id)
-        .exclude(status__in=[JobStatus.COMPLETED.value, JobStatus.CANCELLED.value])
-        .distinct()
-    )
+    queryset = Job.objects.filter(segregation_type__id=job_sub_category_type_id)
+
+    if active:
+        queryset = queryset.exclude(
+            status__in=[JobStatus.COMPLETED.value, JobStatus.CANCELLED.value]
+        )
+
+    return queryset.distinct()
 
 
-def get_jobs_against_sub_category(job_sub_category_type_id):
+def get_jobs_against_sub_category(job_sub_category_type_id, active=True):
     """
     Helper function to retrieve jobs based on Sub Category Type id.
     """
-    return (
-        Job.objects.filter(segregation_type__category__id=job_sub_category_type_id)
-        .exclude(status__in=[JobStatus.COMPLETED.value, JobStatus.CANCELLED.value])
-        .distinct()
+    queryset = Job.objects.filter(
+        segregation_type__category__id=job_sub_category_type_id
     )
 
+    if active:
+        queryset = queryset.exclude(
+            status__in=[JobStatus.COMPLETED.value, JobStatus.CANCELLED.value]
+        )
 
-def get_jobs_against_category(job_category_type_id):
+    return queryset.distinct()
+
+
+def get_jobs_against_category(job_category_type_id, active=True):
     """
     Helper function to retrieve jobs based on Category Type id.
     """
-    return (
-        Job.objects.filter(
-            segregation_type__category__parent_category__id=job_category_type_id
-        )
-        .exclude(status__in=[JobStatus.COMPLETED.value, JobStatus.CANCELLED.value])
-        .distinct()
+
+    queryset = Job.objects.filter(
+        segregation_type__category__parent_category__id=job_category_type_id
     )
+    if active:
+        queryset = queryset.exclude(
+            status__in=[JobStatus.COMPLETED.value, JobStatus.CANCELLED.value]
+        )
+    return queryset.distinct()
 
 
 def convert_epoch_to_datetime(timestamp_ms):

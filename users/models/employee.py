@@ -1,6 +1,5 @@
 import json
-import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -20,7 +19,6 @@ from users.enums import (
     EMPLOYEE_TYPE_CHOICES,
     EmployeePaymentType,
     EmployeeType,
-    UserTypes,
 )
 from users.models.designation import Designation
 from users.models.managers import EmployeeManager
@@ -283,13 +281,13 @@ class Employee(BaseUser):
             if self.__class__.__name__ != "ServiceProvider":
                 validate_iqama_expiry_date(self.iqama_expiry_date)
                 validate_iqama_number(self.iqama_number)
-            else:
-                # Clear worker-only fields for ServiceProvider
-                self.iqama_number = None
-                self.iqama_expiry_date = None
-                self.nationality = None
-                self.joining_date = None
-                self.emergency_phone_number = None
+            # else:
+            #     # Clear worker-only fields for ServiceProvider
+            #     self.iqama_number = None
+            #     self.iqama_expiry_date = None
+            #     self.nationality = None
+            #     self.joining_date = None
+            #     self.emergency_phone_number = None
             if self.designation:
                 self.designation_history = self.update_history(
                     self.designation_history, self.designation.id

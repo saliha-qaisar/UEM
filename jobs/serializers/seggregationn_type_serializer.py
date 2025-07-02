@@ -4,6 +4,7 @@ from jobs.models import CategoryUnitPrice
 from users.serializers.skill_serializer import SkillSerializer
 
 from rest_framework.validators import UniqueTogetherValidator
+from jobs.utils import get_jobs_by_type
 
 
 class CategoryUnitPriceSerializer(ModelSerializer):
@@ -14,10 +15,23 @@ class CategoryUnitPriceSerializer(ModelSerializer):
 
 
 class SegregationTypeSerializer(ModelSerializer):
+    no_of_jobs = SerializerMethodField()
 
     class Meta:
         model = SegregationType
-        fields = "__all__"
+        fields = [
+            "id",
+            "name",
+            "no_of_hours",
+            "job_type",
+            "discount",
+            "no_of_employees",
+            "price_per_unit",
+            "skills",
+            "category",
+            "is_active",
+            "no_of_jobs",
+        ]
         validators = [
             UniqueTogetherValidator(
                 queryset=SegregationType.objects.all(),
@@ -35,6 +49,9 @@ class SegregationTypeSerializer(ModelSerializer):
             instance.price_per_unit, many=True
         ).data
         return representation
+
+    def get_no_of_jobs(self, obj):
+        return get_jobs_by_type(obj.id).count()
 
 
 class SegregationTypeBasicSerializer(ModelSerializer):

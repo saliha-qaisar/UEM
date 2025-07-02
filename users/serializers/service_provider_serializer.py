@@ -8,7 +8,7 @@ from rest_framework import serializers
 from jobs.models import Media
 from jobs.serializers import MediaBasicSerializer
 from users.models import ServiceProvider
-from users.serializers import EmployeeSerializer, EmployeeRegistrationSerializer
+from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 
 load_dotenv(override=True)
 
@@ -25,6 +25,7 @@ class ServiceProviderSerializer(EmployeeSerializer):
     iban_number = serializers.CharField(max_length=50, required=True)
     company_registration_number = serializers.CharField(max_length=50, required=True)
     media = serializers.SerializerMethodField()
+    nationality = serializers.SerializerMethodField()
 
     class Meta:
         model = ServiceProvider
@@ -39,6 +40,9 @@ class ServiceProviderSerializer(EmployeeSerializer):
                 "company_registration_number",
             ]
         )
+
+    def get_nationality(self, obj):
+        return None
 
     def get_media(self, obj):
         """
@@ -83,6 +87,7 @@ class ServiceProviderSerializer(EmployeeSerializer):
 
 class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
     media = serializers.SerializerMethodField()
+    nationality = serializers.SerializerMethodField()
 
     class Meta:
         model = ServiceProvider
@@ -106,6 +111,9 @@ class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
 
         service_provider.skills.set(skills)
         return service_provider
+
+    def get_nationality(self, obj):
+        return None
 
     def get_media(self, obj):
         """
