@@ -11,7 +11,6 @@ def push_notification_to_coordinators(title, message, type, url=None):
         title: Notification title
         message: Notification body
         type: (Optional) Notification type
-        url: (Optional) URL to be opened on click
     Returns:
         dict with success count and failure list
     """
@@ -64,7 +63,6 @@ def push_notification_to_user(user, title, message, type=None, url=None):
         title: Notification title
         message: Notification message
         type: Notification type
-        url: Notification url (where it should be opened)
     """
     try:
         if user.status != UserStatus.ACTIVE.value:

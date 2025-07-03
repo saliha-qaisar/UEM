@@ -49,7 +49,6 @@ INSTALLED_APPS = [
     "channels",
     "notifications",
     "fcm_django",
-    "django_model_info.apps.DjangoModelInfoConfig",
 ]
 
 REST_FRAMEWORK = {
