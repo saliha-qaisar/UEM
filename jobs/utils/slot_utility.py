@@ -17,7 +17,7 @@ from jobs.utils import (
 from jobs.utils.job_utility import get_job_hours
 from jobs.utils.segregation_utility import get_segregation_type_or_404
 from users.enums import UserTypes
-from users.utils import check_holiday
+from users.utils import check_holiday, get_employee_or_service_provider
 
 load_dotenv(override=True)
 
