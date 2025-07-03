@@ -27,13 +27,13 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
     serializer_class = InventoryInvoiceSerializer
     pagination_class = CustomPagination
 
-    # def get_permissions(self):
-    #     action = self.action or self.action_map.get(self.request.method.lower())
+    def get_permissions(self):
+        action = self.action or self.action_map.get(self.request.method.lower())
 
-    #     if action in ["pay_invoices_against_job", "reject_invoices_against_job"]:
-    #         return [IsAuthenticated(), CanPayOrRejectInventoryInvoice()]
+        if action in ["pay_invoices_against_job", "reject_invoices_against_job"]:
+            return [IsAuthenticated(), CanPayOrRejectInventoryInvoice()]
 
-    #     return super().get_permissions()
+        return super().get_permissions()
 
     @action(
         detail=False, methods=["get"], url_path="get-invoices-against-purchase-order"
