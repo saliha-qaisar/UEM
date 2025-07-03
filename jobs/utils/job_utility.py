@@ -997,20 +997,21 @@ def send_notification_to_client_on_job_status_update(job, user, new_status):
     send_silent_notification_to_user(user=job.client, data_payload=payload)
     title = None
     message = None
+    type = None
     if new_status == EmployeeJobStatus.EMPLOYEE_ARRIVING.value:
         title = "Worker On the Way"
         message = "The worker is en-route to your location."
+        type = "WORKER_ARRIVING"
     elif new_status == EmployeeJobStatus.IN_PROGRESS.value:
         title = "Worker Started the Job"
-        message = (
-            f"The worker has started the {job.segregation_type.category.name} job."
-        )
+        message = f"The worker has started the {job.id} - {job.segregation_type.category.name} job."
+        type = "WORKER_STARTED_JOB"
     elif new_status == EmployeeJobStatus.COMPLETED.value:
         title = "Worker Completed the Job"
-        message = f"The {job.segregation_type.category.name} job is completed."
-    elif new_status == EmployeeJobStatus.CANCELLED.value:
-        title = "Job Cancelled"
-        message = f"{job.segregation_type.category.name} job has been cancelled."
-        push_notification_to_user(job.client, title, message)
-
-    push_notification_to_user(job.client, title, message)
+        message = (
+            f"The {job.id} - {job.segregation_type.category.name} job is completed."
+        )
+        type = "WORKER_COMPLETED_JOB"
+    if title is None or message is None or type is None:
+        return
+    push_notification_to_user(job.client, title, message, type=type)

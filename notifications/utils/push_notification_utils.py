@@ -54,7 +54,7 @@ def push_notification_to_coordinators(title, message, type, url=None):
         return {"success": False, "error": str(e)}
 
 
-def push_notification_to_user(user, title, message, type=None, url=None):
+def push_notification_to_user(user, title, message, type=None):
     """
     Push notification to all devices of a user
 
@@ -68,7 +68,7 @@ def push_notification_to_user(user, title, message, type=None, url=None):
         if user.status != UserStatus.ACTIVE.value:
             return {"success": False, "error": "User is not active"}
         Notification.objects.create(
-            recipient=user, title=title, message=message, type=type, url=url
+            recipient=user, title=title, message=message, type=type
         )
         payload = {
             "type": "notification_update",
