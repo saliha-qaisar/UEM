@@ -32,7 +32,11 @@ from jobs.utils.job_utility import get_job_employees, get_job_hours
 from jobs.utils.request_utility import validate_request_keys
 from jobs.utils.slot_utility import get_all_available_slots_with_spillage_against_date
 from users.authentications import UserLoggedInAuthentication
-from users.constants import EMPLOYEE_PUBLIC_ACTIONS
+from users.constants import (
+    EMPLOYEE_PUBLIC_ACTIONS,
+    EMPLOYEE_REQUIRED_KEYS,
+    EMPLOYEE_OPTIONAL_KEYS,
+)
 from users.enums import (
     DeliveryWorkerSkill,
     EmployeeResponse,
@@ -67,21 +71,6 @@ from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.celery_utils import process_csv_worker
 
 load_dotenv(override=True)
-
-
-# Employee-specific validation keys
-EMPLOYEE_REQUIRED_KEYS = {
-    "nationality",
-    "joining_date",
-    "iqama_number",
-    "iqama_expiry_date",
-    "emergency_phone_number",
-}
-
-EMPLOYEE_OPTIONAL_KEYS = {
-    "designation",
-    "profile_picture",
-}
 
 
 class EmployeeViewSet(viewsets.ModelViewSet):

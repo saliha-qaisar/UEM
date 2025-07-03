@@ -21,7 +21,11 @@ from jobs.utils import (
 )
 from jobs.utils.category_utility import parse_nested_querydict
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.constants.user import EMPLOYEE_PUBLIC_ACTIONS
+from users.constants import (
+    EMPLOYEE_PUBLIC_ACTIONS,
+    SERVICE_PROVIDER_OPTIONAL_KEYS,
+    SERVICE_PROVIDER_REQUIRED_KEYS,
+)
 from users.enums import (
     DeliveryWorkerSkill,
     GeneralActions,
@@ -99,16 +103,6 @@ def delete_media_of_service_provider(service_provider):
         return Exception(
             f"Error occurred while deleting the attachments for subcategory {service_provider}"
         )
-
-
-SERVICE_PROVIDER_REQUIRED_KEYS = {
-    "company_name",
-    "company_registration_number",
-    "vat_number",
-    "iban_number",
-    "workload_limit",
-}
-SERVICE_PROVIDER_OPTIONAL_KEYS = {"media_urls"}
 
 
 class ServiceProviderViewSet(viewsets.ModelViewSet):
