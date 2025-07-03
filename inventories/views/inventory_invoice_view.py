@@ -17,6 +17,8 @@ from users.utils import clean_error_message
 
 from jobs.utils import get_job_or_404
 
+from notifications.utils import push_notification_to_coordinators
+
 
 class InventoryInvoiceViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
@@ -25,13 +27,13 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
     serializer_class = InventoryInvoiceSerializer
     pagination_class = CustomPagination
 
-    def get_permissions(self):
-        action = self.action or self.action_map.get(self.request.method.lower())
+    # def get_permissions(self):
+    #     action = self.action or self.action_map.get(self.request.method.lower())
 
-        if action in ["pay_invoices_against_job", "reject_invoices_against_job"]:
-            return [IsAuthenticated(), CanPayOrRejectInventoryInvoice()]
+    #     if action in ["pay_invoices_against_job", "reject_invoices_against_job"]:
+    #         return [IsAuthenticated(), CanPayOrRejectInventoryInvoice()]
 
-        return super().get_permissions()
+    #     return super().get_permissions()
 
     @action(
         detail=False, methods=["get"], url_path="get-invoices-against-purchase-order"
@@ -115,7 +117,14 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
                             )
                             item.save_with_user(request.user)
 
+                        push_notification_to_coordinators(
+                            title="Inventory Request Received",
+                            message=f"Inventory request has been received for {invoice.inventory_request.job.id} - {invoice.inventory_request.job.segregation_type.category.name} job",
+                            type="INVENTORY_REQUEST_RECEIVED",
+                        )
+
                         paid_invoices.append(InventoryInvoiceSerializer(invoice).data)
+
                     return Response(paid_invoices)
                 except Exception as e:
                     transaction.set_rollback(True)

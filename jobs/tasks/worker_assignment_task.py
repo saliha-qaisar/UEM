@@ -26,6 +26,7 @@ from celery.utils.log import get_task_logger
 from notifications.utils import (
     send_silent_notification_to_user,
     push_notification_to_user,
+    push_notification_to_coordinators,
 )
 from dotenv import load_dotenv
 
@@ -289,6 +290,11 @@ def worker_assignment_task(self, job, booking):
             task_status = (
                 "Not enough employees assigned, Escalated the job to coordinator"
             )
+            push_notification_to_coordinators(
+                title="Job Escalated",
+                message=f"{number_of_employees - sum(assigned_employees.values())} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                type="JOB_ESCALATED",
+            )
             job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
             job.save()
         else:
@@ -306,6 +312,12 @@ def worker_assignment_task(self, job, booking):
         for emp_id in employee_ids:
             payload["worker_id"] = str(emp_id)
             emp = Employee.objects.get(id=emp_id)
+            push_notification_to_user(
+                user=job.client,
+                title="Worker Accepted Your Job",
+                message=f"{job.id}-[Job subcategory] job created.  Job accepted by {emp.first_name}",
+                type="JOB_ACCEPTED",
+            )
 
             send_silent_notification_to_user(user=emp, data_payload=payload)
         client_payload = {
@@ -313,11 +325,6 @@ def worker_assignment_task(self, job, booking):
             "type": "job_update",
             "client_id": str(job.client.id),
         }
-        push_notification_to_user(
-            user=job.client,
-            title="Job Created Successfully",
-            message=f"{job.id}-[Job subcategory] job created. Awaiting worker acceptance.",
-        )
 
         send_silent_notification_to_user(user=job.client, data_payload=client_payload)
 

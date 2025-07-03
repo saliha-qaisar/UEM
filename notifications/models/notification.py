@@ -12,4 +12,4 @@ class Notification(Timestamp):
     is_read = models.BooleanField(default=False)
 
     def __str__(self):
-        return f"Notification for {self.recipient}"
+        return f"Notification for {self.recipient} of type {self.type}"

@@ -1161,20 +1161,6 @@ class JobViewSet(ModelViewSet):
                         ):
 
                             serializer.save()
-                            payload = {
-                                "data_id": str(job.id),
-                                "type": "job_update",
-                            }
-
-                            for employee in job.employees.all():
-                                payload["worker_id"] = str(employee.id)
-                                send_silent_notification_to_user(
-                                    user=employee, data_payload=payload
-                                )
-                            payload["client_id"] = str(job.client.id)
-                            send_silent_notification_to_user(
-                                user=job.client, data_payload=payload
-                            )
 
                         if serializer.data.get("status") in [
                             JobStatus.COMPLETED.value,
