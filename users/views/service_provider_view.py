@@ -149,12 +149,18 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 try:
                     post_data = request.POST.copy()
+                    data = parse_nested_querydict(post_data)
+
+                    json_data = data.copy()
+                    for key, value in json_data.items():
+                        if isinstance(value, (list, dict)):
+                            json_data[key] = json.dumps(value)
+
                     validate_employee_request(
-                        post_data,
+                        json_data,
                         additional_required_keys=SERVICE_PROVIDER_REQUIRED_KEYS,
                         additional_optional_keys=SERVICE_PROVIDER_OPTIONAL_KEYS,
                     )
-                    data = parse_nested_querydict(post_data)
 
                     media_urls_json = data.get("media_urls", None)
                     shifts_string = post_data["shifts"]
@@ -217,12 +223,17 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 try:
                     post_data = request.POST.copy()
+                    data = parse_nested_querydict(post_data)
+                    json_data = data.copy()
+                    for key, value in json_data.items():
+                        if isinstance(value, (list, dict)):
+                            json_data[key] = json.dumps(value)
+
                     validate_employee_request(
-                        post_data,
+                        json_data,
                         additional_required_keys=SERVICE_PROVIDER_REQUIRED_KEYS,
                         additional_optional_keys=SERVICE_PROVIDER_OPTIONAL_KEYS,
                     )
-                    data = parse_nested_querydict(post_data)
 
                     media_urls_json = data.get("media_urls", None)
                     shifts_string = post_data["shifts"]
@@ -327,15 +338,22 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         try:
+            post_data = request.POST.copy()
+            data = parse_nested_querydict(post_data)
+            json_data = data.copy()
+            for key, value in json_data.items():
+                if isinstance(value, (list, dict)):
+                    json_data[key] = json.dumps(value)
+
             validate_employee_request(
-                post_data,
+                json_data,
                 additional_optional_keys=SERVICE_PROVIDER_REQUIRED_KEYS
                 | SERVICE_PROVIDER_OPTIONAL_KEYS,
                 partial=True,
             )
+
             shifts = []
-            post_data = request.POST.copy()
-            data = parse_nested_querydict(post_data)
+
             media_urls_json = data.get("media_urls", None)
             effective_date = post_data.get("effective_date", None)
             if "shifts" in post_data:
