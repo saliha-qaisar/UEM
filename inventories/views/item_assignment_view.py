@@ -37,6 +37,11 @@ from users.utils.user_utility import get_user_from_token
 from users.pagination import CustomPagination
 from users.permissions import IsAdminOrSuperAdmin
 
+from notifications.utils import (
+    send_silent_notification_to_user,
+    push_notification_to_user,
+)
+
 
 class ItemAssignmentViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
@@ -193,6 +198,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                         )
                         if delivery_worker_serializer.is_valid(raise_exception=True):
                             inventory_delivery = delivery_worker_serializer.save()
+
                             inventory_request.status = (
                                 InventoryRequestStatus.ASSIGNED_DELIVERY.value
                             )

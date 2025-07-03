@@ -56,7 +56,7 @@ class SlotEmployeeAdmin(admin.ModelAdmin):
 @admin.register(Slot)
 class SlotAdmin(admin.ModelAdmin):
     list_display = (
-        "employee__first_name",
+        "employees__first_name",
         "segregation_type__name",
         "date",
         "start_time",
@@ -64,7 +64,7 @@ class SlotAdmin(admin.ModelAdmin):
     )
     search_fields = ("first_name", "segregation_type__name", "date")
     list_filter = (
-        "first_name",
+        "employees__first_name",
         "segregation_type__name",
         "date",
         "start_time",

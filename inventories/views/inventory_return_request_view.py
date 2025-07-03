@@ -21,6 +21,8 @@ from users.utils import clean_error_message, format_serializer_errors
 from users.enums import GeneralActions
 from users.utils import get_user_from_token
 
+from notifications.utils import push_notification_to_coordinators
+
 
 class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
@@ -82,6 +84,11 @@ class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
 
                             full_serializer_items = InventoryReturnRequestSerializer(
                                 instance, context={"request": request}
+                            )
+                            push_notification_to_coordinators(
+                                title="Inventory Return Request Received",
+                                message=f"{user.first_name} has requested to return inventory.",
+                                type="INVENTORY_RETURN_REQUEST",
                             )
 
                             returned_requests.append(full_serializer_items.data)

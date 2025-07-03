@@ -113,7 +113,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398711\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014398713\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -6664,6 +6664,66 @@
 								}
 							]
 						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Notifications",
+			"item": [
+				{
+					"name": "Get all notifications",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/notifications/"
+					},
+					"response": []
+				},
+				{
+					"name": "Mark Selected as Read",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "ids",
+									"value": "[40,41]",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_user}}/api/notifications/mark-selected-read/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"notifications",
+								"mark-selected-read",
+								""
+							],
+							"query": [
+								{
+									"key": "",
+									"value": "[40,41]",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Mark All Read",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": "{{base_user}}/api/notifications/mark-all-read/"
 					},
 					"response": []
 				}

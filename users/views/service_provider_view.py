@@ -37,7 +37,7 @@ from users.enums import (
     LeavesTypesStatus,
     UserStatus,
 )
-from users.models import ServiceProvider, LeaveType
+from users.models import ServiceProvider, LeaveType, Skill
 from users.serializers import (
     ServiceProviderSerializer,
     ServiceProviderRegistrationSerializer,

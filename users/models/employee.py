@@ -9,6 +9,9 @@ from jobs.utils.shift_utility import (
     add_shifts_for_effective_date,
     convert_shifts_to_24_hour_format,
 )
+from notifications.utils.push_notification_utils import (
+    push_notification_to_coordinators,
+)
 from users.enums import (
     EMPLOYEE_TYPE_CHOICES,
     EmployeeType,
@@ -16,6 +19,7 @@ from users.enums import (
     EmployeePaymentType,
     UserTypes,
 )
+from users.enums.user_status import UserStatus
 from users.models.designation import Designation
 from users.models.managers import EmployeeManager
 from users.models.user import BaseUser
@@ -232,6 +236,7 @@ class Employee(BaseUser):
         """
         self.full_clean()
         creation = True
+        status_changed_to_active = False
 
         if self.pk:
             creation = False
@@ -242,6 +247,11 @@ class Employee(BaseUser):
                 ).date()
             if isinstance(self.shifts, str):
                 self.shifts = json.loads(self.shifts)
+            if (
+                previous_instance.status != self.status
+                and self.status == UserStatus.ACTIVE.value
+            ):
+                status_changed_to_active = True
 
             if previous_instance.designation != self.designation:
                 self.designation_history = self.update_history(
@@ -287,6 +297,27 @@ class Employee(BaseUser):
             effective_date = self.effective_date
 
             super().save()
+
+            if status_changed_to_active:
+                print("Sending notiifcation for activation")
+                push_notification_to_coordinators(
+                    title=(
+                        "Worker Activated"
+                        if self.__class__.__name__ != "ServiceProvider"
+                        else "Service Provider Activated"
+                    ),
+                    message=(
+                        f"{self.first_name} is now active and available for jobs"
+                        if self.__class__.__name__ != "ServiceProvider"
+                        else f"{self.company_name} is now active and available for jobs"
+                    ),
+                    type=(
+                        "WORKER_ACTIVE "
+                        if self.__class__.__name__ != "ServiceProvider"
+                        else "SERVICE_PROVIDER_ACTIVE"
+                    ),
+                )
+
             if creation or (
                 not (self.shifts is None or self.shifts == [] or self.shifts == "{}")
             ):

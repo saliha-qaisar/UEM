@@ -91,7 +91,10 @@ from users.pagination import CustomPagination
 from inventories.utils import get_active_inventory_requests_of_job
 
 from notifications.models import Notification
-from notifications.utils import send_silent_notification_to_user
+from notifications.utils import (
+    send_silent_notification_to_user,
+    push_notification_to_user,
+)
 
 
 class JobViewSet(ModelViewSet):
@@ -323,6 +326,11 @@ class JobViewSet(ModelViewSet):
                                 "data_id": str(job.id),
                                 "type": "job_update",
                             }
+                            push_notification_to_user(
+                                user=job.client,
+                                title="Job Created Successfully",
+                                message=f"{job.id}-[Job subcategory] job created. Awaiting worker acceptance.",
+                            )
                             send_silent_notification_to_user(
                                 user=job.client, data_payload=payload
                             )
@@ -1153,20 +1161,6 @@ class JobViewSet(ModelViewSet):
                         ):
 
                             serializer.save()
-                            payload = {
-                                "data_id": str(job.id),
-                                "type": "job_update",
-                            }
-
-                            for employee in job.employees.all():
-                                payload["worker_id"] = str(employee.id)
-                                send_silent_notification_to_user(
-                                    user=employee, data_payload=payload
-                                )
-                            payload["client_id"] = str(job.client.id)
-                            send_silent_notification_to_user(
-                                user=job.client, data_payload=payload
-                            )
 
                         if serializer.data.get("status") in [
                             JobStatus.COMPLETED.value,
