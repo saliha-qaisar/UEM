@@ -32,7 +32,12 @@ class EmployeeSerializer(serializers.Serializer):
     designation = serializers.CharField(max_length=255, required=False)
     reporting_to = serializers.IntegerField(required=False)
     iqama_number = serializers.CharField(required=False)
+    iqama_issue_date = serializers.DateField(required=False)
     iqama_expiry_date = serializers.DateField(required=False)
+    passport_number = serializers.CharField(required=False)
+    passport_issue_date = serializers.DateField(required=False)
+    passport_expiry_date = serializers.DateField(required=False)
+
     effective_date = serializers.DateField(required=False)
 
     current_designation = serializers.SerializerMethodField()
@@ -62,6 +67,12 @@ class EmployeeSerializer(serializers.Serializer):
         if iqama_expiry_date and iqama_expiry_date < date.today():
             raise serializers.ValidationError(
                 {"iqama_expiry_date": "Iqama expiry date cannot be in the past."}
+            )
+
+        passport_expiry_date = attrs.get("passport_expiry_date")
+        if passport_expiry_date and passport_expiry_date < date.today():
+            raise serializers.ValidationError(
+                {"passport_expiry_date": "Passport expiry date cannot be in the past."}
             )
         return attrs
 
@@ -200,7 +211,9 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "reporting_to",
             "effective_date",
             "iqama_number",
-            "iqama_expiry_date",
+            "iqama_issue_date" "iqama_expiry_date",
+            "passport_number",
+            "passport_issue_date" "passport_expiry_date",
             "shifts",
             "skills",
             "addresses",
@@ -238,7 +251,4 @@ class EmployeeBasicSerializer(serializers.ModelSerializer):
         model = Employee
         fields = [
             "id",
-            "nationality",
-            "joining_date",
-            "emergency_phone_number",
         ] + CommonUserFieldsMixin.common_fields
