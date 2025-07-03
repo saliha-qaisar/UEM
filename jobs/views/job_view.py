@@ -45,6 +45,7 @@ from jobs.utils import (
     validate_request_keys,
     upload_media,
     validate_status_update_payload,
+    send_notification_to_client_on_job_status_update,
 )
 from jobs.tasks.worker_assignment_task import (
     update_or_remove_employee,
@@ -329,7 +330,8 @@ class JobViewSet(ModelViewSet):
                             push_notification_to_user(
                                 user=job.client,
                                 title="Job Created Successfully",
-                                message=f"{job.id}-[Job subcategory] job created. Awaiting worker acceptance.",
+                                message=f"{job.id}-{job.segregation_type.category.name} job created. Awaiting worker acceptance.",
+                                type="JOB_CREATED",
                             )
                             send_silent_notification_to_user(
                                 user=job.client, data_payload=payload
@@ -1174,6 +1176,11 @@ class JobViewSet(ModelViewSet):
                                 request=request,
                                 proof_of_completion=proof_of_completion,
                             )
+                        send_notification_to_client_on_job_status_update(
+                            job,
+                            user,
+                            new_status,
+                        )
 
                     else:
                         raise ValidationError(
@@ -1399,12 +1406,52 @@ class JobViewSet(ModelViewSet):
             for id in employee_ids:
                 payload["worker_id"] = str(id)
                 employee = Employee.objects.filter(id=id).first()
+                push_notification_to_user(
+                    user=job.client,
+                    title="Worker Assigned",
+                    message=f"{employee.first_name} assigned to your {job.id} - {job.segregation_type.category.name} job.",
+                    type="WORKER_ASSIGNED",
+                )
 
                 send_silent_notification_to_user(user=employee, data_payload=payload)
             payload["client_id"] = str(job.client.id)
+
             send_silent_notification_to_user(user=job.client, data_payload=payload)
 
             job = self._get_prefetched_job(pk)
+            job_data = get_job_data(
+                job,
+                get_category_hierarchy(job),
+                request=request,
+            )
+
+            return Response({"results": job_data}, status=status.HTTP_200_OK)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {
+                    "error": f"{err_message}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="reschedule-job",
+        permission_classes=[IsAdminOrSuperAdmin],
+    )
+    def reschedule_job(self, request, pk=None):
+        try:
+            job = self.get_object()
+            job = self._get_prefetched_job(pk)
+            push_notification_to_user(
+                user=job.client,
+                title="No Worker Available",
+                message="No worker available, please reschedule the job.",
+                type="WORKER_NOT_AVAILABLE",
+            )
+
             job_data = get_job_data(
                 job,
                 get_category_hierarchy(job),
