@@ -254,6 +254,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     )
 
                     serializer = ServiceProviderSerializer(instance, data=post_data)
+
                     if serializer.is_valid():
                         serializer.save()
                         service_provider = serializer.instance
