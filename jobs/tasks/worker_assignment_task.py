@@ -217,12 +217,13 @@ def worker_assignment_task(self, job, booking):
                     [(kms, emp) for _, kms, emp in employee_skill_matches]
                 )
         logger.info("Employees sorted by skill match and distance.")
+
         slots = get_slots_within_range(
             segregation_type_id=segregation_type_id,
             start_time=start_datetime,
             no_of_hours=number_of_hours,
         )
-        #### Creating Buffer of 30 Minutes
+
         start_buffer_datetime = datetime.combine(date, start_time) + timedelta(
             hours=number_of_hours
         )
@@ -310,12 +311,21 @@ def worker_assignment_task(self, job, booking):
             "type": "job_update",
         }
         for emp_id in employee_ids:
+
             payload["worker_id"] = str(emp_id)
+
             emp = Employee.objects.get(id=emp_id)
+            push_notification_to_user(
+                user=emp,
+                title="Job Accepted",
+                message=f"You accepted the {job.id} - {job.segregation_type.category.name} job.",
+                type="JOB_ACCEPTED",
+            )
+
             push_notification_to_user(
                 user=job.client,
                 title="Worker Accepted Your Job",
-                message=f"{job.id}-[Job subcategory] job created.  Job accepted by {emp.first_name}",
+                message=f"{job.id} - {job.segregation_type.category.name} job created.  Job accepted by {emp.first_name}",
                 type="JOB_ACCEPTED",
             )
 
