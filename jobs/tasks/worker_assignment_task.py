@@ -23,7 +23,11 @@ from users.models import Employee
 from users.models.address import Address
 from users.enums import DeliveryWorkerSkill
 from celery.utils.log import get_task_logger
-from notifications.utils import send_silent_notification_to_user
+from notifications.utils import (
+    send_silent_notification_to_user,
+    push_notification_to_user,
+    push_notification_to_coordinators,
+)
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
@@ -213,12 +217,13 @@ def worker_assignment_task(self, job, booking):
                     [(kms, emp) for _, kms, emp in employee_skill_matches]
                 )
         logger.info("Employees sorted by skill match and distance.")
+
         slots = get_slots_within_range(
             segregation_type_id=segregation_type_id,
             start_time=start_datetime,
             no_of_hours=number_of_hours,
         )
-        #### Creating Buffer of 30 Minutes
+
         start_buffer_datetime = datetime.combine(date, start_time) + timedelta(
             hours=number_of_hours
         )
@@ -286,6 +291,11 @@ def worker_assignment_task(self, job, booking):
             task_status = (
                 "Not enough employees assigned, Escalated the job to coordinator"
             )
+            push_notification_to_coordinators(
+                title="Job Escalated",
+                message=f"{number_of_employees - sum(assigned_employees.values())} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                type="JOB_ESCALATED",
+            )
             job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
             job.save()
         else:
@@ -301,15 +311,31 @@ def worker_assignment_task(self, job, booking):
             "type": "job_update",
         }
         for emp_id in employee_ids:
+
             payload["worker_id"] = str(emp_id)
-            send_silent_notification_to_user(
-                user=Employee.objects.get(id=emp_id), data_payload=payload
+
+            emp = Employee.objects.get(id=emp_id)
+            push_notification_to_user(
+                user=emp,
+                title="Job Accepted",
+                message=f"You accepted the {job.id} - {job.segregation_type.category.name} job.",
+                type="JOB_ACCEPTED",
             )
+
+            push_notification_to_user(
+                user=job.client,
+                title="Worker Accepted Your Job",
+                message=f"{job.id} - {job.segregation_type.category.name} job created.  Job accepted by {emp.first_name}",
+                type="JOB_ACCEPTED",
+            )
+
+            send_silent_notification_to_user(user=emp, data_payload=payload)
         client_payload = {
             "data_id": str(job.id),
             "type": "job_update",
             "client_id": str(job.client.id),
         }
+
         send_silent_notification_to_user(user=job.client, data_payload=client_payload)
 
         notifications = [

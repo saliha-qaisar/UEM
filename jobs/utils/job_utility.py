@@ -22,8 +22,14 @@ from jobs.constants import (
 from jobs.models import Job, JobEmployee, Category, SegregationType, Media
 
 
-from notifications.utils import send_silent_notification_to_user
+from notifications.utils import (
+    send_silent_notification_to_user,
+    push_notification_to_user,
+)
 from jobs.utils.media_utility import upload_media
+from notifications.utils.push_notification_utils import (
+    push_notification_to_coordinators,
+)
 from users.utils.user_utility import get_user_by_id, get_user_from_token
 from users.enums import EmployeePaymentType, UserTypes
 
@@ -811,6 +817,11 @@ def handle_employee_status_update(
 
             job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
             job.save(update_fields=["status"])
+            push_notification_to_coordinators(
+                title="Manual Worker Assignment",
+                message=f"{user.first_name} canceled the job, Assign worker manually to {job.id} - {job.segregation_type.category.name}",
+                type="JOB_CANCELLATION",
+            )
 
             if job_datetime >= cutoff_time:
                 no_of_hours = get_job_hours(job)
@@ -922,6 +933,25 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
 
         job.booking.end_time = datetime.today().now()
         job.booking.save()
+        push_notification_to_user(
+            user=user,
+            title="Job is Completed",
+            message=f"The  {job.id} -  {job.segregation_type.category.name } job is completed",
+            type="JOB_COMPLETED",
+        )
+        push_notification_to_user(
+            user=user,
+            title="Return Unused Inventory",
+            message=f" Please return unused inventory for {job.id}-{job.segregation_type.category.name} job.",
+            type="RETURN_UNUSED_INVENTORY",
+        )
+
+    elif job.status == JobStatus.CANCELLED.value:
+        push_notification_to_coordinators(
+            title="Job Cancelled",
+            message=f"{job.id} - {job.segregation_type.category.name} job has been cancelled by the {user.first_name}.",
+            type="JOB_CANCELLATION",
+        )
 
 
 def validate_status_update_payload(status, data):
@@ -948,7 +978,7 @@ def validate_status_update_payload(status, data):
 
         if extra_fields:
             raise Exception(
-                f"Only 'cancellation_reason' and 'cancellation_reason' are allowed with status CANCELLED. Found: {extra_fields}"
+                f"Only 'cancellation_reason' and 'proof_of_arrival' are allowed with status CANCELLED. Found: {extra_fields}"
             )
 
         if proof_of_arrival and cancellation_reason != CancellationReason.NO_SHOW.value:
@@ -965,3 +995,36 @@ def validate_status_update_payload(status, data):
                 f"Only 'proof_of_start'is allowed with status In Progress. Found: {extra_fields}"
             )
         pass
+
+
+def send_notification_to_client_on_job_status_update(job, user, new_status):
+    payload = {
+        "data_id": str(job.id),
+        "type": "job_update",
+    }
+
+    for employee in job.employees.all():
+        payload["worker_id"] = str(employee.id)
+        send_silent_notification_to_user(user=employee, data_payload=payload)
+    payload["client_id"] = str(job.client.id)
+    send_silent_notification_to_user(user=job.client, data_payload=payload)
+    title = None
+    message = None
+    type = None
+    if new_status == EmployeeJobStatus.EMPLOYEE_ARRIVING.value:
+        title = "Worker On the Way"
+        message = "The worker is en-route to your location."
+        type = "WORKER_ARRIVING"
+    elif new_status == EmployeeJobStatus.IN_PROGRESS.value:
+        title = "Worker Started the Job"
+        message = f"The worker has started the {job.id} - {job.segregation_type.category.name} job."
+        type = "WORKER_STARTED_JOB"
+    elif new_status == EmployeeJobStatus.COMPLETED.value:
+        title = "Worker Completed the Job"
+        message = (
+            f"The {job.id} - {job.segregation_type.category.name} job is completed."
+        )
+        type = "WORKER_COMPLETED_JOB"
+    if title is None or message is None or type is None:
+        return
+    push_notification_to_user(job.client, title, message, type=type)

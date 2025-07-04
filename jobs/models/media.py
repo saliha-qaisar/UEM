@@ -22,9 +22,7 @@ class Media(Timestamp):
     content_object = GenericForeignKey("content_type", "object_id")
 
     media = models.FileField(upload_to="media/", max_length=1000)
-    oss_object_key = models.CharField(
-        max_length=500, default="Null"
-    )  # Path in OSS Bucket
+    oss_object_key = models.CharField(max_length=500, default="Null")
     upload_at = models.DateTimeField(auto_now_add=True)
     upload_by = models.ForeignKey(
         "users.BaseUser",

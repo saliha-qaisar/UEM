@@ -113,7 +113,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923014398711\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923014398713\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -3265,6 +3265,31 @@
 							]
 						},
 						"url": "{{base_user}}/api/jobs/7/assign_employees/"
+					},
+					"response": []
+				},
+				{
+					"name": "Reschedule Job",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwiZXhwIjoxNzcyMjY3MjYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzEyIn0.Snci7XMyLx8UuZ9AFZAwI7PAL74-077NKW5SXtRcD2M",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": "{{base_user}}/api/jobs/47/reschedule-job/"
 					},
 					"response": []
 				}
@@ -6679,6 +6704,66 @@
 								}
 							]
 						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Notifications",
+			"item": [
+				{
+					"name": "Get all notifications",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/notifications/"
+					},
+					"response": []
+				},
+				{
+					"name": "Mark Selected as Read",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "ids",
+									"value": "[40,41]",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_user}}/api/notifications/mark-selected-read/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"notifications",
+								"mark-selected-read",
+								""
+							],
+							"query": [
+								{
+									"key": "",
+									"value": "[40,41]",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Mark All Read",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": "{{base_user}}/api/notifications/mark-all-read/"
 					},
 					"response": []
 				}

@@ -17,6 +17,8 @@ from users.utils import clean_error_message
 
 from jobs.utils import get_job_or_404
 
+from notifications.utils import push_notification_to_coordinators
+
 
 class InventoryInvoiceViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
@@ -115,7 +117,14 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
                             )
                             item.save_with_user(request.user)
 
+                        push_notification_to_coordinators(
+                            title="Inventory Request Received",
+                            message=f"Inventory request has been received for {invoice.inventory_request.job.id} - {invoice.inventory_request.job.segregation_type.category.name} job",
+                            type="INVENTORY_REQUEST_RECEIVED",
+                        )
+
                         paid_invoices.append(InventoryInvoiceSerializer(invoice).data)
+
                     return Response(paid_invoices)
                 except Exception as e:
                     transaction.set_rollback(True)

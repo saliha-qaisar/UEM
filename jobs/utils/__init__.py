@@ -34,6 +34,7 @@ from .job_utility import (
     handle_employee_status_update,
     handle_job_completion,
     validate_status_update_payload,
+    send_notification_to_client_on_job_status_update,
 )
 from .category_utility import (
     extract_images,

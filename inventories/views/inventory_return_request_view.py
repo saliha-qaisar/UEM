@@ -21,6 +21,11 @@ from users.utils import clean_error_message, format_serializer_errors
 from users.enums import GeneralActions
 from users.utils import get_user_from_token
 
+from notifications.utils import (
+    push_notification_to_coordinators,
+    push_notification_to_user,
+)
+
 
 class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
@@ -83,6 +88,11 @@ class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
                             full_serializer_items = InventoryReturnRequestSerializer(
                                 instance, context={"request": request}
                             )
+                            push_notification_to_coordinators(
+                                title="Inventory Return Request Received",
+                                message=f"{user.first_name} has requested to return inventory.",
+                                type="INVENTORY_RETURN_REQUEST",
+                            )
 
                             returned_requests.append(full_serializer_items.data)
 
@@ -141,6 +151,12 @@ class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
                                 1
                             )
                             updated_data.item_assignment.item_instance.batch.save()
+                            push_notification_to_user(
+                                user=updated_data.item_assignment.inventory_request.employee,
+                                title="Inventory Returned",
+                                message=f"Unused Inventory for {updated_data.item_assignment.inventory_request.job.id} - {updated_data.item_assignment.inventory_request.job.segregation_type.category.name} job is returned.",
+                                type="INVENTORY_RETURN_REQUEST_APPROVED",
+                            )
                         elif request_status == InventoryReturnStatus.NOT_RETURNED.value:
                             updated_data.item_assignment.status = (
                                 ItemAssignmentStatus.UNUSED.value
