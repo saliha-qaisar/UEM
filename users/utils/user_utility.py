@@ -6,6 +6,7 @@ from users.models import BaseUser
 from users.enums.user_types import UserTypes
 from users.utils import decode_token
 from users.utils.serializers_utility import clean_error_message
+from users.utils.employee_utility import get_employee_or_service_provider
 
 
 def activate_user(user):
@@ -17,7 +18,27 @@ def activate_user(user):
         user.save(update_fields=["status"])
         user_type = user._get_user_type()
         if user_type == UserTypes.EMPLOYEE or user_type == UserTypes.SERVICE_PROVIDER:
+
+            from notifications.utils import push_notification_to_coordinators
+
             append_employee_in_associated_slots.delay(user.id)
+            user = get_employee_or_service_provider(user.id)
+            title = (
+                "Worker Activated"
+                if user_type == UserTypes.EMPLOYEE
+                else "Service Provider Activated"
+            )
+            type = (
+                "WORKER_ACTIVE"
+                if user_type == UserTypes.EMPLOYEE
+                else "SERVICE_PROVIDER_ACTIVE"
+            )
+            message = (
+                f"{user.first_name} is now active and available for jobs user utility"
+                if user_type == UserTypes.EMPLOYEE
+                else f"{user.company_name} is now active and available for jobs user utility"
+            )
+            push_notification_to_coordinators(title=title, message=message, type=type)
 
 
 def get_user_or_404(phone_number):
