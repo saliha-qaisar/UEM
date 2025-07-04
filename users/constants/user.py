@@ -1,6 +1,5 @@
 from enum import StrEnum
 
-
 EMPLOYEE_PUBLIC_ACTIONS = [
     "otp_verify",
     "authenticate_link",
@@ -36,3 +35,24 @@ def get_time_table():
         "saturday": [],
         "sunday": [],
     }
+
+
+EMPLOYEE_REQUIRED_KEYS = {
+    "nationality",
+    "joining_date",
+    "iqama_number",
+    "iqama_expiry_date",
+    "emergency_phone_number",
+}
+EMPLOYEE_OPTIONAL_KEYS = {
+    "designation",
+    "profile_picture",
+}
+SERVICE_PROVIDER_REQUIRED_KEYS = {
+    "company_name",
+    "company_registration_number",
+    "vat_number",
+    "iban_number",
+    "workload_limit",
+}
+SERVICE_PROVIDER_OPTIONAL_KEYS = {"media_urls"}

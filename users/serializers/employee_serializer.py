@@ -1,6 +1,6 @@
-from datetime import date
 import json
-import re
+from datetime import date
+
 from django.forms import ValidationError
 from dotenv import load_dotenv
 from rest_framework import serializers
@@ -11,7 +11,6 @@ from users.serializers.address_serializer import AddressSerializer
 from users.serializers.history_serializer import HistorySerializer
 from users.serializers.skill_serializer import SkillSerializer
 from users.utils import CommonUserFieldsMixin, History
-
 
 load_dotenv(override=True)
 
@@ -53,6 +52,10 @@ class EmployeeSerializer(serializers.Serializer):
     gender = serializers.CharField(required=False)
     status = serializers.CharField(required=False)
     addresses = serializers.SerializerMethodField()
+
+    nationality = serializers.CharField(required=False)
+    joining_date = serializers.DateField(required=False)
+    emergency_phone_number = serializers.CharField(required=False)
 
     def validate(self, attrs):
         iqama_expiry_date = attrs.get("iqama_expiry_date")
@@ -144,7 +147,7 @@ class EmployeeSerializer(serializers.Serializer):
     def to_representation(self, instance):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
-        from users.serializers import SkillSerializer, AddressSerializer
+        from users.serializers import AddressSerializer, SkillSerializer
 
         representation["skills"] = (
             SkillSerializer(instance.skills, many=True).data
@@ -201,6 +204,9 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "shifts",
             "skills",
             "addresses",
+            "nationality",
+            "joining_date",
+            "emergency_phone_number",
         ] + CommonUserFieldsMixin.common_fields
 
     def create(self, validated_data):
@@ -232,4 +238,7 @@ class EmployeeBasicSerializer(serializers.ModelSerializer):
         model = Employee
         fields = [
             "id",
+            "nationality",
+            "joining_date",
+            "emergency_phone_number",
         ] + CommonUserFieldsMixin.common_fields

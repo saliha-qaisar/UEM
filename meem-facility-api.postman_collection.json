@@ -1049,6 +1049,21 @@
 											"key": "profile_picture",
 											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
 											"type": "text"
+										},
+										{
+											"key": "nationality",
+											"value": "SA",
+											"type": "text"
+										},
+										{
+											"key": "emergency_phone_number",
+											"value": "+966501234567",
+											"type": "text"
+										},
+										{
+											"key": "joining_date",
+											"value": "2024-06-01",
+											"type": "text"
 										}
 									]
 								},

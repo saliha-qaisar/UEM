@@ -1,29 +1,23 @@
 import os
+from collections import deque
+from datetime import date, datetime, time, timedelta
+
 from celery import shared_task
+from dateutil.relativedelta import relativedelta
+from django.db.models import Prefetch, Q, Sum
 from dotenv import load_dotenv
 
-from collections import deque
-
-from datetime import date, datetime, time, timedelta
-from dateutil.relativedelta import relativedelta
-
-from django.db.models import Sum, Prefetch
-from django.db.models import Q
-
-from jobs.models import SegregationType, Slot, Job, SlotEmployee
+from jobs.enums import JobStatus
+from jobs.models import Job, SegregationType, Slot, SlotEmployee
 from jobs.models.job import JobEmployee
 from jobs.utils import (
-    get_shift_for_employee_on_date,
     filter_jobs_by_segregation_type_and_employees,
+    get_shift_for_employee_on_date,
 )
 from jobs.utils.job_utility import get_job_hours
 from jobs.utils.segregation_utility import get_segregation_type_or_404
-from jobs.enums import JobStatus
-
-
 from users.enums import UserTypes
-from users.utils import get_employee_or_service_provider, check_holiday
-
+from users.utils import check_holiday, get_employee_or_service_provider
 
 load_dotenv(override=True)
 

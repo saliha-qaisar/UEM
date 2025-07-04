@@ -1,12 +1,8 @@
 from django.contrib.contenttypes.fields import GenericRelation
+from django.core.validators import MinValueValidator
 from django.db import models
 
-from jobs.models import Media
 from users.models import Employee
-
-from django.core.validators import MinValueValidator
-
-
 from users.models.managers import ServiceProviderManager
 
 

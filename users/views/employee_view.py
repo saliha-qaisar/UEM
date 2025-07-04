@@ -1,82 +1,76 @@
-from datetime import datetime
 import json
 import os
 import urllib.parse
-from celery import chain
+from datetime import datetime
 
+from celery import chain
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Sum
-from django.shortcuts import redirect, render
 from django.forms import ValidationError
+from django.shortcuts import redirect, render
 from django_filters.rest_framework import DjangoFilterBackend
-
-from rest_framework.filters import SearchFilter
+from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.filters import SearchFilter
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.parsers import MultiPartParser
-
 
 from jobs.enums.employee_job_status import EmployeeJobStatus
 from jobs.enums.job_status import JobStatus
 from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
-    update_slots_and_upcoming_jobs_of_offboarded_employees,
-    update_slots_of_employee_according_to_shifts,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
     append_employee_in_associated_slots,
-    get_all_available_slots_with_spillage_against_date,
-    get_job_hours,
-    get_job_employees,
+    update_slots_and_upcoming_jobs_of_offboarded_employees,
+    update_slots_of_employee_according_to_shifts,
 )
-
+from jobs.utils.job_utility import get_job_employees, get_job_hours
+from jobs.utils.request_utility import validate_request_keys
+from jobs.utils.slot_utility import get_all_available_slots_with_spillage_against_date
 from users.authentications import UserLoggedInAuthentication
-from users.constants import EMPLOYEE_PUBLIC_ACTIONS
-from users.enums import (
-    GeneralActions,
-    UserResponse,
-    EmployeeResponse,
-    UserStatus,
-    DeliveryWorkerSkill,
-    LeavesTypesStatus,
+from users.constants import (
+    EMPLOYEE_PUBLIC_ACTIONS,
+    EMPLOYEE_REQUIRED_KEYS,
+    EMPLOYEE_OPTIONAL_KEYS,
 )
-from users.models import Employee, Skill, LeaveType, UserToken
+from users.enums import (
+    DeliveryWorkerSkill,
+    EmployeeResponse,
+    GeneralActions,
+    LeavesTypesStatus,
+    UserResponse,
+    UserStatus,
+)
+from users.filter_sets import EmployeeFilter
+from users.models import Employee, LeaveType, Skill, UserToken
+from users.pagination import CustomPagination
 from users.permissions import (
-    CustomUserPermission,
-    IsEmployeeActive,
-    CanUpdateOrDeleteEmployee,
     CanCreateOrViewAllEmployee,
+    CanUpdateOrDeleteEmployee,
+    CustomUserPermission,
     IsAdminOrSuperAdmin,
+    IsEmployeeActive,
 )
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 from users.utils import (
+    clean_error_message,
     decode_token,
-    validate_employee_request,
+    format_serializer_errors,
+    generate_and_cached_otp,
     generate_auth_link,
-    send_phone_otp,
     get_employee_or_404,
     send_auth_link,
-    generate_and_cached_otp,
-    format_serializer_errors,
-    clean_error_message,
-    create_assigned_leaves,
+    send_phone_otp,
+    validate_employee_request,
 )
-
+from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.celery_utils import process_csv_worker
 
-from users.filter_sets import EmployeeFilter
-from users.pagination import CustomPagination
-
-
-from dotenv import load_dotenv
-
 load_dotenv(override=True)
-
-
-OTP_ATTEMPT_LIMIT = int(os.getenv("OTP_ATTEMPT_LIMIT"))
-OTP_BLOCK_TIME = int(os.getenv("OTP_BLOCK_TIME"))
 
 
 class EmployeeViewSet(viewsets.ModelViewSet):
@@ -115,11 +109,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         try:
-
             with transaction.atomic():
                 try:
                     post_data = request.POST.copy()
-                    validate_employee_request(post_data)
+                    validate_employee_request(
+                        post_data,
+                        additional_required_keys=EMPLOYEE_REQUIRED_KEYS,
+                        additional_optional_keys=EMPLOYEE_OPTIONAL_KEYS,
+                    )
 
                     shifts_string = post_data["shifts"]
                     if shifts_string:
@@ -182,7 +179,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         try:
 
             post_data = request.POST.copy()
-            validate_employee_request(post_data)
+
+            validate_employee_request(
+                post_data,
+                additional_required_keys=EMPLOYEE_REQUIRED_KEYS,
+                additional_optional_keys=EMPLOYEE_OPTIONAL_KEYS,
+            )
+
             shifts_string = post_data["shifts"]
             post_data.pop("shifts")
             shifts_dict = {}
@@ -246,9 +249,18 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         try:
+            post_data = request.POST.copy()
+            validate_employee_request(
+                post_data,
+                additional_optional_keys=EMPLOYEE_REQUIRED_KEYS
+                | EMPLOYEE_OPTIONAL_KEYS,
+                partial=True,
+            )
+
             shifts = []
             post_data = request.POST.copy()
             effective_date = post_data.get("effective_date", None)
+
             if "shifts" in post_data:
                 shifts = (
                     json.loads(post_data.get("shifts", []))
@@ -266,16 +278,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 raise ValidationError(
                     "Effective date and shifts must be provided together."
                 )
-            if effective_date != None:
-                effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
-                if effective_date < datetime.now().date():
-                    raise ValidationError("Effective date cannot be in the past.")
+
             instance = self.get_object()
 
             if shifts != []:
-
                 post_data.pop("shifts")
                 post_data["shifts"] = json.dumps(shifts)
+
             previous_skill_ids = None
             set_skills = False
             set_shifts = False
@@ -294,21 +303,22 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
                 previous_skill_ids = set(instance.skills.values_list("id", flat=True))
             serializer = EmployeeSerializer(instance, data=post_data, partial=True)
-            if serializer.is_valid():
 
+            if serializer.is_valid():
                 serializer.update(instance, validated_data=post_data, partial=True)
 
                 if post_data.get("status", None) in [
                     UserStatus.OFF_BOARDED.value,
                     UserStatus.INACTIVE.value,
                 ]:
-
                     UserToken.objects.filter(user=serializer.instance).delete()
                     update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
                         user_id=serializer.instance.id
                     )
+
                 if post_data.get("status", None) == UserStatus.ACTIVE.value:
                     append_employee_in_associated_slots.delay(serializer.instance.id)
+
                 if (
                     post_data.get("status", None) != UserStatus.OFF_BOARDED.value
                     and effective_date

@@ -1,56 +1,57 @@
-from datetime import datetime
 import json
-from celery import chain
+import os
+from datetime import datetime
 
+from celery import chain
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.forms import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
-
-from rest_framework.filters import SearchFilter
 from rest_framework import status, viewsets
-from rest_framework.response import Response
+from rest_framework.filters import SearchFilter
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from jobs.models import Media
 from jobs.utils import (
-    update_slots_and_upcoming_jobs_of_offboarded_employees,
-    update_slots_of_employee_according_to_shifts,
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
     append_employee_in_associated_slots,
-    parse_nested_querydict,
+    update_slots_and_upcoming_jobs_of_offboarded_employees,
+    update_slots_of_employee_according_to_shifts,
 )
-
-
-from users.permissions import (
-    CustomUserPermission,
-    IsserviceProviderActive,
-    CanUpdateOrDeleteServiceprovider,
-    CanCreateOrViewAllServiceprovider,
-)
+from jobs.utils.category_utility import parse_nested_querydict
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.constants.user import EMPLOYEE_PUBLIC_ACTIONS
+from users.constants import (
+    EMPLOYEE_PUBLIC_ACTIONS,
+    SERVICE_PROVIDER_OPTIONAL_KEYS,
+    SERVICE_PROVIDER_REQUIRED_KEYS,
+)
 from users.enums import (
+    DeliveryWorkerSkill,
     GeneralActions,
     ServiceProviderResponse,
-    LeavesTypesStatus,
     UserStatus,
+)
+from users.enums.leaves_types_status import LeavesTypesStatus
+from users.filter_sets import ServiceProviderFilter
+from users.pagination import CustomPagination
+from users.permissions import (
+    CanCreateOrViewAllServiceprovider,
+    CanUpdateOrDeleteServiceprovider,
+    CustomUserPermission,
+    IsserviceProviderActive,
 )
 from users.models import ServiceProvider, LeaveType, Skill
 from users.serializers import (
-    ServiceProviderSerializer,
     ServiceProviderRegistrationSerializer,
+    ServiceProviderSerializer,
 )
-from users.utils import (
-    format_service_provider_serializer_errors,
+from users.utils import get_user_from_token, validate_employee_request
+from users.utils.assigned_leave_utils import create_assigned_leaves
+from users.utils.serializers_utility import (
     clean_error_message,
-    create_assigned_leaves,
-    get_user_from_token,
-    validate_employee_request,
+    format_service_provider_serializer_errors,
 )
-from users.filter_sets import ServiceProviderFilter
-from users.pagination import CustomPagination
 
 
 def save_media_for_service_provider(media_urls_json, service_provider, user):
@@ -146,8 +147,18 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 try:
                     post_data = request.POST.copy()
-                    validate_employee_request(post_data)
                     data = parse_nested_querydict(post_data)
+
+                    json_data = data.copy()
+                    for key, value in json_data.items():
+                        if isinstance(value, (list, dict)):
+                            json_data[key] = json.dumps(value)
+
+                    validate_employee_request(
+                        json_data,
+                        additional_required_keys=SERVICE_PROVIDER_REQUIRED_KEYS,
+                        additional_optional_keys=SERVICE_PROVIDER_OPTIONAL_KEYS,
+                    )
 
                     media_urls_json = data.get("media_urls", None)
                     shifts_string = post_data["shifts"]
@@ -158,6 +169,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     post_data["shifts"] = json.dumps(shifts_dict)
 
                     serializer = ServiceProviderRegistrationSerializer(data=post_data)
+
                     if serializer.is_valid():
                         serializer.save()
                         service_provider = serializer.instance
@@ -209,8 +221,17 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 try:
                     post_data = request.POST.copy()
-                    validate_employee_request(post_data)
                     data = parse_nested_querydict(post_data)
+                    json_data = data.copy()
+                    for key, value in json_data.items():
+                        if isinstance(value, (list, dict)):
+                            json_data[key] = json.dumps(value)
+
+                    validate_employee_request(
+                        json_data,
+                        additional_required_keys=SERVICE_PROVIDER_REQUIRED_KEYS,
+                        additional_optional_keys=SERVICE_PROVIDER_OPTIONAL_KEYS,
+                    )
 
                     media_urls_json = data.get("media_urls", None)
                     shifts_string = post_data["shifts"]
@@ -231,6 +252,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                     )
 
                     serializer = ServiceProviderSerializer(instance, data=post_data)
+
                     if serializer.is_valid():
                         serializer.save()
                         service_provider = serializer.instance
@@ -315,9 +337,22 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         try:
-            shifts = []
             post_data = request.POST.copy()
             data = parse_nested_querydict(post_data)
+            json_data = data.copy()
+            for key, value in json_data.items():
+                if isinstance(value, (list, dict)):
+                    json_data[key] = json.dumps(value)
+
+            validate_employee_request(
+                json_data,
+                additional_optional_keys=SERVICE_PROVIDER_REQUIRED_KEYS
+                | SERVICE_PROVIDER_OPTIONAL_KEYS,
+                partial=True,
+            )
+
+            shifts = []
+
             media_urls_json = data.get("media_urls", None)
             effective_date = post_data.get("effective_date", None)
             if "shifts" in post_data:
@@ -331,14 +366,11 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 raise ValidationError(
                     "Effective date and shifts must be provided together."
                 )
-            if effective_date != None:
-                effective_date = datetime.strptime(effective_date, "%Y-%m-%d").date()
-                if effective_date < datetime.now().date():
-                    raise ValidationError("Effective date cannot be in the past.")
+
             if shifts != []:
                 post_data.pop("shifts")
-
                 post_data["shifts"] = json.dumps(shifts)
+
             instance = self.get_object()
             previous_skill_ids = None
             set_skills = False
