@@ -1,4 +1,3 @@
-from django.contrib.contenttypes.fields import GenericRelation
 from django.core.validators import MinValueValidator
 from django.db import models
 
@@ -13,7 +12,6 @@ class ServiceProvider(Employee):
     iban_number = models.CharField(max_length=100, unique=True)
     workload_limit = models.IntegerField(default=1, validators=[MinValueValidator(1)])
     objects = ServiceProviderManager()
-    GenericRelation("jobs.Media", related_query_name="service_provider")
 
     class Meta:
         verbose_name = "Service Provider"

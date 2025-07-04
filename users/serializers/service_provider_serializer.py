@@ -24,7 +24,6 @@ class ServiceProviderSerializer(EmployeeSerializer):
     vat_number = serializers.CharField(max_length=50, required=True)
     iban_number = serializers.CharField(max_length=50, required=True)
     company_registration_number = serializers.CharField(max_length=50, required=True)
-    media = serializers.SerializerMethodField()
     nationality = serializers.SerializerMethodField()
 
     class Meta:
@@ -97,7 +96,6 @@ class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
             "vat_number",
             "iban_number",
             "company_registration_number",
-            "media",
         ]
 
     def create(self, validated_data):

@@ -2,6 +2,7 @@ import json
 import re
 from datetime import date, datetime
 
+from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -143,6 +144,7 @@ class Employee(BaseUser):
     nationality = CountryField(blank=True, null=True)
     joining_date = models.DateField(null=True, blank=True)
     emergency_phone_number = PhoneNumberField(max_length=250, blank=True, null=True)
+    GenericRelation("jobs.Media", related_query_name="employee")
 
     objects = EmployeeManager()
 

@@ -20,6 +20,7 @@ def validate_employee_request(
         "payment_type_additional_pay",
         "type",
         "gender",
+        "media_urls",
     }
 
     # Common required keys
