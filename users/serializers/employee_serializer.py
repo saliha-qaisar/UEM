@@ -7,7 +7,6 @@ from dotenv import load_dotenv
 from rest_framework import serializers
 
 from jobs.models import Media
-from jobs.serializers import MediaBasicSerializer
 from users.enums import HistoryType
 from users.models import Employee
 from users.serializers.address_serializer import AddressSerializer
@@ -159,6 +158,21 @@ class EmployeeSerializer(serializers.Serializer):
     def get_addresses(self, obj):
         return AddressSerializer(obj.addresses, many=True).data
 
+    def get_media(self, obj):
+        """
+        This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
+        It fetches all attachments for a service provider and append it to that service_provider in attachments field.
+        attachments don't exist on Model Level.
+
+        """
+        from jobs.serializers import MediaBasicSerializer
+
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
+        )
+        serializer = MediaBasicSerializer(media, many=True)
+        return serializer.data
+
     def to_representation(self, instance):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
@@ -203,6 +217,7 @@ class EmployeeSerializer(serializers.Serializer):
 class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     skills = serializers.CharField(required=False)
     addresses = serializers.SerializerMethodField()
+    media = serializers.SerializerMethodField()
 
     class Meta:
         model = Employee
@@ -258,6 +273,8 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
         attachments don't exist on Model Level.
 
         """
+        from jobs.serializers import MediaBasicSerializer
+
         media = Media.objects.filter(
             content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
         )

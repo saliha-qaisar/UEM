@@ -45,13 +45,17 @@ from users.serializers import (
     ServiceProviderRegistrationSerializer,
     ServiceProviderSerializer,
 )
-from users.utils import get_user_from_token, validate_employee_request
+from users.utils import (
+    delete_media_of_employee,
+    get_user_from_token,
+    save_media_for_employee,
+    validate_employee_request,
+)
 from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.serializers_utility import (
     clean_error_message,
     format_service_provider_serializer_errors,
 )
-from users.utils.user_utility import delete_media_of_employee, save_media_for_employee
 
 
 class ServiceProviderViewSet(viewsets.ModelViewSet):

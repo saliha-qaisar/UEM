@@ -1,12 +1,9 @@
 import json
 
-from django.contrib.contenttypes.models import ContentType
 from django.forms import ValidationError
 from dotenv import load_dotenv
 from rest_framework import serializers
 
-from jobs.models import Media
-from jobs.serializers import MediaBasicSerializer
 from users.models import ServiceProvider
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 
@@ -42,19 +39,6 @@ class ServiceProviderSerializer(EmployeeSerializer):
 
     def get_nationality(self, obj):
         return None
-
-    def get_media(self, obj):
-        """
-        This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
-        It fetches all attachments for a service provider and append it to that service_provider in attachments field.
-        attachments don't exist on Model Level.
-
-        """
-        media = Media.objects.filter(
-            content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
-        )
-        serializer = MediaBasicSerializer(media, many=True)
-        return serializer.data
 
     def update(self, instance, validated_data, partial=False):
         skills = []
@@ -112,16 +96,3 @@ class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
 
     def get_nationality(self, obj):
         return None
-
-    def get_media(self, obj):
-        """
-        This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
-        It fetches all attachments for a category and append it to that category in segregation_types field.
-        attachments don't exist on Model Level.
-
-        """
-        media = Media.objects.filter(
-            content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
-        )
-        serializer = MediaBasicSerializer(media, many=True)
-        return serializer.data
