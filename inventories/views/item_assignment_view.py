@@ -217,6 +217,15 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                     assigned_item_ids = [
                         list(item_dict.keys())[0].id for item_dict in items_assigned
                     ]
+
+                    if len(assigned_item_ids) > 0:
+                        push_notification_to_user(
+                            user=inventory_request.employee,
+                            title=" Inventory Assigned",
+                            message=f"Inventory for job {inventory_request.job.id} - {inventory_request.job.segregation_type.category.name} job is assigned.",
+                            type="INVENTORY_ASSIGNED",
+                        )
+
                     unassigned_item_ids = [
                         item_id
                         for item_id in item_ids_list
