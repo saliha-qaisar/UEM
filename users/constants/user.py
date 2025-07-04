@@ -47,7 +47,6 @@ EMPLOYEE_REQUIRED_KEYS = {
     "passport_number",
     "passport_issue_date",
     "passport_expiry_date",
-    "email",
 }
 EMPLOYEE_OPTIONAL_KEYS = {
     "designation",

@@ -21,6 +21,7 @@ def validate_employee_request(
         "type",
         "gender",
         "media_urls",
+        "email",
     }
 
     # Common required keys
