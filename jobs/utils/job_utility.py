@@ -933,6 +933,19 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
 
         job.booking.end_time = datetime.today().now()
         job.booking.save()
+        push_notification_to_user(
+            user=user,
+            title="Job is Completed",
+            message=f"The  {job.id} -  {job.segregation_type.category.name } job is completed",
+            type="JOB_COMPLETED",
+        )
+        push_notification_to_user(
+            user=user,
+            title="Return Unused Inventory",
+            message=f" Please return unused inventory for {job.id}-{job.segregation_type.category.name} job.",
+            type="RETURN_UNUSED_INVENTORY",
+        )
+
     elif job.status == JobStatus.CANCELLED.value:
         push_notification_to_coordinators(
             title="Job Cancelled",
