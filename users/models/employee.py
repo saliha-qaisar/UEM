@@ -74,6 +74,14 @@ def validate_passport_expiry_date(value):
         raise ValidationError("Passport expiry date cannot be in the past.")
 
 
+def validate_issue_date(value):
+    """
+    Custom validator to ensure the issue date is not in the future.
+    """
+    if value > date.today():
+        raise ValidationError("Issue date cannot be in the future.")
+
+
 class Employee(BaseUser):
     """
     Model representing a employee, inheriting from the BaseUser model.
@@ -351,6 +359,8 @@ class Employee(BaseUser):
                 validate_iqama_number(self.iqama_number)
                 validate_passport_number(self.passport_number)
                 validate_passport_expiry_date(self.passport_expiry_date)
+                validate_issue_date(self.passport_issue_date)
+                validate_issue_date(self.iqama_issue_date)
 
             if self.designation:
                 self.designation_history = self.update_history(

@@ -32,7 +32,6 @@ def validate_employee_request(
         "first_name",
         "last_name",
         "phone_number",
-        "email",
     }
 
     if partial:
