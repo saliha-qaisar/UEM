@@ -31,9 +31,7 @@ from users.enums import (
 )
 from users.enums.leaves_types_status import LeavesTypesStatus
 from users.filter_sets import ServiceProviderFilter
-from users.models import ServiceProvider
-from users.models.leave_type import LeaveType
-from users.models.skill import Skill
+from users.models import LeaveType, ServiceProvider, Skill
 from users.pagination import CustomPagination
 from users.permissions import (
     CanCreateOrViewAllServiceprovider,
