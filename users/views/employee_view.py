@@ -33,9 +33,9 @@ from jobs.utils.request_utility import validate_request_keys
 from jobs.utils.slot_utility import get_all_available_slots_with_spillage_against_date
 from users.authentications import UserLoggedInAuthentication
 from users.constants import (
+    EMPLOYEE_OPTIONAL_KEYS,
     EMPLOYEE_PUBLIC_ACTIONS,
     EMPLOYEE_REQUIRED_KEYS,
-    EMPLOYEE_OPTIONAL_KEYS,
 )
 from users.enums import (
     DeliveryWorkerSkill,
@@ -79,7 +79,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
     filter_backends = [SearchFilter, DjangoFilterBackend]
-    search_fields = ["first_name", "last_name", "phone_number", "iqama_number"]
+    search_fields = [
+        "first_name",
+        "last_name",
+        "phone_number",
+        "iqama_number",
+        "passport_number",
+    ]
     filterset_class = EmployeeFilter
     pagination_class = CustomPagination
 
