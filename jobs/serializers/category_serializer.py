@@ -95,6 +95,7 @@ class CategorySerializer(ModelSerializer):
         """
         request = self.context.get("request")
         user = getattr(request, "user", None)
+        common_skills = self.context.get("common_skills", None)
 
         segregation_types = SegregationType.objects.filter(category=obj)
         if (
@@ -103,6 +104,10 @@ class CategorySerializer(ModelSerializer):
             or user._get_user_type() != UserTypes.COORDINATOR.value
         ):
             segregation_types = segregation_types.filter(is_active=True)
+        if common_skills is not None:
+            segregation_types = segregation_types.filter(
+                skills__id__in=common_skills
+            ).distinct()
         serializer = SegregationTypeSerializer(segregation_types, many=True)
         return serializer.data
 

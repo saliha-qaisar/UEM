@@ -34,7 +34,6 @@ from jobs.utils import (
     get_job_employees_from_employee_id,
     get_job_with_job_employees_by_id,
     assign_employees_to_job,
-    get_valid_segregation_and_categories,
     get_all_available_slots_with_spillage_against_date,
     get_employee_jobs_in_date_range,
     handle_client_status_update,
@@ -1044,16 +1043,6 @@ class JobViewSet(ModelViewSet):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-    @action(detail=True, methods=["get"], url_path="valid-segregation-and-categories")
-    def get_valid_segregation_and_categories(self, request, pk=None):
-        try:
-            job = self.get_object()
-            result = get_valid_segregation_and_categories(job)
-            return Response(result)
-        except Exception as e:
-            err_message = clean_error_message(str(e))
-            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(
         detail=True,

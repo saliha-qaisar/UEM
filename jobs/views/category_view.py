@@ -645,7 +645,7 @@ class CategoryViewSet(ModelViewSet):
     @action(detail=False, methods=["patch"], url_path="disable-or-enable-type")
     def disable_or_enable_type(self, request, pk=None):
         try:
-            validate_request_keys(request.data, ["type_id"])
+            validate_request_keys(request.data)
             segregation_type_id = request.query_params.get("type_id", None)
 
             if segregation_type_id:
@@ -670,10 +670,67 @@ class CategoryViewSet(ModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="get-active-categories")
     def get_active_categories(self, request):
+
         try:
             categories = Category.objects.filter(is_active=True)
+
             serializer = self.get_serializer(categories, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="valid-segregation-and-categories")
+    def get_valid_segregation_and_categories(self, request, pk=None):
+        try:
+            job_id = request.query_params.get("job_id")
+            if not job_id:
+                raise ValueError("job_id is required")
+
+            from jobs.models import Job
+
+            job = Job.objects.get(id=job_id)
+
+            employees = job.employees.all()
+            skill_sets = [set(job.segregation_type.skills.values_list("id", flat=True))]
+            if employees:
+
+                skill_sets = [
+                    set(emp.skills.values_list("id", flat=True)) for emp in employees
+                ]
+            common_skills = set.intersection(*skill_sets) if skill_sets else set()
+
+            top_categories = Category.objects.filter(
+                parent_category__isnull=True, is_active=True
+            ).prefetch_related("children__SegregationType", "children")
+
+            # Step 3: Keep only categories with at least one valid segregation in any subcategory
+            valid_categories = []
+            import pdb
+
+            pdb.set_trace()
+            for category in top_categories:
+                has_valid_subcategory = False
+                for child in category.children.all():
+                    # Check if any segregation in this subcategory matches common_skills
+                    matching_segregations = child.SegregationType.filter(
+                        skills__id__in=common_skills, is_active=True
+                    ).distinct()
+                    if matching_segregations.exists():
+                        has_valid_subcategory = True
+                        break
+                if has_valid_subcategory:
+                    valid_categories.append(category)
+
+            # Step 4: Serialize filtered categories
+            serializer = self.get_serializer(
+                valid_categories,
+                many=True,
+                context={"request": request, "common_skills": common_skills},
+            )
+
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)

@@ -1,3 +1,4 @@
+from collections import defaultdict
 import json
 from datetime import datetime, timezone, timedelta
 
@@ -617,34 +618,6 @@ def assign_employees_to_job(
     job.status = JobStatus.EMPLOYEE_ACCEPTED.value
     job.save()
     print("Total Employee Assignment", assigned_employees)
-
-
-def get_valid_segregation_and_categories(job):
-    from users.models import Employee
-
-    employees = Employee.objects.filter(jobs=job)
-
-    common_skills = set.intersection(
-        *[set(emp.skills.values_list("id", flat=True)) for emp in employees]
-    )
-
-    segregation_types = (
-        SegregationType.objects.annotate(skill_count=Count("skills"))
-        .filter(skills__id__in=common_skills)
-        .exclude(~Q(skills__id__in=common_skills))
-        .distinct()
-    )
-
-    sub_categories = Category.objects.filter(
-        SegregationType__in=segregation_types
-    ).distinct()
-    parent_categories = Category.objects.filter(children__in=sub_categories).distinct()
-
-    return {
-        "segregation_types": list(segregation_types.values("id", "name")),
-        "sub_categories": list(sub_categories.values("id", "name")),
-        "parent_categories": list(parent_categories.values("id", "name")),
-    }
 
 
 def get_employee_jobs_in_date_range(
