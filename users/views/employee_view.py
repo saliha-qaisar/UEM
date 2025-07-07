@@ -14,7 +14,6 @@ from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
-from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -28,8 +27,8 @@ from jobs.utils import (
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
 )
+from jobs.utils.category_utility import parse_nested_querydict
 from jobs.utils.job_utility import get_job_employees, get_job_hours
-from jobs.utils.request_utility import validate_request_keys
 from jobs.utils.slot_utility import get_all_available_slots_with_spillage_against_date
 from users.authentications import UserLoggedInAuthentication
 from users.constants import (
@@ -69,6 +68,11 @@ from users.utils import (
 )
 from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.celery_utils import process_csv_worker
+from users.utils.user_utility import (
+    delete_media_of_employee,
+    get_user_from_token,
+    save_media_for_employee,
+)
 
 load_dotenv(override=True)
 
@@ -118,12 +122,20 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 try:
                     post_data = request.POST.copy()
+                    data = parse_nested_querydict(post_data)
+
+                    json_data = data.copy()
+                    for key, value in json_data.items():
+                        if isinstance(value, (list, dict)):
+                            json_data[key] = json.dumps(value)
+
                     validate_employee_request(
-                        post_data,
+                        json_data,
                         additional_required_keys=EMPLOYEE_REQUIRED_KEYS,
                         additional_optional_keys=EMPLOYEE_OPTIONAL_KEYS,
                     )
 
+                    media_urls_json = data.get("media_urls", None)
                     shifts_string = post_data["shifts"]
                     if shifts_string:
                         shifts_dict = json.loads(shifts_string)
@@ -140,6 +152,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                             status=LeavesTypesStatus.ACTIVE.value
                         )
                         create_assigned_leaves([employee], leaves)
+                        user = get_user_from_token(request)
+                        save_media_for_employee(
+                            media_urls_json=media_urls_json,
+                            obj=employee,
+                            user=user,
+                        )
+
                         auth_link = generate_auth_link(employee)
                         if os.environ.get("ENVIRONMENT") == "production":
                             send_auth_link(employee.phone_number, auth_link)
@@ -185,13 +204,19 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         try:
 
             post_data = request.POST.copy()
+            data = parse_nested_querydict(post_data)
+            json_data = data.copy()
+            for key, value in json_data.items():
+                if isinstance(value, (list, dict)):
+                    json_data[key] = json.dumps(value)
 
             validate_employee_request(
-                post_data,
+                json_data,
                 additional_required_keys=EMPLOYEE_REQUIRED_KEYS,
                 additional_optional_keys=EMPLOYEE_OPTIONAL_KEYS,
             )
 
+            media_urls_json = data.get("media_urls", None)
             shifts_string = post_data["shifts"]
             post_data.pop("shifts")
             shifts_dict = {}
@@ -211,7 +236,15 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             serializer = EmployeeSerializer(instance, data=post_data)
             if serializer.is_valid():
                 serializer.save()
+                employee = serializer.instance
 
+                delete_media_of_employee(obj=employee)
+                user = get_user_from_token(request)
+                save_media_for_employee(
+                    media_urls_json=media_urls_json,
+                    obj=employee,
+                    user=user,
+                )
                 if post_data.get("status", None) == UserStatus.OFF_BOARDED.value:
                     update_slots_and_upcoming_jobs_of_offboarded_employees.delay(
                         user_id=serializer.instance.id
@@ -256,14 +289,21 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         try:
             post_data = request.POST.copy()
+            data = parse_nested_querydict(post_data)
+            json_data = data.copy()
+            for key, value in json_data.items():
+                if isinstance(value, (list, dict)):
+                    json_data[key] = json.dumps(value)
+
             validate_employee_request(
-                post_data,
+                json_data,
                 additional_optional_keys=EMPLOYEE_REQUIRED_KEYS
                 | EMPLOYEE_OPTIONAL_KEYS,
                 partial=True,
             )
 
             shifts = []
+            media_urls_json = data.get("media_urls", None)
             post_data = request.POST.copy()
             effective_date = post_data.get("effective_date", None)
 
@@ -312,6 +352,15 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             if serializer.is_valid():
                 serializer.update(instance, validated_data=post_data, partial=True)
+                employee = serializer.instance
+                if media_urls_json:
+                    delete_media_of_employee(obj=employee)
+                    user = get_user_from_token(request)
+                    save_media_for_employee(
+                        media_urls_json=media_urls_json,
+                        obj=employee,
+                        user=user,
+                    )
 
                 if post_data.get("status", None) in [
                     UserStatus.OFF_BOARDED.value,

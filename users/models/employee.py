@@ -2,6 +2,7 @@ import json
 import re
 from datetime import date, datetime
 
+from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -71,6 +72,14 @@ def validate_passport_expiry_date(value):
     """
     if value < date.today():
         raise ValidationError("Passport expiry date cannot be in the past.")
+
+
+def validate_issue_date(value):
+    """
+    Custom validator to ensure the issue date is not in the future.
+    """
+    if value > date.today():
+        raise ValidationError("Issue date cannot be in the future.")
 
 
 class Employee(BaseUser):
@@ -147,6 +156,7 @@ class Employee(BaseUser):
     nationality = CountryField(blank=True, null=True)
     joining_date = models.DateField(null=True, blank=True)
     emergency_phone_number = PhoneNumberField(max_length=250, blank=True, null=True)
+    GenericRelation("jobs.Media", related_query_name="employee")
 
     objects = EmployeeManager()
 
@@ -349,6 +359,8 @@ class Employee(BaseUser):
                 validate_iqama_number(self.iqama_number)
                 validate_passport_number(self.passport_number)
                 validate_passport_expiry_date(self.passport_expiry_date)
+                validate_issue_date(self.passport_issue_date)
+                validate_issue_date(self.iqama_issue_date)
 
             if self.designation:
                 self.designation_history = self.update_history(

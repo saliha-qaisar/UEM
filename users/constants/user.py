@@ -59,4 +59,4 @@ SERVICE_PROVIDER_REQUIRED_KEYS = {
     "iban_number",
     "workload_limit",
 }
-SERVICE_PROVIDER_OPTIONAL_KEYS = {"media_urls"}
+SERVICE_PROVIDER_OPTIONAL_KEYS = {}

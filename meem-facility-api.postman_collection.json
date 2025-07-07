@@ -551,11 +551,6 @@
 													"key": "media_urls[1]",
 													"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
 													"type": "text"
-												},
-												{
-													"key": "email",
-													"value": "serviceprovider0011@gmail.com",
-													"type": "text"
 												}
 											]
 										},
@@ -1088,6 +1083,16 @@
 										{
 											"key": "joining_date",
 											"value": "2024-06-01",
+											"type": "text"
+										},
+										{
+											"key": "media_urls[0]",
+											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+											"type": "text"
+										},
+										{
+											"key": "media_urls[1]",
+											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
 											"type": "text"
 										}
 									]

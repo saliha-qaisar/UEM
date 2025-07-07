@@ -121,3 +121,57 @@ def get_user_by_id(id):
         return BaseUser.objects.get_user_by_id(id)
     except BaseUser.DoesNotExist:
         raise ValidationError("No user found with this id.")
+
+
+from jobs.models import Media
+
+from django.contrib.contenttypes.models import ContentType
+
+
+def save_media_for_employee(media_urls_json, obj, user):
+    """
+    Function to save media for a employee
+    This can be reused across create, update, and partial_update methods.
+    """
+
+    try:
+        if media_urls_json is None:
+            return
+        content_type = ContentType.objects.get_for_model(obj)
+
+        media_instances = [
+            Media(
+                content_type=content_type,
+                object_id=obj.id,
+                oss_object_key=url,
+                upload_by=user,
+                metadata={},
+            )
+            for url in media_urls_json
+        ]
+
+        Media.objects.bulk_create(media_instances)
+    except Exception as e:
+        print("Error saving media URLs:", e)
+        raise ValidationError("Failed to save media URLs.")
+
+
+def delete_media_of_employee(obj):
+    """
+    Function to delete media for a job category.
+    This can be reused across create, update, and partial_update methods.
+    """
+    try:
+
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.id,
+        )
+
+        for med in media:
+            med.delete()
+
+    except Exception as e:
+        return Exception(
+            f"Error occurred while deleting the attachments for subcategory {obj}"
+        )

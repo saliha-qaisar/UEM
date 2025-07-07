@@ -20,6 +20,8 @@ def validate_employee_request(
         "payment_type_additional_pay",
         "type",
         "gender",
+        "media_urls",
+        "email",
     }
 
     # Common required keys
@@ -31,7 +33,6 @@ def validate_employee_request(
         "first_name",
         "last_name",
         "phone_number",
-        "email",
     }
 
     if partial:
