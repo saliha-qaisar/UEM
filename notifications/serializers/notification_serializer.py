@@ -8,7 +8,16 @@ class NotificationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Notification
-        fields = ["id", "title", "message", "type", "icons", "created_at", "is_read"]
+        fields = [
+            "id",
+            "title",
+            "message",
+            "type",
+            "icons",
+            "created_at",
+            "is_read",
+            "data_id",
+        ]
 
     def get_icons(self, obj):
         return coordinator_notification_type_images.get(

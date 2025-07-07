@@ -224,6 +224,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                             title=" Inventory Assigned",
                             message=f"Inventory for job {inventory_request.job.id} - {inventory_request.job.segregation_type.category.name} job is assigned.",
                             type="INVENTORY_ASSIGNED",
+                            data_id=inventory_request.job.id,
                         )
 
                     unassigned_item_ids = [

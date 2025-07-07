@@ -25,6 +25,7 @@ from jobs.models import Job, JobEmployee, Category, SegregationType, Media
 from notifications.utils import (
     send_silent_notification_to_user,
     push_notification_to_user,
+    push_real_time_notification_to_user,
 )
 from jobs.utils.media_utility import upload_media
 from notifications.utils.push_notification_utils import (
@@ -821,6 +822,7 @@ def handle_employee_status_update(
                 title="Manual Worker Assignment",
                 message=f"{user.first_name} canceled the job, Assign worker manually to {job.id} - {job.segregation_type.category.name}",
                 type="JOB_CANCELLATION",
+                data_id=job.id,
             )
 
             if job_datetime >= cutoff_time:
@@ -938,12 +940,14 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
             title="Job is Completed",
             message=f"The  {job.id} -  {job.segregation_type.category.name } job is completed",
             type="JOB_COMPLETED",
+            data_id=job.id,
         )
         push_notification_to_user(
             user=user,
             title="Return Unused Inventory",
             message=f" Please return unused inventory for {job.id}-{job.segregation_type.category.name} job.",
             type="RETURN_UNUSED_INVENTORY",
+            data_id=job.id,
         )
 
     elif job.status == JobStatus.CANCELLED.value:
@@ -951,7 +955,26 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
             title="Job Cancelled",
             message=f"{job.id} - {job.segregation_type.category.name} job has been cancelled by the {user.first_name}.",
             type="JOB_CANCELLATION",
+            data_id=job.id,
         )
+        push_real_time_notification_to_user(
+            user=user,
+            title="Job Cancelled",
+            body=f"{job.id},{job.segregation_type.category.name} job was canceled.",
+            type="JOB_CANCELLATION",
+            data_id=job.id,
+        )
+        if user._get_user_type() in [
+            UserTypes.WORKER.value,
+            UserTypes.SERVICE_PROVIDER.value,
+        ]:
+            push_real_time_notification_to_user(
+                user=job.client,
+                title="Job Cancelled",
+                body=f"{job.segregation_type.category.name} is cancelled.",
+                type="JOB_CANCELLATION",
+                data_id=job.id,
+            )
 
 
 def validate_status_update_payload(status, data):
@@ -1019,12 +1042,27 @@ def send_notification_to_client_on_job_status_update(job, user, new_status):
         title = "Worker Started the Job"
         message = f"The worker has started the {job.id} - {job.segregation_type.category.name} job."
         type = "WORKER_STARTED_JOB"
+        push_real_time_notification_to_user(
+            job.client,
+            title="Job In Progress",
+            body=f"Worker started {job.segregation_type.category.name} Job",
+            type=type,
+            data_id=job.id,
+        )
+
     elif new_status == EmployeeJobStatus.COMPLETED.value:
         title = "Worker Completed the Job"
         message = (
             f"The {job.id} - {job.segregation_type.category.name} job is completed."
         )
         type = "WORKER_COMPLETED_JOB"
+        push_real_time_notification_to_user(
+            job.client,
+            title="Job Completed",
+            body=f"{job.segregation_type.category.name} Job has been completed.",
+            type=type,
+            data_id=job.id,
+        )
     if title is None or message is None or type is None:
         return
-    push_notification_to_user(job.client, title, message, type=type)
+    push_notification_to_user(job.client, title, message, type=type, data_id=job.id)
