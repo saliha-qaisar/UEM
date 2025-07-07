@@ -645,7 +645,7 @@ class CategoryViewSet(ModelViewSet):
     @action(detail=False, methods=["patch"], url_path="disable-or-enable-type")
     def disable_or_enable_type(self, request, pk=None):
         try:
-            validate_request_keys(request.data, ["type_id"])
+            validate_request_keys(request.data)
             segregation_type_id = request.query_params.get("type_id", None)
 
             if segregation_type_id:
