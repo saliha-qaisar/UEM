@@ -121,6 +121,7 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
                             title="Inventory Request Received",
                             message=f"Inventory request has been received for {invoice.inventory_request.job.id} - {invoice.inventory_request.job.segregation_type.category.name} job",
                             type="INVENTORY_REQUEST_RECEIVED",
+                            data_id=invoice.inventory_request.id,
                         )
 
                         paid_invoices.append(InventoryInvoiceSerializer(invoice).data)

@@ -38,7 +38,9 @@ def activate_user(user):
                 if user_type == UserTypes.EMPLOYEE
                 else f"{user.company_name} is now active and available for jobs user utility"
             )
-            push_notification_to_coordinators(title=title, message=message, type=type)
+            push_notification_to_coordinators(
+                title=title, message=message, type=type, data_id=user.id
+            )
 
 
 def get_user_or_404(phone_number):

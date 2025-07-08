@@ -121,6 +121,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         try:
             with transaction.atomic():
                 try:
+
                     post_data = request.POST.copy()
                     data = parse_nested_querydict(post_data)
 

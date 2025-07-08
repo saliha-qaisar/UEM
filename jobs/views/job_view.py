@@ -332,6 +332,7 @@ class JobViewSet(ModelViewSet):
                                 title="Job Created Successfully",
                                 message=f"{job.id}-{job.segregation_type.category.name} job created. Awaiting worker acceptance.",
                                 type="JOB_CREATED",
+                                data_id=job.id,
                             )
                             send_silent_notification_to_user(
                                 user=job.client, data_payload=payload
@@ -1411,6 +1412,7 @@ class JobViewSet(ModelViewSet):
                     title="Worker Assigned",
                     message=f"{employee.first_name} assigned to your {job.id} - {job.segregation_type.category.name} job.",
                     type="WORKER_ASSIGNED",
+                    data_id=job.id,
                 )
 
                 send_silent_notification_to_user(user=employee, data_payload=payload)
@@ -1450,6 +1452,7 @@ class JobViewSet(ModelViewSet):
                 title="No Worker Available",
                 message="No worker available, please reschedule the job.",
                 type="WORKER_NOT_AVAILABLE",
+                data_id=job.id,
             )
 
             job_data = get_job_data(
