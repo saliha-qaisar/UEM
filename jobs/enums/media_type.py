@@ -7,6 +7,8 @@ class MediaType(StrEnum):
     WORKER_AFTER_JOB = "Worker After Job"
     CLIENT_ATTACHMENT = "Client Attachment"
     DEFAULT = "Default"
+    PASSPORT = "Worker Passport"
+    IQAMA = "Worker Iqama"
 
 
 MEDIA_TYPE_CHOICES = [(type.value, type.value) for type in MediaType]
