@@ -6,6 +6,7 @@ from django.forms import ValidationError
 from dotenv import load_dotenv
 from rest_framework import serializers
 
+from jobs.enums.media_type import MediaType
 from jobs.models import Media
 from users.enums import HistoryType
 from users.models import Employee
@@ -63,7 +64,8 @@ class EmployeeSerializer(serializers.Serializer):
 
     skills = serializers.CharField(required=False)
     shifts = serializers.JSONField(required=False)
-    media = serializers.SerializerMethodField()
+    iqama_documents = serializers.SerializerMethodField()
+    passport_documents = serializers.SerializerMethodField()
 
     def validate(self, attrs):
         iqama_expiry_date = attrs.get("iqama_expiry_date")
@@ -158,17 +160,34 @@ class EmployeeSerializer(serializers.Serializer):
     def get_addresses(self, obj):
         return AddressSerializer(obj.addresses, many=True).data
 
-    def get_media(self, obj):
+    def get_iqama_documents(self, obj):
         """
-        This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
-        It fetches all attachments for a service provider and append it to that service_provider in attachments field.
-        attachments don't exist on Model Level.
+        This function is related to  { iqama_documents = ( serializers.SerializerMethodField() ) }
+        It fetches all media attached to the particular employee with media type IQAMA.
 
         """
         from jobs.serializers import MediaBasicSerializer
 
         media = Media.objects.filter(
-            content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.id,
+            media_type=MediaType.IQAMA.value,
+        )
+        serializer = MediaBasicSerializer(media, many=True)
+        return serializer.data
+
+    def get_passport_documents(self, obj):
+        """
+        This function is related to  { passport_documents = ( serializers.SerializerMethodField() ) }
+        It fetches all media attached to the particular employee with media type PASSPORT.
+
+        """
+        from jobs.serializers import MediaBasicSerializer
+
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.id,
+            media_type=MediaType.PASSPORT.value,
         )
         serializer = MediaBasicSerializer(media, many=True)
         return serializer.data
@@ -217,7 +236,8 @@ class EmployeeSerializer(serializers.Serializer):
 class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     skills = serializers.CharField(required=False)
     addresses = serializers.SerializerMethodField()
-    media = serializers.SerializerMethodField()
+    iqama_documents = serializers.SerializerMethodField()
+    passport_documents = serializers.SerializerMethodField()
 
     class Meta:
         model = Employee
@@ -241,7 +261,8 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "nationality",
             "joining_date",
             "emergency_phone_number",
-            "media",
+            "iqama_documents",
+            "passport_documents",
         ] + CommonUserFieldsMixin.common_fields
 
     def create(self, validated_data):
@@ -266,17 +287,33 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     def get_addresses(self, obj):
         return AddressSerializer(obj.addresses, many=True).data
 
-    def get_media(self, obj):
+    def get_iqama_documents(self, obj):
         """
-        This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
-        It fetches all attachments for a category and append it to that category in segregation_types field.
-        attachments don't exist on Model Level.
+        This function is related to  { iqama_documents = ( serializers.SerializerMethodField() ) }
+        It fetches all media attached to the particular employee with media type IQAMA.
+        """
+        from jobs.serializers import MediaBasicSerializer
+
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.id,
+            media_type=MediaType.IQAMA.value,
+        )
+        serializer = MediaBasicSerializer(media, many=True)
+        return serializer.data
+
+    def get_passport_documents(self, obj):
+        """
+        This function is related to  { passport_documents = ( serializers.SerializerMethodField() ) }
+        It fetches all media attached to the particular employee with media type PASSPORT.
 
         """
         from jobs.serializers import MediaBasicSerializer
 
         media = Media.objects.filter(
-            content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.id,
+            media_type=MediaType.PASSPORT.value,
         )
         serializer = MediaBasicSerializer(media, many=True)
         return serializer.data

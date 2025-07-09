@@ -19,7 +19,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from jobs.enums.employee_job_status import EmployeeJobStatus
-from jobs.enums.job_status import JobStatus
+from jobs.enums import JobStatus, MediaType
 from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
@@ -135,8 +135,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         additional_required_keys=EMPLOYEE_REQUIRED_KEYS,
                         additional_optional_keys=EMPLOYEE_OPTIONAL_KEYS,
                     )
+                    iqama_urls_json = data.get("iqama_urls", None)
+                    passport_urls_json = data.get("passport_urls", None)
 
-                    media_urls_json = data.get("media_urls", None)
                     shifts_string = post_data["shifts"]
                     if shifts_string:
                         shifts_dict = json.loads(shifts_string)
@@ -155,9 +156,16 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         create_assigned_leaves([employee], leaves)
                         user = get_user_from_token(request)
                         save_media_for_employee(
-                            media_urls_json=media_urls_json,
+                            media_urls_json=iqama_urls_json,
                             obj=employee,
                             user=user,
+                            media_type=MediaType.IQAMA.value,
+                        )
+                        save_media_for_employee(
+                            media_urls_json=passport_urls_json,
+                            obj=employee,
+                            user=user,
+                            media_type=MediaType.PASSPORT.value,
                         )
 
                         auth_link = generate_auth_link(employee)
@@ -217,7 +225,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 additional_optional_keys=EMPLOYEE_OPTIONAL_KEYS,
             )
 
-            media_urls_json = data.get("media_urls", None)
+            iqama_urls_json = data.get("iqama_urls", None)
+            passport_urls_json = data.get("passport_urls", None)
             shifts_string = post_data["shifts"]
             post_data.pop("shifts")
             shifts_dict = {}
@@ -242,9 +251,16 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 delete_media_of_employee(obj=employee)
                 user = get_user_from_token(request)
                 save_media_for_employee(
-                    media_urls_json=media_urls_json,
+                    media_urls_json=iqama_urls_json,
                     obj=employee,
                     user=user,
+                    media_type=MediaType.IQAMA.value,
+                )
+                save_media_for_employee(
+                    media_urls_json=passport_urls_json,
+                    obj=employee,
+                    user=user,
+                    media_type=MediaType.PASSPORT.value,
                 )
                 if post_data.get("status", None) == UserStatus.OFF_BOARDED.value:
                     update_slots_and_upcoming_jobs_of_offboarded_employees.delay(

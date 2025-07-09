@@ -126,11 +126,14 @@ def get_user_by_id(id):
 
 
 from jobs.models import Media
+from jobs.enums import MediaType
 
 from django.contrib.contenttypes.models import ContentType
 
 
-def save_media_for_employee(media_urls_json, obj, user):
+def save_media_for_employee(
+    media_urls_json, obj, user, media_type=MediaType.DEFAULT.value
+):
     """
     Function to save media for a employee
     This can be reused across create, update, and partial_update methods.
@@ -147,6 +150,7 @@ def save_media_for_employee(media_urls_json, obj, user):
                 object_id=obj.id,
                 oss_object_key=url,
                 upload_by=user,
+                media_type=media_type,
                 metadata={},
             )
             for url in media_urls_json

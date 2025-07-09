@@ -51,6 +51,8 @@ EMPLOYEE_REQUIRED_KEYS = {
 EMPLOYEE_OPTIONAL_KEYS = {
     "designation",
     "profile_picture",
+    "iqama_urls",
+    "passport_urls",
 }
 SERVICE_PROVIDER_REQUIRED_KEYS = {
     "company_name",
@@ -59,4 +61,4 @@ SERVICE_PROVIDER_REQUIRED_KEYS = {
     "iban_number",
     "workload_limit",
 }
-SERVICE_PROVIDER_OPTIONAL_KEYS = {}
+SERVICE_PROVIDER_OPTIONAL_KEYS = {"media_urls"}

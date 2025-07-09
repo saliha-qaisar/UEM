@@ -1,11 +1,14 @@
 import json
 
-from django.forms import ValidationError
+from django.forms import Media, ValidationError
 from dotenv import load_dotenv
 from rest_framework import serializers
 
 from users.models import ServiceProvider
+from jobs.enums.media_type import MediaType
+from jobs.models import Media
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
+from django.contrib.contenttypes.models import ContentType
 
 load_dotenv(override=True)
 
@@ -22,6 +25,7 @@ class ServiceProviderSerializer(EmployeeSerializer):
     iban_number = serializers.CharField(max_length=50, required=True)
     company_registration_number = serializers.CharField(max_length=50, required=True)
     nationality = serializers.SerializerMethodField()
+    media = serializers.SerializerMethodField()
 
     class Meta:
         model = ServiceProvider
@@ -67,6 +71,15 @@ class ServiceProviderSerializer(EmployeeSerializer):
             instance.skills.set(skills)
         return instance
 
+    def get_media(self, obj):
+        from jobs.serializers import MediaBasicSerializer
+
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
+        )
+        serializer = MediaBasicSerializer(media, many=True)
+        return serializer.data
+
 
 class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
     media = serializers.SerializerMethodField()
@@ -80,6 +93,7 @@ class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
             "vat_number",
             "iban_number",
             "company_registration_number",
+            "media",
         ]
 
     def create(self, validated_data):
@@ -96,3 +110,12 @@ class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
 
     def get_nationality(self, obj):
         return None
+
+    def get_media(self, obj):
+        from jobs.serializers import MediaBasicSerializer
+
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
+        )
+        serializer = MediaBasicSerializer(media, many=True)
+        return serializer.data
