@@ -1,4 +1,5 @@
 from rest_framework import serializers
+
 from jobs.models import JobCategory
 from jobs.serializers.job_sub_category_serializer import JobSubCategorySerializer
 

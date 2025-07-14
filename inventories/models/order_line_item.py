@@ -1,8 +1,9 @@
-from django.db import models
-from users.models.timestamp import Timestamp
-from inventories.models import PurchaseOrder
 from django.core.validators import MinValueValidator
+from django.db import models
 from rest_framework.exceptions import ValidationError
+
+from inventories.models import PurchaseOrder
+from users.models.timestamp import Timestamp
 
 
 class OrderLineItem(Timestamp):

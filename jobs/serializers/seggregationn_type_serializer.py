@@ -1,10 +1,9 @@
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
-from jobs.models import SegregationType
-from jobs.models import CategoryUnitPrice
-from users.serializers.skill_serializer import SkillSerializer
-
 from rest_framework.validators import UniqueTogetherValidator
+
+from jobs.models import CategoryUnitPrice, SegregationType
 from jobs.utils import get_jobs_by_type
+from users.serializers.skill_serializer import SkillSerializer
 
 
 class CategoryUnitPriceSerializer(ModelSerializer):

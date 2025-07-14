@@ -2,8 +2,9 @@
 
 import django.core.validators
 import django.db.models.deletion
-import users.enums.employee_payment_type
 from django.db import migrations, models
+
+import users.enums.employee_payment_type
 
 
 class Migration(migrations.Migration):

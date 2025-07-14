@@ -1,14 +1,15 @@
 import os
-from django.db import models
-from django.forms import ValidationError
-from jobs.models.job import Job
-from users.models.timestamp import Timestamp
-from PIL import Image
+
 import magic
-from moviepy.video.io.VideoFileClip import VideoFileClip
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
+from django.forms import ValidationError
+from moviepy.video.io.VideoFileClip import VideoFileClip
+from PIL import Image
+
+from jobs.models.job import Job
+from users.models.timestamp import Timestamp
 
 
 class Attachment(Timestamp):

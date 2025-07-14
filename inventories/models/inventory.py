@@ -1,4 +1,5 @@
 from django.db import models
+
 from users.models.timestamp import Timestamp
 from users.models.vendor import Vendor
 

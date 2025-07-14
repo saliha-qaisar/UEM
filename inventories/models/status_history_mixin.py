@@ -1,6 +1,7 @@
 from django.contrib.contenttypes.fields import GenericRelation
-from inventories.utils.status_history_util import log_status_change
 from django.db import models
+
+from inventories.utils.status_history_util import log_status_change
 
 
 class StatusHistoryMixin(models.Model):

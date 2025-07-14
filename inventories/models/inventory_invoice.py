@@ -1,8 +1,9 @@
-from django.db import models
-from users.models.timestamp import Timestamp
-from inventories.enums import PAYMENT_STATUS_CHOICES, PaymentStatus
 from django.core.validators import MinValueValidator
+from django.db import models
+
+from inventories.enums import PAYMENT_STATUS_CHOICES, PaymentStatus
 from inventories.models.status_history_mixin import StatusHistoryMixin
+from users.models.timestamp import Timestamp
 
 
 class InventoryInvoice(Timestamp, StatusHistoryMixin):

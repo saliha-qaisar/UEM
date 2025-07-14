@@ -1,12 +1,12 @@
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.decorators import action
+
+from jobs.enums import CategoryTypeResponse
 from jobs.models import CategoryType
 from jobs.serializers import CategoryTypeSerializer
-from rest_framework import status
-from jobs.enums import CategoryTypeResponse
-
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 
 

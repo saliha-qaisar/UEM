@@ -3,7 +3,7 @@ from django.db import models
 from django.db.models import Q
 from phonenumber_field.modelfields import PhoneNumberField
 
-from users.enums import UserTypes, UserStatus, USER_STATUS_CHOICES
+from users.enums import USER_STATUS_CHOICES, UserStatus, UserTypes
 from users.enums.gender_type import GENDER_TYPE_CHOICES
 from users.models.managers import UserManager
 from users.models.timestamp import Timestamp

@@ -1,10 +1,12 @@
-import jwt
 from urllib.parse import parse_qs
-from django.contrib.auth.models import AnonymousUser
+
+import jwt
+from asgiref.sync import sync_to_async
+from channels.middleware import BaseMiddleware
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from channels.middleware import BaseMiddleware
-from asgiref.sync import sync_to_async
+from django.contrib.auth.models import AnonymousUser
+
 from users.utils import decode_token
 
 User = get_user_model()

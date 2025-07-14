@@ -1,15 +1,11 @@
 import os
-from django.db import models
-
 
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 
-
+from jobs.enums import MEDIA_TYPE_CHOICES, MediaType
 from users.models.timestamp import Timestamp
-
-from jobs.enums import MediaType, MEDIA_TYPE_CHOICES
 
 
 class Media(Timestamp):

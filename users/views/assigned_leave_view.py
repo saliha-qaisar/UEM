@@ -1,17 +1,15 @@
-from rest_framework.viewsets import ModelViewSet
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.decorators import action
-from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.viewsets import ModelViewSet
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.models import AssignedLeave
 from users.models.employee import Employee
-from users.serializers import AssignedLeaveSerializer
-
-
-from users.utils import clean_error_message
 from users.pagination import CustomPagination
+from users.serializers import AssignedLeaveSerializer
+from users.utils import clean_error_message
 
 
 class AssignedLeaveViewSet(ModelViewSet):

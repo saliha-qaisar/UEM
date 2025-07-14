@@ -1,6 +1,7 @@
 from django.db import models
-from users.models import Timestamp, BaseUser
 from rest_framework.exceptions import ValidationError
+
+from users.models import BaseUser, Timestamp
 
 
 class Address(Timestamp):

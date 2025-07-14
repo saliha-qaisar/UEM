@@ -17,10 +17,10 @@ django_asgi_app = get_asgi_application()
 
 from channels.auth import AuthMiddlewareStack
 from channels.routing import ProtocolTypeRouter, URLRouter
-from notifications.routing import websocket_urlpatterns
 from channels.security.websocket import AllowedHostsOriginValidator
-from notifications.middleware import WebSocketJWTAuthMiddleware
 
+from notifications.middleware import WebSocketJWTAuthMiddleware
+from notifications.routing import websocket_urlpatterns
 
 application = ProtocolTypeRouter(
     {

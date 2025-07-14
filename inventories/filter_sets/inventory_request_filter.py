@@ -1,9 +1,11 @@
-from datetime import datetime
 import json
-from django_filters import rest_framework as filters
+from datetime import datetime
+
 from django.db.models import Q
-from inventories.models import InventoryRequest
+from django_filters import rest_framework as filters
 from rest_framework.filters import BaseFilterBackend
+
+from inventories.models import InventoryRequest
 
 
 class InventoryRequestFilter(filters.FilterSet):

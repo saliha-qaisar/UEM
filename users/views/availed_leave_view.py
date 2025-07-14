@@ -1,47 +1,42 @@
 import datetime
 import json
 from datetime import date, datetime
-
-from django.db import transaction
-from django.http import QueryDict
-from django.contrib.contenttypes.models import ContentType
-from django_filters.rest_framework import DjangoFilterBackend
-
 from urllib.parse import urlencode
 
-from rest_framework.viewsets import ModelViewSet
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.decorators import action
-from rest_framework.response import Response
+from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
+from django.http import QueryDict
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import status
-from rest_framework.filters import SearchFilter
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.filters import SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.viewsets import ModelViewSet
 
-
+from jobs.enums import CancellationReason, EmployeeJobStatus, JobStatus
+from jobs.filter_sets import JobFilter
+from jobs.models import JobEmployee, Media
+from jobs.utils import (
+    get_employee_jobs_in_date_range,
+    remove_employee_from_slots_on_date,
+)
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.enums import LeavesTypesStatus, AvailedLeavesStatus
+from users.enums import AvailedLeavesStatus, LeavesTypesStatus
 from users.enums.user_actions import GeneralActions
-from users.models import AvailedLeave, AssignedLeave, LeaveType
+from users.filter_sets import AvailedLeaveFilter
+from users.models import AssignedLeave, AvailedLeave, LeaveType
 from users.models.employee import Employee
+from users.pagination import CustomPagination
+from users.permissions import IsAdminOrSuperAdmin, IsAdminOrWorkerHimself
 from users.serializers import AvailedLeaveSerializer
-from users.permissions import IsAdminOrWorkerHimself, IsAdminOrSuperAdmin
 from users.utils import (
-    format_serializer_errors,
-    clean_error_message,
     check_date_overlap,
+    clean_error_message,
+    format_serializer_errors,
 )
 from users.utils.availed_leave_utils import check_leaves_overlap
-from users.pagination import CustomPagination
-from users.filter_sets import AvailedLeaveFilter
-
-
-from jobs.models import Media, JobEmployee
-from jobs.utils import (
-    remove_employee_from_slots_on_date,
-    get_employee_jobs_in_date_range,
-)
-from jobs.filter_sets import JobFilter
-from jobs.enums import EmployeeJobStatus, JobStatus, CancellationReason
 
 
 class AvailedLeaveViewSet(ModelViewSet):

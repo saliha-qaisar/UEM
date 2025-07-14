@@ -1,7 +1,8 @@
-from collections import defaultdict
 import json
-from django.db import transaction
+from collections import defaultdict
+
 from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
 from django.forms import ValidationError
 
 from jobs.enums.categories_type import CategoryTypes

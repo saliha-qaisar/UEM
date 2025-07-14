@@ -949,7 +949,7 @@
 										},
 										{
 											"key": "phone_number",
-											"value": "+923094147428",
+											"value": "+923094147518",
 											"type": "text"
 										},
 										{
@@ -959,7 +959,7 @@
 										},
 										{
 											"key": "first_name",
-											"value": "Checker bravo",
+											"value": "IQama Document users-2",
 											"type": "text"
 										},
 										{
@@ -974,7 +974,7 @@
 										},
 										{
 											"key": "effective_date",
-											"value": "2025-05-11",
+											"value": "2025-07-10",
 											"type": "text"
 										},
 										{
@@ -991,7 +991,7 @@
 										},
 										{
 											"key": "skills",
-											"value": "[1,2,3]",
+											"value": "[4]",
 											"type": "text"
 										},
 										{
@@ -1014,32 +1014,12 @@
 										},
 										{
 											"key": "iqama_number",
-											"value": "10910911109100",
-											"type": "text"
-										},
-										{
-											"key": "iqama_issue_date",
-											"value": "2024-09-10",
+											"value": "10510911109152",
 											"type": "text"
 										},
 										{
 											"key": "iqama_expiry_date",
-											"value": "2029-09-10",
-											"type": "text"
-										},
-										{
-											"key": "passport_number",
-											"value": "LS0000000",
-											"type": "text"
-										},
-										{
-											"key": "passport_issue_date",
-											"value": "2024-09-10",
-											"type": "text"
-										},
-										{
-											"key": "passport_expiry_date",
-											"value": "2029-09-10",
+											"value": "2028-09-10",
 											"type": "text"
 										},
 										{
@@ -1071,29 +1051,74 @@
 											"type": "text"
 										},
 										{
+											"key": "emergency_phone_number",
+											"value": "+923310989071",
+											"type": "text"
+										},
+										{
+											"key": "email",
+											"value": "worker0@gmail.com",
+											"type": "text",
+											"disabled": true
+										},
+										{
 											"key": "nationality",
 											"value": "SA",
 											"type": "text"
 										},
 										{
-											"key": "emergency_phone_number",
-											"value": "+966501234567",
-											"type": "text"
-										},
-										{
 											"key": "joining_date",
-											"value": "2024-06-01",
+											"value": "2023-09-11",
 											"type": "text"
 										},
 										{
-											"key": "media_urls[0]",
+											"key": "iqama_expiry_date",
+											"value": "",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "iqama_issue_date",
+											"value": "2023-09-11",
+											"type": "text"
+										},
+										{
+											"key": "passport_issue_date",
+											"value": "2023-09-11",
+											"type": "text"
+										},
+										{
+											"key": "passport_number",
+											"value": "789890023",
+											"type": "text"
+										},
+										{
+											"key": "passport_expiry_date",
+											"value": "2029-09-11",
+											"type": "text"
+										},
+										{
+											"key": "iqama_urls[0]",
 											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
 											"type": "text"
 										},
 										{
-											"key": "media_urls[1]",
+											"key": "iqama_urls[1]",
 											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
-											"type": "text"
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "passport_urls[0]",
+											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "passport_urls[1]",
+											"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+											"type": "text",
+											"disabled": true
 										}
 									]
 								},
@@ -1431,32 +1456,12 @@
 												},
 												{
 													"key": "iqama_number",
-													"value": "10910911109100",
-													"type": "text"
-												},
-												{
-													"key": "iqama_issue_date",
-													"value": "2024-09-10",
+													"value": "8920171892",
 													"type": "text"
 												},
 												{
 													"key": "iqama_expiry_date",
-													"value": "2029-09-10",
-													"type": "text"
-												},
-												{
-													"key": "passport_number",
-													"value": "LS0000000",
-													"type": "text"
-												},
-												{
-													"key": "passport_issue_date",
-													"value": "2024-09-10",
-													"type": "text"
-												},
-												{
-													"key": "passport_expiry_date",
-													"value": "2029-09-10",
+													"value": "2026-09-01",
 													"type": "text"
 												},
 												{
@@ -1633,7 +1638,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\":\"+923014398713\",\n    \"otp\":\"855101\"\n}",
+									"raw": "{\n    \"phone_number\":\"+923094147518\",\n    \"otp\":\"466261\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -2546,7 +2551,7 @@
 								},
 								{
 									"key": "client",
-									"value": "4",
+									"value": "3",
 									"type": "text"
 								},
 								{
@@ -2557,12 +2562,12 @@
 								},
 								{
 									"key": "segregation_type",
-									"value": "7",
+									"value": "35",
 									"type": "text"
 								},
 								{
 									"key": "scheduled_time",
-									"value": "1749237300000",
+									"value": "1752264000000",
 									"type": "text"
 								},
 								{
@@ -2587,7 +2592,7 @@
 								},
 								{
 									"key": "no_of_employees",
-									"value": "1",
+									"value": "2",
 									"type": "text"
 								},
 								{
@@ -4391,6 +4396,15 @@
 								}
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Valid Categories  for the job",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/valid-segregation-and-categories/"
 					},
 					"response": []
 				}

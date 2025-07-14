@@ -1,4 +1,4 @@
-from jobs.enums import JobStatus, EmployeeJobStatus
+from jobs.enums import EmployeeJobStatus, JobStatus
 
 day_mapping = {
     0: "monday",
@@ -25,7 +25,7 @@ month_mapping = {
     11: "november",
     12: "december",
 }
-MAX_SHIFTS_MONTH = 3
+
 
 CLIENT_JOB_PRIVATE_ACTION = [
     "client_jobs",

@@ -1,101 +1,90 @@
 from datetime import datetime, timedelta
 
-from django.db.models import Prefetch, Sum
 from django.db import transaction
+from django.db.models import Prefetch, Sum
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-
-
-from rest_framework.exceptions import ValidationError
-from rest_framework.viewsets import ModelViewSet
-from rest_framework.response import Response
+from rest_framework import filters, status
 from rest_framework.decorators import action
-from rest_framework.parsers import MultiPartParser, FormParser
-
+from rest_framework.exceptions import ValidationError
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
-from rest_framework import status, filters
+from rest_framework.response import Response
+from rest_framework.viewsets import ModelViewSet
 
-from jobs.models import Job, JobEmployee, Booking
-from jobs.tasks.worker_assignment_task import get_combined_slots_with_buffer
-from jobs.serializers import JobSerializer, AttachmentSerializer, BookingSerializer
+from inventories.utils import get_active_inventory_requests_of_job
+from jobs.constants import (
+    CLIENT_JOB_PRIVATE_ACTION,
+    CLIENT_VALID_STATUSES,
+    COORDINATOR_JOB_PRIVATE_ACTION,
+    EMPLOYEE_JOB_PRIVATE_ACTION,
+    EMPLOYEE_VALID_STATUSES,
+)
+from jobs.enums import (
+    CancellationReason,
+    EmployeeJobStatus,
+    JobResponse,
+    JobStatus,
+    JobType,
+    MediaType,
+)
+from jobs.filter_sets import EmployeeJobFilter, JobFilter, ServiceProviderSearchFilter
+from jobs.models import Booking, Job, JobEmployee
+from jobs.permissions import (
+    CanUpdateFeedback,
+    CanUpdateJobStatus,
+    CanViewEmployeeJobs,
+    CanViewOrFilterClientJobs,
+    IsAdminOrCoordinatorOrClientItself,
+)
+from jobs.serializers import AttachmentSerializer, BookingSerializer, JobSerializer
+from jobs.tasks.worker_assignment_task import (
+    get_combined_slots_with_buffer,
+    update_or_remove_employee,
+    worker_assignment_task,
+)
 from jobs.utils import (
-    get_jobs_by_type,
-    get_jobs_against_sub_category,
-    get_jobs_against_category,
-    get_segregation_type_or_404,
+    assign_employees_to_job,
     check_slots_availability,
     convert_epoch_to_datetime,
+    get_all_available_slots_with_spillage_against_date,
     get_category_hierarchy,
     get_client_jobs,
-    parse_nested_querydict,
-    get_jobs_against_job_employees,
     get_employee_earning_against_job,
-    get_job_data,
-    get_job_employees_from_employee_id,
-    get_job_with_job_employees_by_id,
-    assign_employees_to_job,
-    get_valid_segregation_and_categories,
-    get_all_available_slots_with_spillage_against_date,
     get_employee_jobs_in_date_range,
+    get_job_data,
+    get_job_employees,
+    get_job_employees_from_employee_id,
+    get_job_hours,
+    get_job_with_job_employees_by_id,
+    get_jobs_against_category,
+    get_jobs_against_job_employees,
+    get_jobs_against_sub_category,
+    get_jobs_by_type,
+    get_segregation_type_or_404,
+    get_valid_segregation_and_categories,
     handle_client_status_update,
     handle_employee_status_update,
     handle_job_completion,
-    get_job_employees,
-    get_job_hours,
-    validate_request_keys,
-    upload_media,
-    validate_status_update_payload,
+    parse_nested_querydict,
     send_notification_to_client_on_job_status_update,
+    upload_media,
+    validate_request_keys,
+    validate_status_update_payload,
 )
-from jobs.tasks.worker_assignment_task import (
-    update_or_remove_employee,
-    get_combined_slots_with_buffer,
-    worker_assignment_task,
+from notifications.models import Notification
+from notifications.utils import (
+    push_notification_to_user,
+    send_silent_notification_to_user,
 )
-
-from jobs.enums import (
-    JobType,
-    JobStatus,
-    JobResponse,
-    EmployeeJobStatus,
-    CancellationReason,
-    MediaType,
-)
-from jobs.filter_sets import JobFilter, EmployeeJobFilter, ServiceProviderSearchFilter
-from jobs.permissions import (
-    IsAdminOrCoordinatorOrClientItself,
-    CanViewOrFilterClientJobs,
-    CanViewEmployeeJobs,
-    CanUpdateJobStatus,
-    CanUpdateFeedback,
-)
-from jobs.constants import (
-    CLIENT_JOB_PRIVATE_ACTION,
-    EMPLOYEE_JOB_PRIVATE_ACTION,
-    CLIENT_VALID_STATUSES,
-    EMPLOYEE_VALID_STATUSES,
-    COORDINATOR_JOB_PRIVATE_ACTION,
-)
-
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.utils import (
-    format_serializer_errors,
-    get_employee_or_service_provider,
-)
 from users.enums import GeneralActions, UserTypes
+from users.pagination import CustomPagination
 from users.permissions import IsAdminOrSuperAdmin
+from users.utils import format_serializer_errors, get_employee_or_service_provider
 from users.utils.public_holiday_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
-from users.pagination import CustomPagination
-
-from inventories.utils import get_active_inventory_requests_of_job
-
-from notifications.models import Notification
-from notifications.utils import (
-    send_silent_notification_to_user,
-    push_notification_to_user,
-)
 
 
 class JobViewSet(ModelViewSet):

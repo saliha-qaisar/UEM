@@ -1,19 +1,18 @@
-from django.db import models
 from django.core.validators import MinValueValidator
+from django.db import models
 from django.forms import ValidationError
 
-from jobs.enums.job_status import JobStatus
-from users.models.timestamp import Timestamp
-from jobs.models import Job
-from users.models import Employee, Coordinator
-
 from inventories.enums import (
-    InventoryRequestStatus,
+    DELIVERY_MODE_CHOICES,
     INVENTORY_REQUEST_STATUS_CHOICES,
     DeliveryMode,
-    DELIVERY_MODE_CHOICES,
+    InventoryRequestStatus,
 )
 from inventories.models.status_history_mixin import StatusHistoryMixin
+from jobs.enums.job_status import JobStatus
+from jobs.models import Job
+from users.models import Coordinator, Employee
+from users.models.timestamp import Timestamp
 
 
 class InventoryRequest(Timestamp, StatusHistoryMixin):

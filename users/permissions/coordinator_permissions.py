@@ -1,7 +1,7 @@
-from rest_framework.permissions import BasePermission
 from rest_framework.exceptions import PermissionDenied
-from users.enums import UserStatus, UserTypes
-from users.enums import UserResponse
+from rest_framework.permissions import BasePermission
+
+from users.enums import UserResponse, UserStatus, UserTypes
 
 
 class IsCoordinatorActive(BasePermission):

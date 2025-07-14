@@ -1,6 +1,5 @@
 from django.db import models
 
-
 from users.models.managers.employee_manager import EmployeeManager
 
 

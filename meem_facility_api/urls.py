@@ -2,13 +2,12 @@ import os
 
 from django.conf import settings
 from django.contrib import admin
-from rest_framework.routers import DefaultRouter
-from users.views import TaskStatusViewSet
 from django.urls import include, path, re_path
 from django.views.static import serve
+from rest_framework.routers import DefaultRouter
 
+from users.views import TaskStatusViewSet
 from users.views.healthcheck_api_view import HealthCheckAPIView
-
 
 router = DefaultRouter()
 

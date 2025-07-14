@@ -1,8 +1,9 @@
-from django.db import models
 from django.core.exceptions import ValidationError
-from users.models.timestamp import Timestamp
-from inventories.models.inventory_invoice import InventoryInvoice
+from django.db import models
+
 from inventories.enums import DISPUTE_STATUS_CHOICES
+from inventories.models.inventory_invoice import InventoryInvoice
+from users.models.timestamp import Timestamp
 
 
 class InventoryDispute(Timestamp):

@@ -2,8 +2,8 @@ import ast
 
 from rest_framework import serializers
 
-from users.models import Vendor
 from inventories.models import Inventory
+from users.models import Vendor
 from users.models.vendor_document import VendorDocument
 
 

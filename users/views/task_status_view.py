@@ -1,11 +1,12 @@
 from celery.result import AsyncResult
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from users.authentications import UserLoggedInAuthentication
 from rest_framework.permissions import IsAuthenticated
-from users.permissions import CustomUserPermission
 from rest_framework.response import Response
+
+from users.authentications import UserLoggedInAuthentication
 from users.enums import TaskResponse
+from users.permissions import CustomUserPermission
 
 
 class TaskStatusViewSet(viewsets.ViewSet):

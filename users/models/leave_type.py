@@ -1,12 +1,13 @@
-from django.db import models
-from users.models.timestamp import Timestamp
 from django.core.validators import MinValueValidator
+from django.db import models
+
 from users.enums import (
-    LeavesPaymentType,
     LEAVES_PAYMENT_TYPE_CHOICES,
-    LeavesTypesStatus,
     LEAVES_TYPE_STATUS_CHOICES,
+    LeavesPaymentType,
+    LeavesTypesStatus,
 )
+from users.models.timestamp import Timestamp
 
 
 class LeaveType(Timestamp):

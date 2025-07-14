@@ -1,6 +1,7 @@
-from django_filters import rest_framework as filters
-from django.db.models import Max, Q, F, Sum
 import django_filters
+from django.db.models import F, Max, Q, Sum
+from django_filters import rest_framework as filters
+
 from inventories.models import InventoryDelivery
 
 

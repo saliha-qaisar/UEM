@@ -3,10 +3,9 @@ from rest_framework.exceptions import ValidationError
 from users.enums import UserStatus
 from users.enums.user_types import UserTypes
 from users.models import BaseUser
-from users.enums.user_types import UserTypes
 from users.utils import decode_token
-from users.utils.serializers_utility import clean_error_message
 from users.utils.employee_utility import get_employee_or_service_provider
+from users.utils.serializers_utility import clean_error_message
 
 
 def activate_user(user):
@@ -79,7 +78,7 @@ def get_employee_or_404(phone_number):
 
 
 def get_user_from_token(request):
-    from users.models import Client, Employee, Coordinator, ServiceProvider, UserToken
+    from users.models import Client, Coordinator, Employee, ServiceProvider, UserToken
 
     auth_header = request.headers.get("Authorization")
 
@@ -125,10 +124,10 @@ def get_user_by_id(id):
         raise ValidationError("No user found with this id.")
 
 
-from jobs.models import Media
-from jobs.enums import MediaType
-
 from django.contrib.contenttypes.models import ContentType
+
+from jobs.enums import MediaType
+from jobs.models import Media
 
 
 def save_media_for_employee(

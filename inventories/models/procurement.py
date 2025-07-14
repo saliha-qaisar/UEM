@@ -1,6 +1,7 @@
 from django.db import models
-from users.models.timestamp import Timestamp
+
 from inventories.enums import PROCUREMENT_STATUS_CHOICES
+from users.models.timestamp import Timestamp
 
 
 class Procurement(Timestamp):

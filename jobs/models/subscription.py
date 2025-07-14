@@ -1,10 +1,12 @@
-from django.db import models
-from django.core.validators import MinValueValidator
 from datetime import date
 
+from django.core.validators import MinValueValidator
+from django.db import models
 from django.forms import ValidationError
-from users.models.timestamp import Timestamp
+
 from users.models.client import Client
+from users.models.timestamp import Timestamp
+
 from .plan import Plan
 
 

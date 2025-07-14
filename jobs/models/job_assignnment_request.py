@@ -1,6 +1,7 @@
 from django.db import models
-from jobs.models import Job
+
 from jobs.enums import JOB_ASSIGNMENT_STATUS_CHOICES, JobAssignmentStatus
+from jobs.models import Job
 
 
 class JobAssignmentRequest(models.Model):

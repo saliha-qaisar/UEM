@@ -5,7 +5,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
-from firebase_admin import initialize_app, credentials
+from firebase_admin import credentials, initialize_app
 from google.auth import load_credentials_from_file
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -171,7 +171,7 @@ CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND")
 
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
-
+CELERY_TIMEZONE = "Asia/Riyadh"
 ASGI_APPLICATION = "meem_facility_api.asgi.application"
 
 import firebase_admin

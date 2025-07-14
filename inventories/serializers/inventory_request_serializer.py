@@ -1,12 +1,12 @@
 from rest_framework import serializers
+
+from inventories.enums import DeliveryMode
 from inventories.models import InventoryRequest
 from inventories.serializers.inventory_request_item_serializer import (
     InventoryRequestItemSerializer,
 )
-from inventories.enums import DeliveryMode
-
-from users.serializers import EmployeeBasicSerializer
 from jobs.serializers.job_serializer import JobBasicSerializer
+from users.serializers import EmployeeBasicSerializer
 
 
 class InventoryRequestSerializer(serializers.ModelSerializer):

@@ -1,45 +1,37 @@
-from django.forms import ValidationError
+from django.contrib.auth.models import AnonymousUser
 from django.db import transaction
 from django.db.models import Q
-from django.contrib.auth.models import AnonymousUser
+from django.forms import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
-
-from rest_framework.response import Response
-from rest_framework.viewsets import ModelViewSet
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
-from rest_framework import status
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.viewsets import ModelViewSet
 
-
-from jobs.utils import (
-    create_slots,
-    get_jobs_against_category,
-    delete_sub_category,
-    delete_type,
-    validate_request_keys,
-)
-from jobs.enums import JobType, CategoryTypes, CategoryResponse
+from jobs.enums import CategoryResponse, CategoryTypes, JobType
 from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
 from jobs.serializers import CategorySerializer, SegregationTypeSerializer
-
-
+from jobs.utils import (
+    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation,
+    create_slots,
+    delete_attachments,
+    delete_sub_category,
+    delete_type,
+    extract_deleted_ids,
+    get_jobs_against_category,
+    is_valid_structure,
+    parse_nested_querydict,
+    save_attachments,
+    toggle_children_and_segregations,
+    toggle_sub_category_status,
+    validate_request_keys,
+)
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums import DeliveryWorkerSkill, UserTypes
 from users.models.skill import Skill
 from users.utils import format_serializer_errors, get_user_from_token
-
-
-from jobs.utils import (
-    save_attachments,
-    parse_nested_querydict,
-    extract_deleted_ids,
-    delete_attachments,
-    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation,
-    is_valid_structure,
-    toggle_children_and_segregations,
-    toggle_sub_category_status,
-)
 from users.utils.serializers_utility import clean_error_message
 
 

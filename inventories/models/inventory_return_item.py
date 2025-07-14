@@ -1,12 +1,10 @@
 from django.db import models
 
-from inventories.models.inventory_request_item import InventoryRequestItem
-from users.models.timestamp import Timestamp
-
-
-from inventories.enums import InventoryReturnStatus, INVENTORY_RETURN_STATUS_CHOICES
-from inventories.models.status_history_mixin import StatusHistoryMixin
+from inventories.enums import INVENTORY_RETURN_STATUS_CHOICES, InventoryReturnStatus
 from inventories.models import InventoryReturnRequest
+from inventories.models.inventory_request_item import InventoryRequestItem
+from inventories.models.status_history_mixin import StatusHistoryMixin
+from users.models.timestamp import Timestamp
 
 
 class InventoryReturnItem(Timestamp, StatusHistoryMixin):

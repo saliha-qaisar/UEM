@@ -4,41 +4,34 @@ from datetime import datetime, timedelta, timezone
 from django.core.cache import cache
 from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
-
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.permissions import AllowAny
-
 from rest_framework.filters import SearchFilter
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
 
+from users.authentications import UserLoggedInAuthentication
+from users.constants import CLIENT_PUBLIC_ACTIONS
+from users.enums import ClientResponse, UserResponse, UserStatus
 from users.enums.user_actions import GeneralActions
-from users.serializers import (
-    ClientRegistrationSerializer,
-    ClientSerializer,
-)
+from users.filter_sets import ClientFilter
+from users.models import Client, UserToken
+from users.pagination import CustomPagination
+from users.permissions import CustomUserPermission, IsClientActive
+from users.serializers import ClientRegistrationSerializer, ClientSerializer
 from users.utils import (
     check_email_or_phone,
+    clean_error_message,
     encode_token,
+    format_serializer_errors,
     generate_and_cached_otp,
+    get_client_or_404,
+    get_user_or_404,
     reset_password_utility,
     send_email_otp,
     send_phone_otp,
-    get_user_or_404,
-    get_client_or_404,
-    format_serializer_errors,
-    clean_error_message,
 )
-from users.authentications import UserLoggedInAuthentication
-from users.constants import CLIENT_PUBLIC_ACTIONS
-from users.models import Client, UserToken
-from users.permissions import CustomUserPermission, IsClientActive
-from users.enums import UserStatus, UserResponse, ClientResponse
-from users.pagination import CustomPagination
-from users.filter_sets import ClientFilter
-
 
 RESET_PASSWORD_LIMIT = int(os.getenv("RESET_PASSWORD_LIMIT"))
 RESET_PASSWORD_TIMEOUT = int(os.getenv("RESET_PASSWORD_TIMEOUT"))

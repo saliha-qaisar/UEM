@@ -1,10 +1,10 @@
-from django.db import models, IntegrityError
-
-from users.models.timestamp import Timestamp
-from users.models.skill import Skill
 from django.core.validators import MinValueValidator
-from jobs.enums import JobType, JOB_TYPE_CHOICES
+from django.db import IntegrityError, models
 from django.forms import ValidationError
+
+from jobs.enums import JOB_TYPE_CHOICES, JobType
+from users.models.skill import Skill
+from users.models.timestamp import Timestamp
 
 
 class SegregationType(Timestamp):

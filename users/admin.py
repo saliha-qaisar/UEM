@@ -1,27 +1,26 @@
 from datetime import datetime
+
 from django import forms
 from django.contrib import admin
-from users.models import (
-    Client,
-    Employee,
-    Coordinator,
-    Designation,
-    Skill,
-    Vendor,
-    ServiceProvider,
-    Address,
-    Holiday,
-    LeaveType,
-    AssignedLeave,
-    AvailedLeave,
-    UserToken,
-    ContactSupport,
-)
+from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.password_validation import validate_password
 
-
-from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
+from users.models import (
+    Address,
+    AssignedLeave,
+    AvailedLeave,
+    Client,
+    ContactSupport,
+    Coordinator,
+    Designation,
+    Employee,
+    Holiday,
+    LeaveType,
+    ServiceProvider,
+    Skill,
+    UserToken,
+    Vendor,
+)
 
 
 class CustomUserAdmin(UserAdmin):

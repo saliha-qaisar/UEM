@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError
+from django.db.models import Q, Sum
 
 from inventories.enums import DeliveryMode, InventoryRequestStatus, ItemAssignmentStatus
-from django.db.models import Sum, Q
 
 #
 
@@ -140,11 +140,8 @@ def get_pending_payment_inventory_of_job(job):
 
 def get_pending_assignment_inventory_of_job(job):
 
+    from inventories.enums import DeliveryMode, InventoryRequestStatus
     from inventories.models import InventoryRequestItem
-    from inventories.enums import (
-        InventoryRequestStatus,
-        DeliveryMode,
-    )
 
     return (
         InventoryRequestItem.objects.filter(inventory_request__job=job)
@@ -160,8 +157,8 @@ def get_pending_assignment_inventory_of_job(job):
 
 
 def get_inventory_price_against_a_job(job):
-    from inventories.models.inventory_request import InventoryRequest
     from inventories.models.inventory_invoice import InventoryInvoice
+    from inventories.models.inventory_request import InventoryRequest
 
     inventory_requests = InventoryRequest.objects.filter(job=job).exclude(
         status=InventoryRequestStatus.PENDING_PAYMENT.value
@@ -173,8 +170,8 @@ def get_inventory_price_against_a_job(job):
 
 
 def check_item_instance_assigned_to_worker_and_job(item_instance, job, employee):
-    from inventories.models.item_assignment import ItemAssignment
     from inventories.models.inventory_request import InventoryRequest
+    from inventories.models.item_assignment import ItemAssignment
 
     inventory_requests = InventoryRequest.objects.filter(job=job, employee=employee)
 
@@ -193,8 +190,8 @@ def check_item_instance_assigned_to_worker_and_job(item_instance, job, employee)
 
 
 def get_item_instance_assigned_to_worker_and_job(job, employees):
-    from inventories.models.item_assignment import ItemAssignment
     from inventories.models.inventory_request import InventoryRequest
+    from inventories.models.item_assignment import ItemAssignment
 
     inventory_requests = InventoryRequest.objects.filter(
         job=job, employee__in=employees

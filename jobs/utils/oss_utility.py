@@ -1,7 +1,7 @@
 import os
+import uuid
 
 import oss2
-import uuid
 
 
 def get_oss_bucket():

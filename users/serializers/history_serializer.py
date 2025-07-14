@@ -1,7 +1,9 @@
-from rest_framework import serializers
 from dataclasses import asdict
-from users.models import Designation, Employee
+
+from rest_framework import serializers
+
 from users.enums import HistoryType
+from users.models import Designation, Employee
 
 
 class HistorySerializer(serializers.Serializer):

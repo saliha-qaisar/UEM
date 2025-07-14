@@ -1,6 +1,7 @@
 from rest_framework import serializers
-from notifications.models import Notification
+
 from notifications.constants import coordinator_notification_type_images
+from notifications.models import Notification
 
 
 class NotificationSerializer(serializers.ModelSerializer):

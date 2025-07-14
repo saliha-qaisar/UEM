@@ -1,20 +1,21 @@
-from django.urls import path, include
+from django.urls import include, path
 from rest_framework.routers import DefaultRouter
+
 from users.views import (
-    ClientViewSet,
-    CoordinatorViewSet,
-    EmployeeViewSet,
-    VendorViewSet,
-    UserViewSet,
-    OtpViewSet,
-    SkillViewSet,
-    ServiceProviderViewSet,
-    LeaveTypeViewSet,
-    PublicHolidayViewSet,
+    AddressViewSet,
     AssignedLeaveViewSet,
     AvailedLeaveViewSet,
-    AddressViewSet,
+    ClientViewSet,
     ContactSupportViewSet,
+    CoordinatorViewSet,
+    EmployeeViewSet,
+    LeaveTypeViewSet,
+    OtpViewSet,
+    PublicHolidayViewSet,
+    ServiceProviderViewSet,
+    SkillViewSet,
+    UserViewSet,
+    VendorViewSet,
 )
 
 router = DefaultRouter()

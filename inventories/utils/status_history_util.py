@@ -1,4 +1,5 @@
 from django.contrib.contenttypes.models import ContentType
+
 from inventories.models.status_history import StatusHistory
 
 

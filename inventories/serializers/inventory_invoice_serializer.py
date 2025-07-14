@@ -1,4 +1,5 @@
 from rest_framework import serializers
+
 from inventories.models import InventoryInvoice
 
 
@@ -31,8 +32,8 @@ class InventoryInvoiceSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         from inventories.serializers import (
-            PurchaseOrderSerializer,
             InventoryRequestSerializer,
+            PurchaseOrderSerializer,
         )
 
         representation = super().to_representation(instance)

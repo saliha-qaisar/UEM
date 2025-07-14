@@ -1,4 +1,5 @@
 from django import forms
+
 from jobs.models import Category, CategoryType
 
 

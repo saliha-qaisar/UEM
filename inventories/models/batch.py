@@ -1,10 +1,10 @@
+from django.core.validators import MinValueValidator
 from django.db import models
-from users.models.timestamp import Timestamp
+from rest_framework.exceptions import ValidationError
+
 from inventories.models import Item
 from inventories.models.inventory import Inventory
-
-from django.core.validators import MinValueValidator
-from rest_framework.exceptions import ValidationError
+from users.models.timestamp import Timestamp
 
 
 class Batch(Timestamp):

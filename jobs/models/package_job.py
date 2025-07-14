@@ -1,5 +1,7 @@
 from django.db import models
+
 from users.models.timestamp import Timestamp
+
 from .job_sub_category import JobSubcategory
 from .package import Package
 

@@ -1,27 +1,26 @@
 from django.contrib import admin
+
 from inventories.models import (
+    Batch,
     Inventory,
-    Item,
-    InventoryInvoice,
-    ItemAssignment,
-    PurchaseOrder,
-    Procurement,
+    InventoryDelivery,
     InventoryDispute,
     InventoryInvoice,
-    OrderLineItem,
-    ItemInstance,
     InventoryPayment,
+    InventoryRequest,
+    InventoryRequestItem,
+    Item,
+    ItemAssignment,
+    ItemCategory,
+    ItemInstance,
+    OrderLineItem,
+    Procurement,
+    PurchaseOrder,
     ReturnLineItem,
     ReturnOrder,
     ReturnOrderInvoice,
     ReturnOrderPayment,
-    ItemCategory,
-    InventoryRequest,
-    InventoryRequestItem,
-    InventoryDelivery,
-    Batch,
 )
-
 from inventories.models.status_history import StatusHistory
 
 

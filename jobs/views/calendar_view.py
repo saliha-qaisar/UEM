@@ -1,11 +1,11 @@
-from rest_framework.viewsets import ModelViewSet
-from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from rest_framework.response import Response
+from rest_framework.viewsets import ModelViewSet
 
 from jobs.models import Calendar
 from jobs.serializers import CalendarSerializer
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 
 
 class CalendarViewSet(ModelViewSet):

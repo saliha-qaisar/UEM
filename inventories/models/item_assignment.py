@@ -1,12 +1,12 @@
 from django.db import models
-from users.models.timestamp import Timestamp
 from rest_framework.exceptions import ValidationError
-from inventories.models.item_instance import ItemInstance
-from inventories.models.inventory_request import InventoryRequest
-from inventories.models.manager import ItemAssignmentManager
 
-from inventories.enums import ItemAssignmentStatus, ITEM_ASSIGNMENT_STATUS_CHOICES
+from inventories.enums import ITEM_ASSIGNMENT_STATUS_CHOICES, ItemAssignmentStatus
+from inventories.models.inventory_request import InventoryRequest
+from inventories.models.item_instance import ItemInstance
+from inventories.models.manager import ItemAssignmentManager
 from inventories.models.status_history_mixin import StatusHistoryMixin
+from users.models.timestamp import Timestamp
 
 
 class ItemAssignment(Timestamp, StatusHistoryMixin):

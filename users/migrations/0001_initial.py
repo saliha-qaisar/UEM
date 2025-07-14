@@ -5,10 +5,11 @@ import django.contrib.postgres.fields
 import django.db.models.deletion
 import django.utils.timezone
 import phonenumber_field.modelfields
-import users.enums.employee_type
-import users.utils.history
 from django.conf import settings
 from django.db import migrations, models
+
+import users.enums.employee_type
+import users.utils.history
 
 
 class Migration(migrations.Migration):

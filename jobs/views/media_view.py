@@ -1,17 +1,19 @@
 import os
+
 import oss2
 from django.db import transaction
-from rest_framework import viewsets, status
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+
 from jobs.models import Media
 from jobs.serializers.media_serializer import (
-    GenerateSignedURLSerializer,
     ConfirmUploadSerializer,
+    GenerateSignedURLSerializer,
 )
 from jobs.utils.oss_utility import generate_presigned_upload_url
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.utils import clean_error_message
 
 

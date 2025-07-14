@@ -1,11 +1,11 @@
+from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Case, ExpressionWrapper, F, FloatField, Sum, When
 from django.forms import ValidationError
-from users.models.timestamp import Timestamp
-from users.models.vendor import Vendor
 
 from inventories.enums import ORDER_STATUS_CHOICES
-from django.core.validators import MinValueValidator
-from django.db.models import Sum, F, ExpressionWrapper, FloatField, Case, When
+from users.models.timestamp import Timestamp
+from users.models.vendor import Vendor
 
 
 class PurchaseOrder(Timestamp):

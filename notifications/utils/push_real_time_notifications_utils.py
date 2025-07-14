@@ -1,5 +1,6 @@
-from firebase_admin import messaging
 from fcm_django.models import FCMDevice
+from firebase_admin import messaging
+
 from users.enums import UserStatus
 
 

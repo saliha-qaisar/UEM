@@ -1,20 +1,20 @@
+from .attachment import Attachment
+from .booking import Booking
 from .calendar import Calendar
+from .category import Category
+from .category_type import AllowedParentType, CategoryType
+from .category_unit_price import CategoryUnitPrice
+from .discount import Discount
+from .job import Job, JobEmployee
+from .job_assignnment_request import JobAssignmentRequest
 from .job_category import JobCategory
 from .job_sub_category import JobSubcategory
-from .shift import Shift
-from .slot import Slot, SlotEmployee
-from .job import Job, JobEmployee
-from .booking import Booking
-from .package_job import PackageJob
+from .media import Media
 from .package import Package
+from .package_job import PackageJob
 from .package_job_history import PackageJobHistory
 from .plan import Plan
-from .subscription import Subscription
-from .discount import Discount
-from .attachment import Attachment
-from .category_type import CategoryType, AllowedParentType
 from .segregation_type import SegregationType
-from .category import Category
-from .category_unit_price import CategoryUnitPrice
-from .job_assignnment_request import JobAssignmentRequest
-from .media import Media
+from .shift import Shift
+from .slot import Slot, SlotEmployee
+from .subscription import Subscription

@@ -1,16 +1,17 @@
 from rest_framework.routers import DefaultRouter
+
 from jobs.views import (
+    AttachmentViewSet,
     BookingViewSet,
     CalendarViewSet,
-    ShiftViewSet,
-    SlotViewSet,
-    JobCategoryViewSet,
-    JobViewSet,
-    JobSubCategoryViewSet,
-    AttachmentViewSet,
     CategoryTypeViewSet,
     CategoryViewSet,
+    JobCategoryViewSet,
+    JobSubCategoryViewSet,
+    JobViewSet,
     SegregationTypeViewSet,
+    ShiftViewSet,
+    SlotViewSet,
 )
 from jobs.views.media_view import MediaViewSet
 

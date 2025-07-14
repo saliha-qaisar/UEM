@@ -1,10 +1,10 @@
-from django.db import models
-
-from users.models.timestamp import Timestamp
-from jobs.models import JobCategory
-from jobs.enums import JobType, JOB_TYPE_CHOICES
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
+from django.db import models
+
+from jobs.enums import JOB_TYPE_CHOICES, JobType
+from jobs.models import JobCategory
+from users.models.timestamp import Timestamp
 
 
 def validate_duration(value):

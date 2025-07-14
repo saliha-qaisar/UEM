@@ -1,17 +1,14 @@
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
-from jobs.serializers.media_serializer import MediaBasicSerializer, MediaSerializer
-from users.serializers import ClientSerializer, EmployeeSerializer
-from jobs.models import Job, JobEmployee, Media
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
-from jobs.utils.job_utility import get_category_hierarchy
-from jobs.enums import MediaType
-from users.serializers import ClientSerializer, EmployeeSerializer
 
-from jobs.serializers import (
-    AttachmentSerializer,
-)
 from inventories.utils import get_inventory_price_against_a_job
+from jobs.enums import MediaType
+from jobs.models import Job, JobEmployee, Media
+from jobs.serializers import AttachmentSerializer
+from jobs.serializers.media_serializer import MediaBasicSerializer, MediaSerializer
+from jobs.utils.job_utility import get_category_hierarchy
+from users.serializers import ClientSerializer, EmployeeSerializer
 
 
 class JobEmployeeSerializer(ModelSerializer):
@@ -103,9 +100,7 @@ class JobBasicSerializer(ModelSerializer):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
         representation["client"] = ClientSerializer(instance.client).data
-        from jobs.serializers import (
-            SegregationTypeBasicSerializer,
-        )
+        from jobs.serializers import SegregationTypeBasicSerializer
 
         representation["segregation_type"] = SegregationTypeBasicSerializer(
             instance.segregation_type

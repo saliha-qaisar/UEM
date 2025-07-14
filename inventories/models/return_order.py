@@ -1,7 +1,8 @@
-from django.db import models
 from django.core.validators import MinValueValidator
-from users.models.timestamp import Timestamp
+from django.db import models
+
 from inventories.enums import REQUEST_CHOICES, RequestStatus
+from users.models.timestamp import Timestamp
 
 
 class ReturnOrder(Timestamp):

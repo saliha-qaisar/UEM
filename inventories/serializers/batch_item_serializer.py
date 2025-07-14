@@ -1,11 +1,12 @@
-from rest_framework import serializers
-from inventories.models import Batch, Item, Inventory, ItemInstance, ItemCategory
-from users.models import Vendor, Skill
 from django.db import transaction
+from rest_framework import serializers
+
 from inventories.enums import ItemStatus
+from inventories.models import Batch, Inventory, Item, ItemCategory, ItemInstance
 from inventories.serializers import ItemSerializer
-from users.serializers import VendorSerializer
 from inventories.utils import parse_skill_set
+from users.models import Skill, Vendor
+from users.serializers import VendorSerializer
 
 
 class BatchItemSerializer(serializers.ModelSerializer):

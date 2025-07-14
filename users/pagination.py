@@ -1,7 +1,7 @@
 import os
+
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
-
 
 PAGE_SIZE = int(os.getenv("PAGE_SIZE", 10))
 MAX_PAGE_SIZE = int(os.getenv("MAX_PAGE_SIZE", 100))

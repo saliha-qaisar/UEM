@@ -1,9 +1,11 @@
 from datetime import date
-from django.forms import ValidationError
-from jobs.models.calendar import Calendar
+
 from django.db import models
+from django.forms import ValidationError
+
+from jobs.models.calendar import Calendar
+from users.enums import LEAVES_TYPE_STATUS_CHOICES, LeavesTypesStatus
 from users.models.timestamp import Timestamp
-from users.enums import LeavesTypesStatus, LEAVES_TYPE_STATUS_CHOICES
 
 
 class Holiday(Timestamp):

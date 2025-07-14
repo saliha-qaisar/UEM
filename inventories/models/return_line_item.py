@@ -1,8 +1,9 @@
 from django.db import models
-from users.models.timestamp import Timestamp
+
+from inventories.enums import REQUEST_CHOICES, RequestStatus
 from inventories.models.item_instance import ItemInstance
 from inventories.models.return_order import ReturnOrder
-from inventories.enums import REQUEST_CHOICES, RequestStatus
+from users.models.timestamp import Timestamp
 
 
 class ReturnLineItem(Timestamp):

@@ -1,8 +1,9 @@
 from datetime import date
-from users.enums.leaves_types_status import LeavesTypesStatus
-from users.models.availed_leave import AvailedLeave
 
 from django.db.models import Q
+
+from users.enums.leaves_types_status import LeavesTypesStatus
+from users.models.availed_leave import AvailedLeave
 
 
 def check_leaves_overlap(start_date: date, end_date: date, exclude_id=None) -> bool:

@@ -15,10 +15,10 @@ from jobs.utils.shift_utility import (
     add_shifts_for_effective_date,
     convert_shifts_to_24_hour_format,
 )
-from users.constants.user import get_time_table
 from notifications.utils.push_notification_utils import (
     push_notification_to_coordinators,
 )
+from users.constants.user import get_time_table
 from users.enums import (
     EMPLOYEE_PAYMENT_TYPE_CHOICES,
     EMPLOYEE_TYPE_CHOICES,
@@ -406,7 +406,11 @@ class Employee(BaseUser):
             if creation or (
                 not (self.shifts is None or self.shifts == [] or self.shifts == "{}")
             ):
-                create_calendar_for_employee(self, month=effective_date.month)
+                create_calendar_for_employee(
+                    self,
+                    start_month=effective_date.month,
+                    start_year=effective_date.year,
+                )
                 shifts_con = convert_shifts_to_24_hour_format(shifts_dict=self.shifts)
                 add_shifts_for_effective_date(self, effective_date, shifts_con)
         except Exception as e:

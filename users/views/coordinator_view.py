@@ -1,39 +1,37 @@
 import os
 from datetime import datetime, timedelta, timezone
+
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.exceptions import ValidationError
-
 
 from users.authentications import UserLoggedInAuthentication
 from users.constants import COORDINATOR_PUBLIC_ACTIONS
-from users.enums import UserStatus, CoordinatorResponse, UserResponse
-
+from users.enums import CoordinatorResponse, GeneralActions, UserResponse, UserStatus
 from users.models import Coordinator
 from users.permissions import (
-    CustomUserPermission,
     CanCreateOrViewAllCoordinator,
     CanUpdateOrDeleteCoordinator,
+    CustomUserPermission,
     IsCoordinatorActive,
 )
-from users.enums import GeneralActions
 from users.serializers import (
     CoordinatorRegistrationSerializer,
     CoordinatorSerializer,
     CoordinatorTokenObtainPairSerializer,
 )
 from users.utils import (
+    clean_error_message,
     encode_token,
+    format_serializer_errors,
     reset_password_utility,
     send_password_reset_email,
-    format_serializer_errors,
-    clean_error_message,
 )
 
 load_dotenv()

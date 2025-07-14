@@ -1,23 +1,21 @@
-from rest_framework.viewsets import ModelViewSet
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.filters import SearchFilter
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework import status
-
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.filters import SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.viewsets import ModelViewSet
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.models import Address, Employee
+from users.pagination import CustomPagination
+from users.permissions import AddressPermission, IsAdminOrSuperAdmin
 from users.serializers import AddressSerializer
-from users.permissions import IsAdminOrSuperAdmin
 from users.utils import (
-    format_serializer_errors,
     clean_error_message,
+    format_serializer_errors,
     get_user_from_token,
 )
-from users.pagination import CustomPagination
-from users.permissions import AddressPermission
 
 
 class AddressViewSet(ModelViewSet):

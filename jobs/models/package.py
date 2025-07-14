@@ -1,6 +1,7 @@
 from django.db import models
+
+from jobs.enums import FIX_PACKAGE_TYPE_CHOICES, FixPackageType
 from users.models.timestamp import Timestamp
-from jobs.enums import FixPackageType, FIX_PACKAGE_TYPE_CHOICES
 
 
 class Package(Timestamp):

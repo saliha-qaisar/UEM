@@ -1,6 +1,7 @@
 from rest_framework import serializers
-from inventories.models import ItemAssignment
+
 from inventories.enums import ItemStatus
+from inventories.models import ItemAssignment
 from inventories.serializers.inventory_request_serializer import (
     InventoryRequestSerializer,
 )

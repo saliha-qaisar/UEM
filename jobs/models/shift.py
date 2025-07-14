@@ -1,13 +1,15 @@
-import re
 import calendar
-from datetime import date
-from datetime import time
-from django.db import models
+import re
+from datetime import date, time
+
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
-from users.models.timestamp import Timestamp
-from .calendar import Calendar
+from django.db import models
+
 from jobs.constants import day_mapping
+from users.models.timestamp import Timestamp
+
+from .calendar import Calendar
 
 
 class Shift(Timestamp):

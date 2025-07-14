@@ -1,13 +1,13 @@
 from datetime import date
+
+from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
 from django.forms import ValidationError
 
-
-from users.models.timestamp import Timestamp
-from users.models.assigned_leave import AssignedLeave
-from users.enums import AvailedLeavesStatus, AVAILED_LEAVES_STATUS_CHOICES
-from django.contrib.contenttypes.fields import GenericRelation
 from jobs.models import Media
+from users.enums import AVAILED_LEAVES_STATUS_CHOICES, AvailedLeavesStatus
+from users.models.assigned_leave import AssignedLeave
+from users.models.timestamp import Timestamp
 
 
 class AvailedLeave(Timestamp):

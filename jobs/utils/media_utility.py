@@ -1,5 +1,6 @@
-from jobs.models import Media
 from django.contrib.contenttypes.models import ContentType
+
+from jobs.models import Media
 
 
 def upload_media(object, media_urls, media_type, user):

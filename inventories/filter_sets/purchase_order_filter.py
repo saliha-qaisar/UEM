@@ -1,5 +1,6 @@
+from django.db.models import F, Max, Q, Sum
 from django_filters import rest_framework as filters
-from django.db.models import Max, Q, F, Sum
+
 from inventories.models import PurchaseOrder
 
 

@@ -1,14 +1,14 @@
 import json
 
+from django.contrib.contenttypes.models import ContentType
 from django.forms import Media, ValidationError
 from dotenv import load_dotenv
 from rest_framework import serializers
 
-from users.models import ServiceProvider
 from jobs.enums.media_type import MediaType
 from jobs.models import Media
+from users.models import ServiceProvider
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
-from django.contrib.contenttypes.models import ContentType
 
 load_dotenv(override=True)
 

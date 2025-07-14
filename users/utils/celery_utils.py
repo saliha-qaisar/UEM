@@ -1,9 +1,11 @@
-import os
-import pandas as pd
 import datetime
+import os
+
+import pandas as pd
 from celery import shared_task
-from users.models import Employee, Skill
 from django.core.exceptions import ValidationError
+
+from users.models import Employee, Skill
 
 
 @shared_task(queue="default", routing_key="task.process_csv_worker")

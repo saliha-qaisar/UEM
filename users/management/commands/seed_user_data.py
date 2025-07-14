@@ -1,16 +1,17 @@
-from django.core.management.base import BaseCommand
-from users.models.user import BaseUser
-from users.models.client import Client
-from users.models.employee import Employee
-from users.models.designation import Designation
-from users.models.skill import Skill
-from users.enums.gender_type import GENDER_TYPE_CHOICES
-from users.enums.employee_type import EmployeeType
-from phonenumber_field.phonenumber import PhoneNumber
-from users.models.address import Address
-from users.enums import DeliveryWorkerSkill
-
 import random
+
+from django.core.management.base import BaseCommand
+from phonenumber_field.phonenumber import PhoneNumber
+
+from users.enums import DeliveryWorkerSkill
+from users.enums.employee_type import EmployeeType
+from users.enums.gender_type import GENDER_TYPE_CHOICES
+from users.models.address import Address
+from users.models.client import Client
+from users.models.designation import Designation
+from users.models.employee import Employee
+from users.models.skill import Skill
+from users.models.user import BaseUser
 
 
 class Command(BaseCommand):

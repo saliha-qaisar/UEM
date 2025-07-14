@@ -1,15 +1,26 @@
 import calendar
+import logging
+import os
 from datetime import date, datetime, timedelta
+
+from celery import group, shared_task
 from dateutil.relativedelta import relativedelta
-
-from django.forms import ValidationError
-from jobs.models import Shift, Calendar
 from django.core.exceptions import ObjectDoesNotExist
+from django.db import transaction
 from django.db.models import Max
+from django.forms import ValidationError
+from django.utils.timezone import now
+from dotenv import load_dotenv
 
-from jobs.constants import day_mapping, MAX_SHIFTS_MONTH
+from jobs.constants import day_mapping
+from jobs.models import Calendar, Shift
 from jobs.utils.calendar_utility import get_num_weeks_sunday_start
-from celery import shared_task
+
+logger = logging.getLogger(__name__)
+
+load_dotenv(override=True)
+
+max_shift_month = int(os.getenv("MAX_SHIFTS_MONTH", 1))
 
 
 def check_overlap_shifts(shifts):
@@ -270,7 +281,8 @@ def get_end_date(effective_date, max_month):
     month += max_month
 
     if month > 12:
-        month = 12
+        month = 1
+        year += 1
 
     # If the original effective date is in November or December, the end date should be December 31
 
@@ -297,7 +309,9 @@ def add_shifts_for_effective_date(employee, effective_date, shifts_dict):
     try:
 
         effective_date = effective_date
-        last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
+        last_date = get_end_date(effective_date, max_shift_month)
+        print("effective_date", effective_date)
+        print("last_date", last_date)
 
         for given_date in daterange(effective_date, last_date):
 
@@ -331,7 +345,7 @@ def update_shifts_for_effective_date(employee, effective_date, shifts_dict):
     """
     try:
         effective_date = effective_date.date()
-        last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
+        last_date = get_end_date(effective_date, max_shift_month)
 
         for given_date in daterange(effective_date, last_date):
 
@@ -353,57 +367,73 @@ def update_shifts_for_effective_date(employee, effective_date, shifts_dict):
         raise ValidationError(f"Error updating shifts: {str(e)}")
 
 
-@shared_task
-def create_employee_shifts():
+@shared_task(bind=True, queue="nightly", routing_key="nightly.create_next_month_shifts")
+def create_next_month_shifts(self):
     """
-    Fetch all employees and create their shifts.
+    Main task triggered on 28th of each month to coordinate shift and calendar creation
     """
+    today = now().date()
+    current_year = today.year
+    current_month = today.month
+    batch_size = 200
+
+    if current_month == 12:
+        next_month = 1
+        next_year = current_year + 1
+    else:
+        next_month = current_month + 1
+        next_year = current_year
+
     from users.models import Employee
 
-    shift_calendar_ids = Shift.objects.values_list("calendar_id", flat=True).distinct()
-
-    if not shift_calendar_ids:
-        return "No shifts found in the database."
-
-    highest_calendar_ids = (
-        Calendar.objects.filter(id__in=shift_calendar_ids)
-        .values("employee")
-        .annotate(max_calendar_id=Max("id"))
+    all_employees = list(
+        Employee.objects.filter(is_active=True, shifts__isnull=False).values(
+            "id", "shifts"
+        )
     )
 
-    if not highest_calendar_ids:
-        return "No matching calendar records found."
+    batches = [
+        all_employees[i : i + batch_size]
+        for i in range(0, len(all_employees), batch_size)
+    ]
 
-    result = Calendar.objects.filter(
-        id__in=[item["max_calendar_id"] for item in highest_calendar_ids]
-    ).values("employee", "id", "year", "month")
+    task_group = group(
+        process_employee_batch.s(batch, next_year, next_month) for batch in batches
+    )
+    return task_group.apply_async(queue="default")
 
-    if not result:
-        return "No valid calendar records found for employees."
 
-    current_year = datetime.now().year
-    current_month = datetime.now().month
-    current_date = datetime.now().date()
-    next_month_first_day = current_date.replace(day=1) + relativedelta(months=1)
+@shared_task(bind=True, queue="nightly", routing_key="nightly.process_employee_batch")
+def process_employee_batch(self, employees_batch, year, month):
+    """Process a batch of employees"""
+    try:
+        from users.models import Employee
 
-    for record in result:
-        if record["year"] <= current_year and record["month"] <= current_month:
+        success_count = 0
+        print("employees_batch", now().date())
+
+        for emp_data in employees_batch:
             try:
-                employee = Employee.objects.get(id=record["employee"])
+                employee = Employee.objects.get(id=emp_data["id"])
+                shifts_con = convert_shifts_to_24_hour_format(emp_data["shifts"])
 
-                if not employee.is_active:
-                    continue
-
-                if not hasattr(employee, "shifts") or not employee.shifts:
-                    continue
-
-                shifts_con = convert_shifts_to_24_hour_format(
-                    shifts_dict=employee.shifts
-                )
                 add_shifts_for_effective_date(
-                    employee, next_month_first_day, shifts_con
+                    employee=employee,
+                    effective_date=now().date(),
+                    shifts_dict=shifts_con,
                 )
-            except Employee.DoesNotExist:
+                success_count += 1
+            except Exception as e:
+                logger.error(
+                    f"Failed processing employee {emp_data.get('id')}: {str(e)}"
+                )
                 continue
 
-    return f"Employee shifts added successfully!"
+        return {
+            "total": len(employees_batch),
+            "success": success_count,
+            "failed": len(employees_batch) - success_count,
+        }
+    except Exception as e:
+        logger.error(f"Batch processing failed: {str(e)}")
+        raise self.retry(exc=e, countdown=60)

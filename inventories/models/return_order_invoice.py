@@ -1,8 +1,9 @@
-from django.db import models
 from django.core.validators import MinValueValidator
-from users.models.timestamp import Timestamp
+from django.db import models
+
 from inventories.enums import PAYMENT_STATUS_CHOICES
 from inventories.models.return_order import ReturnOrder
+from users.models.timestamp import Timestamp
 
 
 class ReturnOrderInvoice(Timestamp):

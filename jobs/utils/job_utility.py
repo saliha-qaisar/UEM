@@ -1,49 +1,42 @@
 import json
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
-from django.utils.timezone import now
-from django.db.models import Prefetch, Count, Q
 from django.contrib.contenttypes.models import ContentType
-
+from django.db.models import Count, Prefetch, Q
+from django.utils.timezone import now
 from rest_framework.exceptions import ValidationError
-
-from jobs.enums import (
-    JobStatus,
-    JobType,
-    JobResponse,
-    EmployeeJobStatus,
-    CancellationReason,
-    MediaType,
-)
-from jobs.constants import (
-    CLIENT_VALID_STATUSES,
-)
-
-from jobs.models import Job, JobEmployee, Category, SegregationType, Media
-
-
-from notifications.utils import (
-    send_silent_notification_to_user,
-    push_notification_to_user,
-    push_real_time_notification_to_user,
-)
-from jobs.utils.media_utility import upload_media
-from notifications.utils.push_notification_utils import (
-    push_notification_to_coordinators,
-)
-from users.utils.user_utility import get_user_by_id, get_user_from_token
-from users.enums import EmployeePaymentType, UserTypes
 
 from inventories.enums.inventory_request_status import InventoryRequestStatus
 from inventories.utils import (
     check_item_instance_assigned_to_worker_and_job,
-    get_used_inventory_of_job,
-    get_item_instance_assigned_to_worker_and_job,
     get_assigned_inventory_of_job,
+    get_inventory_price_against_a_job,
+    get_item_instance_assigned_to_worker_and_job,
     get_pending_assignment_inventory_of_job,
     get_pending_payment_inventory_of_job,
-    get_inventory_price_against_a_job,
+    get_used_inventory_of_job,
 )
+from jobs.constants import CLIENT_VALID_STATUSES
+from jobs.enums import (
+    CancellationReason,
+    EmployeeJobStatus,
+    JobResponse,
+    JobStatus,
+    JobType,
+    MediaType,
+)
+from jobs.models import Category, Job, JobEmployee, Media, SegregationType
+from jobs.utils.media_utility import upload_media
+from notifications.utils import (
+    push_notification_to_user,
+    push_real_time_notification_to_user,
+    send_silent_notification_to_user,
+)
+from notifications.utils.push_notification_utils import (
+    push_notification_to_coordinators,
+)
+from users.enums import EmployeePaymentType, UserTypes
+from users.utils.user_utility import get_user_by_id, get_user_from_token
 
 
 def get_jobs_by_type(job_sub_category_type_id, active=True):
@@ -242,10 +235,11 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         job.segregation_type.is_active if job.segregation_type else False
     )
 
-    from users.models.service_provider import ServiceProvider
-    from jobs.models.media import Media
     from django.contrib.contenttypes.models import ContentType
+
     from jobs.enums import MediaType
+    from jobs.models.media import Media
+    from users.models.service_provider import ServiceProvider
 
     inventory_prices = get_inventory_price_against_a_job(job)
 
@@ -559,11 +553,11 @@ def assign_employees_to_job(
     no_of_hours,
     no_of_employees,
 ):
-    from jobs.utils import get_slots_within_range, get_slots_within_range_for_buffer
     from jobs.tasks.worker_assignment_task import (
         append_or_add_employee,
         update_or_remove_employee,
     )
+    from jobs.utils import get_slots_within_range, get_slots_within_range_for_buffer
 
     slots = get_slots_within_range(segregation_type_id, scheduled_time, no_of_hours)
 
@@ -854,8 +848,8 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
         Exception: If an item instance is not assigned to the user.
     """
     used_inventory = request.data.get("used_inventory")
+    from inventories.enums import ItemAssignmentStatus, ItemStatus
     from inventories.models import ItemAssignment, ItemInstance
-    from inventories.enums import ItemStatus, ItemAssignmentStatus
 
     if used_inventory:
 

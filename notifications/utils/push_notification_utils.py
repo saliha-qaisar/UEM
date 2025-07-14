@@ -1,5 +1,6 @@
-from users.enums import UserStatus
 from notifications.models import Notification
+from users.enums import UserStatus
+
 from .silent_notification_utils import send_silent_notification_to_user
 
 

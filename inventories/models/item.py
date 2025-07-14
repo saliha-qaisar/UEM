@@ -1,10 +1,11 @@
-from django.db import models
-from users.models.timestamp import Timestamp
-from users.models.skill import Skill
-from inventories.models.item_category import ItemCategory
-from inventories.enums import MEASUREMENT_UNIT_CHOICES, ITEM_TYPE_CHOICES, ItemType
 from django.core.validators import MinValueValidator
+from django.db import models
+
+from inventories.enums import ITEM_TYPE_CHOICES, MEASUREMENT_UNIT_CHOICES, ItemType
+from inventories.models.item_category import ItemCategory
 from inventories.validators import validate_image_format
+from users.models.skill import Skill
+from users.models.timestamp import Timestamp
 
 
 class Item(Timestamp):

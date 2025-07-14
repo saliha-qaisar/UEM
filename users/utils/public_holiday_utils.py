@@ -1,8 +1,9 @@
 from datetime import date
-from users.enums.leaves_types_status import LeavesTypesStatus
-from users.models.holiday import Holiday
 
 from django.db.models import Q
+
+from users.enums.leaves_types_status import LeavesTypesStatus
+from users.models.holiday import Holiday
 
 
 def check_holiday(selected_date):

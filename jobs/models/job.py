@@ -1,21 +1,22 @@
+from django.contrib.contenttypes.fields import GenericRelation
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.timezone import now
-from django.core.exceptions import ValidationError
 
 from jobs.enums import (
+    EMPLOYEE_JOB_STATUS_CHOICES,
     JOB_OCCURRENCE_TYPE_CHOICES,
     JOB_STATUS_CHOICES,
+    MEDIA_TYPE_CHOICES,
+    EmployeeJobStatus,
     JobOccurrenceType,
     JobType,
-    EmployeeJobStatus,
-    EMPLOYEE_JOB_STATUS_CHOICES,
     MediaType,
-    MEDIA_TYPE_CHOICES,
 )
 from users.models.timestamp import Timestamp
+
 from .media import Media
-from django.contrib.contenttypes.fields import GenericRelation
 
 
 class JobEmployee(models.Model):

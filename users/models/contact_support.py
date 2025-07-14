@@ -1,6 +1,7 @@
 from django.db import models
-from users.models import Timestamp
 from phonenumber_field.modelfields import PhoneNumberField
+
+from users.models import Timestamp
 
 
 class ContactSupport(Timestamp):

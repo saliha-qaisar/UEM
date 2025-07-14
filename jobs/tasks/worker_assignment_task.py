@@ -1,35 +1,33 @@
 import os
 from collections import defaultdict
 from datetime import datetime, timedelta
-from geopy.distance import geodesic
+
 from celery import shared_task
-
-from django.db.models import Prefetch
+from celery.utils.log import get_task_logger
 from django.db import transaction
+from django.db.models import Prefetch
+from dotenv import load_dotenv
+from geopy.distance import geodesic
 
+from jobs.enums import JobStatus, JobType
 from jobs.models import SlotEmployee
 from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
-    get_slots_within_range,
-    get_selected_slots_with_employees,
-    get_slots_within_range_for_buffer,
     get_segregation_type_or_404,
+    get_selected_slots_with_employees,
+    get_slots_within_range,
+    get_slots_within_range_for_buffer,
 )
-from jobs.enums import JobType, JobStatus
-
 from notifications.models import Notification
-
+from notifications.utils import (
+    push_notification_to_coordinators,
+    push_notification_to_user,
+    push_real_time_notification_to_user,
+    send_silent_notification_to_user,
+)
+from users.enums import DeliveryWorkerSkill
 from users.models import Employee
 from users.models.address import Address
-from users.enums import DeliveryWorkerSkill
-from celery.utils.log import get_task_logger
-from notifications.utils import (
-    send_silent_notification_to_user,
-    push_notification_to_user,
-    push_notification_to_coordinators,
-    push_real_time_notification_to_user,
-)
-from dotenv import load_dotenv
 
 load_dotenv(override=True)
 RADIUS = int(os.getenv("LOCATION_RADIUS_BOUNDARY", 25))

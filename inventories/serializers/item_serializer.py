@@ -1,10 +1,11 @@
 from rest_framework import serializers
+
 from inventories.models import Item
-from users.serializers import SkillSerializer
-from users.models import Skill
-from inventories.utils import parse_skill_set
 from inventories.serializers.batch_serializer import BatchSerializer
 from inventories.serializers.item_category_serializer import ItemCategorySerializer
+from inventories.utils import parse_skill_set
+from users.models import Skill
+from users.serializers import SkillSerializer
 
 
 class ItemSerializer(serializers.ModelSerializer):

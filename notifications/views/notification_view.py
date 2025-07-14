@@ -1,20 +1,18 @@
 import json
+
 from rest_framework import status
-from rest_framework.viewsets import ModelViewSet
-from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.viewsets import ModelViewSet
 
+from jobs.utils import validate_request_keys
 from notifications.models import Notification
 from notifications.serializers import NotificationSerializer
-
-
-from users.utils.serializers_utility import clean_error_message
+from notifications.utils import send_silent_notification_to_user
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.pagination import CustomPagination
-from jobs.utils import validate_request_keys
-
-from notifications.utils import send_silent_notification_to_user
+from users.utils.serializers_utility import clean_error_message
 
 
 class NotificationView(ModelViewSet):

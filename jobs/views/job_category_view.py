@@ -1,14 +1,13 @@
-from rest_framework.viewsets import ModelViewSet
-from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.viewsets import ModelViewSet
 
+from jobs.enums import JobActions
 from jobs.models import JobCategory
 from jobs.serializers import JobCategorySerializer
-
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.permissions import IsAdminOrSuperAdmin
-from jobs.enums import JobActions
 
 
 class JobCategoryViewSet(ModelViewSet):

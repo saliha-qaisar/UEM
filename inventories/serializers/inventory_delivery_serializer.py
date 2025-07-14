@@ -1,12 +1,12 @@
 from rest_framework import serializers
+
+from inventories.models import InventoryDelivery, ItemAssignment
 from inventories.serializers.inventory_request_serializer import (
     InventoryRequestSerializer,
 )
-from inventories.models import InventoryDelivery, ItemAssignment
-
 from inventories.serializers.item_assignment_serializer import ItemAssignmentSerializer
-from users.serializers import EmployeeBasicSerializer
 from jobs.serializers.job_serializer import JobBasicSerializer
+from users.serializers import EmployeeBasicSerializer
 
 
 class InventoryDeliverySerializer(serializers.ModelSerializer):

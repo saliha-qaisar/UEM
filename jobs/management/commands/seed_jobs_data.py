@@ -1,21 +1,25 @@
 import calendar
 import random
-from datetime import date, datetime, timedelta, time
+from datetime import date, datetime, time, timedelta
+
 from django.core.management.base import BaseCommand
 from django.forms import ValidationError
+from django.utils.timezone import now
+
+from jobs.constants import day_mapping, month_mapping
 from jobs.enums import CategoryTypes
 from jobs.models import (
-    JobCategory,
-    JobSubcategory,
-    Calendar,
-    Shift,
-    Slot,
+    AllowedParentType,
     Booking,
-    Job,
+    Calendar,
     Category,
     CategoryType,
-    AllowedParentType,
     CategoryUnitPrice,
+    Job,
+    JobCategory,
+    JobSubcategory,
+    Shift,
+    Slot,
 )
 from jobs.utils.slot_utility import (
     check_slots_availability,
@@ -23,9 +27,7 @@ from jobs.utils.slot_utility import (
     create_slots_for_one_day,
     delete_previous_slots,
 )
-from users.models import Employee, Client
-from django.utils.timezone import now
-from jobs.constants import day_mapping, month_mapping
+from users.models import Client, Employee
 
 
 def get_valid_days(year, month, week):

@@ -1,18 +1,19 @@
 from datetime import date, datetime, timezone
-from rest_framework.viewsets import ModelViewSet
-from rest_framework.response import Response
-from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.viewsets import ModelViewSet
 
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.models import Employee
+from jobs.constants import day_mapping
 from jobs.enums import ShiftResponse
-from jobs.models import Shift, Calendar
+from jobs.models import Calendar, Shift
 from jobs.serializers import ShiftSerializer
 from jobs.utils import get_shift_for_employee_on_date, map_date_to_week
-from jobs.constants import day_mapping
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.models import Employee
 
 
 class ShiftViewSet(ModelViewSet):

@@ -1,12 +1,14 @@
+import json
 from datetime import datetime
+
 import django_filters
-from django_filters import rest_framework as filters
 from django.db.models import Q
+from django_filters import rest_framework as filters
 from rest_framework.filters import BaseFilterBackend
+
 from jobs.constants import EMPLOYEE_POST_JOB_STATUSES, EMPLOYEE_PRE_JOB_STATUSES
 from jobs.enums import EmployeeJobStatus
 from jobs.models import Job, JobEmployee
-import json
 
 
 class JobFilter(django_filters.FilterSet):

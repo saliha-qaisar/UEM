@@ -1,15 +1,14 @@
-from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.models import AnonymousUser
-from rest_framework.serializers import ModelSerializer
+from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
+from rest_framework.serializers import ModelSerializer
 
+from jobs.enums import CategoryTypes
+from jobs.models import Category
 from jobs.models.segregation_type import SegregationType
 from jobs.serializers import CategoryTypeSerializer
-from jobs.models import Category
 from jobs.serializers.seggregationn_type_serializer import SegregationTypeSerializer
-from jobs.enums import CategoryTypes
 from jobs.utils import get_jobs_against_category, get_jobs_against_sub_category
-
 from users.enums import UserTypes
 
 

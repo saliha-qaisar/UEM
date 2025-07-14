@@ -1,5 +1,5 @@
-from rest_framework import serializers
 from fcm_django.models import FCMDevice
+from rest_framework import serializers
 
 
 class FCMDeviceSerializer(serializers.ModelSerializer):

@@ -1,17 +1,17 @@
-from django_filters import rest_framework as filters
 from django.db.models import (
-    Max,
-    Q,
-    F,
-    Sum,
-    ExpressionWrapper,
     DecimalField,
-    Subquery,
+    ExpressionWrapper,
+    F,
+    Max,
     OuterRef,
+    Q,
+    Subquery,
+    Sum,
 )
-from inventories.models import Item
 from django.db.models.functions import Coalesce
+from django_filters import rest_framework as filters
 
+from inventories.models import Item
 from inventories.models.batch import Batch
 
 

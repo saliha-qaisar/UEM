@@ -5,13 +5,9 @@ from dotenv import load_dotenv
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from users.enums import UserResponse, UserTypes
-from users.utils import (
-    authenticate_and_generate_token,
-    activate_user,
-    get_user_or_404,
-)
 
+from users.enums import UserResponse, UserTypes
+from users.utils import activate_user, authenticate_and_generate_token, get_user_or_404
 
 load_dotenv()
 

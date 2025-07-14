@@ -1,10 +1,11 @@
-from datetime import datetime, time
 import json
+from datetime import datetime, time
+
+from django.db.models import F, Max, Q, Sum
 from django_filters import rest_framework as filters
-from django.db.models import Max, Q, F, Sum
-from inventories.models import InventoryReturnRequest
 from rest_framework.filters import BaseFilterBackend
-from django.db.models import Q
+
+from inventories.models import InventoryReturnRequest
 
 
 class InventoryReturnRequestFilter(filters.FilterSet):

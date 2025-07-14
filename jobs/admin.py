@@ -1,25 +1,26 @@
 from django.contrib import admin
+
 from .models import (
-    Shift,
-    Calendar,
-    Slot,
-    SlotEmployee,
-    Job,
-    Booking,
-    PackageJob,
-    PackageJobHistory,
-    Package,
-    Plan,
-    Subscription,
-    Discount,
-    Attachment,
-    CategoryType,
     AllowedParentType,
-    CategoryUnitPrice,
+    Attachment,
+    Booking,
+    Calendar,
     Category,
-    SegregationType,
+    CategoryType,
+    CategoryUnitPrice,
+    Discount,
+    Job,
     JobEmployee,
     Media,
+    Package,
+    PackageJob,
+    PackageJobHistory,
+    Plan,
+    SegregationType,
+    Shift,
+    Slot,
+    SlotEmployee,
+    Subscription,
 )
 
 
@@ -97,7 +98,36 @@ class ShiftAdmin(admin.ModelAdmin):
     )
 
 
-admin.site.register(Calendar)
+@admin.register(Calendar)
+class CalendarAdmin(admin.ModelAdmin):
+    list_display = (
+        "employee__first_name",
+        "year",
+        "month",
+        "week",
+    )
+    search_fields = (
+        "employee__first_name",
+        "year",
+        "month",
+        "week",
+    )
+    list_filter = (
+        "employee__first_name",
+        "year",
+        "month",
+        "week",
+    )
+    ordering = ("year", "month", "week")
+
+    def employee_first_name(self, obj):
+        return obj.employee.first_name
+
+    employee_first_name.admin_order_field = "employee__first_name"
+    employee_first_name.short_description = "Employee First Name"
+
+
+# admin.site.register(Calendar)
 # admin.site.register(Shift)
 # admin.site.register(Slot)
 # admin.site.register(SlotEmployee)

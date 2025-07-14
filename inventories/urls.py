@@ -1,24 +1,25 @@
-from django.urls import path, include
+from django.urls import include, path
 from rest_framework.routers import DefaultRouter
+
 from inventories.views import (
-    ItemViewSet,
-    PurchaseOrderViewSet,
-    OrderLineItemViewSet,
-    ProcurementViewSet,
+    BatchViewSet,
+    InventoryDeliveryViewSet,
+    InventoryDisputeViewSet,
+    InventoryInvoiceViewSet,
+    InventoryPaymentViewSet,
+    InventoryRequestViewSet,
+    InventoryReturnRequestViewSet,
     InventoryViewSet,
     ItemAssignmentViewSet,
-    InventoryInvoiceViewSet,
-    InventoryDisputeViewSet,
-    InventoryPaymentViewSet,
     ItemCategoryViewSet,
+    ItemViewSet,
+    OrderLineItemViewSet,
+    ProcurementViewSet,
+    PurchaseOrderViewSet,
     ReturnLineItemViewSet,
     ReturnOrderInvoiceViewSet,
-    ReturnOrderViewSet,
     ReturnOrderPaymentViewSet,
-    BatchViewSet,
-    InventoryRequestViewSet,
-    InventoryDeliveryViewSet,
-    InventoryReturnRequestViewSet,
+    ReturnOrderViewSet,
 )
 
 router = DefaultRouter()

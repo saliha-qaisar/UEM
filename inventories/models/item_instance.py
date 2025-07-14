@@ -1,8 +1,10 @@
 import uuid
+
 from django.db import models
-from users.models.timestamp import Timestamp
-from inventories.models.batch import Batch
+
 from inventories.enums import ITEM_STATUS_CHOICES, ItemStatus
+from inventories.models.batch import Batch
+from users.models.timestamp import Timestamp
 
 
 class ItemInstance(Timestamp):

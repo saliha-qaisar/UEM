@@ -1,1 +1,1 @@
-from .job_filterset import JobFilter, EmployeeJobFilter, ServiceProviderSearchFilter
+from .job_filterset import EmployeeJobFilter, JobFilter, ServiceProviderSearchFilter

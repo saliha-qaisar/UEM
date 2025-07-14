@@ -1,17 +1,17 @@
-from django.db import models
 from django.core.validators import MinValueValidator
+from django.db import models
 from rest_framework.exceptions import ValidationError
 
-from users.models.timestamp import Timestamp
-from jobs.models import Package
 from jobs.enums import (
-    SUBSCRIPTION_PLAN_TYPE_CHOICES,
-    SubscriptionPlanType,
-    SUBSCRIPTION_PAYMENT_METHOD_CHOICES,
-    SubscriptionPaymentMethod,
-    RecurrencePattern,
     RECURRENCE_PATTERN_CHOICES,
+    SUBSCRIPTION_PAYMENT_METHOD_CHOICES,
+    SUBSCRIPTION_PLAN_TYPE_CHOICES,
+    RecurrencePattern,
+    SubscriptionPaymentMethod,
+    SubscriptionPlanType,
 )
+from jobs.models import Package
+from users.models.timestamp import Timestamp
 
 
 class Plan(Timestamp):

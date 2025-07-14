@@ -18,8 +18,8 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from jobs.enums.employee_job_status import EmployeeJobStatus
 from jobs.enums import JobStatus, MediaType
+from jobs.enums.employee_job_status import EmployeeJobStatus
 from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,

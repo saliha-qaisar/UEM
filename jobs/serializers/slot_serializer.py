@@ -1,6 +1,6 @@
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
-from jobs.models import Slot, SlotEmployee
 
+from jobs.models import Slot, SlotEmployee
 from users.serializers import EmployeeSerializer
 
 

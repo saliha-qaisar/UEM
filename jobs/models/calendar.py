@@ -1,10 +1,12 @@
-from django.db import models
-from django.core.validators import MinValueValidator, MaxValueValidator
-from django.forms import ValidationError
-from users.models.timestamp import Timestamp
-from django.utils.timezone import now
 import calendar
+
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+from django.forms import ValidationError
+from django.utils.timezone import now
+
 from jobs.constants import month_mapping
+from users.models.timestamp import Timestamp
 
 
 class Calendar(Timestamp):
