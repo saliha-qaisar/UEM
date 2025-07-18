@@ -15,7 +15,9 @@ from users.views import (
     AvailedLeaveViewSet,
     AddressViewSet,
     ContactSupportViewSet,
+    TapWebhookView,
 )
+
 
 router = DefaultRouter()
 router.register("client", ClientViewSet, basename="client")
@@ -32,6 +34,7 @@ router.register("assigned-leaves", AssignedLeaveViewSet, basename="assignedleave
 router.register("avail-leaves", AvailedLeaveViewSet, basename="availleaves")
 router.register("address", AddressViewSet, basename="address")
 router.register("contact-support", ContactSupportViewSet, basename="contactsupport")
+router.register("tap", TapWebhookView, basename="tapwebhook")
 
 urlpatterns = [
     path("", include(router.urls)),

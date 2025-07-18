@@ -16,5 +16,7 @@ from .category_type import CategoryType, AllowedParentType
 from .segregation_type import SegregationType
 from .category import Category
 from .category_unit_price import CategoryUnitPrice
-from .job_assignnment_request import JobAssignmentRequest
+from .jobs_adds_on import JobAddsOnRequest
 from .media import Media
+from .invoice import Invoice
+from .payment import Payment
