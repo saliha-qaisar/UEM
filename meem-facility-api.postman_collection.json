@@ -6840,6 +6840,431 @@
 			]
 		},
 		{
+			"name": "Invoices",
+			"item": [
+				{
+					"name": "Get All Invoices of Jobs",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwiZXhwIjoxNzcyMjY3MjYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzEyIn0.Snci7XMyLx8UuZ9AFZAwI7PAL74-077NKW5SXtRcD2M",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "attachments[1][upload_by]",
+									"value": "4",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "schedule_medium",
+									"value": "One Time",
+									"type": "text"
+								},
+								{
+									"key": "additional_notes",
+									"value": "Need Urgently",
+									"type": "text"
+								},
+								{
+									"key": "client",
+									"value": "3",
+									"type": "text"
+								},
+								{
+									"key": "employees",
+									"value": "[3]",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "segregation_type",
+									"value": "35",
+									"type": "text"
+								},
+								{
+									"key": "scheduled_time",
+									"value": "1752264000000",
+									"type": "text"
+								},
+								{
+									"key": "address",
+									"value": "AL QURESHI,SAUDI ARABIA",
+									"type": "text"
+								},
+								{
+									"key": "latitude",
+									"value": "24.700776195383924",
+									"type": "text"
+								},
+								{
+									"key": "longitude",
+									"value": "46.72134518623352",
+									"type": "text"
+								},
+								{
+									"key": "no_of_hours",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "no_of_employees",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "detailed_address",
+									"value": "jdkhkjdjjduhk njfcukjwfu",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/invoice/"
+					},
+					"response": []
+				},
+				{
+					"name": "Pay Invoices",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwiZXhwIjoxNzcyMjY3MjYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzEyIn0.Snci7XMyLx8UuZ9AFZAwI7PAL74-077NKW5SXtRcD2M",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "attachments[1][upload_by]",
+									"value": "4",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "schedule_medium",
+									"value": "One Time",
+									"type": "text"
+								},
+								{
+									"key": "additional_notes",
+									"value": "Need Urgently",
+									"type": "text"
+								},
+								{
+									"key": "client",
+									"value": "3",
+									"type": "text"
+								},
+								{
+									"key": "employees",
+									"value": "[3]",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "segregation_type",
+									"value": "35",
+									"type": "text"
+								},
+								{
+									"key": "scheduled_time",
+									"value": "1752264000000",
+									"type": "text"
+								},
+								{
+									"key": "address",
+									"value": "AL QURESHI,SAUDI ARABIA",
+									"type": "text"
+								},
+								{
+									"key": "latitude",
+									"value": "24.700776195383924",
+									"type": "text"
+								},
+								{
+									"key": "longitude",
+									"value": "46.72134518623352",
+									"type": "text"
+								},
+								{
+									"key": "no_of_hours",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "no_of_employees",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "detailed_address",
+									"value": "jdkhkjdjjduhk njfcukjwfu",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/invoice/2/pay-invoice/"
+					},
+					"response": []
+				},
+				{
+					"name": "Verify Invoice",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwiZXhwIjoxNzcyMjY3MjYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzEyIn0.Snci7XMyLx8UuZ9AFZAwI7PAL74-077NKW5SXtRcD2M",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "attachments[1][upload_by]",
+									"value": "4",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "schedule_medium",
+									"value": "One Time",
+									"type": "text"
+								},
+								{
+									"key": "additional_notes",
+									"value": "Need Urgently",
+									"type": "text"
+								},
+								{
+									"key": "client",
+									"value": "3",
+									"type": "text"
+								},
+								{
+									"key": "employees",
+									"value": "[3]",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "segregation_type",
+									"value": "35",
+									"type": "text"
+								},
+								{
+									"key": "scheduled_time",
+									"value": "1752264000000",
+									"type": "text"
+								},
+								{
+									"key": "address",
+									"value": "AL QURESHI,SAUDI ARABIA",
+									"type": "text"
+								},
+								{
+									"key": "latitude",
+									"value": "24.700776195383924",
+									"type": "text"
+								},
+								{
+									"key": "longitude",
+									"value": "46.72134518623352",
+									"type": "text"
+								},
+								{
+									"key": "no_of_hours",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "no_of_employees",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "detailed_address",
+									"value": "jdkhkjdjjduhk njfcukjwfu",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/invoice/verify-payment/?tap_id=chg_TS01A1220251655Dp692107407",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"invoice",
+								"verify-payment",
+								""
+							],
+							"query": [
+								{
+									"key": "tap_id",
+									"value": "chg_TS01A1220251655Dp692107407"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
 			"name": "Add FMC Token against the User",
 			"request": {
 				"method": "POST",
@@ -6864,7 +7289,7 @@
 							"type": "text"
 						},
 						{
-							"key": "registration_token",
+							"key": "registration_id",
 							"value": "fUXIlF_oTwOnl49cPyXAg2:APA91bEtDphc_K_psnp395xY_MnPFA58RH88gIreibX0bruHYHTekODJ2A0KAL2FmIZr49VQ_53vkucLjCAnEAEsxoLDyVLCBXoupwdTUr_3ZUaiTczxdeQ",
 							"type": "text"
 						},
@@ -6875,7 +7300,33 @@
 						}
 					]
 				},
-				"url": "{{base_user}}/api/notifications/fcmregistration/"
+				"url": {
+					"raw": "{{base_user}}/api/notifications/fcmregistration/",
+					"host": [
+						"{{base_user}}"
+					],
+					"path": [
+						"api",
+						"notifications",
+						"fcmregistration",
+						""
+					],
+					"query": [
+						{
+							"key": "skills",
+							"value": "cle",
+							"disabled": true
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "New Request",
+			"request": {
+				"method": "GET",
+				"header": []
 			},
 			"response": []
 		}
