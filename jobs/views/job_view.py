@@ -283,6 +283,28 @@ class JobViewSet(ModelViewSet):
                         job = serializer.save()
                         user = get_user_from_token(request)
 
+                        booking_data = {
+                            "job": job.id,
+                            "scheduled_time": scheduled_time.time(),
+                            "start_time": scheduled_time.time(),
+                            "date": scheduled_time.date(),
+                        }
+                        booking_serializer = BookingSerializer(data=booking_data)
+
+                        if booking_serializer.is_valid():
+                            booking_serializer.save()
+                        tax = (job.price * TAX_PERCENTAGE) / 100
+                        total_amount = job.price + tax
+                        invoice = {
+                            "job": job.id,
+                            "service_price": job.price,
+                            "total_amount": total_amount,
+                        }
+                        invoice_serializer = InvoiceSerializer(data=invoice)
+
+                        if invoice_serializer.is_valid():
+                            invoice_serializer.save()
+
                         if len(client_attachment_media) > 1:
                             upload_media(
                                 job,
@@ -290,30 +312,6 @@ class JobViewSet(ModelViewSet):
                                 MediaType.CLIENT_ATTACHMENT.value,
                                 user,
                             )
-                            tax = (job.price * TAX_PERCENTAGE) / 100
-                            total_amount = job.price + tax
-                            invoice = {
-                                "job": job.id,
-                                "total_amount": total_amount,
-                            }
-                            invoice_serializer = InvoiceSerializer(data=invoice)
-
-                            if invoice_serializer.is_valid():
-                                invoice_serializer.save()
-                                job.invoice = invoice_serializer.data
-                                job.save(update_fields=["invoice"])
-                            # booking_data = {
-                            #     "job": job.id,
-                            #     "scheduled_time": scheduled_time.time(),
-                            #     "start_time": scheduled_time.time(),
-                            #     "date": scheduled_time.date(),
-                            # }
-                            # booking_serializer = BookingSerializer(data=booking_data)
-
-                            # if booking_serializer.is_valid():
-                            #     job.status = JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value
-                            #     job.save(update_fields=["status"])
-                            #     booking_serializer.save()
 
                             #     if data.get("prev_job", None):
                             #         assign_employees_to_job(

@@ -10,6 +10,7 @@ from jobs.enums import (
 from django.core.exceptions import ValidationError
 from users.models.timestamp import Timestamp
 from django.utils.timezone import now, timedelta
+from django.core.validators import MinValueValidator
 
 
 class Invoice(Timestamp):
@@ -22,15 +23,22 @@ class Invoice(Timestamp):
         related_name="add_on_invoice",
     )
     invoice_date = models.DateField(default=now)
-    total_amount = models.FloatField()  # Total amount for the add-on
+
     status = models.CharField(
         max_length=30,
         choices=INVOICE_STATUS_CHOICES,
         default=InvoiceStatus.PENDING.value,
     )
+    service_price = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
+    tax_percentage = models.FloatField(
+        default=15.0, validators=[MinValueValidator(0.0)]
+    )
+    total_amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
     invoice_type = models.CharField(
         max_length=30, choices=INVOICE_TYPE_CHOICES, default=InvoiceType.SERVICE.value
     )
+    payment_url = models.URLField(null=True, blank=True)
+    expiry_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"Invoice for Job {self.job.id} (Add-on) - {self.status}"
@@ -58,15 +66,26 @@ class Invoice(Timestamp):
         expiry_time = self.created_at + timedelta(minutes=expiry_minutes)
         return now() > expiry_time
 
+    def is_paid(self):
+        self.status == InvoiceStatus.PAID.value
+        return self.status == InvoiceStatus.PAID.value
+
+    def is_valid_to_pay(self):
+        return self.status in [InvoiceStatus.PENDING.value, InvoiceStatus.FAILED.value]
+
     def mark_as_paid(self):
-        """Mark the invoice as paid and update status if not already paid or expired"""
+        """Mark the invoice as paid and update status if not already paid or expire"""
         if self.status == InvoiceStatus.PAID.value:
             raise ValidationError("Invoice is already marked as paid.")
 
-        if self.is_expired():
-            raise ValidationError("Cannot pay for an expired invoice.")
-
         self.status = InvoiceStatus.PAID.value
+        self.save()
+
+    def mark_as_failed(self):
+        """Mark the invoice as paid and update status if not already paid or expired"""
+        if self.status != InvoiceStatus.PENDING.value:
+            raise ValidationError("Invoice is already marked as Paid/Failed.")
+        self.status = InvoiceStatus.FAILED.value
         self.save()
 
     def set_expiry(self):
@@ -78,8 +97,6 @@ class Invoice(Timestamp):
             self.expiry_at = now() + timedelta(minutes=10)
         else:
             self.expiry_at = now() + timedelta(minutes=40)
-
-        self.save()
 
     def save(self, *args, **kwargs):
         """Override save to handle expiry calculation"""

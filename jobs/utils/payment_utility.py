@@ -1,18 +1,19 @@
 import requests
 import os
-import phonenumbers
 
 
 tap_pay_url = os.getenv("TAP_PAY_API_URL")
-tap_pay_secret_key = os.getenv("TAP_PAY_SECRET_KEY")
+tap_pay_api_key = os.getenv("TAP_PAY_API_KEY")
 frontend_url = os.getenv("FRONTEND_URL")
 backend_url = os.getenv("BACKEND_URL")
 
 
 def initiate_payment(invoice):
     phone_number = invoice.job.client.phone_number
+    expiry_time = (
+        40 if invoice.invoice_type and invoice.invoice_type == "Service" else 10
+    )
 
-    parsed_number = phonenumbers.parse(phone_number)
     data = {
         "amount": invoice.total_amount,
         "currency": "SAR",
@@ -21,12 +22,16 @@ def initiate_payment(invoice):
             "last_name": invoice.job.client.last_name,
             "email": invoice.job.client.last_name,
             "phone": {
-                "country_code": parsed_number.country_code,
-                "number": parsed_number.national_number,
+                "country_code": phone_number.country_code,
+                "number": phone_number.national_number,
             },
         },
+        "transaction": {"expiry": {"period": expiry_time, "type": "MINUTE"}},
         "source": {"id": "src_all"},
-        "redirect": {"url": "{{frontend_url}}/payment/callback}"},
+        "redirect": {
+            "status": "SUCCESS",
+            "url": f"{frontend_url}",
+        },
         "post": {"url": f"{backend_url}/api/users/tap/webhook/"},
         "metadata": {
             "order_id": str(invoice.job.id),
@@ -36,15 +41,27 @@ def initiate_payment(invoice):
     }
 
     headers = {
-        "Authorization": f"Bearer {tap_pay_secret_key}",
+        "Authorization": f"Bearer {tap_pay_api_key}",
         "Content-Type": "application/json",
     }
+
     response = requests.post(tap_pay_url, json=data, headers=headers)
     if response.status_code == 200:
-        payment_url = response.json().get("transaction")
-        return payment_url.url
+        print(response.json())
+        payment_url = response.json().get("transaction").get("url")
+        return payment_url
     else:
         error_message = response.json().get(
-            "message", "Error occurred while processing payment"
+            "message", "Error occurred while processing payment."
         )
+
         raise Exception(f"Payment initiation failed: {error_message}")
+
+
+def verify_payment(tap_id):
+    response = requests.get(
+        f"{tap_pay_url}/{tap_id}",
+        headers={"Authorization": f"Bearer {tap_pay_api_key}"},
+    )
+    data = response.json()
+    return data.get("status")

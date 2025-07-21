@@ -20,6 +20,9 @@ from .models import (
     SegregationType,
     JobEmployee,
     Media,
+    Invoice,
+    Payment,
+    JobAddsOnRequest,
 )
 
 
@@ -116,3 +119,6 @@ admin.site.register(CategoryType)
 admin.site.register(CategoryUnitPrice)
 admin.site.register(SegregationType)
 admin.site.register(Media)
+admin.site.register(Invoice)
+admin.site.register(Payment)
+admin.site.register(JobAddsOnRequest)
