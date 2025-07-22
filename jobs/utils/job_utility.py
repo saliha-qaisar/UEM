@@ -432,7 +432,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             }
             for item in pending_assignment_items
         ],
-        "invoice": (
+        "invoice_id": (
             job.invoices.all().first().id if job.invoices.all().first() else None
         ),
     }

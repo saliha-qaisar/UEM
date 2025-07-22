@@ -37,6 +37,14 @@ CORS_ALLOWED_ORIGINS = [
 
 # Application definition
 
+# CORS_ORIGIN_ALLOW_ALL = True
+
+# For CSRF
+CSRF_TRUSTED_ORIGINS = [
+    "https://staging-be.manzilgo.com",
+    "https://staging-fe.manzilgo.com",
+]
+
 INSTALLED_APPS = [
     "jazzmin",
     "django.contrib.admin",
