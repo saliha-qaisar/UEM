@@ -432,6 +432,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             }
             for item in pending_assignment_items
         ],
+        "invoice": job.invoices.all().first().id,
     }
     if job.status == JobStatus.COMPLETED.value:
         job_info["used_inventory"] = [
