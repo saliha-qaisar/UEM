@@ -24,7 +24,6 @@ class JobEmployeeSerializer(ModelSerializer):
             "status",
             "cancellation_reason",
             "proof_of_arrival",
-            "invoice",
         ]
 
     def get_proof_of_arrival(self, obj):
