@@ -9,18 +9,21 @@ backend_url = os.getenv("BACKEND_URL")
 
 
 def initiate_payment(invoice):
-    phone_number = invoice.job.client.phone_number
+    job = invoice.job
+    phone_number = job.client.phone_number
     expiry_time = (
-        40 if invoice.invoice_type and invoice.invoice_type == "Service" else 10
+        40
+        if hasattr(invoice, "invoice_type") and invoice.invoice_type == "Service"
+        else 10
     )
 
     data = {
         "amount": invoice.total_amount,
         "currency": "SAR",
         "customer": {
-            "first_name": invoice.job.client.first_name,
-            "last_name": invoice.job.client.last_name,
-            "email": invoice.job.client.last_name,
+            "first_name": job.client.first_name,
+            "last_name": job.client.last_name,
+            "email": job.client.last_name,
             "phone": {
                 "country_code": phone_number.country_code,
                 "number": phone_number.national_number,

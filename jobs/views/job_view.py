@@ -17,7 +17,7 @@ from rest_framework import status, filters
 
 from jobs.models import Job, JobEmployee, Invoice
 from jobs.tasks.worker_assignment_task import get_combined_slots_with_buffer
-from jobs.serializers import JobSerializer, InvoiceSerializer, BookingSerializer
+from jobs.serializers import JobSerializer, JobInvoiceSerializer, BookingSerializer
 from jobs.utils import (
     get_jobs_by_type,
     get_jobs_against_sub_category,
@@ -158,6 +158,7 @@ class JobViewSet(ModelViewSet):
                     client_attachment_media = data.getlist(
                         "client_attachment_media", []
                     )
+
                     if len(client_attachment_media) > 3:
                         raise Exception(
                             JobResponse.JOB_400_CREATION_ERROR_MAX_UPLOAD_REACH
@@ -293,6 +294,11 @@ class JobViewSet(ModelViewSet):
 
                         if booking_serializer.is_valid():
                             booking_serializer.save()
+                        else:
+
+                            raise ValidationError(
+                                format_serializer_errors(serializer=booking_serializer)
+                            )
                         tax = (job.price * TAX_PERCENTAGE) / 100
                         total_amount = job.price + tax
                         invoice = {
@@ -300,12 +306,16 @@ class JobViewSet(ModelViewSet):
                             "service_price": job.price,
                             "total_amount": total_amount,
                         }
-                        invoice_serializer = InvoiceSerializer(data=invoice)
+                        invoice_serializer = JobInvoiceSerializer(data=invoice)
 
                         if invoice_serializer.is_valid():
                             invoice_serializer.save()
+                        else:
+                            raise ValidationError(
+                                format_serializer_errors(serializer=invoice_serializer)
+                            )
 
-                        if len(client_attachment_media) > 1:
+                        if len(client_attachment_media) >= 1:
                             upload_media(
                                 job,
                                 client_attachment_media,
@@ -331,31 +341,28 @@ class JobViewSet(ModelViewSet):
                             #                 booking=booking_serializer.data,
                             #             )
 
-                            payload = {
-                                "data_id": str(job.id),
-                                "type": "job_update",
-                            }
-                            push_notification_to_user(
-                                user=job.client,
-                                title="Pending Payment",
-                                message=f"Please complete the payment process for {job.id} - {job.segregation_type.category.name} job.",
-                                type="JOB_CREATED",
-                                data_id=job.id,
-                            )
-                            send_silent_notification_to_user(
-                                user=job.client, data_payload=payload
-                            )
-                            # transaction.on_commit(post_commit_actions)
+                        payload = {
+                            "data_id": str(job.id),
+                            "type": "job_update",
+                        }
+                        push_notification_to_user(
+                            user=job.client,
+                            title="Pending Payment",
+                            message=f"Please complete the payment process for {job.id} - {job.segregation_type.category.name} job.",
+                            type="JOB_CREATED",
+                            data_id=job.id,
+                        )
+                        send_silent_notification_to_user(
+                            user=job.client, data_payload=payload
+                        )
+                        # transaction.on_commit(post_commit_actions)
 
-                            return Response(
-                                {
-                                    "details": JobResponse.JOB_201_CREATION,
-                                    "data": serializer.data,
-                                },
-                                status=status.HTTP_201_CREATED,
-                            )
-                        raise ValidationError(
-                            format_serializer_errors(serializer=booking_serializer)
+                        return Response(
+                            {
+                                "details": JobResponse.JOB_201_CREATION,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_201_CREATED,
                         )
 
                     raise ValidationError(

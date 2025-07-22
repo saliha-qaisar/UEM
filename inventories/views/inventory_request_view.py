@@ -20,7 +20,8 @@ from users.utils import (
 )
 
 from jobs.models import Job
-
+from jobs.serializers import InventoryRequestInvoiceSerializer
+from jobs.enums import InvoiceType
 from inventories.permissions import (
     CanCreateInventoryRequest,
     CanViewPendingInventoryRequest,
@@ -30,7 +31,6 @@ from inventories.models import (
 )
 from inventories.serializers import (
     InventoryRequestSerializer,
-    InventoryInvoiceSerializer,
     InventoryRequestItemSerializer,
 )
 from inventories.enums import InventoryRequestStatus, PaymentStatus
@@ -110,12 +110,20 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                                 )
 
                         inventory_request_invoice = {
+                            "job": job.id,
                             "inventory_request": inventory_request.id,
                             "invoice_date": date.today(),
-                            "amount_due": total_price,
+                            "invoice_type": InvoiceType.INVENTORY.value,
+                            "service_price": total_price,
+                            "tax_percentage": 15,
+                            "total_amount": (
+                                (total_price + (total_price * 0.15))
+                                if total_price
+                                else 0
+                            ),
                         }
 
-                        invoice_serializer = InventoryInvoiceSerializer(
+                        invoice_serializer = InventoryRequestInvoiceSerializer(
                             data=inventory_request_invoice,
                             context=self.get_serializer_context(),
                         )

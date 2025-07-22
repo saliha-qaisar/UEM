@@ -22,6 +22,13 @@ class Invoice(Timestamp):
         on_delete=models.SET_NULL,
         related_name="add_on_invoice",
     )
+    inventory_request = models.ForeignKey(
+        "inventories.InventoryRequest",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="inventory_invoice",
+    )
     invoice_date = models.DateField(default=now)
 
     status = models.CharField(

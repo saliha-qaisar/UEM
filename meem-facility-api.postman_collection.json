@@ -5318,57 +5318,6 @@
 							"response": []
 						},
 						{
-							"name": "Get Invoices against a job",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base_user}}/api/inventories/inventory-invoice/get-invoices-against-job/?page=1&job_id=56",
-									"host": [
-										"{{base_user}}"
-									],
-									"path": [
-										"api",
-										"inventories",
-										"inventory-invoice",
-										"get-invoices-against-job",
-										""
-									],
-									"query": [
-										{
-											"key": "page",
-											"value": "1"
-										},
-										{
-											"key": "job_id",
-											"value": "56"
-										}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Pay Invoices",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "invoice_ids",
-											"value": "[34,32]",
-											"type": "text",
-											"disabled": true
-										}
-									]
-								},
-								"url": "{{base_user}}/api/inventories/inventory-invoice/pay-invoices-against-job/"
-							},
-							"response": []
-						},
-						{
 							"name": "Get Invoices against purchase order",
 							"request": {
 								"method": "GET",
@@ -5395,25 +5344,6 @@
 										}
 									]
 								}
-							},
-							"response": []
-						},
-						{
-							"name": "Reject Invoices",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "invoice_ids",
-											"value": "[6]",
-											"type": "text"
-										}
-									]
-								},
-								"url": "{{base_user}}/api/inventories/inventory-invoice/reject-invoices-against-job/"
 							},
 							"response": []
 						}
@@ -6973,7 +6903,7 @@
 								}
 							]
 						},
-						"url": "{{base_user}}/api/jobs/invoice/"
+						"url": "{{base_user}}/api/jobs/invoice"
 					},
 					"response": []
 				},
@@ -6998,114 +6928,34 @@
 							"mode": "formdata",
 							"formdata": [
 								{
-									"key": "client_attachment_media",
-									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
-									"type": "text"
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
-									"type": "text"
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
-									"type": "text"
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "attachments[1][upload_by]",
-									"value": "4",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "schedule_medium",
-									"value": "One Time",
-									"type": "text"
-								},
-								{
-									"key": "additional_notes",
-									"value": "Need Urgently",
-									"type": "text"
-								},
-								{
-									"key": "client",
-									"value": "3",
-									"type": "text"
-								},
-								{
-									"key": "employees",
-									"value": "[3]",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "segregation_type",
-									"value": "35",
-									"type": "text"
-								},
-								{
-									"key": "scheduled_time",
-									"value": "1752264000000",
-									"type": "text"
-								},
-								{
-									"key": "address",
-									"value": "AL QURESHI,SAUDI ARABIA",
-									"type": "text"
-								},
-								{
-									"key": "latitude",
-									"value": "24.700776195383924",
-									"type": "text"
-								},
-								{
-									"key": "longitude",
-									"value": "46.72134518623352",
-									"type": "text"
-								},
-								{
-									"key": "no_of_hours",
-									"value": "1",
-									"type": "text"
-								},
-								{
-									"key": "no_of_employees",
-									"value": "2",
-									"type": "text"
-								},
-								{
-									"key": "detailed_address",
-									"value": "jdkhkjdjjduhk njfcukjwfu",
-									"type": "text"
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "",
+									"key": "invoice_ids",
+									"value": "[11]",
 									"type": "text",
 									"disabled": true
 								}
 							]
 						},
-						"url": "{{base_user}}/api/jobs/invoice/2/pay-invoice/"
+						"url": {
+							"raw": "{{base_user}}/api/jobs/invoice/42/pay-invoice/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"invoice",
+								"42",
+								"pay-invoice",
+								""
+							],
+							"query": [
+								{
+									"key": "invoice_ids",
+									"value": "[11]",
+									"disabled": true
+								}
+							]
+						}
 					},
 					"response": []
 				},
@@ -7259,6 +7109,79 @@
 								}
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Invoices of Jobs",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/invoice/get-invoice-against-job/?job_id=24",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"invoice",
+								"get-invoice-against-job",
+								""
+							],
+							"query": [
+								{
+									"key": "job_id",
+									"value": "24"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Inventory Invoice against Job",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/invoice/get-inventory_request_invoices_against_job/?job_id=41",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"invoice",
+								"get-inventory_request_invoices_against_job",
+								""
+							],
+							"query": [
+								{
+									"key": "job_id",
+									"value": "41"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reject Invoices",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "invoice_ids",
+									"value": "[44]",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/invoice/reject-invoices/"
 					},
 					"response": []
 				}
