@@ -1,17 +1,18 @@
 from rest_framework.serializers import SerializerMethodField, ModelSerializer
 
+from inventories.serializers.inventory_request_serializer import (
+    InventoryRequestSerializer,
+)
 from jobs.models import Invoice
 from jobs.serializers import JobBasicSerializer
+from inventories.enums import InventoryRequestStatus
 
 
-class InvoiceSerializer(ModelSerializer):
-    inventory_request = SerializerMethodField()
-
+class BaseInvoiceSerializer(ModelSerializer):
     class Meta:
         model = Invoice
         fields = [
             "id",
-            "job",
             "total_amount",
             "invoice_date",
             "invoice_type",
@@ -19,9 +20,15 @@ class InvoiceSerializer(ModelSerializer):
             "expiry_at",
             "service_price",
             "tax_percentage",
-            "inventory_request",
             "payment_url",
         ]
+
+
+class JobInvoiceSerializer(BaseInvoiceSerializer):
+    inventory_request = SerializerMethodField()
+
+    class Meta(BaseInvoiceSerializer.Meta):
+        fields = BaseInvoiceSerializer.Meta.fields + ["job", "inventory_request"]
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
@@ -30,7 +37,10 @@ class InvoiceSerializer(ModelSerializer):
 
     def get_inventory_request(self, obj):
         inventory_requests = obj.job.inventory_requests.exclude(
-            status__in=["PENDING_PAYMENT", "REJECTED"]
+            status__in=[
+                InventoryRequestStatus.PENDING_PAYMENT.value,
+                InventoryRequestStatus.REJECTED.value,
+            ]
         )
 
         result = []
@@ -55,3 +65,19 @@ class InvoiceSerializer(ModelSerializer):
                 )
 
         return result
+
+
+class InventoryRequestInvoiceSerializer(BaseInvoiceSerializer):
+    class Meta(BaseInvoiceSerializer.Meta):
+
+        fields = BaseInvoiceSerializer.Meta.fields + ["inventory_request", "job"]
+        extra_kwargs = {
+            "job": {"write_only": True},  # 👈 This hides it from response
+        }
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation["inventory_request"] = InventoryRequestSerializer(
+            instance.inventory_request
+        ).data
+        return representation
