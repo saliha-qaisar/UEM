@@ -96,7 +96,7 @@ class JobBasicSerializer(ModelSerializer):
 
     def get_invoice_id(self, obj):
 
-        return obj.invoices.all().first().id
+        return obj.invoices.all().first().id if obj.invoices.all().first() else None
 
     class Meta:
         model = Job
@@ -182,4 +182,4 @@ class JobSerializer(ModelSerializer):
 
     def get_invoice_id(self, obj):
 
-        return obj.invoices.all().first().id
+        return obj.invoices.all().first().id if obj.invoices.all().first() else None

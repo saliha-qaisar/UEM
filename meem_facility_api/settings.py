@@ -30,6 +30,14 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]", "*"]
 
 # Application definition
 
+# CORS_ORIGIN_ALLOW_ALL = True
+
+# For CSRF
+CSRF_TRUSTED_ORIGINS = [
+    "https://staging-be.manzilgo.com",
+    "https://staging-fe.manzilgo.com",
+]
+
 INSTALLED_APPS = [
     "jazzmin",
     "django.contrib.admin",
