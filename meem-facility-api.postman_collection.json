@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "9e0b3219-6cd9-4f4a-9050-767ad6ec9af1",
+		"_postman_id": "e520c62c-5c30-4010-9552-6d03166a6816",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "45211531"
@@ -4393,6 +4393,40 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "Valid Categories for Jobs",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \n    \"year\": 2025\n\n}"
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/valid-segregation-and-categories/?job_id=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"valid-segregation-and-categories",
+								""
+							],
+							"query": [
+								{
+									"key": "job_id",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -6981,114 +7015,7 @@
 						],
 						"body": {
 							"mode": "formdata",
-							"formdata": [
-								{
-									"key": "client_attachment_media",
-									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
-									"type": "text"
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
-									"type": "text"
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
-									"type": "text"
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "attachments[1][upload_by]",
-									"value": "4",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "schedule_medium",
-									"value": "One Time",
-									"type": "text"
-								},
-								{
-									"key": "additional_notes",
-									"value": "Need Urgently",
-									"type": "text"
-								},
-								{
-									"key": "client",
-									"value": "3",
-									"type": "text"
-								},
-								{
-									"key": "employees",
-									"value": "[3]",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "segregation_type",
-									"value": "35",
-									"type": "text"
-								},
-								{
-									"key": "scheduled_time",
-									"value": "1752264000000",
-									"type": "text"
-								},
-								{
-									"key": "address",
-									"value": "AL QURESHI,SAUDI ARABIA",
-									"type": "text"
-								},
-								{
-									"key": "latitude",
-									"value": "24.700776195383924",
-									"type": "text"
-								},
-								{
-									"key": "longitude",
-									"value": "46.72134518623352",
-									"type": "text"
-								},
-								{
-									"key": "no_of_hours",
-									"value": "1",
-									"type": "text"
-								},
-								{
-									"key": "no_of_employees",
-									"value": "2",
-									"type": "text"
-								},
-								{
-									"key": "detailed_address",
-									"value": "jdkhkjdjjduhk njfcukjwfu",
-									"type": "text"
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "",
-									"type": "text",
-									"disabled": true
-								},
-								{
-									"key": "client_attachment_media",
-									"value": "",
-									"type": "text",
-									"disabled": true
-								}
-							]
+							"formdata": []
 						},
 						"url": {
 							"raw": "{{base_user}}/api/jobs/invoice/verify-payment/?tap_id=chg_TS01A1220251655Dp692107407",

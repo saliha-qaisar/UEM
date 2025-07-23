@@ -18,19 +18,6 @@ from jobs.utils import (
     delete_sub_category,
     delete_type,
     validate_request_keys,
-)
-from jobs.enums import JobType, CategoryTypes, CategoryResponse
-from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
-from jobs.serializers import CategorySerializer, SegregationTypeSerializer
-
-
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.enums import DeliveryWorkerSkill, UserTypes
-from users.models.skill import Skill
-from users.utils import format_serializer_errors, get_user_from_token
-
-
-from jobs.utils import (
     save_attachments,
     parse_nested_querydict,
     extract_deleted_ids,
@@ -40,7 +27,18 @@ from jobs.utils import (
     toggle_children_and_segregations,
     toggle_sub_category_status,
 )
+from jobs.enums import JobType, CategoryTypes, CategoryResponse
+from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
+from jobs.serializers import CategorySerializer, SegregationTypeSerializer
+
+
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.enums import DeliveryWorkerSkill, UserTypes
+from users.models import Skill
+from users.utils import format_serializer_errors, get_user_from_token
 from users.utils.serializers_utility import clean_error_message
+
+from users.permissions import IsEmployee
 
 
 class CategoryViewSet(ModelViewSet):
@@ -692,9 +690,15 @@ class CategoryViewSet(ModelViewSet):
             job = Job.objects.get(id=job_id)
 
             employees = job.employees.all()
-            skill_sets = [set(job.segregation_type.skills.values_list("id", flat=True))]
-            if employees:
 
+            employee_count = (
+                job.segregation_type.no_of_employees
+                if job.segregation_type.job_type == JobType.FIXED
+                else job.no_of_employees
+            )
+            skill_sets = [set(job.segregation_type.skills.values_list("id", flat=True))]
+
+            if employees:
                 skill_sets = [
                     set(emp.skills.values_list("id", flat=True)) for emp in employees
                 ]
@@ -706,9 +710,7 @@ class CategoryViewSet(ModelViewSet):
 
             # Step 3: Keep only categories with at least one valid segregation in any subcategory
             valid_categories = []
-            import pdb
 
-            pdb.set_trace()
             for category in top_categories:
                 has_valid_subcategory = False
                 for child in category.children.all():
@@ -722,11 +724,14 @@ class CategoryViewSet(ModelViewSet):
                 if has_valid_subcategory:
                     valid_categories.append(category)
 
-            # Step 4: Serialize filtered categories
             serializer = self.get_serializer(
                 valid_categories,
                 many=True,
-                context={"request": request, "common_skills": common_skills},
+                context={
+                    "request": request,
+                    "common_skills": common_skills,
+                    "employee_count": employee_count,
+                },
             )
 
             return Response(serializer.data, status=status.HTTP_200_OK)

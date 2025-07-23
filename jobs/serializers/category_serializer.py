@@ -1,5 +1,6 @@
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.models import AnonymousUser
+from django.db.models import Q
 from rest_framework.serializers import ModelSerializer
 from rest_framework import serializers
 
@@ -7,7 +8,7 @@ from jobs.models.segregation_type import SegregationType
 from jobs.serializers import CategoryTypeSerializer
 from jobs.models import Category
 from jobs.serializers.seggregationn_type_serializer import SegregationTypeSerializer
-from jobs.enums import CategoryTypes
+from jobs.enums import CategoryTypes, JobType
 from jobs.utils import get_jobs_against_category, get_jobs_against_sub_category
 
 from users.enums import UserTypes
@@ -64,8 +65,13 @@ class CategorySerializer(ModelSerializer):
             children_qs = children_qs.filter(is_active=True).select_related(
                 "category_type"
             )
+        valid_children = []
+        for child in children_qs:
+            segregation_types = self.get_segregation_types(child)
+            if segregation_types:
+                valid_children.append(child)
 
-        serializer = CategorySerializer(children_qs, many=True, context=self.context)
+        serializer = CategorySerializer(valid_children, many=True, context=self.context)
         return serializer.data
 
     def get_media(self, obj):
@@ -96,6 +102,7 @@ class CategorySerializer(ModelSerializer):
         request = self.context.get("request")
         user = getattr(request, "user", None)
         common_skills = self.context.get("common_skills", None)
+        employee_count = self.context.get("employee_count", None)
 
         segregation_types = SegregationType.objects.filter(category=obj)
         if (
@@ -105,11 +112,21 @@ class CategorySerializer(ModelSerializer):
         ):
             segregation_types = segregation_types.filter(is_active=True)
         if common_skills is not None:
+
             segregation_types = segregation_types.filter(
-                skills__id__in=common_skills
+                skills__id__in=common_skills, is_active=True
             ).distinct()
+            job_type_filter = Q(job_type=JobType.HOURLY.value)
+            if employee_count is not None:
+                job_type_filter |= Q(
+                    job_type=JobType.FIXED.value, no_of_employees=int(employee_count)
+                )
+            else:
+                job_type_filter |= Q(job_type=JobType.FIXED.value)
+            segregation_types = segregation_types.filter(job_type_filter)
+
         serializer = SegregationTypeSerializer(segregation_types, many=True)
-        return serializer.data
+        return serializer.data if serializer.data else []
 
     def get_no_of_jobs(self, obj):
         """

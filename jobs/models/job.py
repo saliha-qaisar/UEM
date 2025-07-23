@@ -11,7 +11,6 @@ from jobs.enums import (
     EmployeeJobStatus,
     EMPLOYEE_JOB_STATUS_CHOICES,
     MediaType,
-    MEDIA_TYPE_CHOICES,
 )
 from users.models.timestamp import Timestamp
 from .media import Media

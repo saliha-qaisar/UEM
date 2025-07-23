@@ -275,7 +275,7 @@ class JobViewSet(ModelViewSet):
                             * int(no_of_employees)
                             * segregation_type.price_per_unit.first().price
                         )
-                        data["status"] = JobStatus.PENDING_PAYMENT.value
+                    data["status"] = JobStatus.PENDING_PAYMENT.value
 
                     serializer = self.get_serializer(data=data)
 
