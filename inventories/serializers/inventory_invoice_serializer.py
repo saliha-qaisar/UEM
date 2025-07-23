@@ -30,16 +30,13 @@ class InventoryInvoiceSerializer(serializers.ModelSerializer):
         return instance
 
     def to_representation(self, instance):
-        from inventories.serializers import (
-            PurchaseOrderSerializer,
-            InventoryRequestSerializer,
-        )
+        from inventories.serializers import PurchaseOrderSerializer
 
         representation = super().to_representation(instance)
         representation["purchase_order"] = PurchaseOrderSerializer(
             instance.purchase_order
         ).data
-        representation["inventory_request"] = InventoryRequestSerializer(
-            instance.inventory_request
-        ).data
+        # representation["inventory_request"] = InventoryRequestSerializer(
+        #     instance.inventory_request
+        # ).data
         return representation
