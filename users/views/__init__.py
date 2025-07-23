@@ -16,3 +16,4 @@ from .assigned_leave_view import AssignedLeaveViewSet
 from .availed_leave_view import AvailedLeaveViewSet
 from .address_view import AddressViewSet
 from .contact_support_view import ContactSupportViewSet
+from .tap_webhook_view import TapWebhookView

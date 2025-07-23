@@ -41,12 +41,19 @@ EMPLOYEE_REQUIRED_KEYS = {
     "nationality",
     "joining_date",
     "iqama_number",
+    "iqama_issue_date",
     "iqama_expiry_date",
     "emergency_phone_number",
+    "passport_number",
+    "passport_issue_date",
+    "passport_expiry_date",
 }
 EMPLOYEE_OPTIONAL_KEYS = {
     "designation",
     "profile_picture",
+    "iqama_urls",
+    "passport_urls",
+    "status",
 }
 SERVICE_PROVIDER_REQUIRED_KEYS = {
     "company_name",
@@ -55,4 +62,4 @@ SERVICE_PROVIDER_REQUIRED_KEYS = {
     "iban_number",
     "workload_limit",
 }
-SERVICE_PROVIDER_OPTIONAL_KEYS = {"media_urls"}
+SERVICE_PROVIDER_OPTIONAL_KEYS = {"media_urls", "status"}

@@ -9,3 +9,4 @@ from .attachment_view import AttachmentViewSet
 from .category_type_view import CategoryTypeViewSet
 from .category_view import CategoryViewSet
 from .segregation_type_view import SegregationTypeViewSet
+from .invoice_view import InvoiceViewSet

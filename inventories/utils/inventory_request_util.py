@@ -3,6 +3,9 @@ from django.core.exceptions import ValidationError
 from inventories.enums import DeliveryMode, InventoryRequestStatus, ItemAssignmentStatus
 from django.db.models import Sum, Q
 
+from jobs.enums.invoice_type import InvoiceType
+from jobs.enums.invoices_status import InvoiceStatus
+
 #
 
 
@@ -161,14 +164,24 @@ def get_pending_assignment_inventory_of_job(job):
 
 def get_inventory_price_against_a_job(job):
     from inventories.models.inventory_request import InventoryRequest
-    from inventories.models.inventory_invoice import InventoryInvoice
+
+    # from inventories.models.inventory_invoice import InventoryInvoice
+    from jobs.models.invoice import Invoice
 
     inventory_requests = InventoryRequest.objects.filter(job=job).exclude(
         status=InventoryRequestStatus.PENDING_PAYMENT.value
     )
 
-    invoices = InventoryInvoice.objects.filter(inventory_request__in=inventory_requests)
-    total_price = invoices.aggregate(total=Sum("amount_due"))["total"] or 0
+    invoices = Invoice.objects.filter(
+        inventory_request__in=inventory_requests,
+        invoice_type=InvoiceType.INVENTORY.value,
+        status__in=[
+            InvoiceStatus.PAID.value,
+            InvoiceStatus.PARTIALLY_PAID.value,
+            InvoiceStatus.COMPLETED.value,
+        ],
+    )
+    total_price = invoices.aggregate(total=Sum("total_amount"))["total"] or 0
     return total_price
 
 

@@ -1,10 +1,13 @@
 import json
 from datetime import date
 
+from django.contrib.contenttypes.models import ContentType
 from django.forms import ValidationError
 from dotenv import load_dotenv
 from rest_framework import serializers
 
+from jobs.enums.media_type import MediaType
+from jobs.models import Media
 from users.enums import HistoryType
 from users.models import Employee
 from users.serializers.address_serializer import AddressSerializer
@@ -29,20 +32,6 @@ class EmployeeSerializer(serializers.Serializer):
     payment_type_additional_pay = serializers.DecimalField(
         max_digits=10, decimal_places=2, required=False
     )
-    designation = serializers.CharField(max_length=255, required=False)
-    reporting_to = serializers.IntegerField(required=False)
-    iqama_number = serializers.CharField(required=False)
-    iqama_expiry_date = serializers.DateField(required=False)
-    effective_date = serializers.DateField(required=False)
-
-    current_designation = serializers.SerializerMethodField()
-    previous_designations = serializers.SerializerMethodField()
-    current_reporting_to = serializers.SerializerMethodField()
-    previous_reporting_to = serializers.SerializerMethodField()
-    current_effective_date = serializers.SerializerMethodField(allow_null=True)
-    previous_effective_date = serializers.SerializerMethodField(allow_null=True)
-    skills = serializers.CharField(required=False)
-    shifts = serializers.JSONField(required=False)
     email = serializers.EmailField(required=False)
     first_name = serializers.CharField(required=True)
     last_name = serializers.CharField(required=True)
@@ -52,16 +41,43 @@ class EmployeeSerializer(serializers.Serializer):
     gender = serializers.CharField(required=False)
     status = serializers.CharField(required=False)
     addresses = serializers.SerializerMethodField()
+    reporting_to = serializers.IntegerField(required=False)
 
+    iqama_number = serializers.CharField(required=False)
+    iqama_issue_date = serializers.DateField(required=False)
+    iqama_expiry_date = serializers.DateField(required=False)
     nationality = serializers.CharField(required=False)
     joining_date = serializers.DateField(required=False)
     emergency_phone_number = serializers.CharField(required=False)
+    passport_number = serializers.CharField(required=False)
+    passport_issue_date = serializers.DateField(required=False)
+    passport_expiry_date = serializers.DateField(required=False)
+
+    current_designation = serializers.SerializerMethodField()
+    designation = serializers.CharField(max_length=255, required=False)
+    effective_date = serializers.DateField(required=False)
+    previous_designations = serializers.SerializerMethodField()
+    current_reporting_to = serializers.SerializerMethodField()
+    previous_reporting_to = serializers.SerializerMethodField()
+    current_effective_date = serializers.SerializerMethodField(allow_null=True)
+    previous_effective_date = serializers.SerializerMethodField(allow_null=True)
+
+    skills = serializers.CharField(required=False)
+    shifts = serializers.JSONField(required=False)
+    iqama_documents = serializers.SerializerMethodField()
+    passport_documents = serializers.SerializerMethodField()
 
     def validate(self, attrs):
         iqama_expiry_date = attrs.get("iqama_expiry_date")
         if iqama_expiry_date and iqama_expiry_date < date.today():
             raise serializers.ValidationError(
                 {"iqama_expiry_date": "Iqama expiry date cannot be in the past."}
+            )
+
+        passport_expiry_date = attrs.get("passport_expiry_date")
+        if passport_expiry_date and passport_expiry_date < date.today():
+            raise serializers.ValidationError(
+                {"passport_expiry_date": "Passport expiry date cannot be in the past."}
             )
         return attrs
 
@@ -144,6 +160,38 @@ class EmployeeSerializer(serializers.Serializer):
     def get_addresses(self, obj):
         return AddressSerializer(obj.addresses, many=True).data
 
+    def get_iqama_documents(self, obj):
+        """
+        This function is related to  { iqama_documents = ( serializers.SerializerMethodField() ) }
+        It fetches all media attached to the particular employee with media type IQAMA.
+
+        """
+        from jobs.serializers import MediaBasicSerializer
+
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.id,
+            media_type=MediaType.IQAMA.value,
+        )
+        serializer = MediaBasicSerializer(media, many=True)
+        return serializer.data
+
+    def get_passport_documents(self, obj):
+        """
+        This function is related to  { passport_documents = ( serializers.SerializerMethodField() ) }
+        It fetches all media attached to the particular employee with media type PASSPORT.
+
+        """
+        from jobs.serializers import MediaBasicSerializer
+
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.id,
+            media_type=MediaType.PASSPORT.value,
+        )
+        serializer = MediaBasicSerializer(media, many=True)
+        return serializer.data
+
     def to_representation(self, instance):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
@@ -188,6 +236,8 @@ class EmployeeSerializer(serializers.Serializer):
 class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     skills = serializers.CharField(required=False)
     addresses = serializers.SerializerMethodField()
+    iqama_documents = serializers.SerializerMethodField()
+    passport_documents = serializers.SerializerMethodField()
 
     class Meta:
         model = Employee
@@ -200,13 +250,19 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "reporting_to",
             "effective_date",
             "iqama_number",
+            "iqama_issue_date",
             "iqama_expiry_date",
+            "passport_number",
+            "passport_issue_date",
+            "passport_expiry_date",
             "shifts",
             "skills",
             "addresses",
             "nationality",
             "joining_date",
             "emergency_phone_number",
+            "iqama_documents",
+            "passport_documents",
         ] + CommonUserFieldsMixin.common_fields
 
     def create(self, validated_data):
@@ -231,6 +287,37 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
     def get_addresses(self, obj):
         return AddressSerializer(obj.addresses, many=True).data
 
+    def get_iqama_documents(self, obj):
+        """
+        This function is related to  { iqama_documents = ( serializers.SerializerMethodField() ) }
+        It fetches all media attached to the particular employee with media type IQAMA.
+        """
+        from jobs.serializers import MediaBasicSerializer
+
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.id,
+            media_type=MediaType.IQAMA.value,
+        )
+        serializer = MediaBasicSerializer(media, many=True)
+        return serializer.data
+
+    def get_passport_documents(self, obj):
+        """
+        This function is related to  { passport_documents = ( serializers.SerializerMethodField() ) }
+        It fetches all media attached to the particular employee with media type PASSPORT.
+
+        """
+        from jobs.serializers import MediaBasicSerializer
+
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.id,
+            media_type=MediaType.PASSPORT.value,
+        )
+        serializer = MediaBasicSerializer(media, many=True)
+        return serializer.data
+
 
 class EmployeeBasicSerializer(serializers.ModelSerializer):
 
@@ -238,7 +325,4 @@ class EmployeeBasicSerializer(serializers.ModelSerializer):
         model = Employee
         fields = [
             "id",
-            "nationality",
-            "joining_date",
-            "emergency_phone_number",
         ] + CommonUserFieldsMixin.common_fields

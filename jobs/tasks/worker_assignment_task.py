@@ -27,6 +27,7 @@ from notifications.utils import (
     send_silent_notification_to_user,
     push_notification_to_user,
     push_notification_to_coordinators,
+    push_real_time_notification_to_user,
 )
 from dotenv import load_dotenv
 
@@ -295,6 +296,7 @@ def worker_assignment_task(self, job, booking):
                 title="Job Escalated",
                 message=f"{number_of_employees - sum(assigned_employees.values())} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
                 type="JOB_ESCALATED",
+                data_id=job.id,
             )
             job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
             job.save()
@@ -320,6 +322,7 @@ def worker_assignment_task(self, job, booking):
                 title="Job Accepted",
                 message=f"You accepted the {job.id} - {job.segregation_type.category.name} job.",
                 type="JOB_ACCEPTED",
+                data_id=job.id,
             )
 
             push_notification_to_user(
@@ -327,8 +330,22 @@ def worker_assignment_task(self, job, booking):
                 title="Worker Accepted Your Job",
                 message=f"{job.id} - {job.segregation_type.category.name} job created.  Job accepted by {emp.first_name}",
                 type="JOB_ACCEPTED",
+                data_id=job.id,
             )
-
+            push_real_time_notification_to_user(
+                user=job.client,
+                title="Worker Assigned",
+                body=f"{emp.first_name} accepted {job.segregation_type.category.name} job",
+                type="JOB_ACCEPTED",
+                data_id=job.id,
+            )
+            push_real_time_notification_to_user(
+                user=emp,
+                title="Job Assigned",
+                body=f"{job.id} , {job.segregation_type.category.name} Job assigned.",
+                type="JOB_ACCEPTED",
+                data_id=job.id,
+            )
             send_silent_notification_to_user(user=emp, data_payload=payload)
         client_payload = {
             "data_id": str(job.id),
@@ -338,17 +355,11 @@ def worker_assignment_task(self, job, booking):
 
         send_silent_notification_to_user(user=job.client, data_payload=client_payload)
 
-        notifications = [
-            Notification(recipient_id=employee_id, message=message, is_read=False)
-            for employee_id in employee_ids
-        ]
-
-        Notification.objects.bulk_create(notifications)
         return task_status
 
     except Exception as e:
         logger.exception(
-            f"worker_assignment_task: Error occurred while assigning employees for job id {job.get('id')}. {e}"
+            f"worker_assignment_task: Error occurred while assigning employees for job id {job.id}. {e}"
         )
         self.retry(exc=e, countdown=60)
 

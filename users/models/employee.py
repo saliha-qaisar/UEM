@@ -1,6 +1,8 @@
 import json
+import re
 from datetime import date, datetime
 
+from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -46,6 +48,38 @@ def validate_iqama_expiry_date(value):
     """
     if value < date.today():
         raise ValidationError("Iqama expiry date cannot be in the past.")
+
+
+def validate_passport_number(value):
+    """
+    Custom validator to ensure the passport number is alphanumeric
+    and between 6 to 9 characters.
+    """
+    value_str = str(value)
+
+    if not 6 <= len(value_str) <= 9:
+        raise ValidationError("Passport Number must be between 6 and 9 characters.")
+
+    if not re.match("^[A-Za-z0-9]+$", value_str):
+        raise ValidationError(
+            "Passport Number must be alphanumeric (letters and numbers only)."
+        )
+
+
+def validate_passport_expiry_date(value):
+    """
+    Custom validator to ensure the passport_expiry_date is not in the past.
+    """
+    if value < date.today():
+        raise ValidationError("Passport expiry date cannot be in the past.")
+
+
+def validate_issue_date(value):
+    """
+    Custom validator to ensure the issue date is not in the future.
+    """
+    if value > date.today():
+        raise ValidationError("Issue date cannot be in the future.")
 
 
 class Employee(BaseUser):
@@ -94,7 +128,25 @@ class Employee(BaseUser):
         null=True,
         blank=True,
     )
+    iqama_issue_date = models.DateField(
+        null=True,
+        blank=True,
+    )
     iqama_expiry_date = models.DateField(
+        null=True,
+        blank=True,
+    )
+    passport_number = models.CharField(
+        max_length=50,
+        unique=True,
+        null=True,
+        blank=True,
+    )
+    passport_issue_date = models.DateField(
+        null=True,
+        blank=True,
+    )
+    passport_expiry_date = models.DateField(
         null=True,
         blank=True,
     )
@@ -104,6 +156,7 @@ class Employee(BaseUser):
     nationality = CountryField(blank=True, null=True)
     joining_date = models.DateField(null=True, blank=True)
     emergency_phone_number = PhoneNumberField(max_length=250, blank=True, null=True)
+    GenericRelation("jobs.Media", related_query_name="employee")
 
     objects = EmployeeManager()
 
@@ -116,6 +169,11 @@ class Employee(BaseUser):
                 fields=["iqama_number"],
                 condition=~Q(iqama_number__in=[None, ""]),
                 name="unique_iqama_number_not_null_or_empty",
+            ),
+            models.UniqueConstraint(
+                fields=["passport_number"],
+                condition=~Q(passport_number__in=[None, ""]),
+                name="unique_passport_number_not_null_or_empty",
             ),
         ]
 
@@ -193,7 +251,15 @@ class Employee(BaseUser):
         if self.__class__.__name__ != "ServiceProvider":
             if self.iqama_number == None or self.iqama_number == "":
                 raise ValidationError("Please Add iqama number")
+            if self.iqama_issue_date == None or self.iqama_issue_date == "":
+                raise ValidationError("Please Add iqama issue date")
             if self.iqama_expiry_date == None or self.iqama_expiry_date == "":
+                raise ValidationError("Please Add iqama expiry date")
+            if self.passport_number == None or self.passport_number == "":
+                raise ValidationError("Please Add iqama number")
+            if self.passport_issue_date == None or self.passport_issue_date == "":
+                raise ValidationError("Please Add iqama issue date")
+            if self.passport_expiry_date == None or self.passport_expiry_date == "":
                 raise ValidationError("Please Add iqama expiry date")
             if not self.nationality:
                 raise ValidationError("Please add nationality")
@@ -291,13 +357,11 @@ class Employee(BaseUser):
             if self.__class__.__name__ != "ServiceProvider":
                 validate_iqama_expiry_date(self.iqama_expiry_date)
                 validate_iqama_number(self.iqama_number)
-            # else:
-            #     # Clear worker-only fields for ServiceProvider
-            #     self.iqama_number = None
-            #     self.iqama_expiry_date = None
-            #     self.nationality = None
-            #     self.joining_date = None
-            #     self.emergency_phone_number = None
+                validate_passport_number(self.passport_number)
+                validate_passport_expiry_date(self.passport_expiry_date)
+                validate_issue_date(self.passport_issue_date)
+                validate_issue_date(self.iqama_issue_date)
+
             if self.designation:
                 self.designation_history = self.update_history(
                     self.designation_history, self.designation.id
@@ -336,6 +400,7 @@ class Employee(BaseUser):
                         if self.__class__.__name__ != "ServiceProvider"
                         else "SERVICE_PROVIDER_ACTIVE"
                     ),
+                    data_id=self.id,
                 )
 
             if creation or (

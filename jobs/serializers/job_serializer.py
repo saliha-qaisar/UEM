@@ -8,9 +8,7 @@ from jobs.utils.job_utility import get_category_hierarchy
 from jobs.enums import MediaType
 from users.serializers import ClientSerializer, EmployeeSerializer
 
-from jobs.serializers import (
-    AttachmentSerializer,
-)
+
 from inventories.utils import get_inventory_price_against_a_job
 
 
@@ -48,6 +46,7 @@ class JobBasicSerializer(ModelSerializer):
     worker_before_media = SerializerMethodField()
     worker_after_media = SerializerMethodField()
     estimated_complete_time = SerializerMethodField()
+    invoice_id = SerializerMethodField()
 
     def get_date(self, obj):
         return obj.booking.date if hasattr(obj, "booking") else None
@@ -95,6 +94,10 @@ class JobBasicSerializer(ModelSerializer):
 
         return int(get_job_hours(obj))
 
+    def get_invoice_id(self, obj):
+
+        return obj.invoices.all().first().id if obj.invoices.all().first() else None
+
     class Meta:
         model = Job
         fields = "__all__"
@@ -125,6 +128,7 @@ class JobSerializer(ModelSerializer):
     worker_before_media = SerializerMethodField()
     worker_after_media = SerializerMethodField()
     estimated_complete_time = SerializerMethodField()
+    invoice_id = SerializerMethodField()
 
     class Meta:
         model = Job
@@ -175,3 +179,7 @@ class JobSerializer(ModelSerializer):
         from jobs.utils.job_utility import get_job_hours
 
         return int(get_job_hours(obj))
+
+    def get_invoice_id(self, obj):
+
+        return obj.invoices.all().first().id if obj.invoices.all().first() else None

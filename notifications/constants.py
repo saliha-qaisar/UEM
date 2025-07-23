@@ -5,6 +5,7 @@ coordinator_notification_type_images = {
     "JOB_ESCALATED": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/b727792b-9390-4be8-8409-45b3fdfae080.png",
     "INVENTORY_REQUEST_RECEIVED": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/b29a693f-8d42-4492-8253-c42a5d215fec.png",
     "INVENTORY_RETURN_REQUEST": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/2d11ae9f-e311-4394-9d96-2a2176cb5ebf.png",
+    "JOB_PAID": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/2d11ae9f-e311-4394-9d96-2a2176cb5ebf.png",
 }
 client_notification_type_images = {
     "JOB_CREATED": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1313d6e1-5db7-4c71-b7f7-054cb7065b50.png",

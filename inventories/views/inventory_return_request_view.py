@@ -92,6 +92,7 @@ class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
                                 title="Inventory Return Request Received",
                                 message=f"{user.first_name} has requested to return inventory.",
                                 type="INVENTORY_RETURN_REQUEST",
+                                data_id=instance.id,
                             )
 
                             returned_requests.append(full_serializer_items.data)
@@ -156,6 +157,7 @@ class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
                                 title="Inventory Returned",
                                 message=f"Unused Inventory for {updated_data.item_assignment.inventory_request.job.id} - {updated_data.item_assignment.inventory_request.job.segregation_type.category.name} job is returned.",
                                 type="INVENTORY_RETURN_REQUEST_APPROVED",
+                                data_id=updated_data.id,
                             )
                         elif request_status == InventoryReturnStatus.NOT_RETURNED.value:
                             updated_data.item_assignment.status = (

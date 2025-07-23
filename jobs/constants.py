@@ -73,3 +73,4 @@ EMPLOYEE_POST_JOB_STATUSES = [
     EmployeeJobStatus.COMPLETED.value,
     EmployeeJobStatus.CANCELLED.value,
 ]
+TAX_PERCENTAGE = 15

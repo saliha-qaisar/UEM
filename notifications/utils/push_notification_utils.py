@@ -3,7 +3,7 @@ from notifications.models import Notification
 from .silent_notification_utils import send_silent_notification_to_user
 
 
-def push_notification_to_coordinators(title, message, type, url=None):
+def push_notification_to_coordinators(title, message, type, url=None, data_id=None):
     """
     Push a notification to all active coordinators.
 
@@ -27,6 +27,7 @@ def push_notification_to_coordinators(title, message, type, url=None):
                 title=title,
                 message=message,
                 type=type,
+                data_id=data_id,
             )
             for coordinator in coordinators
         ]
@@ -54,7 +55,7 @@ def push_notification_to_coordinators(title, message, type, url=None):
         return {"success": False, "error": str(e)}
 
 
-def push_notification_to_user(user, title, message, type=None):
+def push_notification_to_user(user, title, message, type=None, data_id=None):
     """
     Push notification to all devices of a user
 
@@ -68,7 +69,7 @@ def push_notification_to_user(user, title, message, type=None):
         if user.status != UserStatus.ACTIVE.value:
             return {"success": False, "error": "User is not active"}
         Notification.objects.create(
-            recipient=user, title=title, message=message, type=type
+            recipient=user, title=title, message=message, type=type, data_id=data_id
         )
         payload = {
             "type": "notification_update",

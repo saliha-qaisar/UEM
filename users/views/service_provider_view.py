@@ -1,9 +1,7 @@
 import json
-import os
 from datetime import datetime
 
 from celery import chain
-from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.forms import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
@@ -12,7 +10,6 @@ from rest_framework.filters import SearchFilter
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from jobs.models import Media
 from jobs.utils import (
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
     append_employee_in_associated_slots,
@@ -46,61 +43,17 @@ from users.serializers import (
     ServiceProviderRegistrationSerializer,
     ServiceProviderSerializer,
 )
-from users.utils import get_user_from_token, validate_employee_request
+from users.utils import (
+    delete_media_of_employee,
+    get_user_from_token,
+    save_media_for_employee,
+    validate_employee_request,
+)
 from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.serializers_utility import (
     clean_error_message,
     format_service_provider_serializer_errors,
 )
-
-
-def save_media_for_service_provider(media_urls_json, service_provider, user):
-    """
-    Function to save media for a service provider
-    This can be reused across create, update, and partial_update methods.
-    """
-
-    try:
-        if media_urls_json is None:
-            return
-        content_type = ContentType.objects.get_for_model(service_provider)
-
-        media_instances = [
-            Media(
-                content_type=content_type,
-                object_id=service_provider.id,
-                oss_object_key=url,
-                upload_by=user,
-                metadata={},
-            )
-            for url in media_urls_json
-        ]
-
-        Media.objects.bulk_create(media_instances)
-    except Exception as e:
-        print("Error saving media URLs:", e)
-        raise ValidationError("Failed to save media URLs.")
-
-
-def delete_media_of_service_provider(service_provider):
-    """
-    Function to delete media for a job category.
-    This can be reused across create, update, and partial_update methods.
-    """
-    try:
-
-        media = Media.objects.filter(
-            content_type=ContentType.objects.get_for_model(service_provider),
-            object_id=service_provider.id,
-        )
-
-        for med in media:
-            med.delete()
-
-    except Exception as e:
-        return Exception(
-            f"Error occurred while deleting the attachments for subcategory {service_provider}"
-        )
 
 
 class ServiceProviderViewSet(viewsets.ModelViewSet):
@@ -178,9 +131,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         )
                         create_assigned_leaves([service_provider], leaves)
                         user = get_user_from_token(request)
-                        save_media_for_service_provider(
+                        save_media_for_employee(
                             media_urls_json=media_urls_json,
-                            service_provider=service_provider,
+                            obj=service_provider,
                             user=user,
                         )
                         return Response(
@@ -257,13 +210,11 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         serializer.save()
                         service_provider = serializer.instance
 
-                        delete_media_of_service_provider(
-                            service_provider=service_provider
-                        )
+                        delete_media_of_employee(obj=service_provider)
                         user = get_user_from_token(request)
-                        save_media_for_service_provider(
+                        save_media_for_employee(
                             media_urls_json=media_urls_json,
-                            service_provider=service_provider,
+                            obj=service_provider,
                             user=user,
                         )
                         if (
@@ -399,11 +350,11 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 service_provider = serializer.instance
 
                 if media_urls_json:
-                    delete_media_of_service_provider(service_provider=service_provider)
+                    delete_media_of_employee(obj=service_provider)
                     user = get_user_from_token(request)
-                    save_media_for_service_provider(
+                    save_media_for_employee(
                         media_urls_json=media_urls_json,
-                        service_provider=service_provider,
+                        obj=service_provider,
                         user=user,
                     )
                 if post_data.get("status", None) in [

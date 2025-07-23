@@ -1,14 +1,14 @@
 import json
 
-from django.contrib.contenttypes.models import ContentType
-from django.forms import ValidationError
+from django.forms import Media, ValidationError
 from dotenv import load_dotenv
 from rest_framework import serializers
 
-from jobs.models import Media
-from jobs.serializers import MediaBasicSerializer
 from users.models import ServiceProvider
+from jobs.enums.media_type import MediaType
+from jobs.models import Media
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
+from django.contrib.contenttypes.models import ContentType
 
 load_dotenv(override=True)
 
@@ -24,8 +24,8 @@ class ServiceProviderSerializer(EmployeeSerializer):
     vat_number = serializers.CharField(max_length=50, required=True)
     iban_number = serializers.CharField(max_length=50, required=True)
     company_registration_number = serializers.CharField(max_length=50, required=True)
-    media = serializers.SerializerMethodField()
     nationality = serializers.SerializerMethodField()
+    media = serializers.SerializerMethodField()
 
     class Meta:
         model = ServiceProvider
@@ -43,19 +43,6 @@ class ServiceProviderSerializer(EmployeeSerializer):
 
     def get_nationality(self, obj):
         return None
-
-    def get_media(self, obj):
-        """
-        This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
-        It fetches all attachments for a service provider and append it to that service_provider in attachments field.
-        attachments don't exist on Model Level.
-
-        """
-        media = Media.objects.filter(
-            content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
-        )
-        serializer = MediaBasicSerializer(media, many=True)
-        return serializer.data
 
     def update(self, instance, validated_data, partial=False):
         skills = []
@@ -83,6 +70,15 @@ class ServiceProviderSerializer(EmployeeSerializer):
         if skills != []:
             instance.skills.set(skills)
         return instance
+
+    def get_media(self, obj):
+        from jobs.serializers import MediaBasicSerializer
+
+        media = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
+        )
+        serializer = MediaBasicSerializer(media, many=True)
+        return serializer.data
 
 
 class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
@@ -116,12 +112,8 @@ class ServiceProviderRegistrationSerializer(EmployeeRegistrationSerializer):
         return None
 
     def get_media(self, obj):
-        """
-        This function is related to  { attachments = ( serializers.SerializerMethodField() ) }
-        It fetches all attachments for a category and append it to that category in segregation_types field.
-        attachments don't exist on Model Level.
+        from jobs.serializers import MediaBasicSerializer
 
-        """
         media = Media.objects.filter(
             content_type=ContentType.objects.get_for_model(obj), object_id=obj.id
         )
