@@ -34,7 +34,6 @@ from jobs.utils import (
     get_job_employees_from_employee_id,
     get_job_with_job_employees_by_id,
     assign_employees_to_job,
-    get_valid_segregation_and_categories,
     get_all_available_slots_with_spillage_against_date,
     get_employee_jobs_in_date_range,
     handle_client_status_update,
@@ -60,6 +59,7 @@ from jobs.enums import (
     EmployeeJobStatus,
     CancellationReason,
     MediaType,
+    JobCategoryType,
 )
 from jobs.filter_sets import JobFilter, EmployeeJobFilter, ServiceProviderSearchFilter
 from jobs.permissions import (
@@ -79,6 +79,7 @@ from jobs.constants import (
 )
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.permissions.is_employee import IsEmployee
 from users.utils import (
     format_serializer_errors,
     get_employee_or_service_provider,
@@ -102,7 +103,7 @@ from notifications.utils import (
 class JobViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
-    queryset = Job.objects.all()
+    queryset = Job.objects.filter(job_category_type=JobCategoryType.SERVICE.value)
     serializer_class = JobSerializer
     parser_classes = (
         MultiPartParser,
@@ -164,54 +165,6 @@ class JobViewSet(ModelViewSet):
                             JobResponse.JOB_400_CREATION_ERROR_MAX_UPLOAD_REACH
                         )
 
-                    # if data.get("prev_job", None):
-                    #     prev_job_id = data.get("prev_job")
-                    #     segregation_type_id = data.get("segregation_type")
-                    #     segregation_type = get_segregation_type_or_404(
-                    #         segregation_type_id
-                    #     )
-                    #     prev_job = (
-                    #         Job.objects.filter(id=prev_job_id)
-                    #         .prefetch_related("employees")
-                    #         .first()
-                    #     )
-
-                    #     if (
-                    #         segregation_type.job_type == JobType.FIXED.value
-                    #         and prev_job
-                    #     ):
-                    #         data["no_of_hours"] = segregation_type.no_of_hours
-                    #         data["no_of_employees"] = segregation_type.no_of_employees
-                    #         data["price"] = (
-                    #             segregation_type.price_per_unit.first().price
-                    #         )
-                    #     elif (
-                    #         segregation_type.job_type == JobType.HOURLY.value
-                    #         and prev_job
-                    #     ):
-                    #         data["no_of_hours"] = data.get("no_of_hours")
-                    #         data["no_of_employees"] = data.get("no_of_employees")
-                    #         data["price"] = (
-                    #             int(data["no_of_hours"])
-                    #             * int(data["no_of_employees"])
-                    #             * segregation_type.price_per_unit.first().price
-                    #         )
-
-                    #     if int(data["no_of_employees"]) > prev_job.no_of_employees:
-                    #         raise Exception(JobResponse.JOB_400_MORE_WORKERS_REQUIRED)
-
-                    #     data["client"] = prev_job.client.id
-                    #     data["address"] = prev_job.address
-                    #     data["latitude"] = prev_job.latitude
-                    #     data["longitude"] = prev_job.longitude
-                    #     employees = list(prev_job.employees.all())
-                    #     scheduled_time = datetime.combine(
-                    #         prev_job.booking.date, prev_job.booking.start_time
-                    #     )
-                    #     scheduled_time = scheduled_time + timedelta(
-                    #         hours=int(prev_job.no_of_hours)
-                    #     )
-                    # else:
                     if data.get("employees", None):
                         data.pop("employees")
 
@@ -276,19 +229,21 @@ class JobViewSet(ModelViewSet):
                             * int(no_of_employees)
                             * segregation_type.price_per_unit.first().price
                         )
-                        data["status"] = JobStatus.PENDING_PAYMENT.value
+                    data["status"] = JobStatus.PENDING_PAYMENT.value
 
                     serializer = self.get_serializer(data=data)
 
                     if serializer.is_valid():
                         job = serializer.save()
                         user = get_user_from_token(request)
+                        hours = get_job_hours(job)
 
                         booking_data = {
                             "job": job.id,
                             "scheduled_time": scheduled_time.time(),
                             "start_time": scheduled_time.time(),
                             "date": scheduled_time.date(),
+                            "estimated_completed_hours": hours,
                         }
                         booking_serializer = BookingSerializer(data=booking_data)
 
@@ -322,24 +277,6 @@ class JobViewSet(ModelViewSet):
                                 MediaType.CLIENT_ATTACHMENT.value,
                                 user,
                             )
-
-                            #     if data.get("prev_job", None):
-                            #         assign_employees_to_job(
-                            #             serializer.data,
-                            #             prev_job,
-                            #             segregation_type_id,
-                            #             employees,
-                            #             scheduled_time,
-                            #             int(data["no_of_hours"]),
-                            #             int(data["no_of_employees"]),
-                            #         )
-                            #     else:
-
-                            #         def post_commit_actions():
-                            #             worker_assignment_task.delay(
-                            #                 job=serializer.data,
-                            #                 booking=booking_serializer.data,
-                            #             )
 
                         payload = {
                             "data_id": str(job.id),
@@ -1061,16 +998,6 @@ class JobViewSet(ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=True, methods=["get"], url_path="valid-segregation-and-categories")
-    def get_valid_segregation_and_categories(self, request, pk=None):
-        try:
-            job = self.get_object()
-            result = get_valid_segregation_and_categories(job)
-            return Response(result)
-        except Exception as e:
-            err_message = clean_error_message(str(e))
-            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
-
     @action(
         detail=True,
         methods=["patch"],
@@ -1507,3 +1434,93 @@ class JobViewSet(ModelViewSet):
             return Response({"results": job_data}, status=status.HTTP_200_OK)
         except Exception as e:
             err_message = clean_error_message(str(e))
+
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="employee-jobs-in-time-range",
+    )
+    def employee_jobs_in_time_range(self, request, pk=None):
+        try:
+            employee_id = request.query_params.get("employee_id", None)
+            if not employee_id:
+                raise Exception("employee_id is required.")
+            segregation_type_id = request.query_params.get("segregation_type_id", None)
+            hours = request.query_params.get("hours", None)
+
+            if hours is None and segregation_type_id is None:
+                raise Exception("Either provide Hours or segregation_type_id.")
+
+            if segregation_type_id:
+                segregation = get_segregation_type_or_404(segregation_type_id)
+                if segregation.job_type == JobType.FIXED.value:
+                    hours = segregation.no_of_hours
+                else:
+                    if hours is None:
+                        raise Exception("Hours is required for HOURLY job type.")
+
+            if not hours:
+                raise Exception(
+                    "Hours must be provided either directly or via segregation_type."
+                )
+            hours = float(hours)
+            from django.utils.timezone import now, timedelta
+
+            job = self._get_prefetched_job(pk)
+
+            job_start_date_time = datetime.combine(
+                job.booking.date, job.booking.start_time
+            )
+            time_from = job_start_date_time + timedelta(int(get_job_hours(job)))
+            time_to = time_from + timedelta(hours=hours)
+
+            overlapping_jobs = (
+                Job.objects.filter(
+                    employees__id=employee_id,
+                    booking__start_time__gte=time_from,
+                    booking__start_time__lte=time_to,
+                )
+                .distinct()
+                .exclude(id=job.id)
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
+                .prefetch_related(
+                    Prefetch(
+                        "jobemployee_set",
+                        queryset=JobEmployee.objects.select_related("employee"),
+                        to_attr="assigned_employees",
+                    )
+                )
+            )
+
+            page = self.paginate_queryset(overlapping_jobs)
+            if page is not None:
+                job_data = [
+                    get_job_data(
+                        job,
+                        get_category_hierarchy(job),
+                        get_employee_earning_against_job(job, employee_id),
+                    )
+                    for job in page
+                ]
+                return self.get_paginated_response(job_data)
+
+            job_data = [
+                get_job_data(
+                    job,
+                    get_category_hierarchy(job),
+                    get_employee_earning_against_job(job, employee_id),
+                )
+                for job in overlapping_jobs
+            ]
+
+            return Response({"results": job_data}, status=status.HTTP_200_OK)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {
+                    "error": f"{err_message}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )

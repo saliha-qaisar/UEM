@@ -41,6 +41,9 @@ class JobAddsOnRequest(
     no_of_employees = models.IntegerField(
         null=True, blank=True, validators=[MinValueValidator(0)], default=0
     )
+    requested_by = models.ForeignKey(
+        "users.Employee", on_delete=models.SET_NULL, null=True, blank=True
+    )
 
     def clean(self):
         super().clean()
@@ -91,13 +94,16 @@ class JobAddsOnRequest(
         super().full_clean()
         if self.adds_on_type == AddsOnType.HOURS.value:
             self.total_price = self.no_of_hours * self.rate_per_hour
-        elif self.segregation_type.job_type == JobType.HOURLY.value:
-            self.rate_per_hour = self.segregation_type.price_per_unit.first().price
-            self.total_price = (
-                self.segregation_type.no_of_employees * self.rate_per_hour
-            )
+        # elif self.segregation_type.job_type == JobType.HOURLY.value:
+        #     self.rate_per_hour = self.segregation_type.price_per_unit.first().price
+
+        #     self.total_price = (
+        #         self.no_of_employees * self.rate_per_hour*self.no_of_hours
+        #     )
+        # else:
+        #     self.total_price =  self.segregation_type.no_of_employees * self.rate_per_hour * self.no_of_hours
 
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"Add-on Request of Type {self.adds_on_type}  (Job: {self.job.id}) - Status: {self.status} "
+        return f"Add-on Request of Type {self.adds_on_type }  (Job: {self.job.id})  - Status: {self.status} "

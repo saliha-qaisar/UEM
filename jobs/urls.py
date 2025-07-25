@@ -12,6 +12,7 @@ from jobs.views import (
     CategoryViewSet,
     SegregationTypeViewSet,
     InvoiceViewSet,
+    JobAddsOnViewSet,
 )
 from jobs.views.media_view import MediaViewSet
 
@@ -28,6 +29,7 @@ router.register(r"category", CategoryViewSet, basename="category")
 router.register(r"segregationtype", SegregationTypeViewSet, basename="segregationtype")
 router.register(r"media", MediaViewSet, basename="media")
 router.register(r"invoice", InvoiceViewSet, basename="invoice")
+router.register(r"job_adds_on", JobAddsOnViewSet, basename="job_adds_on")
 
 router.register(r"", JobViewSet, basename="job")
 

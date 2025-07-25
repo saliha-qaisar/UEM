@@ -7,7 +7,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from rest_framework import status
 
-from inventories.enums.inventory_request_status import InventoryRequestStatus
+
 from jobs.enums import InvoiceStatus, InvoiceType
 from jobs.utils.job_utility import get_job_or_404
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
@@ -16,6 +16,7 @@ from jobs.models import Invoice
 from jobs.serializers import JobInvoiceSerializer, InventoryRequestInvoiceSerializer
 from jobs.utils import initiate_payment, verify_payment
 from users.utils.serializers_utility import clean_error_message
+from users.pagination import CustomPagination
 
 
 class InvoiceViewSet(ModelViewSet):
@@ -23,50 +24,7 @@ class InvoiceViewSet(ModelViewSet):
     permission_classes = [IsAuthenticated]
     queryset = Invoice.objects.all().filter(invoice_type=InvoiceType.SERVICE.value)
     serializer_class = JobInvoiceSerializer
-
-    #
-    def _reject_inventory_invoice(self, invoice_ids, request):
-        try:
-            reject_invoices = []
-
-            with transaction.atomic():
-
-                invoices = (
-                    Invoice.objects.filter(id__in=invoice_ids)
-                    .select_related("inventory_request")
-                    .prefetch_related("inventory_request__inventory_request_items")
-                )
-                found_ids = [inv.id for inv in invoices]
-                missing_ids = set(invoice_ids) - set(found_ids)
-                if missing_ids:
-                    raise Exception(f"Some invoices not found: {list(missing_ids)}")
-
-                for invoice in invoices:
-                    if invoice.status == InvoiceStatus.PAID.value:
-                        raise Exception(f"Invoice {invoice.id} already paid.")
-                    if invoice.status == InvoiceStatus.CANCELLED.value:
-                        raise Exception(
-                            f"You have already rejected Invoice {invoice.id}. "
-                        )
-                    invoice.status = InvoiceStatus.CANCELLED.value
-                    invoice.save()
-                    invoice.inventory_request.status = (
-                        InventoryRequestStatus.REJECTED.value
-                    )
-                    invoice.inventory_request.save_with_user(request.user)
-                    request_items = (
-                        invoice.inventory_request.inventory_request_items.all()
-                    )
-                    for item in request_items:
-                        item.status = InventoryRequestStatus.REJECTED.value
-                        item.save_with_user(request.user)
-
-                    reject_invoices.append(
-                        InventoryRequestInvoiceSerializer(invoice).data
-                    )
-                    return reject_invoices
-        except Exception as e:
-            raise e
+    pagination_class = CustomPagination
 
     @action(methods=["patch"], detail=True, url_path="pay-invoice")
     def pay_invoice(self, request, pk=None):
@@ -90,9 +48,12 @@ class InvoiceViewSet(ModelViewSet):
 
             if invoice.status != InvoiceStatus.FAILED.value and invoice.payment_url:
                 url = invoice.payment_url
+                invoice.status = InvoiceStatus.PENDING.value
+                invoice.save()
             else:
                 url = initiate_payment(invoice)
                 invoice.payment_url = url
+                invoice.status = InvoiceStatus.PENDING.value
                 invoice.save()
             data = {"url": url}
             return Response(
@@ -131,6 +92,8 @@ class InvoiceViewSet(ModelViewSet):
         try:
             with transaction.atomic():
                 try:
+                    from jobs.utils.invoice_utility import reject_inventory_invoice
+
                     invoice_ids_json = request.data.get("invoice_ids", [])
 
                     if not invoice_ids_json:
@@ -152,9 +115,9 @@ class InvoiceViewSet(ModelViewSet):
                         )
                     result = None
                     if invoices[0].invoice_type == InvoiceType.INVENTORY.value:
-                        result = self._reject_inventory_invoice(invoice_ids, request)
+                        result = reject_inventory_invoice(invoice_ids, request)
 
-                    elif invoices[0].invoice_type == InvoiceType.JOB.value:
+                    elif invoices[0].invoice_type == InvoiceType.SERVICE.value:
                         for invoice in invoices:
                             invoice.status = InvoiceStatus.CANCELLED.value
                             invoice.save()
@@ -187,11 +150,16 @@ class InvoiceViewSet(ModelViewSet):
 
             invoice = Invoice.objects.filter(
                 job=job,
-                status=InvoiceStatus.PENDING.value,
+                status__in=[InvoiceStatus.PAID.value],
                 invoice_type=InvoiceType.SERVICE.value,
             ).first()
-            serializer = JobInvoiceSerializer(invoice)
-            return Response(serializer.data)
+            if invoice:
+
+                serializer = JobInvoiceSerializer(invoice)
+                return Response(serializer.data)
+
+            else:
+                raise Exception("No Paid invoice found against the job")
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
@@ -201,7 +169,7 @@ class InvoiceViewSet(ModelViewSet):
         detail=False,
         url_path="get-inventory_request_invoices_against_job",
     )
-    def get_invoice_against_job(self, request):
+    def get_inventory_request_invoice_against_job(self, request):
         try:
 
             job_id = request.query_params.get("job_id", None)
