@@ -6,6 +6,8 @@ from jobs.enums import (
     INVOICE_STATUS_CHOICES,
     InvoiceType,
     INVOICE_TYPE_CHOICES,
+    AddsOnStatus,
+    JobStatus,
 )
 from django.core.exceptions import ValidationError
 from users.models.timestamp import Timestamp
@@ -112,3 +114,24 @@ class Invoice(Timestamp):
             self.set_expiry()
 
         super().save(*args, **kwargs)
+
+    def mark_expired(self):
+        """Mark invoice as expired if it's past expiry time."""
+        if self.is_expired() and self.status not in [
+            InvoiceStatus.FAILED.value,
+            InvoiceStatus.PAID.value,
+            InvoiceStatus.CANCELLED.value,
+        ]:
+            self.status = InvoiceStatus.FAILED.value
+            self.save()
+            if self.add_on_request:
+                self.add_on_request.status = AddsOnStatus.FAILED.value
+                self.add_on_request.save()
+
+            if self.job:
+                self.job.status = JobStatus.FAILED.value
+                self.job.save()
+            if self.inventory_request:
+                from jobs.utils import reject_inventory_invoice
+
+                reject_inventory_invoice([self.id])

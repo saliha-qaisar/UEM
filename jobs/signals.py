@@ -62,3 +62,15 @@ def setup_periodic_tasks(sender, **kwargs):
                     "enabled": True,
                 },
             )
+            five_minute_schedule, _ = CrontabSchedule.objects.get_or_create(
+                minute="*/5"
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Expire Invoices",
+                defaults={
+                    "crontab": five_minute_schedule,
+                    "task": "jobs.utils.expire_old_invoices",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )

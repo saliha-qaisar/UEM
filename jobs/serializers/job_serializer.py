@@ -1,6 +1,11 @@
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
+from jobs.enums.adds_on_status import AddsOnStatus
+from jobs.enums.adds_on_type import AddsOnType
+from jobs.enums.invoice_type import InvoiceType
+from jobs.enums.job_type import JobType
 from jobs.serializers.media_serializer import MediaBasicSerializer, MediaSerializer
+
 from users.serializers import ClientSerializer, EmployeeSerializer
 from jobs.models import Job, JobEmployee, Media
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
@@ -47,6 +52,12 @@ class JobBasicSerializer(ModelSerializer):
     worker_after_media = SerializerMethodField()
     estimated_complete_time = SerializerMethodField()
     invoice_id = SerializerMethodField()
+    no_of_hours = SerializerMethodField()
+    no_of_employees = SerializerMethodField()
+    adds_on_hours = SerializerMethodField()
+    adds_on_services = SerializerMethodField()
+    adds_on_hours_request = SerializerMethodField()
+    adds_on_services_request = SerializerMethodField()
 
     def get_date(self, obj):
         return obj.booking.date if hasattr(obj, "booking") else None
@@ -92,11 +103,131 @@ class JobBasicSerializer(ModelSerializer):
     def get_estimated_complete_time(self, obj):
         from jobs.utils.job_utility import get_job_hours
 
-        return int(get_job_hours(obj))
+        return (
+            int(obj.booking.estimated_completed_hours)
+            if hasattr(obj, "booking")
+            else int(get_job_hours(obj)) + obj.additional_adds_on_hours
+        )
 
     def get_invoice_id(self, obj):
 
-        return obj.invoices.all().first().id if obj.invoices.all().first() else None
+        return (
+            obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first().id
+            if obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first()
+            else None
+        )
+
+    def get_no_of_employees(self, obj):
+        from jobs.utils.job_utility import get_job_employees
+
+        return int(get_job_employees(obj))
+
+    def get_no_of_hours(self, obj):
+        from jobs.utils.job_utility import get_job_hours
+
+        return int(get_job_hours(obj))
+
+    def get_adds_on_hours_request(self, obj):
+        add_on_hour = obj.add_on_services.filter(
+            adds_on_type=AddsOnType.HOURS.value,
+            status__in=[AddsOnStatus.PENDING_PAYMENT.value],
+        ).first()
+        if add_on_hour:
+            invoice = add_on_hour.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_HOURS.value
+            ).first()
+            return {
+                "hours": add_on_hour.no_of_hours if add_on_hour else 0,
+                "invoice_id": invoice.id if invoice else None,
+                "service_price": round(invoice.service_price, 2) if invoice else 0.0,
+            }
+        return {}
+
+    def get_adds_on_services_request(self, obj):
+        add_on_service = obj.add_on_services.filter(
+            adds_on_type=AddsOnType.SERVICES.value,
+            status__in=[AddsOnStatus.PENDING_PAYMENT.value],
+        ).first()
+        from jobs.serializers.seggregationn_type_serializer import (
+            SegregationTypeBasicSerializer,
+        )
+
+        if add_on_service:
+            invoice = add_on_service.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_SERVICE.value
+            ).first()
+            return {
+                "segregation_type": (
+                    SegregationTypeBasicSerializer(add_on_service.segregation_type).data
+                    if add_on_service
+                    else None
+                ),
+                "invoice_id": invoice.id if invoice else None,
+                "no_of_hours": (
+                    add_on_service.no_of_hours
+                    if add_on_service
+                    and add_on_service.segregation_type.job_type == JobType.HOURLY.value
+                    else add_on_service.segregation_type.no_of_hours
+                ),
+                "no_of_employees": (
+                    add_on_service.no_of_employees
+                    if add_on_service
+                    and add_on_service.segregation_type.job_type == JobType.HOURLY.value
+                    else add_on_service.segregation_type.no_of_employees
+                ),
+                "service_price": round(invoice.service_price, 2) if invoice else 0.0,
+            }
+        return {}
+
+    def get_adds_on_hours(self, obj):
+        add_on_hour = obj.add_on_services.filter(
+            adds_on_type=AddsOnType.HOURS.value, status__in=[AddsOnStatus.PAID.value]
+        ).first()
+        if add_on_hour:
+            invoice = add_on_hour.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_HOURS.value
+            ).first()
+            return {
+                "hours": add_on_hour.no_of_hours if add_on_hour else 0,
+                "invoice_id": invoice.id if invoice else None,
+                "service_price": round(invoice.service_price, 2) if invoice else 0.0,
+            }
+        return {}
+
+    def get_adds_on_services(self, obj):
+        add_on_service = obj.add_on_services.filter(
+            adds_on_type=AddsOnType.SERVICES.value, status__in=[AddsOnStatus.PAID.value]
+        ).first()
+        from jobs.serializers.seggregationn_type_serializer import (
+            SegregationTypeBasicSerializer,
+        )
+
+        if add_on_service:
+            invoice = add_on_service.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_SERVICE.value
+            ).first()
+            return {
+                "segregation_type": (
+                    SegregationTypeBasicSerializer(add_on_service.segregation_type).data
+                    if add_on_service
+                    else None
+                ),
+                "invoice_id": invoice.id if invoice else None,
+                "no_of_hours": (
+                    add_on_service.no_of_hours
+                    if add_on_service
+                    and add_on_service.segregation_type.job_type == JobType.HOURLY.value
+                    else add_on_service.segregation_type.no_of_hours
+                ),
+                "no_of_employees": (
+                    add_on_service.no_of_employees
+                    if add_on_service
+                    and add_on_service.segregation_type.job_type == JobType.HOURLY.value
+                    else add_on_service.segregation_type.no_of_employees
+                ),
+                "service_price": round(invoice.service_price, 2) if invoice else 0.0,
+            }
+        return {}
 
     class Meta:
         model = Job
@@ -129,6 +260,10 @@ class JobSerializer(ModelSerializer):
     worker_after_media = SerializerMethodField()
     estimated_complete_time = SerializerMethodField()
     invoice_id = SerializerMethodField()
+    adds_on_hours = SerializerMethodField()
+    adds_on_services = SerializerMethodField()
+    adds_on_hours_request = SerializerMethodField()
+    adds_on_services_request = SerializerMethodField()
 
     class Meta:
         model = Job
@@ -175,11 +310,121 @@ class JobSerializer(ModelSerializer):
 
         return representation
 
+    def get_invoice_id(self, obj):
+
+        return (
+            obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first().id
+            if obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first()
+            else None
+        )
+
     def get_estimated_complete_time(self, obj):
         from jobs.utils.job_utility import get_job_hours
 
-        return int(get_job_hours(obj))
+        return (
+            int(obj.booking.estimated_completed_hours)
+            if hasattr(obj, "booking")
+            else int(get_job_hours(obj)) + obj.additional_adds_on_hours
+        )
 
-    def get_invoice_id(self, obj):
+    def get_adds_on_hours_request(self, obj):
+        add_on_hour = obj.add_on_services.filter(
+            adds_on_type=AddsOnType.HOURS.value,
+            status__in=[AddsOnStatus.PENDING_PAYMENT.value],
+        ).first()
+        if add_on_hour:
+            invoice = add_on_hour.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_HOURS.value
+            ).first()
+            return {
+                "hours": add_on_hour.no_of_hours if add_on_hour else 0,
+                "invoice_id": invoice.id if invoice else None,
+                "service_price": round(invoice.service_price, 2) if invoice else 0.0,
+            }
+        return {}
 
-        return obj.invoices.all().first().id if obj.invoices.all().first() else None
+    def get_adds_on_services_request(self, obj):
+        add_on_service = obj.add_on_services.filter(
+            adds_on_type=AddsOnType.SERVICES.value,
+            status__in=[AddsOnStatus.PENDING_PAYMENT.value],
+        ).first()
+        from jobs.serializers.seggregationn_type_serializer import (
+            SegregationTypeBasicSerializer,
+        )
+
+        if add_on_service:
+            invoice = add_on_service.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_SERVICE.value
+            ).first()
+            return {
+                "segregation_type": (
+                    SegregationTypeBasicSerializer(add_on_service.segregation_type).data
+                    if add_on_service
+                    else None
+                ),
+                "invoice_id": invoice.id if invoice else None,
+                "no_of_hours": (
+                    add_on_service.no_of_hours
+                    if add_on_service
+                    and add_on_service.segregation_type.job_type == JobType.HOURLY.value
+                    else add_on_service.segregation_type.no_of_hours
+                ),
+                "no_of_employees": (
+                    add_on_service.no_of_employees
+                    if add_on_service
+                    and add_on_service.segregation_type.job_type == JobType.HOURLY.value
+                    else add_on_service.segregation_type.no_of_employees
+                ),
+                "service_price": round(invoice.service_price, 2) if invoice else 0.0,
+            }
+        return {}
+
+    def get_adds_on_hours(self, obj):
+        add_on_hour = obj.add_on_services.filter(
+            adds_on_type=AddsOnType.HOURS.value, status__in=[AddsOnStatus.PAID.value]
+        ).first()
+        if add_on_hour:
+            invoice = add_on_hour.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_HOURS.value
+            ).first()
+            return {
+                "hours": add_on_hour.no_of_hours if add_on_hour else 0,
+                "invoice_id": invoice.id if invoice else None,
+                "service_price": round(invoice.service_price, 2) if invoice else 0.0,
+            }
+        return {}
+
+    def get_adds_on_services(self, obj):
+        add_on_service = obj.add_on_services.filter(
+            adds_on_type=AddsOnType.SERVICES.value, status__in=[AddsOnStatus.PAID.value]
+        ).first()
+        from jobs.serializers.seggregationn_type_serializer import (
+            SegregationTypeBasicSerializer,
+        )
+
+        if add_on_service:
+            invoice = add_on_service.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_SERVICE.value
+            ).first()
+            return {
+                "segregation_type": (
+                    SegregationTypeBasicSerializer(add_on_service.segregation_type).data
+                    if add_on_service
+                    else None
+                ),
+                "invoice_id": invoice.id if invoice else None,
+                "no_of_hours": (
+                    add_on_service.no_of_hours
+                    if add_on_service
+                    and add_on_service.segregation_type.job_type == JobType.HOURLY.value
+                    else add_on_service.segregation_type.no_of_hours
+                ),
+                "no_of_employees": (
+                    add_on_service.no_of_employees
+                    if add_on_service
+                    and add_on_service.segregation_type.job_type == JobType.HOURLY.value
+                    else add_on_service.segregation_type.no_of_employees
+                ),
+                "service_price": round(invoice.service_price, 2) if invoice else 0.0,
+            }
+        return {}

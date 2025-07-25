@@ -22,6 +22,7 @@ from .serializers_utility import (
     clean_error_message,
     format_serializer_errors,
     format_service_provider_serializer_errors,
+    format_validation_errors,
 )
 from .user_utility import (
     activate_user,
