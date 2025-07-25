@@ -51,10 +51,8 @@ class JobAddsOnViewSet(ModelViewSet):
         if segregation_id:
             segregation = get_segregation_type_or_404(segregation_id)
 
-        # if job.status != JobStatus.IN_PROGRESS.value:
-        #     raise Exception(
-        #         "Job must be in IN_PROGRESS state to request add-on."
-        #         )
+        if job.status != JobStatus.IN_PROGRESS.value:
+            raise Exception("Job must be in IN_PROGRESS state to request add-on.")
         add_on = job.add_on_services.filter(
             adds_on_type=adds_on_type,
             status__in=[AddsOnStatus.PENDING_PAYMENT.value, AddsOnStatus.PAID.value],
