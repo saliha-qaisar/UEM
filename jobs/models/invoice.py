@@ -71,8 +71,9 @@ class Invoice(Timestamp):
         self.save()
 
     def is_expired(self):
-        expiry_minutes = 10 if self.add_on_request else 40
-        expiry_time = self.created_at + timedelta(minutes=expiry_minutes)
+        expiry_time = self.expiry_at
+        print("Expiry time", expiry_time)
+        print("Current time", now())
         return now() > expiry_time
 
     def is_paid(self):

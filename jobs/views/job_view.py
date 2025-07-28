@@ -1233,144 +1233,150 @@ class JobViewSet(ModelViewSet):
     )
     def assign_employees(self, request, pk=None):
         try:
+            with transaction.atomic():
 
-            job = self.get_object()
-            if list(request.data.keys()) != ["employee_ids"]:
-                raise Exception("Request body must contain only employee_ids key.")
+                job = self.get_object()
+                if list(request.data.keys()) != ["employee_ids"]:
+                    raise Exception("Request body must contain only employee_ids key.")
 
-            employee_ids = request.data.get("employee_ids", None)
-            import json
+                employee_ids = request.data.get("employee_ids", None)
+                import json
 
-            employee_ids = json.loads(employee_ids)
-            if not isinstance(employee_ids, list):
-                raise Exception("employee_ids must be a list.")
-            if len(employee_ids) == 0:
-                raise Exception("employee_ids must not be empty.")
-            if job.booking.date < datetime.today().date():
-                raise ValueError("Can not assign employee(s)to a past job.")
-            total_count = (
-                JobEmployee.objects.filter(
-                    job=job,
-                    status__in=[
-                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-                        EmployeeJobStatus.IN_PROGRESS.value,
-                        EmployeeJobStatus.COMPLETED.value,
-                    ],
-                ).aggregate(total=Sum("count"))["total"]
-                or 0.0
-            )
-
-            accepted_employees = total_count
-            required_employees = get_job_employees(job)
-
-            if accepted_employees == required_employees:
-                raise Exception("All employees are already assigned to this job.")
-
-            remaining_employees = required_employees - accepted_employees
-            if len(employee_ids) > remaining_employees:
-                raise Exception(
-                    f"Only {remaining_employees} employees can be assigned to this job anymore."
-                )
-
-            available_employees_slot = (
-                get_all_available_slots_with_spillage_against_date(
-                    str(job.booking.date),
-                    int(get_job_hours(job)),
-                    int(len(employee_ids)),
-                    job.segregation_type.id,
-                    job,
-                    assignment=True,
-                )
-            )
-            if len(available_employees_slot) == 0:
-                raise Exception("No employees are available for this job at this time.")
-
-            available_employee_ids = list(
-                available_employees_slot[0]["employees"].keys()
-            )
-            invalid_ids = [
-                emp_id
-                for emp_id in employee_ids
-                if emp_id not in available_employee_ids
-            ]
-
-            if invalid_ids:
-                raise Exception(
-                    f"The following employee IDs are not available for this job: {invalid_ids}"
-                )
-            slots = get_combined_slots_with_buffer(
-                segregation_type_id=job.segregation_type.id,
-                date=job.booking.date,
-                start_time=job.booking.start_time,
-                number_of_hours=get_job_hours(job),
-            )
-
-            for id in employee_ids:
-                employee = get_employee_or_service_provider(id)
-                if JobEmployee.objects.filter(job=job, employee=employee).first():
-                    raise Exception(
-                        f"Employee with id {id} is already assigned to this job."
-                    )
-                else:
-                    JobEmployee.objects.create(
+                employee_ids = json.loads(employee_ids)
+                if not isinstance(employee_ids, list):
+                    raise Exception("employee_ids must be a list.")
+                if len(employee_ids) == 0:
+                    raise Exception("employee_ids must not be empty.")
+                if job.booking.date < datetime.today().date():
+                    raise ValueError("Can not assign employee(s)to a past job.")
+                total_count = (
+                    JobEmployee.objects.filter(
                         job=job,
-                        employee=employee,
-                        status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                    )
-                for slot in slots:
-                    update_or_remove_employee(slot, employee, 1)
-
-            total_count = (
-                JobEmployee.objects.filter(
-                    job=job,
-                    status__in=[
-                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-                        EmployeeJobStatus.IN_PROGRESS.value,
-                        EmployeeJobStatus.COMPLETED.value,
-                    ],
-                ).aggregate(total=Sum("count"))["total"]
-                or 0.0
-            )
-            if total_count == required_employees:
-                job.status = JobStatus.EMPLOYEE_ACCEPTED.value
-                job.save()
-            else:
-                job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
-                job.save()
-
-            payload = {
-                "data_id": job.id,
-                "type": "job_update",
-            }
-            from users.models import Employee
-
-            for id in employee_ids:
-                payload["worker_id"] = str(id)
-                employee = Employee.objects.filter(id=id).first()
-                push_notification_to_user(
-                    user=job.client,
-                    title="Worker Assigned",
-                    message=f"{employee.first_name} assigned to your {job.id} - {job.segregation_type.category.name} job.",
-                    type="WORKER_ASSIGNED",
-                    data_id=job.id,
+                        status__in=[
+                            EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                            EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                            EmployeeJobStatus.IN_PROGRESS.value,
+                            EmployeeJobStatus.COMPLETED.value,
+                        ],
+                    ).aggregate(total=Sum("count"))["total"]
+                    or 0.0
                 )
 
-                send_silent_notification_to_user(user=employee, data_payload=payload)
-            payload["client_id"] = str(job.client.id)
+                accepted_employees = total_count
+                required_employees = get_job_employees(job)
 
-            send_silent_notification_to_user(user=job.client, data_payload=payload)
+                if accepted_employees == required_employees:
+                    raise Exception("All employees are already assigned to this job.")
 
-            job = self._get_prefetched_job(pk)
-            job_data = get_job_data(
-                job,
-                get_category_hierarchy(job),
-                request=request,
-            )
+                remaining_employees = required_employees - accepted_employees
+                if len(employee_ids) > remaining_employees:
+                    raise Exception(
+                        f"Only {remaining_employees} employees can be assigned to this job anymore."
+                    )
 
-            return Response({"results": job_data}, status=status.HTTP_200_OK)
+                available_employees_slot = (
+                    get_all_available_slots_with_spillage_against_date(
+                        str(job.booking.date),
+                        int(get_job_hours(job)),
+                        int(len(employee_ids)),
+                        job.segregation_type.id,
+                        job,
+                        assignment=True,
+                    )
+                )
+                if len(available_employees_slot) == 0:
+                    raise Exception(
+                        "No employees are available for this job at this time."
+                    )
+
+                available_employee_ids = list(
+                    available_employees_slot[0]["employees"].keys()
+                )
+                invalid_ids = [
+                    emp_id
+                    for emp_id in employee_ids
+                    if emp_id not in available_employee_ids
+                ]
+
+                if invalid_ids:
+                    raise Exception(
+                        f"The following employee IDs are not available for this job: {invalid_ids}"
+                    )
+                slots = get_combined_slots_with_buffer(
+                    segregation_type_id=job.segregation_type.id,
+                    date=job.booking.date,
+                    start_time=job.booking.start_time,
+                    number_of_hours=get_job_hours(job),
+                )
+
+                for id in employee_ids:
+                    employee = get_employee_or_service_provider(id)
+                    if JobEmployee.objects.filter(job=job, employee=employee).first():
+                        raise Exception(
+                            f"Employee with id {id} is already assigned to this job."
+                        )
+                    else:
+                        JobEmployee.objects.create(
+                            job=job,
+                            employee=employee,
+                            status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        )
+                    for slot in slots:
+                        update_or_remove_employee(slot, employee, 1)
+
+                total_count = (
+                    JobEmployee.objects.filter(
+                        job=job,
+                        status__in=[
+                            EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                            EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                            EmployeeJobStatus.IN_PROGRESS.value,
+                            EmployeeJobStatus.COMPLETED.value,
+                        ],
+                    ).aggregate(total=Sum("count"))["total"]
+                    or 0.0
+                )
+                if total_count == required_employees:
+                    job.status = JobStatus.EMPLOYEE_ACCEPTED.value
+                    job.save()
+                else:
+                    job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+                    job.save()
+
+                payload = {
+                    "data_id": job.id,
+                    "type": "job_update",
+                }
+                from users.models import Employee
+
+                for id in employee_ids:
+                    payload["worker_id"] = str(id)
+                    employee = Employee.objects.filter(id=id).first()
+                    push_notification_to_user(
+                        user=job.client,
+                        title="Worker Assigned",
+                        message=f"{employee.first_name} assigned to your {job.id} - {job.segregation_type.category.name} job.",
+                        type="WORKER_ASSIGNED",
+                        data_id=job.id,
+                    )
+
+                    send_silent_notification_to_user(
+                        user=employee, data_payload=payload
+                    )
+                payload["client_id"] = str(job.client.id)
+
+                send_silent_notification_to_user(user=job.client, data_payload=payload)
+
+                job = self._get_prefetched_job(pk)
+                job_data = get_job_data(
+                    job,
+                    get_category_hierarchy(job),
+                    request=request,
+                )
+
+                return Response({"results": job_data}, status=status.HTTP_200_OK)
         except Exception as e:
+            transaction.set_rollback(True)
             err_message = clean_error_message(str(e))
             return Response(
                 {

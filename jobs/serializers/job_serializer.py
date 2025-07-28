@@ -324,7 +324,7 @@ class JobSerializer(ModelSerializer):
         return (
             int(obj.booking.estimated_completed_hours)
             if hasattr(obj, "booking")
-            else int(get_job_hours(obj)) + obj.additional_adds_on_hours
+            else int(get_job_hours(obj))
         )
 
     def get_adds_on_hours_request(self, obj):

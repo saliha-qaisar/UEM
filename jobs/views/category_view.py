@@ -689,32 +689,25 @@ class CategoryViewSet(ModelViewSet):
 
             job = Job.objects.get(id=job_id)
 
-            employees = job.employees.all()
-
             employee_count = (
                 job.segregation_type.no_of_employees
                 if job.segregation_type.job_type == JobType.FIXED
                 else job.no_of_employees
             )
-            skill_sets = [set(job.segregation_type.skills.values_list("id", flat=True))]
-
-            if employees:
-                skill_sets = [
-                    set(emp.skills.values_list("id", flat=True)) for emp in employees
-                ]
-            common_skills = set.intersection(*skill_sets) if skill_sets else set()
+            common_skills = set(
+                job.segregation_type.skills.values_list("id", flat=True)
+            )
 
             top_categories = Category.objects.filter(
                 parent_category__isnull=True, is_active=True
             ).prefetch_related("children__SegregationType", "children")
 
-            # Step 3: Keep only categories with at least one valid segregation in any subcategory
             valid_categories = []
 
             for category in top_categories:
                 has_valid_subcategory = False
                 for child in category.children.all():
-                    # Check if any segregation in this subcategory matches common_skills
+
                     matching_segregations = child.SegregationType.filter(
                         skills__id__in=common_skills, is_active=True
                     ).distinct()
