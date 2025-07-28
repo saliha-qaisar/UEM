@@ -194,16 +194,3 @@ from firebase_admin import credentials
 
 cred = credentials.Certificate(os.getenv("FIREBASE_CREDENTIAL"))
 firebase_admin.initialize_app(cred)
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-        },
-    },
-    "root": {
-        "handlers": ["console"],
-        "level": "DEBUG",  # Use INFO in production
-    },
-}
