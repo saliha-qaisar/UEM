@@ -3362,6 +3362,47 @@
 						"url": "{{base_user}}/api/jobs/47/reschedule-job/"
 					},
 					"response": []
+				},
+				{
+					"name": "Get Employees Jobs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZXhwIjoxNzcyMTc1ODMyLCJwaG9uZV9udW1iZXIiOiIrOTIzMDExMDAyMjQxIn0.qm0obyhgZCsfZY6mrAbshPJC6YvBU1Yi49S04OGGwkQ",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/6/employee-jobs-in-time-range/?employee_id=4&segregation_type_id&hours=5",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"6",
+								"employee-jobs-in-time-range",
+								""
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "4"
+								},
+								{
+									"key": "segregation_type_id",
+									"value": null
+								},
+								{
+									"key": "hours",
+									"value": "5"
+								}
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -6937,7 +6978,40 @@
 								}
 							]
 						},
-						"url": "{{base_user}}/api/jobs/invoice"
+						"url": {
+							"raw": "{{base_user}}/api/jobs/invoice/?page=1&category&sub_category&date_range=\n    \"start_date\": \"2025-04-22\",\n    \"end_date\": \"2025-04-26\"\n  }&payment_type",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"invoice",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "category",
+									"value": null
+								},
+								{
+									"key": "sub_category",
+									"value": null
+								},
+								{
+									"key": "date_range",
+									"value": "\n    \"start_date\": \"2025-04-22\",\n    \"end_date\": \"2025-04-26\"\n  }"
+								},
+								{
+									"key": "payment_type",
+									"value": null
+								}
+							]
+						}
 					},
 					"response": []
 				},
@@ -7115,6 +7189,88 @@
 			]
 		},
 		{
+			"name": "Adds On Requests",
+			"item": [
+				{
+					"name": "Get All adds On",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \n    \"year\": 2025\n\n}"
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/job_adds_on/?page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"job_adds_on",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "job_id",
+									"value": "12",
+									"disabled": true
+								},
+								{
+									"key": "adds_on_type",
+									"value": "Services",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Adds on Request",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "job_id",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "adds_on_type",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "no_of_hours",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "type_id",
+									"value": "",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/job_adds_on/"
+					},
+					"response": []
+				}
+			]
+		},
+		{
 			"name": "Add FMC Token against the User",
 			"request": {
 				"method": "POST",
@@ -7176,7 +7332,8 @@
 			"name": "New Request",
 			"request": {
 				"method": "GET",
-				"header": []
+				"header": [],
+				"url": ""
 			},
 			"response": []
 		}
