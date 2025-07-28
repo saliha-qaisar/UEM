@@ -329,7 +329,9 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "estimated_completed_hours": (
             job.booking.estimated_completed_hours if hasattr(job, "booking") else None
         ),
-        # "prev_job": job.prev_job.id if job.prev_job else None,
+        "additional_adds_on_hours": (
+            job.additional_adds_on_hours if job.additional_adds_on_hours else 0
+        ),
         "employees": [
             {
                 "id": employee.employee.id,

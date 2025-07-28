@@ -19,6 +19,7 @@ from users.utils.serializers_utility import clean_error_message
 from users.pagination import CustomPagination
 from jobs.filter_sets import InvoiceFilter
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter
 
 
 class InvoiceViewSet(ModelViewSet):
@@ -29,8 +30,9 @@ class InvoiceViewSet(ModelViewSet):
     )
     serializer_class = JobInvoiceSerializer
     pagination_class = CustomPagination
-    filter_backends = [DjangoFilterBackend]
+    filter_backends = [DjangoFilterBackend, SearchFilter]
     filterset_class = InvoiceFilter
+    search_fields = ["job__id"]
 
     @action(methods=["patch"], detail=True, url_path="pay-invoice")
     def pay_invoice(self, request, pk=None):
