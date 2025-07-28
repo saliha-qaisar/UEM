@@ -144,8 +144,8 @@ class JobInvoiceSerializer(BaseInvoiceSerializer):
                         else None
                     ),
                     "invoice_id": invoice.id,
-                    "no_of_hours": add_on.no_of_hours,
-                    "no_of_employees": add_on.no_of_employees,
+                    "no_of_hours": add_on.no_of_hours if add_on else None,
+                    "no_of_employees": add_on.no_of_employees if add_on else None,
                     "service_price": round(invoice.service_price, 2),
                     "created_at": invoice.created_at,
                 }

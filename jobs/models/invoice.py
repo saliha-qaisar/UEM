@@ -21,14 +21,14 @@ class Invoice(Timestamp):
         JobAddsOnRequest,
         null=True,
         blank=True,
-        on_delete=models.SET_NULL,
+        on_delete=models.CASCADE,
         related_name="add_on_invoice",
     )
     inventory_request = models.ForeignKey(
         "inventories.InventoryRequest",
         null=True,
         blank=True,
-        on_delete=models.SET_NULL,
+        on_delete=models.CASCADE,
         related_name="inventory_invoice",
     )
     invoice_date = models.DateField(default=now)
@@ -50,7 +50,8 @@ class Invoice(Timestamp):
     expiry_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return f"Invoice for Job {self.job.id} (Add-on) - {self.status}"
+
+        return f"Invoice {self.id} for Job {self.job.id} (Add-on) - {self.invoice_type} - Status: {self.status}"
 
     def update_total_amount(self):
         """
