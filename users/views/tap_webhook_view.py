@@ -1,14 +1,21 @@
 # payments/views.py
+from datetime import datetime, timedelta
 from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
+from django.db import IntegrityError, transaction
+
 from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_exempt
-from rest_framework.decorators import action
+import logging
 
-from inventories.enums.inventory_request_status import InventoryRequestStatus
+logger = logging.getLogger(__name__)
+
+
 from jobs.enums import JobType, JobStatus
-from jobs.models import Invoice, Payment
+from jobs.models import Invoice, Payment, JobEmployee, Job
 from jobs.enums import (
     PaymentStatus,
     InvoiceType,
@@ -16,21 +23,21 @@ from jobs.enums import (
     AddsOnStatus,
     JobCategoryType,
 )
-from rest_framework.permissions import AllowAny
-from django.db import IntegrityError, transaction
-
-from jobs.models.job import Job
+from jobs.utils import get_job_hours
 from jobs.serializers import JobSerializer, BookingSerializer
+from jobs.tasks.worker_assignment_task import (
+    get_combined_slots_with_buffer,
+    update_or_remove_employee,
+    worker_assignment_task,
+)
 
-from jobs.tasks.worker_assignment_task import worker_assignment_task
 from notifications.utils.push_notification_utils import (
-    push_notification_to_user,
     push_notification_to_coordinators,
 )
-from notifications.utils.silent_notification_utils import (
-    send_silent_notification_to_user,
-)
+
 from users.utils.serializers_utility import clean_error_message
+
+from inventories.enums.inventory_request_status import InventoryRequestStatus
 
 
 def pay_inventory_invoice(invoice_id):
@@ -57,33 +64,115 @@ def pay_inventory_invoice(invoice_id):
     )
 
 
+def cancel_employees_future_jobs_in_time_range(job, hours, employees):
+
+    for emp in employees:
+        job_start_date_time = datetime.combine(job.booking.date, job.booking.start_time)
+        time_from = job_start_date_time + timedelta(
+            hours=int(job.booking.estimated_completed_hours)
+        )
+        time_to = time_from + timedelta(hours=hours)
+
+        logger.info("Cancellation job window, time_from : %s", time_from)
+        logger.info("Cancellation job window, time_to : %s", time_to)
+
+        overlapping_jobs = (
+            Job.objects.filter(
+                employees__id=emp.id,
+                booking__start_time__gte=time_from,
+                booking__start_time__lte=time_to,
+            )
+            .distinct()
+            .exclude(id=job.id)
+        )
+
+        if overlapping_jobs.exists():
+            overlapping_job_ids = overlapping_jobs.values_list("id", flat=True)
+
+            JobEmployee.objects.filter(
+                job_id__in=overlapping_job_ids, employee=emp
+            ).update(status=JobStatus.CANCELLED.value)
+
+            for overlapping_job in overlapping_jobs:
+                overlapping_job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+                overlapping_job.save(update_fields=["status"])
+
+                logger.info("Escalated job: %s", overlapping_job.id)
+
+                push_notification_to_coordinators(
+                    title="Job Escalated",
+                    message=(
+                        f"{emp.first_name} {emp.last_name} cancelled the job. "
+                        f"Assign worker manually to Job #{overlapping_job.id} - "
+                        f"{overlapping_job.segregation_type.category.name}."
+                    ),
+                    type="JOB_ESCALATED",
+                    data_id=overlapping_job.id,
+                )
+
+
+def pop_out_slots_of_employees(job, segregation, employees, no_of_hours):
+
+    job_start_date_time = datetime.combine(job.booking.date, job.booking.start_time)
+    time_from = job_start_date_time + timedelta(
+        hours=int(job.booking.estimated_completed_hours)
+    )
+    logger.info("Pop out slot job window, time from: %s ", time_from)
+
+    slots = get_combined_slots_with_buffer(
+        segregation_type_id=segregation.id,
+        date=job.booking.date,
+        start_time=time_from.time(),
+        number_of_hours=no_of_hours,
+    )
+    logger.info("slots : %s", slots)
+
+    for slot in slots:
+        for emp in employees:
+            update_or_remove_employee(slot, emp, 1)
+
+
 def append_adds_on_Services(job, add_on_request):
-    try:
-        data = {}
-        segregation_type = add_on_request.segregation_type.all().first()
-        no_of_hours = None
-        no_of_employees = None
-        if segregation_type.job_type == JobType.HOURLY.value:
-            no_of_hours = add_on_request.no_of_hours
-            no_of_employees = add_on_request.no_of_emplyees
+    data = {}
+    segregation_type = add_on_request.segregation_type
+    no_of_hours = None
+    no_of_employees = None
+    if segregation_type.job_type == JobType.HOURLY.value:
+        no_of_hours = add_on_request.no_of_hours
+        no_of_employees = add_on_request.no_of_employees
 
-        data = {
-            "status": JobStatus.IN_PROGRESS.value,
-            "price": add_on_request.total_amount,
-            "segregation_type": segregation_type.id,
-            "no_of_hours": no_of_hours,
-            "no_of_employees": no_of_employees,
-            "longtitude": job.longitude,
-            "latitude": job.latitude,
-            "address": job.address,
-            "job_category": JobCategoryType.ADDITIONAL_SERVICE.value,
-        }
-        job_serializer = JobSerializer(data)
+    data = {
+        "status": JobStatus.IN_PROGRESS.value,
+        "price": add_on_request.total_price,
+        "segregation_type": segregation_type.id,
+        "no_of_hours": no_of_hours,
+        "no_of_employees": no_of_employees,
+        "longtitude": job.longitude,
+        "latitude": job.latitude,
+        "address": job.address,
+        "job_category_type": JobCategoryType.ADDITIONAL_SERVICE.value,
+        "client": job.client.id,
+    }
+    job_serializer = JobSerializer(data=data)
+    if job_serializer.is_valid():
 
-        return job_serializer.data
-    except Exception as e:
-        err_message = clean_error_message(str(e))
-        return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+        instance = job_serializer.save()
+        job.add_on_service_job = instance
+        job.save()
+    else:
+
+        raise Exception(job_serializer.errors)
+    hours = (
+        segregation_type.no_of_hours
+        if segregation_type.job_type == JobType.FIXED.value
+        else add_on_request.no_of_hours
+    )
+    employees = job.employees.all()
+
+    cancel_employees_future_jobs_in_time_range(job, hours, employees)
+    pop_out_slots_of_employees(job, segregation_type, employees, hours)
+
+    return job_serializer.data
 
 
 class TapWebhookView(viewsets.ViewSet):
@@ -130,8 +219,6 @@ class TapWebhookView(viewsets.ViewSet):
                         invoice.job.status = JobStatus.PENDING_SCHEDULING.value
                         invoice.job.save()
 
-                        print("worker_assignment_task")
-
                         push_notification_to_coordinators(
                             title="Payment Successful",
                             message=f" Payment successful for job {job["id"]} -{invoice.job.segregation_type.category.name}.",
@@ -147,37 +234,46 @@ class TapWebhookView(viewsets.ViewSet):
                         pay_inventory_invoice(invoice_id)
                     elif invoice.invoice_type == InvoiceType.ADDITIONAL_HOURS.value:
                         invoice.job.additional_adds_on_hours = (
-                            invoice.job.add_on_services.all().first().no_of_hours
+                            invoice.add_on_request.no_of_hours
                         )
                         booking = invoice.job.booking
+                        invoice.job.save()
+
+                        add_on_request = invoice.add_on_request
+                        add_on_request.status = AddsOnStatus.PAID.value
+                        add_on_request.save()
+                        cancel_employees_future_jobs_in_time_range(
+                            invoice.job,
+                            invoice.add_on_request.no_of_hours,
+                            invoice.job.employees.all(),
+                        )
+                        pop_out_slots_of_employees(
+                            invoice.job,
+                            invoice.job.segregation_type,
+                            invoice.job.employees.all(),
+                            invoice.add_on_request.no_of_hours,
+                        )
                         if booking:
                             booking.estimated_completed_hours += (
-                                invoice.job.additional_adds_on_hours
+                                invoice.add_on_request.no_of_hours
                             )
                             booking.save()
-                        invoice.job.save()
-                        invoice.job.add_on_services.all().update(
-                            status=AddsOnStatus.PAID.value
-                        )
                     elif invoice.invoice_type == InvoiceType.ADDITIONAL_SERVICE.value:
-                        invoice.job.add_on_services.all().update(
-                            status=AddsOnStatus.PAID.value
-                        )
+                        add_on_request = invoice.add_on_request
+                        add_on_request.status = AddsOnStatus.PAID.value
+                        add_on_request.save()
                         booking = invoice.job.booking
+
+                        invoice.job.save()
+                        append_adds_on_Services(invoice.job, invoice.add_on_request)
                         if booking:
                             booking.estimated_completed_hours += (
                                 invoice.add_on_request.no_of_hours
                                 if invoice.add_on_request.segregation_type.job_type
                                 == JobType.HOURLY.value
-                                else invoice.add_on_request.all()
-                                .first()
-                                .segregation_type.no_of_hours
+                                else invoice.add_on_request.segregation_type.no_of_hours
                             )
                             booking.save()
-                        invoice.job.save()
-                        append_adds_on_Services(
-                            invoice.job, invoice.job.add_on_services.all().first()
-                        )
                     invoice.mark_as_paid()
                 else:
                     invoice.mark_as_failed()

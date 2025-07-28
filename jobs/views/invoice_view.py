@@ -17,14 +17,20 @@ from jobs.serializers import JobInvoiceSerializer, InventoryRequestInvoiceSerial
 from jobs.utils import initiate_payment, verify_payment
 from users.utils.serializers_utility import clean_error_message
 from users.pagination import CustomPagination
+from jobs.filter_sets import InvoiceFilter
+from django_filters.rest_framework import DjangoFilterBackend
 
 
 class InvoiceViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
-    queryset = Invoice.objects.all().filter(invoice_type=InvoiceType.SERVICE.value)
+    queryset = Invoice.objects.all().filter(
+        invoice_type=InvoiceType.SERVICE.value, status=InvoiceStatus.PAID.value
+    )
     serializer_class = JobInvoiceSerializer
     pagination_class = CustomPagination
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = InvoiceFilter
 
     @action(methods=["patch"], detail=True, url_path="pay-invoice")
     def pay_invoice(self, request, pk=None):

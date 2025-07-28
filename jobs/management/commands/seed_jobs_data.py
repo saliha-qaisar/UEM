@@ -17,6 +17,7 @@ from jobs.models import (
     AllowedParentType,
     CategoryUnitPrice,
 )
+from jobs.tasks.worker_assignment_task import get_combined_slots_with_buffer
 from jobs.utils.slot_utility import (
     check_slots_availability,
     create_slots,

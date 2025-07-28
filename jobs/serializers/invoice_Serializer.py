@@ -24,6 +24,7 @@ class BaseInvoiceSerializer(ModelSerializer):
             "service_price",
             "tax_percentage",
             "payment_url",
+            "created_at",
         ]
 
 

@@ -182,7 +182,7 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                 )
                 | Q(
                     status=InventoryRequestStatus.REJECTED.value,
-                    inventory_invoices__status=PaymentStatus.PAID.value,
+                    inventory_invoice__status=PaymentStatus.PAID.value,
                 )
             ).distinct()
             search_filter = InventoryRequestItemSearchFilter()

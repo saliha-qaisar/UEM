@@ -311,6 +311,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "job_id": job.id,
         "category": category_hierarchy[1] if category_hierarchy else None,
         "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
+        "job_category_type": job.job_category_type,
         "price": round(job.price, 2) if job.price else 0.0,
         "inventory_price": round(inventory_prices, 2) if inventory_prices else 0.0,
         "job_type": seegregation_object,
@@ -509,10 +510,10 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
 
         job_info["inventory_logs"] = inventory_logs
 
-        job_info["adds_on_hours"] = get_adds_on_hours(job)
-        job_info["adds_on_services"] = get_adds_on_services(job)
-        job_info["adds_on_hours_request"] = get_adds_on_hours_request(job)
-        job_info["adds_on_services_request"] = get_adds_on_services_request(job)
+    job_info["adds_on_hours"] = get_adds_on_hours(job)
+    job_info["adds_on_services"] = get_adds_on_services(job)
+    job_info["adds_on_hours_request"] = get_adds_on_hours_request(job)
+    job_info["adds_on_services_request"] = get_adds_on_services_request(job)
     return job_info
 
 

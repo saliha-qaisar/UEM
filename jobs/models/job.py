@@ -91,7 +91,7 @@ class Job(Timestamp):
         blank=True,
         related_name="previous_subscribed_job",
     )
-    add_on_service = models.OneToOneField(
+    add_on_service_job = models.OneToOneField(
         "self",
         on_delete=models.SET_NULL,
         null=True,
@@ -192,13 +192,13 @@ class Job(Timestamp):
                 "A recurring job cannot be subsequent parent recurring job of its parent."
             )
 
-        if self.add_on_service and self.add_on_service == self:
+        if self.add_on_service_job and self.add_on_service_job == self:
             raise ValidationError("A job cannot be add _on of itself")
 
         if (
-            self.add_on_service
-            and self.add_on_service.add_on_service
-            and self.add_on_service.add_on_service == self
+            self.add_on_service_job
+            and self.add_on_service_job.add_on_service_job
+            and self.add_on_service_job.add_on_service_job == self
         ):
             raise ValidationError("A job cannot be parent job of its parent.")
         if (
