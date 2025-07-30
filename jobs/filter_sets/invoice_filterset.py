@@ -27,8 +27,8 @@ class InvoiceFilter(django_filters.FilterSet):
 
     def filter_by_subcategory(self, queryset, name, value):
         return queryset.filter(
-            Q(job__segregation_type__category=value)
-            | Q(job__addon_services__segregation_type__category=value)
+            Q(job__segregation_type__category__name__in=value)
+            | Q(job__add_on_services__segregation_type__category__name__in=value)
         ).distinct()
 
     def filter_by_date_range(self, queryset, name, value):
