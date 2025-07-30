@@ -140,6 +140,7 @@ def save_media_for_employee(
     """
 
     try:
+
         if media_urls_json is None:
             return
         content_type = ContentType.objects.get_for_model(obj)
@@ -162,7 +163,7 @@ def save_media_for_employee(
         raise ValidationError("Failed to save media URLs.")
 
 
-def delete_media_of_employee(obj):
+def delete_media_of_employee(obj, type=None):
     """
     Function to delete media for a job category.
     This can be reused across create, update, and partial_update methods.
@@ -173,6 +174,8 @@ def delete_media_of_employee(obj):
             content_type=ContentType.objects.get_for_model(obj),
             object_id=obj.id,
         )
+        if type:
+            media = media.filter(media_type=type)
 
         for med in media:
             med.delete()

@@ -49,7 +49,6 @@ from jobs.utils import (
 from jobs.tasks.worker_assignment_task import (
     update_or_remove_employee,
     get_combined_slots_with_buffer,
-    worker_assignment_task,
 )
 
 from jobs.enums import (
@@ -97,6 +96,7 @@ from notifications.models import Notification
 from notifications.utils import (
     send_silent_notification_to_user,
     push_notification_to_user,
+    push_real_time_notification_to_user,
 )
 
 
@@ -286,11 +286,18 @@ class JobViewSet(ModelViewSet):
                             user=job.client,
                             title="Pending Payment",
                             message=f"Please complete the payment process for {job.id} - {job.segregation_type.category.name} job.",
-                            type="JOB_CREATED",
+                            type="JOB_PAID",
                             data_id=job.id,
                         )
                         send_silent_notification_to_user(
                             user=job.client, data_payload=payload
+                        )
+                        push_real_time_notification_to_user(
+                            user=job.client,
+                            title="Pending Payment",
+                            body=f"Please complete the payment process for {job.id} - {job.segregation_type.category.name} job.",
+                            type="JOB_PAID",
+                            data_id=job.id,
                         )
                         # transaction.on_commit(post_commit_actions)
 

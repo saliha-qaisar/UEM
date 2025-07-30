@@ -30,7 +30,7 @@ def initiate_payment(invoice):
             },
         },
         "transaction": {"expiry": {"period": expiry_time, "type": "MINUTE"}},
-        "source": {"id": "src_all"},
+        "source": {"id": "src_card"},
         "redirect": {
             "status": "SUCCESS",
             "url": f"{frontend_url}",
@@ -50,7 +50,7 @@ def initiate_payment(invoice):
 
     response = requests.post(tap_pay_url, json=data, headers=headers)
     if response.status_code == 200:
-        print(response.json())
+        # print(response.json())
         payment_url = response.json().get("transaction").get("url")
         return payment_url
     else:

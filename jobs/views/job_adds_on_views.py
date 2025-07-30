@@ -12,6 +12,11 @@ from jobs.enums import InvoiceType, AddsOnType
 
 from jobs.enums.job_status import JobStatus
 
+from notifications.utils import (
+    push_notification_to_user,
+    send_silent_notification_to_user,
+    push_real_time_notification_to_user,
+)
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.utils.serializers_utility import clean_error_message
 from users.utils import format_serializer_errors
@@ -164,7 +169,40 @@ class JobAddsOnViewSet(ModelViewSet):
 
                     invoice_serializer = JobsAddsOnInvoiceSerializer(data=invoice)
                     if invoice_serializer.is_valid():
-                        invoice_serializer.save()
+                        instance = invoice_serializer.save()
+                        title = "Additional hours payment Pending"
+                        message = f"Please review and complete payment for the additional hours on {job.id} - {job.segregation_type.category.name} job."
+                        type = "ADDITIONAL_HOURS_PAID"
+
+                        if (
+                            instance.invoice_type
+                            == InvoiceType.ADDITIONAL_SERVICE.value
+                        ):
+                            title = "Additional Service Payment Pending"
+                            message = f"Please review and complete payment for the additional services on {job.id} - {job.segregation_type.category.name} job."
+                            type = "ADDITIONAL_SERVICE_PAID"
+
+                        payload = {
+                            "data_id": str(job.id),
+                            "type": "job_update",
+                        }
+                        push_notification_to_user(
+                            user=job.client,
+                            title=title,
+                            message=message,
+                            type=type,
+                            data_id=job.id,
+                        )
+                        send_silent_notification_to_user(
+                            user=job.client, data_payload=payload
+                        )
+                        push_real_time_notification_to_user(
+                            user=job.client,
+                            title=title,
+                            body=message,
+                            type=type,
+                            data_id=job.id,
+                        )
 
                     else:
                         err_message = format_serializer_errors(
