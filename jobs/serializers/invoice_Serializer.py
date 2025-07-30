@@ -6,6 +6,7 @@ from inventories.serializers.inventory_request_serializer import (
 from jobs.enums.adds_on_type import AddsOnType
 from jobs.enums.invoice_type import InvoiceType
 from jobs.enums.invoices_status import InvoiceStatus
+from jobs.enums.job_type import JobType
 from jobs.models import Invoice
 from jobs.serializers import JobBasicSerializer
 from inventories.enums import InventoryRequestStatus
@@ -106,13 +107,33 @@ class JobInvoiceSerializer(BaseInvoiceSerializer):
                 else [self.context.get("status", None)]
             ),
         )
+
         results = []
         for invoice in invoices:
             add_on = invoice.add_on_request
+            segregation_type = (
+                add_on.segregation_type
+                if add_on.segregation_type
+                else invoice.job.segregation_type
+            )
+            rate_per_hour = segregation_type.price_per_unit.first().price
+            if segregation_type.job_type == JobType.FIXED.value:
+
+                price = segregation_type.price_per_unit.first().price
+                no_of_employees = segregation_type.no_of_employees
+                no_of_hours = segregation_type.no_of_hours
+
+                one_employee_price_of_x_hours = price / no_of_hours
+                one_employee_price_of_1_hour = (
+                    one_employee_price_of_x_hours / no_of_employees
+                )
+
+                rate_per_hour = one_employee_price_of_1_hour
             results.append(
                 {
                     "hours": add_on.no_of_hours,
                     "invoice_id": invoice.id,
+                    "rate_per_hour": rate_per_hour,
                     "service_price": round(invoice.service_price, 2),
                     "created_at": invoice.created_at,
                 }
