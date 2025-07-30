@@ -318,9 +318,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 | EMPLOYEE_OPTIONAL_KEYS,
                 partial=True,
             )
+            iqama_urls_json = data.get("iqama_urls", None)
+            passport_urls_json = data.get("passport_urls", None)
 
             shifts = []
-            media_urls_json = data.get("media_urls", None)
+
             post_data = request.POST.copy()
             effective_date = post_data.get("effective_date", None)
 
@@ -370,13 +372,25 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             if serializer.is_valid():
                 serializer.update(instance, validated_data=post_data, partial=True)
                 employee = serializer.instance
-                if media_urls_json:
-                    delete_media_of_employee(obj=employee)
-                    user = get_user_from_token(request)
+                user = get_user_from_token(request)
+                if iqama_urls_json:
+                    delete_media_of_employee(obj=employee, type=MediaType.IQAMA.value)
                     save_media_for_employee(
-                        media_urls_json=media_urls_json,
+                        media_urls_json=iqama_urls_json,
                         obj=employee,
                         user=user,
+                        media_type=MediaType.IQAMA.value,
+                    )
+
+                if passport_urls_json:
+                    delete_media_of_employee(
+                        obj=employee, type=MediaType.PASSPORT.value
+                    )
+                    save_media_for_employee(
+                        media_urls_json=passport_urls_json,
+                        obj=employee,
+                        user=user,
+                        media_type=MediaType.PASSPORT.value,
                     )
 
                 if post_data.get("status", None) in [

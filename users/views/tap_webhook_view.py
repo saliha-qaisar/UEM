@@ -11,6 +11,10 @@ from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_exempt
 import logging
 
+from notifications.utils.silent_notification_utils import (
+    send_silent_notification_to_user,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -232,6 +236,12 @@ class TapWebhookView(viewsets.ViewSet):
                         transaction.on_commit(post_commit_actions)
                     elif invoice.invoice_type == InvoiceType.INVENTORY.value:
                         pay_inventory_invoice(invoice_id)
+                        push_notification_to_coordinators(
+                            title="Inventory Payment Confirmed",
+                            message=f"Inventory payment confirmed for {job['id']} - {invoice.job.segregation_type.category.name}.",
+                            type="INVENTORY_REQUEST_PAID",
+                            data_id=job["id"],
+                        )
                     elif invoice.invoice_type == InvoiceType.ADDITIONAL_HOURS.value:
                         invoice.job.additional_adds_on_hours = (
                             invoice.add_on_request.no_of_hours
@@ -258,6 +268,13 @@ class TapWebhookView(viewsets.ViewSet):
                                 invoice.add_on_request.no_of_hours
                             )
                             booking.save()
+                        push_notification_to_coordinators(
+                            title="Additional Hours Payment Confirmed",
+                            message=f"Additional Hours payment confirmed for Job  {job['id']} - {invoice.job.segregation_type.category.name}.",
+                            type="ADDITIONAL_HOURS_PAID",
+                            data_id=job["id"],
+                        )
+
                     elif invoice.invoice_type == InvoiceType.ADDITIONAL_SERVICE.value:
                         add_on_request = invoice.add_on_request
                         add_on_request.status = AddsOnStatus.PAID.value
@@ -274,6 +291,22 @@ class TapWebhookView(viewsets.ViewSet):
                                 else invoice.add_on_request.segregation_type.no_of_hours
                             )
                             booking.save()
+                        push_notification_to_coordinators(
+                            title="Additional Service Payment Confirmed",
+                            message=f"Additional service payment confirmed for Job {job['id']} - {invoice.job.segregation_type.category.name}.",
+                            type="ADDITIONAL_SERVICE_PAID",
+                            data_id=job["id"],
+                        )
+                        payload = {
+                            "data_id": str(invoice.job.id),
+                            "type": "job_update",
+                        }
+                        for emp in invoice.job.employees.all():
+                            payload["worker_id"] = str(emp.id)
+                            send_silent_notification_to_user(emp, payload)
+                        payload["client_id"] = str(invoice.job.client.id)
+                        send_silent_notification_to_user(invoice.job.client, payload)
+
                     invoice.mark_as_paid()
                 else:
                     invoice.mark_as_failed()

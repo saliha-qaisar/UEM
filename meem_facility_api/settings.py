@@ -44,6 +44,10 @@ CSRF_TRUSTED_ORIGINS = [
     "https://staging-be.manzilgo.com",
     "https://staging-fe.manzilgo.com",
 ]
+# if os.getenv("ENVIRONMENT") !="development":
+
+#     SECURE_SSL_REDIRECT = True
+#     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [
     "jazzmin",

@@ -11,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
 
 
+from notifications.utils.push_notification_utils import push_notification_to_user
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.pagination import CustomPagination
 from users.enums.user_actions import GeneralActions
@@ -38,7 +39,10 @@ from inventories.filter_sets import (
     InventoryRequestItemSearchFilter,
     InventoryRequestFilter,
 )
-from notifications.utils import send_silent_notification_to_user
+from notifications.utils import (
+    send_silent_notification_to_user,
+    push_real_time_notification_to_user,
+)
 
 
 class InventoryRequestViewSet(viewsets.ModelViewSet):
@@ -136,6 +140,21 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                             }
                             send_silent_notification_to_user(
                                 user=job.client, data_payload=client_payload
+                            )
+                            push_notification_to_user(
+                                user=job.client,
+                                title="Inventory Payment Pending",
+                                message=f"Complete the payment for job {job.id} - {job.segregation_type.category.name} job.",
+                                type="INVENTORY_REQUEST_PAID",
+                                data_id=job.id,
+                            )
+
+                            push_real_time_notification_to_user(
+                                user=job.client,
+                                title="Inventory Payment Pending",
+                                body=f"Complete the payment for job {job.id} - {job.segregation_type.category.name} job.",
+                                type="INVENTORY_REQUEST_PAID",
+                                data_id=job.id,
                             )
 
                         else:
