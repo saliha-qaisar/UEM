@@ -23,3 +23,5 @@ app.conf.task_reject_on_worker_lost = True
 app.conf.broker_transport_options = {"visibility_timeout": 3600}
 app.conf.task_default_retry_delay = 60
 app.conf.task_annotations = {"*": {"max_retries": 5}}
+app.conf.enable_utc = False
+app.conf.timezone = "Asia/Riyadh"

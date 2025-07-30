@@ -14,7 +14,11 @@ def setup_periodic_tasks(sender, **kwargs):
     if os.environ.get("ENVIRONMENT") != "development":
         if sender.name == "jobs":
             yearly_schedule, _ = CrontabSchedule.objects.get_or_create(
-                minute="10", hour="19", day_of_month="28", month_of_year="12"
+                minute="10",
+                hour="19",
+                day_of_month="28",
+                month_of_year="12",
+                timezone="Asia/Riyadh",
             )
             PeriodicTask.objects.update_or_create(
                 name="Create Employee Calendars Yearly",
@@ -26,7 +30,7 @@ def setup_periodic_tasks(sender, **kwargs):
             )
 
             monthly_schedule, _ = CrontabSchedule.objects.get_or_create(
-                minute="0", hour="21", day_of_month="28"
+                minute="0", hour="21", day_of_month="28", timezone="Asia/Riyadh"
             )
 
             PeriodicTask.objects.update_or_create(
@@ -39,7 +43,7 @@ def setup_periodic_tasks(sender, **kwargs):
             )
 
             daily_schedule, _ = CrontabSchedule.objects.get_or_create(
-                minute="0", hour="23"
+                minute="0", hour="23", timezone="Asia/Riyadh"
             )
             PeriodicTask.objects.update_or_create(
                 name="Create Employee Slots",
@@ -51,7 +55,7 @@ def setup_periodic_tasks(sender, **kwargs):
                 },
             )
             daily_schedule_deletion, _ = CrontabSchedule.objects.get_or_create(
-                minute="0", hour="1"
+                minute="0", hour="1", timezone="Asia/Riyadh"
             )
             PeriodicTask.objects.update_or_create(
                 name="Delete Employee Previous Slots",
@@ -63,13 +67,13 @@ def setup_periodic_tasks(sender, **kwargs):
                 },
             )
             five_minute_schedule, _ = CrontabSchedule.objects.get_or_create(
-                minute="*/5"
+                minute="*/5", timezone="Asia/Riyadh"
             )
             PeriodicTask.objects.update_or_create(
                 name="Expire Invoices",
                 defaults={
                     "crontab": five_minute_schedule,
-                    "task": "jobs.utils.expire_old_invoices",
+                    "task": "jobs.utils.invoice_utility.expire_old_invoices",
                     "kwargs": json.dumps({}),
                     "enabled": True,
                 },
