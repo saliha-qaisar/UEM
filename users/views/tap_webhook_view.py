@@ -305,7 +305,7 @@ class TapWebhookView(viewsets.ViewSet):
                         payload["worker_id"] = str(emp.id)
                         send_silent_notification_to_user(emp, payload)
                     payload["client_id"] = str(invoice.job.client.id)
-                    print("payload", payload)
+
                     send_silent_notification_to_user(invoice.job.client, payload)
 
                     invoice.mark_as_paid()
