@@ -120,11 +120,10 @@ class Invoice(Timestamp):
     def mark_expired(self):
         """Mark invoice as expired if it's past expiry time."""
         if self.is_expired() and self.status not in [
-            InvoiceStatus.FAILED.value,
             InvoiceStatus.PAID.value,
             InvoiceStatus.CANCELLED.value,
         ]:
-            self.status = InvoiceStatus.FAILED.value
+            self.status = InvoiceStatus.EXPIRED.value
             self.save()
             if self.add_on_request:
                 self.add_on_request.status = AddsOnStatus.FAILED.value

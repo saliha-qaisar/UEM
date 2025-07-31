@@ -297,15 +297,16 @@ class TapWebhookView(viewsets.ViewSet):
                             type="ADDITIONAL_SERVICE_PAID",
                             data_id=job["id"],
                         )
-                        payload = {
-                            "data_id": str(invoice.job.id),
-                            "type": "job_update",
-                        }
-                        for emp in invoice.job.employees.all():
-                            payload["worker_id"] = str(emp.id)
-                            send_silent_notification_to_user(emp, payload)
-                        payload["client_id"] = str(invoice.job.client.id)
-                        send_silent_notification_to_user(invoice.job.client, payload)
+                    payload = {
+                        "data_id": str(invoice.job.id),
+                        "type": "job_update",
+                    }
+                    for emp in invoice.job.employees.all():
+                        payload["worker_id"] = str(emp.id)
+                        send_silent_notification_to_user(emp, payload)
+                    payload["client_id"] = str(invoice.job.client.id)
+                    print("payload", payload)
+                    send_silent_notification_to_user(invoice.job.client, payload)
 
                     invoice.mark_as_paid()
                 else:

@@ -9,6 +9,7 @@ class InvoiceStatus(StrEnum):
     PAID = "Paid"
     REFUNDED = "Refunded"
     CANCELLED = "Rejected"
+    EXPIRED = "Expired"
 
 
 INVOICE_STATUS_CHOICES = [(status.value, status.value) for status in InvoiceStatus]

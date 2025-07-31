@@ -428,3 +428,88 @@ class JobSerializer(ModelSerializer):
                 "service_price": round(invoice.service_price, 2) if invoice else 0.0,
             }
         return {}
+
+
+class JobForInvoiceSerializer(ModelSerializer):
+    """
+    Serializer for the Job model.
+    """
+
+    invoice_id = SerializerMethodField()
+    category = SerializerMethodField()
+    sub_category = SerializerMethodField()
+    date = SerializerMethodField()
+    start_time = SerializerMethodField()
+    end_time = SerializerMethodField()
+    estimated_complete_time = SerializerMethodField()
+
+    class Meta:
+        model = Job
+        fields = [
+            "id",
+            "client",
+            "category",
+            "sub_category",
+            "segregation_type",
+            "date",
+            "start_time",
+            "end_time",
+            "status",
+            "estimated_complete_time",
+            "invoice_id",
+            "employees",
+        ]
+
+    def to_representation(self, instance):
+        """Override to provide a nested representation."""
+        representation = super().to_representation(instance)
+        representation["client"] = ClientSerializer(instance.client).data
+        employees_data = JobEmployee.objects.filter(job=instance)
+        representation["employees"] = JobEmployeeSerializer(
+            employees_data, many=True
+        ).data
+        from jobs.serializers.seggregationn_type_serializer import (
+            SegregationTypeSerializer,
+        )
+
+        representation["segregation_type"] = SegregationTypeSerializer(
+            instance.segregation_type
+        ).data
+
+        return representation
+
+    def get_invoice_id(self, obj):
+
+        return (
+            obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first().id
+            if obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first()
+            else None
+        )
+
+    def get_date(self, obj):
+        return obj.booking.date if hasattr(obj, "booking") else None
+
+    def get_start_time(self, obj):
+        return obj.booking.start_time if hasattr(obj, "booking") else None
+
+    def get_end_time(self, obj):
+        return obj.booking.end_time if hasattr(obj, "booking") else None
+
+    def get_category(self, obj):
+        category_hierarchy = get_category_hierarchy(obj)
+
+        return category_hierarchy[1] if category_hierarchy else None
+
+    def get_sub_category(self, obj):
+        category_hierarchy = get_category_hierarchy(obj)
+        return category_hierarchy[0] if len(category_hierarchy) > 1 else None
+
+    def get_estimated_complete_time(self, obj):
+
+        from jobs.utils.job_utility import get_job_hours
+
+        return (
+            int(obj.booking.estimated_completed_hours)
+            if hasattr(obj, "booking")
+            else int(get_job_hours(obj))
+        )

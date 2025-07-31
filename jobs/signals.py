@@ -67,7 +67,7 @@ def setup_periodic_tasks(sender, **kwargs):
                 },
             )
             five_minute_schedule, _ = CrontabSchedule.objects.get_or_create(
-                minute="*/5", timezone="Asia/Riyadh"
+                minute="*/1", timezone="Asia/Riyadh"
             )
             PeriodicTask.objects.update_or_create(
                 name="Expire Invoices",
