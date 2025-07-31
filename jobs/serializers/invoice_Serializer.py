@@ -8,7 +8,7 @@ from jobs.enums.invoice_type import InvoiceType
 from jobs.enums.invoices_status import InvoiceStatus
 from jobs.enums.job_type import JobType
 from jobs.models import Invoice
-from jobs.serializers import JobBasicSerializer
+from jobs.serializers import JobBasicSerializer, JobForInvoiceSerializer
 from inventories.enums import InventoryRequestStatus
 
 
@@ -61,7 +61,8 @@ class JobInvoiceSerializer(BaseInvoiceSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation["job"] = JobBasicSerializer(instance.job).data
+
+        representation["job"] = JobForInvoiceSerializer(instance.job).data
         return representation
 
     def get_inventory_request(self, obj):
@@ -89,7 +90,7 @@ class JobInvoiceSerializer(BaseInvoiceSerializer):
                         "item_id": item.id,
                         "item_name": item.name,
                         "quantity": quantity,
-                        "price": price,
+                        "price": round(price, 2) if price else 0.0,
                         "total_amount": round(price * quantity, 2),
                         "inventory_request_id": inventory_request.id,
                     }
@@ -133,7 +134,7 @@ class JobInvoiceSerializer(BaseInvoiceSerializer):
                 {
                     "hours": add_on.no_of_hours,
                     "invoice_id": invoice.id,
-                    "rate_per_hour": rate_per_hour,
+                    "rate_per_hour": round(rate_per_hour, 2) if rate_per_hour else 0.0,
                     "service_price": round(invoice.service_price, 2),
                     "created_at": invoice.created_at,
                 }

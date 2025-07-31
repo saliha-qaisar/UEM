@@ -45,13 +45,11 @@ def reject_inventory_invoice(invoice_ids, request=None):
         raise e
 
 
-# tasks.py
-from django.utils.timezone import now
-
-
 @shared_task(queue="nightly", routing_key="nightly.expire_old_invoices")
 def expire_old_invoices():
-    invoices = Invoice.objects.filter(status=InvoiceStatus.PENDING.value)
+    invoices = Invoice.objects.filter(
+        status__in=[InvoiceStatus.PENDING.value, InvoiceStatus.FAILED.value]
+    )
     print("Expire old invoices", invoices.count())
     for invoice in invoices:
         if invoice.is_expired():
