@@ -2,25 +2,23 @@ from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
+from rest_framework import status
+
 from django.core.exceptions import ObjectDoesNotExist
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db import transaction
-from rest_framework import status
+
 
 from jobs.constants import TAX_PERCENTAGE
-from jobs.enums import InvoiceType, AddsOnType
-
-from jobs.enums.job_status import JobStatus
-
-from notifications.utils import (
-    push_notification_to_user,
-    send_silent_notification_to_user,
-    push_real_time_notification_to_user,
+from jobs.enums import (
+    InvoiceType,
+    AddsOnType,
+    JobStatus,
+    JobType,
+    AddsOnStatus,
+    AddsOnType,
 )
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.utils.serializers_utility import clean_error_message
-from users.utils import format_serializer_errors
-from users.pagination import CustomPagination
+from jobs.filter_sets import JobAddOnFilter
 from jobs.models import JobAddsOnRequest
 from jobs.serializers import JobAddsOnSerializer
 from jobs.utils import (
@@ -30,9 +28,19 @@ from jobs.utils import (
     validate_segregation_type_against_job,
     get_job_employees,
 )
-from jobs.enums import JobType, AddsOnStatus, AddsOnType
-from jobs.filter_sets import JobAddOnFilter
-from users.utils.user_utility import get_user_from_token
+from jobs.permissions import IsAdminOrWorkerHimself
+
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.utils.serializers_utility import clean_error_message
+from users.utils import format_serializer_errors, get_user_from_token
+from users.pagination import CustomPagination
+
+
+from notifications.utils import (
+    push_notification_to_user,
+    send_silent_notification_to_user,
+    push_real_time_notification_to_user,
+)
 
 
 class JobAddsOnViewSet(ModelViewSet):
@@ -44,6 +52,13 @@ class JobAddsOnViewSet(ModelViewSet):
     pagination_class = CustomPagination
     filter_backends = [DjangoFilterBackend]
     filterset_class = JobAddOnFilter
+
+    def get_permissions(self):
+        if self.action == "create":
+            self.permission_classes = [IsAdminOrWorkerHimself]
+        else:
+            self.permission_classes = [IsAuthenticated]
+        return super().get_permissions()
 
     def validate(self, data):
         adds_on_type = data.get("adds_on_type")

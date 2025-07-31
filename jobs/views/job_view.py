@@ -1119,6 +1119,9 @@ class JobViewSet(ModelViewSet):
                             JobStatus.CANCELLED.value,
                             JobStatus.ESCALATED_TO_COORDINATOR.value,
                         ]:
+
+                            job.add_on_service_job.status = JobStatus.COMPLETED.value
+                            job.add_on_service_job.save()
                             handle_job_completion(
                                 job,
                                 user,

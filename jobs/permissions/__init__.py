@@ -5,3 +5,4 @@ from .job_permissions import (
     CanUpdateJobStatus,
     CanUpdateFeedback,
 )
+from .job_adds_on_permission import IsAdminOrWorkerHimself

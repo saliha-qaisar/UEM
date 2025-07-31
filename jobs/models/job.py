@@ -247,20 +247,7 @@ class Job(Timestamp):
             else "Unknown Job Subcategory"
         )
 
-        return f"Job for {client_name}  ({job_category_type}) - Status: {self.status}"
-
-    # def get_parent_chain(self):
-    #     """
-    #     Get all parent jobs in the chain starting from this job.
-    #     """
-    #     chain = []
-    #     current_job = self
-
-    #     while current_job.prev_job is not None:
-    #         chain.append(current_job.prev_job)
-    #         current_job = current_job.prev_job
-
-    #     return chain
+        return f"Job {self.id} for {client_name}  ({job_category_type}) - Status: {self.status} - type {self.job_category_type}. "
 
     def get_subscription_chain(self):
         """
