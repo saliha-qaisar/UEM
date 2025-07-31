@@ -75,7 +75,7 @@ class JobInvoiceSerializer(BaseInvoiceSerializer):
                 else [self.context.get("status", None)]
             ),
         )
-        results = []
+        results_dict = {}
 
         for invoice in invoices:
             inventory_request = invoice.inventory_request
@@ -83,20 +83,23 @@ class JobInvoiceSerializer(BaseInvoiceSerializer):
             for iri in items:
                 item = iri.item
                 quantity = iri.quantity
-                price = iri.sale_price
+                price = iri.sale_price or 0.0
+                total_amount = round(price * quantity, 2)
 
-                results.append(
-                    {
+                if item.id in results_dict:
+                    results_dict[item.id]["quantity"] += quantity
+                    results_dict[item.id]["total_amount"] += total_amount
+                else:
+                    results_dict[item.id] = {
                         "item_id": item.id,
                         "item_name": item.name,
                         "quantity": quantity,
-                        "price": round(price, 2) if price else 0.0,
-                        "total_amount": round(price * quantity, 2),
+                        "price": round(price, 2),
+                        "total_amount": total_amount,
                         "inventory_request_id": inventory_request.id,
                     }
-                )
 
-        return results
+        return list(results_dict.values())
 
     def get_adds_on_hours_request(self, obj):
         invoices = Invoice.objects.filter(
