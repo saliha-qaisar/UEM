@@ -442,6 +442,7 @@ class JobForInvoiceSerializer(ModelSerializer):
     start_time = SerializerMethodField()
     end_time = SerializerMethodField()
     estimated_complete_time = SerializerMethodField()
+    no_of_employees = SerializerMethodField()
 
     class Meta:
         model = Job
@@ -458,6 +459,7 @@ class JobForInvoiceSerializer(ModelSerializer):
             "estimated_complete_time",
             "invoice_id",
             "employees",
+            "no_of_employees",
         ]
 
     def to_representation(self, instance):
@@ -513,3 +515,8 @@ class JobForInvoiceSerializer(ModelSerializer):
             if hasattr(obj, "booking")
             else int(get_job_hours(obj))
         )
+
+    def get_no_of_employees(self, obj):
+        from jobs.utils.job_utility import get_job_employees
+
+        return int(get_job_employees(obj))

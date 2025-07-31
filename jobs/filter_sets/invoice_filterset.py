@@ -61,7 +61,18 @@ class InvoiceFilter(django_filters.FilterSet):
             ).distinct()
 
         elif value in ["inventory"]:
-            return queryset.filter(inventory_request__isnull=False).distinct()
+            from inventories.enums import InventoryRequestStatus
+
+            excluded_statuses = [
+                InventoryRequestStatus.PENDING_PAYMENT.value,
+                InventoryRequestStatus.REJECTED.value,
+            ]
+
+            return (
+                queryset.filter(job__inventory_requests__status__isnull=False)
+                .filter(~Q(job__inventory_requests__status__in=excluded_statuses))
+                .distinct()
+            )
         else:
             raise ValueError("Invalid payment type")
 
