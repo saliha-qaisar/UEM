@@ -1119,9 +1119,12 @@ class JobViewSet(ModelViewSet):
                             JobStatus.CANCELLED.value,
                             JobStatus.ESCALATED_TO_COORDINATOR.value,
                         ]:
+                            if job.add_on_service_job:
 
-                            job.add_on_service_job.status = JobStatus.COMPLETED.value
-                            job.add_on_service_job.save()
+                                job.add_on_service_job.status = serializer.data.get(
+                                    "status"
+                                )
+                                job.add_on_service_job.save()
                             handle_job_completion(
                                 job,
                                 user,

@@ -58,6 +58,7 @@ class JobBasicSerializer(ModelSerializer):
     adds_on_services = SerializerMethodField()
     adds_on_hours_request = SerializerMethodField()
     adds_on_services_request = SerializerMethodField()
+    payment_url = SerializerMethodField()
 
     def get_date(self, obj):
         return obj.booking.date if hasattr(obj, "booking") else None
@@ -113,6 +114,15 @@ class JobBasicSerializer(ModelSerializer):
 
         return (
             obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first().id
+            if obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first()
+            else None
+        )
+
+    def get_payment_url(self, obj):
+        return (
+            obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value)
+            .first()
+            .payment_url
             if obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first()
             else None
         )
@@ -264,6 +274,7 @@ class JobSerializer(ModelSerializer):
     adds_on_services = SerializerMethodField()
     adds_on_hours_request = SerializerMethodField()
     adds_on_services_request = SerializerMethodField()
+    payment_url = SerializerMethodField()
 
     class Meta:
         model = Job
@@ -271,6 +282,15 @@ class JobSerializer(ModelSerializer):
 
     def get_inventory_prices(self, obj):
         return get_inventory_price_against_a_job(obj)
+
+    def get_payment_url(self, obj):
+        return (
+            obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value)
+            .first()
+            .payment_url
+            if obj.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first()
+            else None
+        )
 
     def get_client_feedback_media(self, obj):
         return MediaSerializer.get_media_by_category(
