@@ -486,7 +486,6 @@ class CategoryViewSet(ModelViewSet):
 
             else:
                 category.delete()
-                category.save()
 
                 return Response(
                     {"details": CategoryResponse.CATEGORY_204_DELETION},
@@ -534,22 +533,21 @@ class CategoryViewSet(ModelViewSet):
     @action(detail=False, methods=["get"], url_path="job-sub-categories")
     def get_sub_categories(self, request):
         try:
-            category_id = request.query_params.get("job_category_id")
-            if not category_id:
-                return Response(
-                    {"error": CategoryResponse.CATEGORY_400_JOB_CATEGORY_ID},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
 
-            category = Category.objects.get(id=category_id, is_active=True)
+            subcategories = Category.objects.filter(
+                is_active=True, parent_category__isnull=False
+            )
 
-            subcategories = category.children.all()
             search_term = request.query_params.get("search")
             if search_term:
                 subcategories = subcategories.filter(
                     Q(name__icontains=search_term)
                     | Q(parent_category__name__icontains=search_term)
                 )
+            page = self.paginate_queryset(subcategories)
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
             serializer = self.get_serializer(subcategories, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Category.DoesNotExist:
@@ -656,8 +654,8 @@ class CategoryViewSet(ModelViewSet):
                 segregation_type = SegregationType.objects.get(id=segregation_type_id)
             new_status = not segregation_type.is_active
 
-            if not new_status and segregation_type.is_only_in_hierarchy():
-                toggle_sub_category_status(segregation_type.category, status=False)
+            if segregation_type.is_only_in_hierarchy():
+                toggle_sub_category_status(segregation_type.category, status=new_status)
 
             segregation_type.is_active = new_status
             segregation_type.save(update_fields=["is_active"])
