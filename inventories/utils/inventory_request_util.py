@@ -181,7 +181,7 @@ def get_inventory_price_against_a_job(job):
             InvoiceStatus.COMPLETED.value,
         ],
     )
-    total_price = invoices.aggregate(total=Sum("total_amount"))["total"] or 0
+    total_price = invoices.aggregate(total=Sum("service_price"))["total"] or 0
     return total_price
 
 
