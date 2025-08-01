@@ -11,6 +11,9 @@ from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_exempt
 import logging
 
+from notifications.utils.push_real_time_notifications_utils import (
+    push_real_time_notification_to_user,
+)
 from notifications.utils.silent_notification_utils import (
     send_silent_notification_to_user,
 )
@@ -222,6 +225,8 @@ class TapWebhookView(viewsets.ViewSet):
                     if invoice.invoice_type == InvoiceType.SERVICE.value:
                         invoice.job.status = JobStatus.PENDING_SCHEDULING.value
                         invoice.job.save()
+                        real_time_title = None
+                        real_time_body = None
 
                         push_notification_to_coordinators(
                             title="Payment Successful",
@@ -229,6 +234,8 @@ class TapWebhookView(viewsets.ViewSet):
                             type="JOB_PAID",
                             data_id=job["id"],
                         )
+                        real_time_title = "Payment Successful"
+                        real_time_body = f" Payment successful for job {job['id']} -{invoice.job.segregation_type.category.name}."
 
                         def post_commit_actions():
                             worker_assignment_task.delay(job=job, booking=booking)
@@ -240,8 +247,10 @@ class TapWebhookView(viewsets.ViewSet):
                             title="Inventory Payment Confirmed",
                             message=f"Inventory payment confirmed for {job['id']} - {invoice.job.segregation_type.category.name}.",
                             type="INVENTORY_REQUEST_PAID",
-                            data_id=job["id"],
+                            data_id=invoice.inventory_request.id,
                         )
+                        real_time_title = "Inventory Payment Confirmed"
+                        real_time_body = f"Inventory payment confirmed for {job['id']} - {invoice.job.segregation_type.category.name}."
                     elif invoice.invoice_type == InvoiceType.ADDITIONAL_HOURS.value:
                         invoice.job.additional_adds_on_hours = (
                             invoice.add_on_request.no_of_hours
@@ -274,6 +283,8 @@ class TapWebhookView(viewsets.ViewSet):
                             type="ADDITIONAL_HOURS_PAID",
                             data_id=job["id"],
                         )
+                        real_time_title = "Additional Hours Payment Confirmed"
+                        real_time_body = f"Additional Hours payment confirmed for Job  {job['id']} - {invoice.job.segregation_type.category.name}."
 
                     elif invoice.invoice_type == InvoiceType.ADDITIONAL_SERVICE.value:
                         add_on_request = invoice.add_on_request
@@ -297,6 +308,8 @@ class TapWebhookView(viewsets.ViewSet):
                             type="ADDITIONAL_SERVICE_PAID",
                             data_id=job["id"],
                         )
+                        real_time_title = "Additional Service Payment Confirmed"
+                        real_time_body = f"Additional service payment confirmed for Job {job['id']} - {invoice.job.segregation_type.category.name}."
                     payload = {
                         "data_id": str(invoice.job.id),
                         "type": "job_update",
@@ -304,6 +317,13 @@ class TapWebhookView(viewsets.ViewSet):
                     for emp in invoice.job.employees.all():
                         payload["worker_id"] = str(emp.id)
                         send_silent_notification_to_user(emp, payload)
+                        push_real_time_notification_to_user(
+                            user=emp,
+                            title=real_time_title,
+                            body=real_time_body,
+                            type="JOB_PAID",
+                            data_id=job["id"],
+                        )
                     payload["client_id"] = str(invoice.job.client.id)
 
                     send_silent_notification_to_user(invoice.job.client, payload)

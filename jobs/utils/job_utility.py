@@ -23,6 +23,7 @@ from jobs.constants import (
 from jobs.enums.adds_on_status import AddsOnStatus
 from jobs.enums.adds_on_type import AddsOnType
 from jobs.enums.invoice_type import InvoiceType
+from jobs.enums.job_category_type import JobCategoryType
 from jobs.models import Job, JobEmployee, Category, SegregationType, Media
 
 
@@ -54,7 +55,10 @@ def get_jobs_by_type(job_sub_category_type_id, active=True):
     """
     Helper function to retrieve jobs based on Segregation type.
     """
-    queryset = Job.objects.filter(segregation_type__id=job_sub_category_type_id)
+    queryset = Job.objects.filter(
+        segregation_type__id=job_sub_category_type_id,
+        job_category_type=JobCategoryType.SERVICE.value,
+    )
 
     if active:
         queryset = queryset.exclude(
@@ -69,7 +73,8 @@ def get_jobs_against_sub_category(job_sub_category_type_id, active=True):
     Helper function to retrieve jobs based on Sub Category Type id.
     """
     queryset = Job.objects.filter(
-        segregation_type__category__id=job_sub_category_type_id
+        segregation_type__category__id=job_sub_category_type_id,
+        job_category_type=JobCategoryType.SERVICE.value,
     )
 
     if active:
@@ -86,7 +91,8 @@ def get_jobs_against_category(job_category_type_id, active=True):
     """
 
     queryset = Job.objects.filter(
-        segregation_type__category__parent_category__id=job_category_type_id
+        segregation_type__category__parent_category__id=job_category_type_id,
+        job_category_type=JobCategoryType.SERVICE.value,
     )
     if active:
         queryset = queryset.exclude(
@@ -126,7 +132,11 @@ def get_category_hierarchy(job):
 def get_client_jobs(client_id):
     client = get_user_by_id(client_id)
     jobs = (
-        Job.objects.filter(client=client, status__in=CLIENT_VALID_STATUSES)
+        Job.objects.filter(
+            client=client,
+            status__in=CLIENT_VALID_STATUSES,
+            job_category_type=JobCategoryType.SERVICE.value,
+        )
         .select_related("segregation_type", "segregation_type__category", "booking")
         .prefetch_related(
             Prefetch(
@@ -444,6 +454,13 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         ],
         "invoice_id": (
             job.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first().id
+            if job.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first()
+            else None
+        ),
+        "payment_url": (
+            job.invoices.filter(invoice_type=InvoiceType.SERVICE.value)
+            .first()
+            .payment_url
             if job.invoices.filter(invoice_type=InvoiceType.SERVICE.value).first()
             else None
         ),
