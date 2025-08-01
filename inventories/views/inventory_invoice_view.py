@@ -7,7 +7,6 @@ from rest_framework.response import Response
 
 from inventories.models import InventoryInvoice
 from inventories.serializers import InventoryInvoiceSerializer
-from inventories.permissions import CanPayOrRejectInventoryInvoice
 from inventories.enums import InventoryRequestStatus, PaymentStatus
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
@@ -26,14 +25,6 @@ class InventoryInvoiceViewSet(viewsets.ModelViewSet):
     queryset = InventoryInvoice.objects.all()
     serializer_class = InventoryInvoiceSerializer
     pagination_class = CustomPagination
-
-    def get_permissions(self):
-        action = self.action or self.action_map.get(self.request.method.lower())
-
-        if action in ["pay_invoices_against_job", "reject_invoices_against_job"]:
-            return [IsAuthenticated(), CanPayOrRejectInventoryInvoice()]
-
-        return super().get_permissions()
 
     @action(
         detail=False, methods=["get"], url_path="get-invoices-against-purchase-order"

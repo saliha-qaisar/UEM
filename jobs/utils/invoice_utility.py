@@ -40,7 +40,7 @@ def reject_inventory_invoice(invoice_ids, request=None):
                     item.save()
 
                 reject_invoices.append(InventoryRequestInvoiceSerializer(invoice).data)
-                return reject_invoices
+            return reject_invoices
     except Exception as e:
         raise e
 

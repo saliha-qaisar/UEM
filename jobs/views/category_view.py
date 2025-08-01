@@ -35,6 +35,7 @@ from jobs.serializers import CategorySerializer, SegregationTypeSerializer
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums import DeliveryWorkerSkill, UserTypes
 from users.models import Skill
+from users.pagination import CustomPagination
 from users.utils import format_serializer_errors, get_user_from_token
 from users.utils.serializers_utility import clean_error_message
 
@@ -48,6 +49,7 @@ class CategoryViewSet(ModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter]
     search_fields = ["name", "parent_category__name"]
     serializer_class = CategorySerializer
+    pagination_class = CustomPagination
 
     def get_queryset(self):
         queryset = Category.objects.all()
@@ -519,6 +521,10 @@ class CategoryViewSet(ModelViewSet):
                     | Q(parent_category__name__icontains=search_term)
                     | Q(children__name__icontains=search_term)
                 ).distinct()
+            page = self.paginate_queryset(categories)
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
             serializer = self.get_serializer(categories, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
