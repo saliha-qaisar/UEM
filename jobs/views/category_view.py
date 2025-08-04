@@ -654,7 +654,7 @@ class CategoryViewSet(ModelViewSet):
                 segregation_type = SegregationType.objects.get(id=segregation_type_id)
             new_status = not segregation_type.is_active
 
-            if segregation_type.is_only_in_hierarchy():
+            if not new_status and segregation_type.is_only_in_hierarchy():
                 toggle_sub_category_status(segregation_type.category, status=new_status)
 
             segregation_type.is_active = new_status
