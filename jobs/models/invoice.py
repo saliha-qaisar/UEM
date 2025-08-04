@@ -124,15 +124,21 @@ class Invoice(Timestamp):
             InvoiceStatus.CANCELLED.value,
         ]:
             self.status = InvoiceStatus.EXPIRED.value
+            print(
+                f"Expired Invoice id :{self.id} of type {self.invoice_type} of job {self.job.id}"
+            )
             self.save()
-            if self.add_on_request:
+            if (
+                self.invoice_type == InvoiceType.ADDITIONAL_SERVICE.value
+                or self.invoice_type == InvoiceType.ADDITIONAL_HOURS.value
+            ):
                 self.add_on_request.status = AddsOnStatus.FAILED.value
                 self.add_on_request.save()
 
-            if self.job:
+            elif self.invoice_type == InvoiceType.SERVICE.value:
                 self.job.status = JobStatus.FAILED.value
                 self.job.save()
-            if self.inventory_request:
+            elif self.invoice_type == InvoiceType.INVENTORY.value:
                 from jobs.utils import reject_inventory_invoice
 
                 reject_inventory_invoice([self.id])
