@@ -3,24 +3,31 @@ from rest_framework.viewsets import ModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
+from rest_framework import status
+from rest_framework.filters import SearchFilter
+
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
-from rest_framework import status
+from django_filters.rest_framework import DjangoFilterBackend
 
 
 from jobs.enums import InvoiceStatus, InvoiceType
-from jobs.utils.job_utility import get_job_or_404
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-
+from jobs.enums.job_status import JobStatus
+from jobs.utils import get_job_or_404, initiate_payment, verify_payment
 from jobs.models import Invoice
-from jobs.serializers import JobInvoiceSerializer, InventoryRequestInvoiceSerializer
-from jobs.utils import initiate_payment, verify_payment
+from jobs.serializers import (
+    JobInvoiceSerializer,
+    InventoryRequestInvoiceSerializer,
+    JobsAddsOnInvoiceSerializer,
+)
+from jobs.filter_sets import InvoiceFilter
+
+from jobs.permissions import CanPayOrRejectInvoice
+from jobs.enums import AddsOnStatus
+
 from users.utils.serializers_utility import clean_error_message
 from users.pagination import CustomPagination
-from jobs.filter_sets import InvoiceFilter
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter
-from jobs.permissions import CanPayOrRejectInvoice
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 
 
 class InvoiceViewSet(ModelViewSet):
@@ -35,13 +42,13 @@ class InvoiceViewSet(ModelViewSet):
     filterset_class = InvoiceFilter
     search_fields = ["job__id"]
 
-    def get_permissions(self):
-        action = self.action or self.action_map.get(self.request.method.lower())
+    # def get_permissions(self):
+    #     action = self.action or self.action_map.get(self.request.method.lower())
 
-        if action in ["pay_invoice", "reject_invoices_against_job"]:
-            return [IsAuthenticated(), CanPayOrRejectInvoice()]
+    #     if action in ["pay_invoice", "reject_invoices_against_job"]:
+    #         return [IsAuthenticated(), CanPayOrRejectInvoice()]
 
-        return super().get_permissions()
+    #     return super().get_permissions()
 
     @action(methods=["patch"], detail=True, url_path="pay-invoice")
     def pay_invoice(self, request, pk=None):
@@ -130,15 +137,28 @@ class InvoiceViewSet(ModelViewSet):
                         raise Exception(
                             "All selected invoices must be of the same type."
                         )
-                    result = None
+                    result = []
                     if invoices[0].invoice_type == InvoiceType.INVENTORY.value:
 
                         result = reject_inventory_invoice(invoice_ids, request)
 
-                    elif invoices[0].invoice_type == InvoiceType.SERVICE.value:
+                    elif (
+                        invoices[0].invoice_type == InvoiceType.ADDITIONAL_SERVICE.value
+                        or invoices[0].invoice_type
+                        == InvoiceType.ADDITIONAL_HOURS.value
+                    ):
                         for invoice in invoices:
                             invoice.status = InvoiceStatus.CANCELLED.value
                             invoice.save()
+                            invoice.add_on_request.status = AddsOnStatus.CANCELLED.value
+                            invoice.add_on_request.save()
+                            result.append(JobsAddsOnInvoiceSerializer(invoice).data)
+                    else:
+                        for invoice in invoices:
+                            invoice.status = InvoiceStatus.CANCELLED.value
+                            invoice.save()
+                            invoice.job.status = JobStatus.CANCELLED.value
+                            invoice.job.save()
                             result.append(JobInvoiceSerializer(invoice).data)
 
                     return Response(
