@@ -339,7 +339,8 @@ class CategoryViewSet(ModelViewSet):
                                     )
 
                                 seggregation_type.name = type["name"]
-                                seggregation_type.price = [price.id]
+                                seggregation_type.price_per_unit.set([price])
+
                                 seggregation_type.skills.set(type["skills"])
                                 seggregation_type.job_type = type["job_type"]
                                 if type["job_type"] == JobType.FIXED.value:
