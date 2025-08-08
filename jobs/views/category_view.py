@@ -531,7 +531,12 @@ class CategoryViewSet(ModelViewSet):
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=["get"], url_path="job-sub-categories")
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="job-sub-categories",
+        permission_classes=[AllowAny],
+    )
     def get_sub_categories(self, request):
         try:
 
