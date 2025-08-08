@@ -12,10 +12,11 @@ from jobs.models import Job, SegregationType, Slot, SlotEmployee
 from jobs.models.job import JobEmployee
 from jobs.utils import (
     filter_jobs_by_segregation_type_and_employees,
-    get_shift_for_employee_on_date,
+    get_job_hours,
+    get_segregation_type_or_404,
 )
-from jobs.utils.job_utility import get_job_hours
-from jobs.utils.segregation_utility import get_segregation_type_or_404
+
+from jobs.utils.shift_utility import get_shift_for_employee_on_date
 from users.enums import UserTypes
 from users.utils import check_holiday, get_employee_or_service_provider
 
@@ -28,6 +29,7 @@ def is_within_shift(employee, slot_start, slot_end, slot_date):
     """
     Check if the slot time falls within the employee's shift.
     """
+
     shift_timings = get_shift_for_employee_on_date(
         given_date=slot_date, employee=employee, only_shift=True
     )

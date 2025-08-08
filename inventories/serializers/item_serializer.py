@@ -5,7 +5,7 @@ from inventories.serializers.batch_serializer import BatchSerializer
 from inventories.serializers.item_category_serializer import ItemCategorySerializer
 from inventories.utils import parse_skill_set
 from users.models import Skill
-from users.serializers import SkillSerializer
+from users.serializers.skill_serializer import SkillSerializer
 
 
 class ItemSerializer(serializers.ModelSerializer):

@@ -2,7 +2,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from rest_framework.exceptions import ValidationError
 
-from inventories.models import PurchaseOrder
+from inventories.models.purchase_order import PurchaseOrder
 from users.models.timestamp import Timestamp
 
 

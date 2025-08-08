@@ -6,7 +6,7 @@ from inventories.serializers.inventory_request_item_serializer import (
     InventoryRequestItemSerializer,
 )
 from jobs.serializers.job_serializer import JobBasicSerializer
-from users.serializers import EmployeeBasicSerializer
+from users.serializers.employee_serializer import EmployeeBasicSerializer
 
 
 class InventoryRequestSerializer(serializers.ModelSerializer):

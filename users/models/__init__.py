@@ -10,7 +10,6 @@ from .holiday import Holiday
 from .leave_type import LeaveType
 from .service_provider import ServiceProvider
 from .skill import Skill
-from .timestamp import Timestamp
-from .user import BaseUser
+
 from .user_token import UserToken
 from .vendor import Vendor

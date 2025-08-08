@@ -12,17 +12,17 @@ from jobs.enums.invoice_type import InvoiceType
 from jobs.enums.job_type import JobType
 from jobs.serializers.media_serializer import MediaBasicSerializer, MediaSerializer
 
-from users.serializers import ClientSerializer, EmployeeSerializer
 from jobs.models import Job, JobEmployee, Media
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
 from jobs.utils.job_utility import get_category_hierarchy
-from users.serializers import ClientSerializer, EmployeeSerializer
 
 
 from inventories.utils import get_inventory_price_against_a_job
 
 
 class JobEmployeeSerializer(ModelSerializer):
+    from users.serializers.employee_serializer import EmployeeSerializer
+
     employee = EmployeeSerializer()
     proof_of_arrival = SerializerMethodField()
 
@@ -251,6 +251,9 @@ class JobBasicSerializer(ModelSerializer):
     def to_representation(self, instance):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
+
+        from users.serializers import ClientSerializer
+
         representation["client"] = ClientSerializer(instance.client).data
         from jobs.serializers import SegregationTypeBasicSerializer
 
@@ -488,6 +491,9 @@ class JobForInvoiceSerializer(ModelSerializer):
     def to_representation(self, instance):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
+
+        from users.serializers import ClientSerializer, EmployeeSerializer
+
         representation["client"] = ClientSerializer(instance.client).data
         employees_data = JobEmployee.objects.filter(job=instance)
         representation["employees"] = JobEmployeeSerializer(

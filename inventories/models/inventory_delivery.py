@@ -1,7 +1,7 @@
 from django.db import models
 
 from inventories.enums import INVENTORY_DELIVERY_STATUS_CHOICES, InventoryDeliveryStatus
-from inventories.models import InventoryRequest
+from inventories.models.inventory_request import InventoryRequest
 from inventories.models.status_history_mixin import StatusHistoryMixin
 from users.models import Employee
 from users.models.timestamp import Timestamp

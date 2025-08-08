@@ -10,7 +10,7 @@ from rest_framework.viewsets import ModelViewSet
 
 from jobs.enums import JobType
 from jobs.models import Slot
-from jobs.serializers import SlotSerializer
+from jobs.serializers.slot_serializer import SlotSerializer
 from jobs.utils import (
     get_all_available_slots_with_spillage_against_date,
     get_job_with_job_employees_by_id,

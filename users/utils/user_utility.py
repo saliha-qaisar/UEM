@@ -2,7 +2,7 @@ from rest_framework.exceptions import ValidationError
 
 from users.enums import UserStatus
 from users.enums.user_types import UserTypes
-from users.models import BaseUser
+from users.models.user import BaseUser
 from users.utils import decode_token
 from users.utils.employee_utility import get_employee_or_service_provider
 from users.utils.serializers_utility import clean_error_message

@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from users.models import BaseUser
+from users.models.user import BaseUser
 from users.models.managers import VendorManager
 
 

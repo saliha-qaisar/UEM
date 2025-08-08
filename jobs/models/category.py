@@ -2,7 +2,7 @@ from django.db import IntegrityError, models
 from django.db.models import Q
 from django.forms import ValidationError
 
-from jobs.models import CategoryType
+from jobs.models.category_type import CategoryType
 from users.models.timestamp import Timestamp
 
 

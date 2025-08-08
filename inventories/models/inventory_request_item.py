@@ -2,7 +2,8 @@ from django.core.validators import MinValueValidator
 from django.db import models
 
 from inventories.enums import INVENTORY_REQUEST_STATUS_CHOICES, InventoryRequestStatus
-from inventories.models import InventoryRequest, Item
+from inventories.models.inventory_request import InventoryRequest
+from inventories.models.item import Item
 from inventories.models.status_history_mixin import StatusHistoryMixin
 from users.models.coordinator import Coordinator
 from users.models.timestamp import Timestamp

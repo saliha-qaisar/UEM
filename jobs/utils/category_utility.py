@@ -7,7 +7,7 @@ from django.forms import ValidationError
 
 from jobs.enums.categories_type import CategoryTypes
 from jobs.models import Media, SegregationType
-from jobs.utils import get_jobs_against_sub_category, get_jobs_by_type
+from jobs.utils.job_utility import get_jobs_against_sub_category, get_jobs_by_type
 
 
 def extract_images(files):

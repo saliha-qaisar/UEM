@@ -3,11 +3,11 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.models import AnonymousUser
 from django.db.models import Q
 from rest_framework.serializers import ModelSerializer
-
+from rest_framework import serializers
 from jobs.enums import CategoryTypes
 from jobs.models import Category
 from jobs.models.segregation_type import SegregationType
-from jobs.serializers import CategoryTypeSerializer
+
 from jobs.serializers.seggregationn_type_serializer import SegregationTypeSerializer
 from jobs.enums import CategoryTypes, JobType
 from jobs.utils import get_jobs_against_category, get_jobs_against_sub_category
@@ -44,6 +44,8 @@ class CategorySerializer(ModelSerializer):
     def to_representation(self, instance):
         """Override to provide a nested representation."""
         representation = super().to_representation(instance)
+        from jobs.serializers import CategoryTypeSerializer
+
         representation["category_type"] = CategoryTypeSerializer(
             instance.category_type
         ).data

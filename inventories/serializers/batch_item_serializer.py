@@ -3,10 +3,10 @@ from rest_framework import serializers
 
 from inventories.enums import ItemStatus
 from inventories.models import Batch, Inventory, Item, ItemCategory, ItemInstance
-from inventories.serializers import ItemSerializer
+from inventories.serializers.item_serializer import ItemSerializer
 from inventories.utils import parse_skill_set
 from users.models import Skill, Vendor
-from users.serializers import VendorSerializer
+from users.serializers.vendor_serializer import VendorSerializer
 
 
 class BatchItemSerializer(serializers.ModelSerializer):

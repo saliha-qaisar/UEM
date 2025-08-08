@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from users.models import BaseUser
+from users.models.user import BaseUser
 
 
 class BaseUserSerializer(serializers.ModelSerializer):

@@ -1,4 +1,3 @@
-from .inventory_invoices_permission import CanPayOrRejectInventoryInvoice
 from .inventory_request_permission import (
     CanCreateInventoryRequest,
     CanViewPendingInventoryRequest,

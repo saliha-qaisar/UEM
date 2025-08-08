@@ -10,7 +10,7 @@ from rest_framework.viewsets import ModelViewSet
 from jobs.constants import day_mapping
 from jobs.enums import ShiftResponse
 from jobs.models import Calendar, Shift
-from jobs.serializers import ShiftSerializer
+from jobs.serializers.shift_serializer import ShiftSerializer
 from jobs.utils import get_shift_for_employee_on_date, map_date_to_week
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.models import Employee

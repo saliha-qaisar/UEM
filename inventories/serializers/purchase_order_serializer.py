@@ -17,7 +17,7 @@ from inventories.models import (
     Vendor,
 )
 from inventories.serializers import OrderLineItemSerializer
-from users.serializers import VendorSerializer
+from users.serializers.vendor_serializer import VendorSerializer
 
 
 class PurchaseOrderSerializer(serializers.ModelSerializer):

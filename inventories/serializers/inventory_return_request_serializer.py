@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from inventories.models import InventoryReturnRequest
 from inventories.serializers.item_assignment_serializer import ItemAssignmentSerializer
-from users.serializers import EmployeeBasicSerializer
+from users.serializers.employee_serializer import EmployeeBasicSerializer
 
 
 class InventoryReturnRequestSerializer(serializers.ModelSerializer):

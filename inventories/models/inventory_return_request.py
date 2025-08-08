@@ -1,7 +1,7 @@
 from django.db import models
 
 from inventories.enums import INVENTORY_RETURN_STATUS_CHOICES, InventoryReturnStatus
-from inventories.models import ItemAssignment
+from inventories.models.item_assignment import ItemAssignment
 from inventories.models.status_history_mixin import StatusHistoryMixin
 from users.models import Coordinator
 from users.models.timestamp import Timestamp
