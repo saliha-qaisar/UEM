@@ -3,33 +3,54 @@ from datetime import date
 from django.db import transaction
 from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
+
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError
 
 from inventories.enums import InventoryRequestStatus, PaymentStatus
 from inventories.filter_sets import (
     InventoryRequestFilter,
     InventoryRequestItemSearchFilter,
 )
-from inventories.models import InventoryRequest
+
 from inventories.permissions import (
     CanCreateInventoryRequest,
     CanViewPendingInventoryRequest,
 )
 from inventories.serializers import (
-    InventoryInvoiceSerializer,
-    InventoryRequestItemSerializer,
     InventoryRequestSerializer,
+    InventoryRequestItemSerializer,
 )
-from jobs.models import Job
-from notifications.utils import send_silent_notification_to_user
+from inventories.enums import InventoryRequestStatus, PaymentStatus
+from inventories.filter_sets import (
+    InventoryRequestItemSearchFilter,
+    InventoryRequestFilter,
+)
+
+from inventories.models import InventoryRequest
+
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.enums.user_actions import GeneralActions
 from users.pagination import CustomPagination
-from users.utils import clean_error_message, format_serializer_errors
+from users.enums.user_actions import GeneralActions
+from users.utils import (
+    format_serializer_errors,
+    clean_error_message,
+)
+
+from jobs.models import Job
+from jobs.serializers import InventoryRequestInvoiceSerializer
+from jobs.enums import InvoiceType
+
+
+from notifications.utils import (
+    send_silent_notification_to_user,
+    push_real_time_notification_to_user,
+    push_notification_to_user,
+)
 
 
 class InventoryRequestViewSet(viewsets.ModelViewSet):
@@ -101,12 +122,20 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                                 )
 
                         inventory_request_invoice = {
+                            "job": job.id,
                             "inventory_request": inventory_request.id,
                             "invoice_date": date.today(),
-                            "amount_due": total_price,
+                            "invoice_type": InvoiceType.INVENTORY.value,
+                            "service_price": total_price,
+                            "tax_percentage": 15,
+                            "total_amount": (
+                                (total_price + (total_price * 0.15))
+                                if total_price
+                                else 0
+                            ),
                         }
 
-                        invoice_serializer = InventoryInvoiceSerializer(
+                        invoice_serializer = InventoryRequestInvoiceSerializer(
                             data=inventory_request_invoice,
                             context=self.get_serializer_context(),
                         )
@@ -119,6 +148,21 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                             }
                             send_silent_notification_to_user(
                                 user=job.client, data_payload=client_payload
+                            )
+                            push_notification_to_user(
+                                user=job.client,
+                                title="Inventory Payment Pending",
+                                message=f"Complete the payment for job {job.id} - {job.segregation_type.category.name} job.",
+                                type="INVENTORY_REQUEST_PAID",
+                                data_id=job.id,
+                            )
+
+                            push_real_time_notification_to_user(
+                                user=job.client,
+                                title="Inventory Payment Pending",
+                                body=f"Complete the payment for job {job.id} - {job.segregation_type.category.name} job.",
+                                type="INVENTORY_REQUEST_PAID",
+                                data_id=job.id,
                             )
 
                         else:
@@ -165,7 +209,7 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                 )
                 | Q(
                     status=InventoryRequestStatus.REJECTED.value,
-                    inventory_invoices__status=PaymentStatus.PAID.value,
+                    inventory_invoice__status=PaymentStatus.PAID.value,
                 )
             ).distinct()
             search_filter = InventoryRequestItemSearchFilter()

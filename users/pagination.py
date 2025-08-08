@@ -9,6 +9,7 @@ MAX_PAGE_SIZE = int(os.getenv("MAX_PAGE_SIZE", 100))
 
 class CustomPagination(PageNumberPagination):
     page_size = PAGE_SIZE
+    page_size_query_param = "page_size"
 
     def paginate_queryset(self, queryset, request, view=None):
         page = request.query_params.get("page", None)

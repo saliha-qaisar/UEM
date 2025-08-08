@@ -82,6 +82,15 @@ class SegregationType(Timestamp):
         from jobs.models.category import Category
 
         if self.category:
-            return not Category.objects.filter(id=self.category.id).exists()
+            return (
+                not self.category.SegregationType.filter(is_active=True)
+                .exclude(pk=self.pk)
+                .exists()
+            )
+
         else:
-            return not Category.objects.filter(parent_category__isnull=True).exists()
+            return (
+                not Category.objects.filter(parent_category__isnull=True)
+                .exclude(pk=self.pk)
+                .exists()
+            )

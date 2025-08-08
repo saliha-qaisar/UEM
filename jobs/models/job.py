@@ -8,11 +8,12 @@ from jobs.enums import (
     EMPLOYEE_JOB_STATUS_CHOICES,
     JOB_OCCURRENCE_TYPE_CHOICES,
     JOB_STATUS_CHOICES,
-    MEDIA_TYPE_CHOICES,
     EmployeeJobStatus,
     JobOccurrenceType,
     JobType,
     MediaType,
+    JobCategoryType,
+    JOB_CATEGORY_TYPE_CHOICES,
 )
 from users.models.timestamp import Timestamp
 
@@ -91,12 +92,17 @@ class Job(Timestamp):
         blank=True,
         related_name="previous_subscribed_job",
     )
-    prev_job = models.OneToOneField(
+    add_on_service_job = models.OneToOneField(
         "self",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name="previous_job",
+        related_name="jobs",
+    )
+    job_category_type = models.CharField(
+        max_length=30,
+        choices=JOB_CATEGORY_TYPE_CHOICES,
+        default=JobCategoryType.SERVICE.value,
     )
     cancellation_reason = models.TextField(null=True, blank=True)
     rating = models.FloatField(
@@ -106,6 +112,9 @@ class Job(Timestamp):
         default=0.0,
     )
     feedback = models.TextField(null=True, blank=True)
+    additional_adds_on_hours = models.IntegerField(
+        null=True, blank=True, validators=[MinValueValidator(0)]
+    )
 
     client_feedback_media = GenericRelation(
         Media,
@@ -184,10 +193,14 @@ class Job(Timestamp):
                 "A recurring job cannot be subsequent parent recurring job of its parent."
             )
 
-        if self.prev_job and self.prev_job == self:
-            raise ValidationError("A job cannot be parent of itself")
+        if self.add_on_service_job and self.add_on_service_job == self:
+            raise ValidationError("A job cannot be add _on of itself")
 
-        if self.prev_job and self.prev_job.prev_job and self.prev_job.prev_job == self:
+        if (
+            self.add_on_service_job
+            and self.add_on_service_job.add_on_service_job
+            and self.add_on_service_job.add_on_service_job == self
+        ):
             raise ValidationError("A job cannot be parent job of its parent.")
         if (
             self.prev_subscribed_job
@@ -235,20 +248,7 @@ class Job(Timestamp):
             else "Unknown Job Subcategory"
         )
 
-        return f"Job for {client_name}  ({job_category_type}) - Status: {self.status}"
-
-    def get_parent_chain(self):
-        """
-        Get all parent jobs in the chain starting from this job.
-        """
-        chain = []
-        current_job = self
-
-        while current_job.prev_job is not None:
-            chain.append(current_job.prev_job)
-            current_job = current_job.prev_job
-
-        return chain
+        return f"Job {self.id} for {client_name}  ({job_category_type}) - Status: {self.status} - type {self.job_category_type}. "
 
     def get_subscription_chain(self):
         """

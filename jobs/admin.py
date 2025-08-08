@@ -21,6 +21,9 @@ from .models import (
     Slot,
     SlotEmployee,
     Subscription,
+    Invoice,
+    Payment,
+    JobAddsOnRequest,
 )
 
 
@@ -127,10 +130,6 @@ class CalendarAdmin(admin.ModelAdmin):
     employee_first_name.short_description = "Employee First Name"
 
 
-# admin.site.register(Calendar)
-# admin.site.register(Shift)
-# admin.site.register(Slot)
-# admin.site.register(SlotEmployee)
 admin.site.register(Job)
 admin.site.register(JobEmployee)
 admin.site.register(Booking)
@@ -146,3 +145,6 @@ admin.site.register(CategoryType)
 admin.site.register(CategoryUnitPrice)
 admin.site.register(SegregationType)
 admin.site.register(Media)
+admin.site.register(Invoice)
+admin.site.register(Payment)
+admin.site.register(JobAddsOnRequest)

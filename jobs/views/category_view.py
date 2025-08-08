@@ -27,12 +27,28 @@ from jobs.utils import (
     toggle_children_and_segregations,
     toggle_sub_category_status,
     validate_request_keys,
+    save_attachments,
+    parse_nested_querydict,
+    extract_deleted_ids,
+    delete_attachments,
+    append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills_of_segregation,
+    is_valid_structure,
+    toggle_children_and_segregations,
+    toggle_sub_category_status,
 )
+from jobs.enums import JobType, CategoryTypes, CategoryResponse
+from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
+from jobs.serializers import CategorySerializer, SegregationTypeSerializer
+
+
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums import DeliveryWorkerSkill, UserTypes
-from users.models.skill import Skill
+from users.models import Skill
+from users.pagination import CustomPagination
 from users.utils import format_serializer_errors, get_user_from_token
 from users.utils.serializers_utility import clean_error_message
+
+from users.permissions import IsEmployee
 
 
 class CategoryViewSet(ModelViewSet):
@@ -42,6 +58,7 @@ class CategoryViewSet(ModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter]
     search_fields = ["name", "parent_category__name"]
     serializer_class = CategorySerializer
+    pagination_class = CustomPagination
 
     def get_queryset(self):
         queryset = Category.objects.all()
@@ -331,7 +348,8 @@ class CategoryViewSet(ModelViewSet):
                                     )
 
                                 seggregation_type.name = type["name"]
-                                seggregation_type.price = [price.id]
+                                seggregation_type.price_per_unit.set([price])
+
                                 seggregation_type.skills.set(type["skills"])
                                 seggregation_type.job_type = type["job_type"]
                                 if type["job_type"] == JobType.FIXED.value:
@@ -478,7 +496,6 @@ class CategoryViewSet(ModelViewSet):
 
             else:
                 category.delete()
-                category.save()
 
                 return Response(
                     {"details": CategoryResponse.CATEGORY_204_DELETION},
@@ -513,6 +530,10 @@ class CategoryViewSet(ModelViewSet):
                     | Q(parent_category__name__icontains=search_term)
                     | Q(children__name__icontains=search_term)
                 ).distinct()
+            page = self.paginate_queryset(categories)
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
             serializer = self.get_serializer(categories, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
@@ -522,22 +543,21 @@ class CategoryViewSet(ModelViewSet):
     @action(detail=False, methods=["get"], url_path="job-sub-categories")
     def get_sub_categories(self, request):
         try:
-            category_id = request.query_params.get("job_category_id")
-            if not category_id:
-                return Response(
-                    {"error": CategoryResponse.CATEGORY_400_JOB_CATEGORY_ID},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
 
-            category = Category.objects.get(id=category_id, is_active=True)
+            subcategories = Category.objects.filter(
+                is_active=True, parent_category__isnull=False
+            )
 
-            subcategories = category.children.all()
             search_term = request.query_params.get("search")
             if search_term:
                 subcategories = subcategories.filter(
                     Q(name__icontains=search_term)
                     | Q(parent_category__name__icontains=search_term)
                 )
+            page = self.paginate_queryset(subcategories)
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
             serializer = self.get_serializer(subcategories, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Category.DoesNotExist:
@@ -645,7 +665,7 @@ class CategoryViewSet(ModelViewSet):
             new_status = not segregation_type.is_active
 
             if not new_status and segregation_type.is_only_in_hierarchy():
-                toggle_sub_category_status(segregation_type.category, status=False)
+                toggle_sub_category_status(segregation_type.category, status=new_status)
 
             segregation_type.is_active = new_status
             segregation_type.save(update_fields=["is_active"])
@@ -662,10 +682,67 @@ class CategoryViewSet(ModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="get-active-categories")
     def get_active_categories(self, request):
+
         try:
             categories = Category.objects.filter(is_active=True)
+
             serializer = self.get_serializer(categories, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"], url_path="valid-segregation-and-categories")
+    def get_valid_segregation_and_categories(self, request, pk=None):
+        try:
+            job_id = request.query_params.get("job_id")
+            if not job_id:
+                raise ValueError("job_id is required")
+
+            from jobs.models import Job
+
+            job = Job.objects.get(id=job_id)
+
+            employee_count = (
+                job.segregation_type.no_of_employees
+                if job.segregation_type.job_type == JobType.FIXED
+                else job.no_of_employees
+            )
+            common_skills = set(
+                job.segregation_type.skills.values_list("id", flat=True)
+            )
+
+            top_categories = Category.objects.filter(
+                parent_category__isnull=True, is_active=True
+            ).prefetch_related("children__SegregationType", "children")
+
+            valid_categories = []
+
+            for category in top_categories:
+                has_valid_subcategory = False
+                for child in category.children.all():
+
+                    matching_segregations = child.SegregationType.filter(
+                        skills__id__in=common_skills, is_active=True
+                    ).distinct()
+                    if matching_segregations.exists():
+                        has_valid_subcategory = True
+                        break
+                if has_valid_subcategory:
+                    valid_categories.append(category)
+
+            serializer = self.get_serializer(
+                valid_categories,
+                many=True,
+                context={
+                    "request": request,
+                    "common_skills": common_skills,
+                    "employee_count": employee_count,
+                },
+            )
+
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)

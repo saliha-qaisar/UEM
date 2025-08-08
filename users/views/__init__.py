@@ -14,3 +14,4 @@ from .service_provider_view import ServiceProviderViewSet
 from .skill_view import SkillViewSet
 from .task_status_view import TaskStatusViewSet
 from .vendor_view import VendorViewSet
+from .tap_webhook_view import TapWebhookView

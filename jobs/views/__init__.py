@@ -7,5 +7,7 @@ from .job_category_view import JobCategoryViewSet
 from .job_sub_category_view import JobSubCategoryViewSet
 from .job_view import JobViewSet
 from .segregation_type_view import SegregationTypeViewSet
+from .invoice_view import InvoiceViewSet
+from .job_adds_on_views import JobAddsOnViewSet
 from .shift_view import ShiftViewSet
 from .slot_view import SlotViewSet

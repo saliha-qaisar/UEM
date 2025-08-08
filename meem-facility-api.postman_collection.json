@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "9e0b3219-6cd9-4f4a-9050-767ad6ec9af1",
+		"_postman_id": "e520c62c-5c30-4010-9552-6d03166a6816",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "45211531"
@@ -3367,6 +3367,47 @@
 						"url": "{{base_user}}/api/jobs/47/reschedule-job/"
 					},
 					"response": []
+				},
+				{
+					"name": "Get Employees Jobs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZXhwIjoxNzcyMTc1ODMyLCJwaG9uZV9udW1iZXIiOiIrOTIzMDExMDAyMjQxIn0.qm0obyhgZCsfZY6mrAbshPJC6YvBU1Yi49S04OGGwkQ",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/6/employee-jobs-in-time-range/?employee_id=4&segregation_type_id&hours=5",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"6",
+								"employee-jobs-in-time-range",
+								""
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "4"
+								},
+								{
+									"key": "segregation_type_id",
+									"value": null
+								},
+								{
+									"key": "hours",
+									"value": "5"
+								}
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -4400,11 +4441,36 @@
 					"response": []
 				},
 				{
-					"name": "Get Valid Categories  for the job",
+					"name": "Valid Categories for Jobs",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/category/valid-segregation-and-categories/"
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \n    \"year\": 2025\n\n}"
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/category/valid-segregation-and-categories/?job_id=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"category",
+								"valid-segregation-and-categories",
+								""
+							],
+							"query": [
+								{
+									"key": "job_id",
+									"value": "1"
+								}
+							]
+						}
 					},
 					"response": []
 				}
@@ -5332,57 +5398,6 @@
 							"response": []
 						},
 						{
-							"name": "Get Invoices against a job",
-							"request": {
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "{{base_user}}/api/inventories/inventory-invoice/get-invoices-against-job/?page=1&job_id=56",
-									"host": [
-										"{{base_user}}"
-									],
-									"path": [
-										"api",
-										"inventories",
-										"inventory-invoice",
-										"get-invoices-against-job",
-										""
-									],
-									"query": [
-										{
-											"key": "page",
-											"value": "1"
-										},
-										{
-											"key": "job_id",
-											"value": "56"
-										}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Pay Invoices",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "invoice_ids",
-											"value": "[34,32]",
-											"type": "text",
-											"disabled": true
-										}
-									]
-								},
-								"url": "{{base_user}}/api/inventories/inventory-invoice/pay-invoices-against-job/"
-							},
-							"response": []
-						},
-						{
 							"name": "Get Invoices against purchase order",
 							"request": {
 								"method": "GET",
@@ -5409,25 +5424,6 @@
 										}
 									]
 								}
-							},
-							"response": []
-						},
-						{
-							"name": "Reject Invoices",
-							"request": {
-								"method": "PATCH",
-								"header": [],
-								"body": {
-									"mode": "formdata",
-									"formdata": [
-										{
-											"key": "invoice_ids",
-											"value": "[6]",
-											"type": "text"
-										}
-									]
-								},
-								"url": "{{base_user}}/api/inventories/inventory-invoice/reject-invoices-against-job/"
 							},
 							"response": []
 						}
@@ -6854,6 +6850,432 @@
 			]
 		},
 		{
+			"name": "Invoices",
+			"item": [
+				{
+					"name": "Get All Invoices of Jobs",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwiZXhwIjoxNzcyMjY3MjYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzEyIn0.Snci7XMyLx8UuZ9AFZAwI7PAL74-077NKW5SXtRcD2M",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "attachments[1][upload_by]",
+									"value": "4",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "schedule_medium",
+									"value": "One Time",
+									"type": "text"
+								},
+								{
+									"key": "additional_notes",
+									"value": "Need Urgently",
+									"type": "text"
+								},
+								{
+									"key": "client",
+									"value": "3",
+									"type": "text"
+								},
+								{
+									"key": "employees",
+									"value": "[3]",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "segregation_type",
+									"value": "35",
+									"type": "text"
+								},
+								{
+									"key": "scheduled_time",
+									"value": "1752264000000",
+									"type": "text"
+								},
+								{
+									"key": "address",
+									"value": "AL QURESHI,SAUDI ARABIA",
+									"type": "text"
+								},
+								{
+									"key": "latitude",
+									"value": "24.700776195383924",
+									"type": "text"
+								},
+								{
+									"key": "longitude",
+									"value": "46.72134518623352",
+									"type": "text"
+								},
+								{
+									"key": "no_of_hours",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "no_of_employees",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "detailed_address",
+									"value": "jdkhkjdjjduhk njfcukjwfu",
+									"type": "text"
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "client_attachment_media",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/invoice/?page=1&category&sub_category&date_range=\n    \"start_date\": \"2025-04-22\",\n    \"end_date\": \"2025-04-26\"\n  }&payment_type",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"invoice",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "category",
+									"value": null
+								},
+								{
+									"key": "sub_category",
+									"value": null
+								},
+								{
+									"key": "date_range",
+									"value": "\n    \"start_date\": \"2025-04-22\",\n    \"end_date\": \"2025-04-26\"\n  }"
+								},
+								{
+									"key": "payment_type",
+									"value": null
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pay Invoices",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwiZXhwIjoxNzcyMjY3MjYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzEyIn0.Snci7XMyLx8UuZ9AFZAwI7PAL74-077NKW5SXtRcD2M",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "invoice_ids",
+									"value": "[11]",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/invoice/42/pay-invoice/",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"invoice",
+								"42",
+								"pay-invoice",
+								""
+							],
+							"query": [
+								{
+									"key": "invoice_ids",
+									"value": "[11]",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Verify Invoice",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwiZXhwIjoxNzcyMjY3MjYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzEyIn0.Snci7XMyLx8UuZ9AFZAwI7PAL74-077NKW5SXtRcD2M",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/invoice/verify-payment/?tap_id=chg_TS01A1220251655Dp692107407",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"invoice",
+								"verify-payment",
+								""
+							],
+							"query": [
+								{
+									"key": "tap_id",
+									"value": "chg_TS01A1220251655Dp692107407"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Invoices of Jobs",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/invoice/get-invoice-against-job/?job_id=24",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"invoice",
+								"get-invoice-against-job",
+								""
+							],
+							"query": [
+								{
+									"key": "job_id",
+									"value": "24"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Inventory Invoice against Job",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/invoice/get-inventory_request_invoices_against_job/?job_id=41",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"invoice",
+								"get-inventory_request_invoices_against_job",
+								""
+							],
+							"query": [
+								{
+									"key": "job_id",
+									"value": "41"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reject Invoices",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "invoice_ids",
+									"value": "[44]",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/invoice/reject-invoices/"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Adds On Requests",
+			"item": [
+				{
+					"name": "Get All adds On",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \n    \"year\": 2025\n\n}"
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/job_adds_on/?page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"job_adds_on",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "job_id",
+									"value": "12",
+									"disabled": true
+								},
+								{
+									"key": "adds_on_type",
+									"value": "Services",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Adds on Request",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "job_id",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "adds_on_type",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "no_of_hours",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "type_id",
+									"value": "",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/job_adds_on/"
+					},
+					"response": []
+				}
+			]
+		},
+		{
 			"name": "Add FMC Token against the User",
 			"request": {
 				"method": "POST",
@@ -6878,7 +7300,7 @@
 							"type": "text"
 						},
 						{
-							"key": "registration_token",
+							"key": "registration_id",
 							"value": "fUXIlF_oTwOnl49cPyXAg2:APA91bEtDphc_K_psnp395xY_MnPFA58RH88gIreibX0bruHYHTekODJ2A0KAL2FmIZr49VQ_53vkucLjCAnEAEsxoLDyVLCBXoupwdTUr_3ZUaiTczxdeQ",
 							"type": "text"
 						},
@@ -6889,7 +7311,34 @@
 						}
 					]
 				},
-				"url": "{{base_user}}/api/notifications/fcmregistration/"
+				"url": {
+					"raw": "{{base_user}}/api/notifications/fcmregistration/",
+					"host": [
+						"{{base_user}}"
+					],
+					"path": [
+						"api",
+						"notifications",
+						"fcmregistration",
+						""
+					],
+					"query": [
+						{
+							"key": "skills",
+							"value": "cle",
+							"disabled": true
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "New Request",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": ""
 			},
 			"response": []
 		}

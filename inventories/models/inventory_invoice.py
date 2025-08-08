@@ -25,17 +25,10 @@ class InventoryInvoice(Timestamp, StatusHistoryMixin):
         choices=PAYMENT_STATUS_CHOICES,
         default=PaymentStatus.PENDING.value,
     )
-    inventory_request = models.ForeignKey(
-        "InventoryRequest",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="inventory_invoices",
-    )
 
     def clean(self):
-        if self.purchase_order == None and self.inventory_request == None:
-            raise ValueError("Either purchase order or inventory request is required")
+        if self.purchase_order == None:
+            raise ValueError("purchase order is required")
         return super().clean()
 
     class Meta:

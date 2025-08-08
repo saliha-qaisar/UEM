@@ -44,6 +44,7 @@ def generate_presigned_upload_url(file_name, content_type, expire_seconds=3600):
         expires=expire_seconds,
         headers={"Content-Type": content_type},
     )
+    signed_url = signed_url.replace("http://", "https://")
     full_url = f"https://{os.getenv("ALI_OSS_BUCKET_NAME")}.{os.getenv("ALI_OSS_ENDPOINT").replace('https://', '')}/{unique_filename}"
 
     return signed_url, unique_filename, full_url

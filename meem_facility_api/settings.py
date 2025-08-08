@@ -22,6 +22,13 @@ DEBUG = eval(os.getenv("DEBUG", "False"))
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]", "*"]
 
+CORS_ALLOWED_ORIGINS = [
+    "https://staging-fe.manzilgo.com",
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://localhost:5173",
+]
+
 # FIREBASE_CREDENTIAL = credentials.Certificate(
 #    os.getenv("FIREBASE_CREDENTIAL")
 # )
@@ -29,6 +36,18 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]", "*"]
 
 
 # Application definition
+
+# CORS_ORIGIN_ALLOW_ALL = True
+
+# For CSRF
+CSRF_TRUSTED_ORIGINS = [
+    "https://staging-be.manzilgo.com",
+    "https://staging-fe.manzilgo.com",
+]
+if os.getenv("ENVIRONMENT") != "development":
+
+    SECURE_SSL_REDIRECT = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [
     "jazzmin",

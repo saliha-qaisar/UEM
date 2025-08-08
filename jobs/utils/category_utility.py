@@ -288,9 +288,9 @@ def toggle_sub_category_status(category, status=None):
             is_active=new_status
         ).update(is_active=new_status)
 
-        if not new_status and category.parent_category:
-            if category.is_only_in_hierarchy():
-                category.parent_category.is_active = False
+        if category.parent_category:
+            if category.is_only_in_hierarchy(active=True):
+                category.parent_category.is_active = new_status
                 category.parent_category.save(update_fields=["is_active"])
 
     return new_status

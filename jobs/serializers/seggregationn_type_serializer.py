@@ -56,13 +56,21 @@ class SegregationTypeSerializer(ModelSerializer):
 class SegregationTypeBasicSerializer(ModelSerializer):
 
     price = SerializerMethodField()
+    category = SerializerMethodField()
+    sub_category = SerializerMethodField()
 
     def get_price(self, obj):
         return obj.price_per_unit.first().price
 
+    def get_category(self, obj):
+        return obj.category.parent_category.name
+
+    def get_sub_category(self, obj):
+        return obj.category.name
+
     class Meta:
         model = SegregationType
-        fields = ["id", "name", "price"]
+        fields = ["id", "name", "price", "category", "sub_category"]
         validators = [
             UniqueTogetherValidator(
                 queryset=SegregationType.objects.all(),

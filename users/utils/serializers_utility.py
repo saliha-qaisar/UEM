@@ -1,5 +1,7 @@
 import ast
 
+from django.forms import ValidationError
+
 
 def format_serializer_errors(serializer):
     """
@@ -16,6 +18,46 @@ def format_serializer_errors(serializer):
     for field, messages in serializer.errors.items():
         for message in messages:
             error_messages += f"{field}: {message}\n"
+
+    return error_messages.strip()
+
+
+def format_validation_errors(errors):
+    """
+    Format errors from a DRF serializer into a readable string.
+
+    Args:
+        errors (dict or list or ValidationError): The errors from a DRF serializer or a ValidationError instance.
+
+    Returns:
+        str: A string containing formatted error messages.
+    """
+    error_messages = ""
+
+    # If errors is a ValidationError instance, extract the error details
+    if isinstance(errors, ValidationError):
+        errors = errors.detail  # Get the error details (which is a dictionary)
+
+    # If errors is a list (for cases like non-field errors)
+    if isinstance(errors, list):
+        for message in errors:
+            error_messages += f"Non-field error: {message}\n"
+
+    # If errors is a dictionary (common case)
+    elif isinstance(errors, dict):
+        for field, messages in errors.items():
+            # If the error messages are a list
+            if isinstance(messages, list):
+                for message in messages:
+                    error_messages += f"{field}: {message}\n"
+            # If the error message is a string (non-field or custom errors)
+            elif isinstance(messages, str):
+                error_messages += f"{field}: {messages}\n"
+            # Handle nested dictionaries (if any)
+            elif isinstance(messages, dict):
+                for sub_field, sub_messages in messages.items():
+                    for sub_message in sub_messages:
+                        error_messages += f"{field} - {sub_field}: {sub_message}\n"
 
     return error_messages.strip()
 

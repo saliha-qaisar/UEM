@@ -1,50 +1,26 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from django.db import transaction
 from django.db.models import Prefetch, Sum
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
+
 from rest_framework import filters, status
+from rest_framework.viewsets import ModelViewSet
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.viewsets import ModelViewSet
+from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.permissions import IsAuthenticated
+from rest_framework import status, filters
 
-from inventories.utils import get_active_inventory_requests_of_job
-from jobs.constants import (
-    CLIENT_JOB_PRIVATE_ACTION,
-    CLIENT_VALID_STATUSES,
-    COORDINATOR_JOB_PRIVATE_ACTION,
-    EMPLOYEE_JOB_PRIVATE_ACTION,
-    EMPLOYEE_VALID_STATUSES,
-)
-from jobs.enums import (
-    CancellationReason,
-    EmployeeJobStatus,
-    JobResponse,
-    JobStatus,
-    JobType,
-    MediaType,
-)
-from jobs.filter_sets import EmployeeJobFilter, JobFilter, ServiceProviderSearchFilter
-from jobs.models import Booking, Job, JobEmployee
-from jobs.permissions import (
-    CanUpdateFeedback,
-    CanUpdateJobStatus,
-    CanViewEmployeeJobs,
-    CanViewOrFilterClientJobs,
-    IsAdminOrCoordinatorOrClientItself,
-)
-from jobs.serializers import AttachmentSerializer, BookingSerializer, JobSerializer
-from jobs.tasks.worker_assignment_task import (
-    get_combined_slots_with_buffer,
-    update_or_remove_employee,
-    worker_assignment_task,
-)
+from jobs.models import Job, JobEmployee
+from jobs.tasks.worker_assignment_task import get_combined_slots_with_buffer
+from jobs.serializers import JobSerializer, JobInvoiceSerializer, BookingSerializer
 from jobs.utils import (
-    assign_employees_to_job,
     check_slots_availability,
     convert_epoch_to_datetime,
     get_all_available_slots_with_spillage_against_date,
@@ -56,13 +32,10 @@ from jobs.utils import (
     get_job_employees,
     get_job_employees_from_employee_id,
     get_job_hours,
-    get_job_with_job_employees_by_id,
-    get_jobs_against_category,
-    get_jobs_against_job_employees,
-    get_jobs_against_sub_category,
-    get_jobs_by_type,
     get_segregation_type_or_404,
-    get_valid_segregation_and_categories,
+    get_job_with_job_employees_by_id,
+    get_all_available_slots_with_spillage_against_date,
+    get_employee_jobs_in_date_range,
     handle_client_status_update,
     handle_employee_status_update,
     handle_job_completion,
@@ -71,13 +44,47 @@ from jobs.utils import (
     upload_media,
     validate_request_keys,
     validate_status_update_payload,
+    send_notification_to_client_on_job_status_update,
+    get_jobs_by_type,
+    get_jobs_against_category,
+    get_jobs_against_sub_category,
+    get_jobs_against_job_employees,
 )
-from notifications.models import Notification
-from notifications.utils import (
-    push_notification_to_user,
-    send_silent_notification_to_user,
+from jobs.tasks.worker_assignment_task import (
+    update_or_remove_employee,
+    get_combined_slots_with_buffer,
+)
+
+from jobs.enums import (
+    JobType,
+    JobStatus,
+    JobResponse,
+    EmployeeJobStatus,
+    CancellationReason,
+    MediaType,
+    JobCategoryType,
+)
+from jobs.filter_sets import JobFilter, EmployeeJobFilter, ServiceProviderSearchFilter
+from jobs.permissions import (
+    IsAdminOrCoordinatorOrClientItself,
+    CanViewOrFilterClientJobs,
+    CanViewEmployeeJobs,
+    CanUpdateJobStatus,
+    CanUpdateFeedback,
+)
+from jobs.constants import (
+    CLIENT_JOB_PRIVATE_ACTION,
+    EMPLOYEE_JOB_PRIVATE_ACTION,
+    CLIENT_VALID_STATUSES,
+    EMPLOYEE_VALID_STATUSES,
+    COORDINATOR_JOB_PRIVATE_ACTION,
+    TAX_PERCENTAGE,
 )
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.utils import (
+    format_serializer_errors,
+    get_employee_or_service_provider,
+)
 from users.enums import GeneralActions, UserTypes
 from users.pagination import CustomPagination
 from users.permissions import IsAdminOrSuperAdmin
@@ -85,12 +92,22 @@ from users.utils import format_serializer_errors, get_employee_or_service_provid
 from users.utils.public_holiday_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
+from users.pagination import CustomPagination
+
+from inventories.utils import get_active_inventory_requests_of_job
+
+from notifications.models import Notification
+from notifications.utils import (
+    send_silent_notification_to_user,
+    push_notification_to_user,
+    push_real_time_notification_to_user,
+)
 
 
 class JobViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
-    queryset = Job.objects.all()
+    queryset = Job.objects.filter(job_category_type=JobCategoryType.SERVICE.value)
     serializer_class = JobSerializer
     parser_classes = (
         MultiPartParser,
@@ -146,197 +163,153 @@ class JobViewSet(ModelViewSet):
                     client_attachment_media = data.getlist(
                         "client_attachment_media", []
                     )
+
                     if len(client_attachment_media) > 3:
                         raise Exception(
                             JobResponse.JOB_400_CREATION_ERROR_MAX_UPLOAD_REACH
                         )
 
-                    if data.get("prev_job", None):
-                        prev_job_id = data.get("prev_job")
-                        segregation_type_id = data.get("segregation_type")
-                        segregation_type = get_segregation_type_or_404(
-                            segregation_type_id
-                        )
-                        prev_job = (
-                            Job.objects.filter(id=prev_job_id)
-                            .prefetch_related("employees")
-                            .first()
+                    if data.get("employees", None):
+                        data.pop("employees")
+
+                    if data.get("status", None):
+                        data.pop("status")
+
+                    segregation_type_id = data.get("segregation_type")
+                    timestamp_ms = data.get("scheduled_time")
+
+                    scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
+
+                    if scheduled_time < datetime.now():
+                        raise Exception(JobResponse.JOB_400_INVALID_SCHEDULE_TIME)
+                    if check_holiday(scheduled_time.date()):
+                        raise ValidationError(
+                            "Job can not be scheduled on Public Holiday"
                         )
 
-                        if (
-                            segregation_type.job_type == JobType.FIXED.value
-                            and prev_job
-                        ):
-                            data["no_of_hours"] = segregation_type.no_of_hours
-                            data["no_of_employees"] = segregation_type.no_of_employees
-                            data["price"] = (
-                                segregation_type.price_per_unit.first().price
-                            )
-                        elif (
-                            segregation_type.job_type == JobType.HOURLY.value
-                            and prev_job
-                        ):
-                            data["no_of_hours"] = data.get("no_of_hours")
-                            data["no_of_employees"] = data.get("no_of_employees")
-                            data["price"] = (
-                                int(data["no_of_hours"])
-                                * int(data["no_of_employees"])
-                                * segregation_type.price_per_unit.first().price
-                            )
+                    data.pop("scheduled_time", None)
+                    data["scheduled_time"] = scheduled_time
 
-                        if int(data["no_of_employees"]) > prev_job.no_of_employees:
-                            raise Exception(JobResponse.JOB_400_MORE_WORKERS_REQUIRED)
+                    segregation_type = get_segregation_type_or_404(segregation_type_id)
 
-                        data["client"] = prev_job.client.id
-                        data["address"] = prev_job.address
-                        data["latitude"] = prev_job.latitude
-                        data["longitude"] = prev_job.longitude
-                        employees = list(prev_job.employees.all())
-                        scheduled_time = datetime.combine(
-                            prev_job.booking.date, prev_job.booking.start_time
+                    job_type = segregation_type.job_type
+
+                    if job_type == JobType.FIXED.value:
+                        no_of_hours = segregation_type.no_of_hours
+                        no_of_employees = segregation_type.no_of_employees
+                        check_slots = check_slots_availability(
+                            segregation_type_id,
+                            scheduled_time,
+                            no_of_hours,
+                            no_of_employees,
                         )
-                        scheduled_time = scheduled_time + timedelta(
-                            hours=int(prev_job.no_of_hours)
-                        )
+
+                        if not check_slots:
+                            raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
+
+                        data["price"] = segregation_type.price_per_unit.first().price
+
                     else:
-                        if data.get("employees", None):
-                            data.pop("employees")
+                        no_of_hours = data.get("no_of_hours")
+                        no_of_employees = data.get("no_of_employees")
 
-                        if data.get("status", None):
-                            data.pop("status")
-
-                        segregation_type_id = data.get("segregation_type")
-                        timestamp_ms = data.get("scheduled_time")
-
-                        scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
-
-                        if scheduled_time < datetime.now():
-                            raise Exception(JobResponse.JOB_400_INVALID_SCHEDULE_TIME)
-                        if check_holiday(scheduled_time.date()):
-                            raise ValidationError(
-                                "Job can not be scheduled on Public Holiday"
+                        if not no_of_hours or not no_of_employees:
+                            raise Exception(
+                                JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED
                             )
 
-                        data.pop("scheduled_time", None)
-                        data["scheduled_time"] = scheduled_time
-
-                        segregation_type = get_segregation_type_or_404(
-                            segregation_type_id
+                        check_slots = check_slots_availability(
+                            segregation_type_id,
+                            scheduled_time,
+                            no_of_hours,
+                            no_of_employees,
                         )
 
-                        job_type = segregation_type.job_type
+                        if not check_slots:
+                            raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
 
-                        if job_type == JobType.FIXED.value:
-                            no_of_hours = segregation_type.no_of_hours
-                            no_of_employees = segregation_type.no_of_employees
-                            check_slots = check_slots_availability(
-                                segregation_type_id,
-                                scheduled_time,
-                                no_of_hours,
-                                no_of_employees,
-                            )
-
-                            if not check_slots:
-                                raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
-
-                            data["price"] = (
-                                segregation_type.price_per_unit.first().price
-                            )
-
-                        else:
-                            no_of_hours = data.get("no_of_hours")
-                            no_of_employees = data.get("no_of_employees")
-
-                            if not no_of_hours or not no_of_employees:
-                                raise Exception(
-                                    JobResponse.JOB_400_HOURS_AND_EMPLOYEES_REQUIRED
-                                )
-
-                            check_slots = check_slots_availability(
-                                segregation_type_id,
-                                scheduled_time,
-                                no_of_hours,
-                                no_of_employees,
-                            )
-
-                            if not check_slots:
-                                raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
-
-                            data["price"] = (
-                                int(no_of_hours)
-                                * int(no_of_employees)
-                                * segregation_type.price_per_unit.first().price
-                            )
+                        data["price"] = (
+                            int(no_of_hours)
+                            * int(no_of_employees)
+                            * segregation_type.price_per_unit.first().price
+                        )
+                    data["status"] = JobStatus.PENDING_PAYMENT.value
 
                     serializer = self.get_serializer(data=data)
 
                     if serializer.is_valid():
                         job = serializer.save()
                         user = get_user_from_token(request)
+                        hours = get_job_hours(job)
 
-                        if len(client_attachment_media) > 1:
+                        booking_data = {
+                            "job": job.id,
+                            "scheduled_time": scheduled_time.time(),
+                            "start_time": scheduled_time.time(),
+                            "date": scheduled_time.date(),
+                            "estimated_completed_hours": hours,
+                        }
+                        booking_serializer = BookingSerializer(data=booking_data)
+
+                        if booking_serializer.is_valid():
+                            booking_serializer.save()
+                        else:
+
+                            raise ValidationError(
+                                format_serializer_errors(serializer=booking_serializer)
+                            )
+                        tax = (job.price * TAX_PERCENTAGE) / 100
+                        total_amount = job.price + tax
+                        invoice = {
+                            "job": job.id,
+                            "service_price": job.price,
+                            "total_amount": total_amount,
+                        }
+                        invoice_serializer = JobInvoiceSerializer(data=invoice)
+
+                        if invoice_serializer.is_valid():
+                            invoice_serializer.save()
+                        else:
+                            raise ValidationError(
+                                format_serializer_errors(serializer=invoice_serializer)
+                            )
+
+                        if len(client_attachment_media) >= 1:
                             upload_media(
                                 job,
                                 client_attachment_media,
                                 MediaType.CLIENT_ATTACHMENT.value,
                                 user,
                             )
-                        booking_data = {
-                            "job": job.id,
-                            "scheduled_time": scheduled_time.time(),
-                            "start_time": scheduled_time.time(),
-                            "date": scheduled_time.date(),
+
+                        payload = {
+                            "data_id": str(job.id),
+                            "type": "job_update",
                         }
-                        booking_serializer = BookingSerializer(data=booking_data)
+                        push_notification_to_user(
+                            user=job.client,
+                            title="Pending Payment",
+                            message=f"Please complete the payment process for {job.id} - {job.segregation_type.category.name} job.",
+                            type="JOB_PAID",
+                            data_id=job.id,
+                        )
+                        send_silent_notification_to_user(
+                            user=job.client, data_payload=payload
+                        )
+                        push_real_time_notification_to_user(
+                            user=job.client,
+                            title="Pending Payment",
+                            body=f"Please complete the payment process for {job.id} - {job.segregation_type.category.name} job.",
+                            type="JOB_PAID",
+                            data_id=job.id,
+                        )
 
-                        if booking_serializer.is_valid():
-                            job.status = JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value
-                            job.save(update_fields=["status"])
-                            booking_serializer.save()
-
-                            if data.get("prev_job", None):
-                                assign_employees_to_job(
-                                    serializer.data,
-                                    prev_job,
-                                    segregation_type_id,
-                                    employees,
-                                    scheduled_time,
-                                    int(data["no_of_hours"]),
-                                    int(data["no_of_employees"]),
-                                )
-                            else:
-
-                                def post_commit_actions():
-                                    worker_assignment_task.delay(
-                                        job=serializer.data,
-                                        booking=booking_serializer.data,
-                                    )
-
-                            payload = {
-                                "data_id": str(job.id),
-                                "type": "job_update",
-                            }
-                            push_notification_to_user(
-                                user=job.client,
-                                title="Job Created Successfully",
-                                message=f"{job.id}-{job.segregation_type.category.name} job created. Awaiting worker acceptance.",
-                                type="JOB_CREATED",
-                                data_id=job.id,
-                            )
-                            send_silent_notification_to_user(
-                                user=job.client, data_payload=payload
-                            )
-                            transaction.on_commit(post_commit_actions)
-
-                            return Response(
-                                {
-                                    "details": JobResponse.JOB_201_CREATION,
-                                    "data": serializer.data,
-                                },
-                                status=status.HTTP_201_CREATED,
-                            )
-                        raise ValidationError(
-                            format_serializer_errors(serializer=booking_serializer)
+                        return Response(
+                            {
+                                "details": JobResponse.JOB_201_CREATION,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_201_CREATED,
                         )
 
                     raise ValidationError(
@@ -724,7 +697,6 @@ class JobViewSet(ModelViewSet):
                 ]
                 return self.get_paginated_response(job_data)
 
-            # If pagination is not applied
             job_data = [
                 get_job_data(job, get_category_hierarchy(job), request=request)
                 for job in filtered_jobs
@@ -1035,16 +1007,6 @@ class JobViewSet(ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=True, methods=["get"], url_path="valid-segregation-and-categories")
-    def get_valid_segregation_and_categories(self, request, pk=None):
-        try:
-            job = self.get_object()
-            result = get_valid_segregation_and_categories(job)
-            return Response(result)
-        except Exception as e:
-            err_message = clean_error_message(str(e))
-            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
-
     @action(
         detail=True,
         methods=["patch"],
@@ -1159,6 +1121,12 @@ class JobViewSet(ModelViewSet):
                             JobStatus.CANCELLED.value,
                             JobStatus.ESCALATED_TO_COORDINATOR.value,
                         ]:
+                            if job.add_on_service_job:
+
+                                job.add_on_service_job.status = serializer.data.get(
+                                    "status"
+                                )
+                                job.add_on_service_job.save()
                             handle_job_completion(
                                 job,
                                 user,
@@ -1280,144 +1248,150 @@ class JobViewSet(ModelViewSet):
     )
     def assign_employees(self, request, pk=None):
         try:
+            with transaction.atomic():
 
-            job = self.get_object()
-            if list(request.data.keys()) != ["employee_ids"]:
-                raise Exception("Request body must contain only employee_ids key.")
+                job = self.get_object()
+                if list(request.data.keys()) != ["employee_ids"]:
+                    raise Exception("Request body must contain only employee_ids key.")
 
-            employee_ids = request.data.get("employee_ids", None)
-            import json
+                employee_ids = request.data.get("employee_ids", None)
+                import json
 
-            employee_ids = json.loads(employee_ids)
-            if not isinstance(employee_ids, list):
-                raise Exception("employee_ids must be a list.")
-            if len(employee_ids) == 0:
-                raise Exception("employee_ids must not be empty.")
-            if job.booking.date < datetime.today().date():
-                raise ValueError("Can not assign employee(s)to a past job.")
-            total_count = (
-                JobEmployee.objects.filter(
-                    job=job,
-                    status__in=[
-                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-                        EmployeeJobStatus.IN_PROGRESS.value,
-                        EmployeeJobStatus.COMPLETED.value,
-                    ],
-                ).aggregate(total=Sum("count"))["total"]
-                or 0.0
-            )
-
-            accepted_employees = total_count
-            required_employees = get_job_employees(job)
-
-            if accepted_employees == required_employees:
-                raise Exception("All employees are already assigned to this job.")
-
-            remaining_employees = required_employees - accepted_employees
-            if len(employee_ids) > remaining_employees:
-                raise Exception(
-                    f"Only {remaining_employees} employees can be assigned to this job anymore."
-                )
-
-            available_employees_slot = (
-                get_all_available_slots_with_spillage_against_date(
-                    str(job.booking.date),
-                    int(get_job_hours(job)),
-                    int(len(employee_ids)),
-                    job.segregation_type.id,
-                    job,
-                    assignment=True,
-                )
-            )
-            if len(available_employees_slot) == 0:
-                raise Exception("No employees are available for this job at this time.")
-
-            available_employee_ids = list(
-                available_employees_slot[0]["employees"].keys()
-            )
-            invalid_ids = [
-                emp_id
-                for emp_id in employee_ids
-                if emp_id not in available_employee_ids
-            ]
-
-            if invalid_ids:
-                raise Exception(
-                    f"The following employee IDs are not available for this job: {invalid_ids}"
-                )
-            slots = get_combined_slots_with_buffer(
-                segregation_type_id=job.segregation_type.id,
-                date=job.booking.date,
-                start_time=job.booking.start_time,
-                number_of_hours=get_job_hours(job),
-            )
-
-            for id in employee_ids:
-                employee = get_employee_or_service_provider(id)
-                if JobEmployee.objects.filter(job=job, employee=employee).first():
-                    raise Exception(
-                        f"Employee with id {id} is already assigned to this job."
-                    )
-                else:
-                    JobEmployee.objects.create(
+                employee_ids = json.loads(employee_ids)
+                if not isinstance(employee_ids, list):
+                    raise Exception("employee_ids must be a list.")
+                if len(employee_ids) == 0:
+                    raise Exception("employee_ids must not be empty.")
+                if job.booking.date < datetime.today().date():
+                    raise ValueError("Can not assign employee(s)to a past job.")
+                total_count = (
+                    JobEmployee.objects.filter(
                         job=job,
-                        employee=employee,
-                        status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                    )
-                for slot in slots:
-                    update_or_remove_employee(slot, employee, 1)
-
-            total_count = (
-                JobEmployee.objects.filter(
-                    job=job,
-                    status__in=[
-                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-                        EmployeeJobStatus.IN_PROGRESS.value,
-                        EmployeeJobStatus.COMPLETED.value,
-                    ],
-                ).aggregate(total=Sum("count"))["total"]
-                or 0.0
-            )
-            if total_count == required_employees:
-                job.status = JobStatus.EMPLOYEE_ACCEPTED.value
-                job.save()
-            else:
-                job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
-                job.save()
-
-            payload = {
-                "data_id": job.id,
-                "type": "job_update",
-            }
-            from users.models import Employee
-
-            for id in employee_ids:
-                payload["worker_id"] = str(id)
-                employee = Employee.objects.filter(id=id).first()
-                push_notification_to_user(
-                    user=job.client,
-                    title="Worker Assigned",
-                    message=f"{employee.first_name} assigned to your {job.id} - {job.segregation_type.category.name} job.",
-                    type="WORKER_ASSIGNED",
-                    data_id=job.id,
+                        status__in=[
+                            EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                            EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                            EmployeeJobStatus.IN_PROGRESS.value,
+                            EmployeeJobStatus.COMPLETED.value,
+                        ],
+                    ).aggregate(total=Sum("count"))["total"]
+                    or 0.0
                 )
 
-                send_silent_notification_to_user(user=employee, data_payload=payload)
-            payload["client_id"] = str(job.client.id)
+                accepted_employees = total_count
+                required_employees = get_job_employees(job)
 
-            send_silent_notification_to_user(user=job.client, data_payload=payload)
+                if accepted_employees == required_employees:
+                    raise Exception("All employees are already assigned to this job.")
 
-            job = self._get_prefetched_job(pk)
-            job_data = get_job_data(
-                job,
-                get_category_hierarchy(job),
-                request=request,
-            )
+                remaining_employees = required_employees - accepted_employees
+                if len(employee_ids) > remaining_employees:
+                    raise Exception(
+                        f"Only {remaining_employees} employees can be assigned to this job anymore."
+                    )
 
-            return Response({"results": job_data}, status=status.HTTP_200_OK)
+                available_employees_slot = (
+                    get_all_available_slots_with_spillage_against_date(
+                        str(job.booking.date),
+                        int(get_job_hours(job)),
+                        int(len(employee_ids)),
+                        job.segregation_type.id,
+                        job,
+                        assignment=True,
+                    )
+                )
+                if len(available_employees_slot) == 0:
+                    raise Exception(
+                        "No employees are available for this job at this time."
+                    )
+
+                available_employee_ids = list(
+                    available_employees_slot[0]["employees"].keys()
+                )
+                invalid_ids = [
+                    emp_id
+                    for emp_id in employee_ids
+                    if emp_id not in available_employee_ids
+                ]
+
+                if invalid_ids:
+                    raise Exception(
+                        f"The following employee IDs are not available for this job: {invalid_ids}"
+                    )
+                slots = get_combined_slots_with_buffer(
+                    segregation_type_id=job.segregation_type.id,
+                    date=job.booking.date,
+                    start_time=job.booking.start_time,
+                    number_of_hours=get_job_hours(job),
+                )
+
+                for id in employee_ids:
+                    employee = get_employee_or_service_provider(id)
+                    if JobEmployee.objects.filter(job=job, employee=employee).first():
+                        raise Exception(
+                            f"Employee with id {id} is already assigned to this job."
+                        )
+                    else:
+                        JobEmployee.objects.create(
+                            job=job,
+                            employee=employee,
+                            status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        )
+                    for slot in slots:
+                        update_or_remove_employee(slot, employee, 1)
+
+                total_count = (
+                    JobEmployee.objects.filter(
+                        job=job,
+                        status__in=[
+                            EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                            EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                            EmployeeJobStatus.IN_PROGRESS.value,
+                            EmployeeJobStatus.COMPLETED.value,
+                        ],
+                    ).aggregate(total=Sum("count"))["total"]
+                    or 0.0
+                )
+                if total_count == required_employees:
+                    job.status = JobStatus.EMPLOYEE_ACCEPTED.value
+                    job.save()
+                else:
+                    job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+                    job.save()
+
+                payload = {
+                    "data_id": job.id,
+                    "type": "job_update",
+                }
+                from users.models import Employee
+
+                for id in employee_ids:
+                    payload["worker_id"] = str(id)
+                    employee = Employee.objects.filter(id=id).first()
+                    push_notification_to_user(
+                        user=job.client,
+                        title="Worker Assigned",
+                        message=f"{employee.first_name} assigned to your {job.id} - {job.segregation_type.category.name} job.",
+                        type="WORKER_ASSIGNED",
+                        data_id=job.id,
+                    )
+
+                    send_silent_notification_to_user(
+                        user=employee, data_payload=payload
+                    )
+                payload["client_id"] = str(job.client.id)
+
+                send_silent_notification_to_user(user=job.client, data_payload=payload)
+
+                job = self._get_prefetched_job(pk)
+                job_data = get_job_data(
+                    job,
+                    get_category_hierarchy(job),
+                    request=request,
+                )
+
+                return Response({"results": job_data}, status=status.HTTP_200_OK)
         except Exception as e:
+            transaction.set_rollback(True)
             err_message = clean_error_message(str(e))
             return Response(
                 {
@@ -1449,6 +1423,118 @@ class JobViewSet(ModelViewSet):
                 get_category_hierarchy(job),
                 request=request,
             )
+
+            return Response({"results": job_data}, status=status.HTTP_200_OK)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {
+                    "error": f"{err_message}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="complete-job",
+        permission_classes=[IsAdminOrSuperAdmin],
+    )
+    def complete_job(self, request, pk=None):
+        try:
+            job = self.get_object()
+            job = self._get_prefetched_job(pk)
+            job.status = JobStatus.COMPLETED.value
+            job.save()
+            job_data = get_job_data(
+                job,
+                get_category_hierarchy(job),
+                request=request,
+            )
+
+            return Response({"results": job_data}, status=status.HTTP_200_OK)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="employee-jobs-in-time-range",
+    )
+    def employee_jobs_in_time_range(self, request, pk=None):
+        try:
+            employee_id = request.query_params.get("employee_id", None)
+            if not employee_id:
+                raise Exception("employee_id is required.")
+            segregation_type_id = request.query_params.get("segregation_type_id", None)
+            hours = request.query_params.get("hours", None)
+
+            if hours is None and segregation_type_id is None:
+                raise Exception("Either provide Hours or segregation_type_id.")
+
+            if segregation_type_id:
+                segregation = get_segregation_type_or_404(segregation_type_id)
+                if segregation.job_type == JobType.FIXED.value:
+                    hours = segregation.no_of_hours
+                else:
+                    if hours is None:
+                        raise Exception("Hours is required for HOURLY job type.")
+
+            if not hours:
+                raise Exception(
+                    "Hours must be provided either directly or via segregation_type."
+                )
+            hours = float(hours)
+            from django.utils.timezone import now, timedelta
+
+            job = self._get_prefetched_job(pk)
+
+            job_start_date_time = datetime.combine(
+                job.booking.date, job.booking.start_time
+            )
+            time_from = job_start_date_time + timedelta(int(get_job_hours(job)))
+            time_to = time_from + timedelta(hours=hours)
+
+            overlapping_jobs = (
+                Job.objects.filter(
+                    employees__id=employee_id,
+                    booking__start_time__gte=time_from,
+                    booking__start_time__lte=time_to,
+                )
+                .distinct()
+                .exclude(id=job.id)
+                .select_related(
+                    "segregation_type", "segregation_type__category", "booking"
+                )
+                .prefetch_related(
+                    Prefetch(
+                        "jobemployee_set",
+                        queryset=JobEmployee.objects.select_related("employee"),
+                        to_attr="assigned_employees",
+                    )
+                )
+            )
+
+            page = self.paginate_queryset(overlapping_jobs)
+            if page is not None:
+                job_data = [
+                    get_job_data(
+                        job,
+                        get_category_hierarchy(job),
+                        get_employee_earning_against_job(job, employee_id),
+                    )
+                    for job in page
+                ]
+                return self.get_paginated_response(job_data)
+
+            job_data = [
+                get_job_data(
+                    job,
+                    get_category_hierarchy(job),
+                    get_employee_earning_against_job(job, employee_id),
+                )
+                for job in overlapping_jobs
+            ]
 
             return Response({"results": job_data}, status=status.HTTP_200_OK)
         except Exception as e:

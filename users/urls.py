@@ -2,21 +2,23 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from users.views import (
-    AddressViewSet,
-    AssignedLeaveViewSet,
-    AvailedLeaveViewSet,
     ClientViewSet,
-    ContactSupportViewSet,
     CoordinatorViewSet,
     EmployeeViewSet,
     LeaveTypeViewSet,
     OtpViewSet,
     PublicHolidayViewSet,
+    AssignedLeaveViewSet,
+    AvailedLeaveViewSet,
+    AddressViewSet,
+    ContactSupportViewSet,
+    TapWebhookView,
     ServiceProviderViewSet,
     SkillViewSet,
     UserViewSet,
     VendorViewSet,
 )
+
 
 router = DefaultRouter()
 router.register("client", ClientViewSet, basename="client")
@@ -33,6 +35,7 @@ router.register("assigned-leaves", AssignedLeaveViewSet, basename="assignedleave
 router.register("avail-leaves", AvailedLeaveViewSet, basename="availleaves")
 router.register("address", AddressViewSet, basename="address")
 router.register("contact-support", ContactSupportViewSet, basename="contactsupport")
+router.register("tap", TapWebhookView, basename="tapwebhook")
 
 urlpatterns = [
     path("", include(router.urls)),

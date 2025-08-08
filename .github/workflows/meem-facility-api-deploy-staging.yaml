@@ -37,6 +37,7 @@ jobs:
       - name: Deploy to ECS instance
         run: |
           ssh -i private_key.pem root@$ECS_IP << 'EOF'
+            set -e
             cd meem-facility-api/
             source venv/bin/activate
             apt update && apt upgrade -y

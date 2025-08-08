@@ -18,6 +18,9 @@ class Booking(Timestamp):
     scheduled_time = models.TimeField()
     start_time = models.TimeField(null=True, blank=True)
     end_time = models.TimeField(null=True, blank=True)
+    estimated_completed_hours = models.IntegerField(
+        null=True, blank=True, default=0, validators=[MinValueValidator(0)]
+    )
     date = models.DateField(validators=[MinValueValidator(limit_value=date.today)])
 
     def clean(self):

@@ -68,7 +68,7 @@ class ClientViewSet(viewsets.ModelViewSet):
         """
         with transaction.atomic():
             try:
-                request.data["status"] = UserStatus.INACTIVE.value
+                request.data["status"] = UserStatus.ON_BOARDED.value
                 serializer = ClientRegistrationSerializer(data=request.data)
                 if serializer.is_valid():
                     client = serializer.save()

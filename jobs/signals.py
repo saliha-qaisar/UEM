@@ -15,9 +15,23 @@ def setup_periodic_tasks(sender, **kwargs):
     if os.environ.get("ENVIRONMENT") != "stag ":
         if sender.name == "jobs":
             tz = timezone.get_current_timezone()
-            print(tz)
+            yearly_schedule, _ = CrontabSchedule.objects.get_or_create(
+                minute="10",
+                hour="19",
+                day_of_month="28",
+                month_of_year="12",
+                timezone="Asia/Riyadh",
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Create Employee Calendars Yearly",
+                defaults={
+                    "crontab": yearly_schedule,
+                    "task": "jobs.utils.calendar_utility.create_employee_calendars",
+                    "kwargs": json.dumps({}),
+                },
+            )
 
-            monthly_schedule, _ = CrontabSchedule.objects.update_or_create(
+            monthly_schedule, _ = CrontabSchedule.objects.get_or_create(
                 minute="0", hour="21", day_of_month="28", timezone=tz
             )
 
@@ -50,6 +64,18 @@ def setup_periodic_tasks(sender, **kwargs):
                 defaults={
                     "crontab": daily_schedule_deletion,
                     "task": "jobs.utils.slot_utility.delete_previous_slots",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )
+            five_minute_schedule, _ = CrontabSchedule.objects.get_or_create(
+                minute="*/1", timezone=tz
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Expire Invoices",
+                defaults={
+                    "crontab": five_minute_schedule,
+                    "task": "jobs.utils.invoice_utility.expire_old_invoices",
                     "kwargs": json.dumps({}),
                     "enabled": True,
                 },
