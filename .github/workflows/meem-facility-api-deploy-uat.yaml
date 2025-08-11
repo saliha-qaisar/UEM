@@ -1,14 +1,11 @@
 name: Deploy latest meem-facility-api version on UAT
 
 on:
-#   pull_request:
-#     types:
-#       - closed
-#     branches:
-#       - uat-release
-  push:
+  pull_request:
+    types:
+      - closed
     branches:
-      - devops
+      - uat-release
 
 jobs:
   deploy-uat:
