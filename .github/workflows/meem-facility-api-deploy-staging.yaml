@@ -1,4 +1,4 @@
-name: Deploy latest meem-facility-api version
+name: Deploy latest meem-facility-api version on Staging
 
 on:
   pull_request:
