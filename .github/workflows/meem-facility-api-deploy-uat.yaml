@@ -19,7 +19,7 @@ jobs:
       GH_TOKEN: ${{ secrets.PAT }}
       SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
       ECS_IP: ${{ secrets.ECS_IP }}
-      DEPLOYMENT_BRANCH: ${{ env.DEPLOYMENT_BRANCH }}
+      DEPLOYMENT_BRANCH: ${{ vars.DEPLOYMENT_BRANCH }}
 
     steps:
       - name: Checkout Repository
