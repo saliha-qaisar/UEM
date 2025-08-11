@@ -54,10 +54,10 @@ jobs:
             git reset --hard
             git fetch origin
             git checkout ${{ env.DEPLOYMENT_BRANCH }}
-            git branch
+            git branch 
             source venv/bin/activate
             apt update && apt upgrade -y
-
+            git pull origin ${{ env.DEPLOYMENT_BRANCH }}
             pip install --upgrade pip
             pip install -r requirements.txt
             python3 manage.py migrate
