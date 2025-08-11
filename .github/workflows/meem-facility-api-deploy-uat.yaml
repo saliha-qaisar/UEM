@@ -1,11 +1,11 @@
 name: Deploy latest meem-facility-api version on UAT
 
 on:
-  # pull_request:
-  #   types:
-  #     - closed
-  #   branches:
-  #     - uat-release/*
+#   pull_request:
+#     types:
+#       - closed
+#     branches:
+#       - uat-release
   push:
     branches:
       - devops
@@ -19,10 +19,13 @@ jobs:
       GH_TOKEN: ${{ secrets.PAT }}
       SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
       ECS_IP: ${{ secrets.ECS_IP }}
+      DEPLOYMENT_BRANCH: ${{ env.DEPLOYMENT_BRANCH }}
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+         fetch-depth: 0
 
       - name: Setup alibaba-cli
         uses: aliyun/setup-aliyun-cli-action@v1
@@ -45,12 +48,16 @@ jobs:
 
       - name: Deploy to ECS instance
         run: |
-          ssh -i private_key.pem root@$ECS_IP << 'EOF'
+          ssh -i private_key.pem root@$ECS_IP << EOF
             set -e
             cd meem-facility-api/
+            git reset --hard
+            git fetch origin
+            git checkout ${{ env.DEPLOYMENT_BRANCH }}
+            git branch
             source venv/bin/activate
             apt update && apt upgrade -y
-           
+
             pip install --upgrade pip
             pip install -r requirements.txt
             python3 manage.py migrate
