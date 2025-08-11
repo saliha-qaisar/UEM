@@ -1,0 +1,61 @@
+name: Deploy latest meem-facility-api version on UAT
+
+on:
+  # pull_request:
+  #   types:
+  #     - closed
+  #   branches:
+  #     - uat-release/*
+  push:
+    branches:
+      - devops
+
+jobs:
+  deploy-uat:
+    runs-on: ubuntu-latest
+    environment: uat
+
+    env:
+      GH_TOKEN: ${{ secrets.PAT }}
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      ECS_IP: ${{ secrets.ECS_IP }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup alibaba-cli
+        uses: aliyun/setup-aliyun-cli-action@v1
+        with:
+          version: latest
+          
+      - name: Configure Alibaba Credentials
+        run: |
+          aliyun configure set \
+            --access-key-id "${{ secrets.ACCESS_KEY_ID }}" \
+            --access-key-secret "${{ secrets.SECRET_ACCESS_KEY }}" \
+            --region "${{ vars.REGION }}"
+
+      - name: Prepare SSH Key
+        run: |
+          [ -d ~/.ssh ] || mkdir ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > private_key.pem
+          chmod 600 private_key.pem
+          ssh-keyscan -H "$ECS_IP" >> ~/.ssh/known_hosts
+
+      - name: Deploy to ECS instance
+        run: |
+          ssh -i private_key.pem root@$ECS_IP << 'EOF'
+            set -e
+            cd meem-facility-api/
+            source venv/bin/activate
+            apt update && apt upgrade -y
+           
+            pip install --upgrade pip
+            pip install -r requirements.txt
+            python3 manage.py migrate
+            sudo systemctl restart celery celery-beat
+            sudo systemctl daemon-reload
+            sudo systemctl restart gunicorn.socket gunicorn.service
+            sudo nginx -t && sudo systemctl restart nginx
+          EOF
