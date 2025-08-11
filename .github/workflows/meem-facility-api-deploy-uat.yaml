@@ -1,4 +1,4 @@
-name: Deploy latest meem-facility-api version on UAT
+name: Deploy latest api version on UAT
 
 on:
   pull_request:
