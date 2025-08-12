@@ -761,12 +761,12 @@ def append_employee_in_associated_slots(user_id, segregation_type=None):
                     while current_time <= end_of_day:
                         slot_end_time = (current_time + slot_duration).time()
 
-                        slot = Slot.objects.filter(
+                        slot, created = Slot.objects.get_or_create(
                             segregation_type=segregation_type,
                             start_time=current_time.time(),
                             end_time=slot_end_time,
                             date=current_date,
-                        ).first()
+                        )
                         if slot:
                             valid_employee = None
                             try:

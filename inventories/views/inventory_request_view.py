@@ -138,23 +138,28 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                                 "type": "job_update",
                                 "client_id": str(job.client.id),
                             }
-                            send_silent_notification_to_user(
-                                user=job.client, data_payload=client_payload
+                            transaction.on_commit(
+                                lambda: send_silent_notification_to_user(
+                                    user=job.client, data_payload=client_payload
+                                )
                             )
-                            push_notification_to_user(
-                                user=job.client,
-                                title="Inventory Payment Pending",
-                                message=f"Complete the payment for job {job.id} - {job.segregation_type.category.name} job.",
-                                type="INVENTORY_REQUEST_PAID",
-                                data_id=job.id,
+                            transaction.on_commit(
+                                lambda: push_notification_to_user(
+                                    user=job.client,
+                                    title="Inventory Payment Pending",
+                                    message=f"Complete the payment for job {job.id} - {job.segregation_type.category.name} job.",
+                                    type="INVENTORY_REQUEST_PAID",
+                                    data_id=job.id,
+                                )
                             )
-
-                            push_real_time_notification_to_user(
-                                user=job.client,
-                                title="Inventory Payment Pending",
-                                body=f"Complete the payment for job {job.id} - {job.segregation_type.category.name} job.",
-                                type="INVENTORY_REQUEST_PAID",
-                                data_id=job.id,
+                            transaction.on_commit(
+                                lambda: push_real_time_notification_to_user(
+                                    user=job.client,
+                                    title="Inventory Payment Pending",
+                                    body=f"Complete the payment for job {job.id} - {job.segregation_type.category.name} job.",
+                                    type="INVENTORY_REQUEST_PAID",
+                                    data_id=job.id,
+                                )
                             )
 
                         else:

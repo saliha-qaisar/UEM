@@ -1,6 +1,7 @@
 from django.forms import ValidationError
 from django.db import transaction
 from django.db.models import Q
+import copy
 from django.contrib.auth.models import AnonymousUser
 from django_filters.rest_framework import DjangoFilterBackend
 
@@ -186,6 +187,7 @@ class CategoryViewSet(ModelViewSet):
                     category_serializer = CategorySerializer(instance=category)
 
                     if created_segregation and len(created_segregation) > 0:
+                        # create_slots(created_segregation)
                         transaction.on_commit(
                             lambda: create_slots.delay(created_segregation)
                         )

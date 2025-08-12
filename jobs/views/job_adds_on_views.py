@@ -132,12 +132,11 @@ class JobAddsOnViewSet(ModelViewSet):
 
                 rate_per_hour = type.price_per_unit.first().price
                 hours = request.data.get("no_of_hours", None)
-
                 if type.job_type == JobType.FIXED.value:
 
                     price = type.price_per_unit.first().price
                     no_of_employees = job.segregation_type.no_of_employees
-                    no_of_hours = job.segregation_type.no_of_hours
+                    no_of_hours = type.no_of_hours
 
                     one_employee_price_of_x_hours = price / no_of_hours
                     one_employee_price_of_1_hour = (
@@ -206,22 +205,26 @@ class JobAddsOnViewSet(ModelViewSet):
                             "data_id": str(job.id),
                             "type": "job_update",
                         }
-                        push_notification_to_user(
-                            user=job.client,
-                            title=title,
-                            message=message,
-                            type=type,
-                            data_id=job.id,
-                        )
-                        send_silent_notification_to_user(
-                            user=job.client, data_payload=payload
-                        )
-                        push_real_time_notification_to_user(
-                            user=job.client,
-                            title=title,
-                            body=message,
-                            type=type,
-                            data_id=job.id,
+                        transaction.on_commit(
+                            lambda: (
+                                push_notification_to_user(
+                                    user=job.client,
+                                    title=title,
+                                    message=message,
+                                    type=type,
+                                    data_id=job.id,
+                                ),
+                                send_silent_notification_to_user(
+                                    user=job.client, data_payload=payload
+                                ),
+                                push_real_time_notification_to_user(
+                                    user=job.client,
+                                    title=title,
+                                    body=message,
+                                    type=type,
+                                    data_id=job.id,
+                                ),
+                            )
                         )
 
                     else:
