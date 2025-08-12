@@ -55,7 +55,7 @@ class CategorySerializer(ModelSerializer):
         """
         request = self.context.get("request")
         user = getattr(request, "user", None)
-        children_qs = obj.children.all()
+        children_qs = obj.children.all().select_related("category_type")
 
         if (
             not user
