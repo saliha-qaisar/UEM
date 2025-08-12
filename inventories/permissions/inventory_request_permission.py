@@ -1,5 +1,7 @@
 from rest_framework.permissions import BasePermission
 from rest_framework.exceptions import PermissionDenied
+from jobs.enums.employee_job_status import EmployeeJobStatus
+from jobs.models.job import JobEmployee
 from users.enums import UserStatus, UserTypes
 
 
@@ -15,7 +17,11 @@ class CanCreateInventoryRequest(BasePermission):
             job = request.data.get("job")
             if job:
                 job = Job.objects.get(id=int(job))
-                if request.user.id in job.employees.values_list("id", flat=True):
+                if JobEmployee.objects.filter(
+                    job=job,
+                    employee=request.user,
+                    status=EmployeeJobStatus.IN_PROGRESS.value,
+                ).exists():
                     return True
 
         return False

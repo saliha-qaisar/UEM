@@ -54,3 +54,6 @@ class JobResponse(StrEnum):
     JOB_400_INVALID_PROOF_OF_Completion = (
         "Required: Upload 1-3 photos of the job site before you can complete the job"
     )
+    JOB_400_INVALID_ARRIVAL_STATUS = (
+        "You can not start job before the assignmnet of require employees."
+    )

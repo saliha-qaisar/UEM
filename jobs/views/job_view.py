@@ -1027,6 +1027,16 @@ class JobViewSet(ModelViewSet):
                     # --------------------- Handles Completion of Job Only if its in Progress------------------------
                     user_type = user._get_user_type()
 
+                    if new_status == EmployeeJobStatus.EMPLOYEE_ARRIVING.value:
+                        if JobEmployee.objects.filter(
+                            job=job,
+                            status__in=[
+                                EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                                EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                            ],
+                        ).count() != get_job_employees(job):
+                            raise Exception(JobResponse.JOB_400_INVALID_ARRIVAL_STATUS)
+
                     if new_status == JobStatus.COMPLETED.value:
                         if job.status == JobStatus.COMPLETED.value:
                             if not JobEmployee.objects.filter(
@@ -1095,8 +1105,14 @@ class JobViewSet(ModelViewSet):
                     )
 
                     if serializer.is_valid():
+                        if new_status == EmployeeJobStatus.COMPLETED.value:
+                            if JobEmployee.objects.filter(
+                                job=job, status__in=[EmployeeJobStatus.COMPLETED.value]
+                            ).count() == get_job_employees(job):
 
-                        if user_type in [
+                                serializer.save()
+
+                        elif user_type in [
                             UserTypes.CLIENT.value,
                             UserTypes.COORDINATOR.value,
                         ] or (
