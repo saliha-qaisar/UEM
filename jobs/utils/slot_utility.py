@@ -737,6 +737,8 @@ def append_employee_in_associated_slots(user_id, segregation_type=None):
             segregation_types = segregation_type
 
         today_date = date.today()
+        print("Here is the date and timezone", date.today())
+
         last_date_of_slots = today_date + timedelta(days=NO_OF_SLOT_DAYS)
 
         if target_emp.effective_date <= last_date_of_slots:

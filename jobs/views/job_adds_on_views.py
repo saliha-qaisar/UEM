@@ -18,8 +18,9 @@ from jobs.enums import (
     AddsOnStatus,
     AddsOnType,
 )
+from jobs.enums.employee_job_status import EmployeeJobStatus
 from jobs.filter_sets import JobAddOnFilter
-from jobs.models import JobAddsOnRequest
+from jobs.models import JobAddsOnRequest, JobEmployee
 from jobs.serializers import JobAddsOnSerializer
 from jobs.utils import (
     validate_request_keys,
@@ -70,9 +71,13 @@ class JobAddsOnViewSet(ModelViewSet):
         segregation = None
         if segregation_id:
             segregation = get_segregation_type_or_404(segregation_id)
+        if not JobEmployee.objects.filter(
+            job=job,
+            employee=self.request.user,
+            status=EmployeeJobStatus.IN_PROGRESS.value,
+        ).exists():
+            raise Exception("Please start job to request add-on.")
 
-        if job.status != JobStatus.IN_PROGRESS.value:
-            raise Exception("Job must be in IN_PROGRESS state to request add-on.")
         add_on = job.add_on_services.filter(
             adds_on_type=adds_on_type,
             status__in=[AddsOnStatus.PENDING_PAYMENT.value, AddsOnStatus.PAID.value],
