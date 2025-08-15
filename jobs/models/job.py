@@ -50,9 +50,11 @@ class Job(Timestamp):
     client = models.ForeignKey(
         "users.Client", on_delete=models.SET_NULL, null=True, blank=True
     )
+
     employees = models.ManyToManyField(
         "users.Employee", through="JobEmployee", related_name="jobs"
     )
+
     subscription = models.ForeignKey(
         "Subscription",
         on_delete=models.SET_NULL,
@@ -60,30 +62,44 @@ class Job(Timestamp):
         related_name="jobs",
         blank=True,
     )
+
     schedule_medium = models.CharField(
         max_length=30,
         choices=JOB_OCCURRENCE_TYPE_CHOICES,
         default=JobOccurrenceType.ONE_TIME.value,
     )
+
     status = models.CharField(
         max_length=30, choices=JOB_STATUS_CHOICES, default="Pending Scheduling"
     )
     status_updated_at = models.DateTimeField(null=True, blank=True)
+
     segregation_type = models.ForeignKey(
         "SegregationType", on_delete=models.SET_NULL, null=True, related_name="Jobs"
     )
+
     no_of_hours = models.IntegerField(
         null=True, blank=True, validators=[MinValueValidator(0)]
     )
+
     no_of_employees = models.IntegerField(
         default=0, null=True, blank=True, validators=[MinValueValidator(0)]
     )
+
+    no_of_units = models.IntegerField(
+        default=0,
+        blank=True,
+        validators=[MinValueValidator(0)],
+        help_text='Number of units required',
+    )  # new
+
     address = models.CharField(max_length=256)
     latitude = models.FloatField(default=0.0)
     longitude = models.FloatField(default=0.0)
     price = models.FloatField()
     detailed_address = models.TextField(null=True, blank=True)
     additional_notes = models.TextField(null=True, blank=True)
+
     prev_subscribed_job = models.OneToOneField(
         "self",
         on_delete=models.SET_NULL,
@@ -91,6 +107,7 @@ class Job(Timestamp):
         blank=True,
         related_name="previous_subscribed_job",
     )
+
     add_on_service_job = models.OneToOneField(
         "self",
         on_delete=models.SET_NULL,
@@ -98,6 +115,8 @@ class Job(Timestamp):
         blank=True,
         related_name="jobs",
     )
+
+    # Service, Extra Service
     job_category_type = models.CharField(
         max_length=30,
         choices=JOB_CATEGORY_TYPE_CHOICES,
@@ -111,6 +130,7 @@ class Job(Timestamp):
         default=0.0,
     )
     feedback = models.TextField(null=True, blank=True)
+
     additional_adds_on_hours = models.IntegerField(
         null=True, blank=True, validators=[MinValueValidator(0)]
     )
@@ -214,6 +234,11 @@ class Job(Timestamp):
             raise ValidationError(
                 "An hourly job must have a valid number of hours and at least one employee."
             )
+
+        # new
+        if self.segregation_type.job_type == JobType.PER_UNIT.value:
+            if self.no_of_units is None or self.no_of_units == 0:
+                raise ValidationError("A per unit job must have atleast one unit.")
 
         super().clean()
 

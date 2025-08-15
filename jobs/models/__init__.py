@@ -20,3 +20,4 @@ from .jobs_adds_on import JobAddsOnRequest
 from .media import Media
 from .invoice import Invoice
 from .payment import Payment
+from .dispute import Dispute  # new

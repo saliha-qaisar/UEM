@@ -20,3 +20,4 @@ from .invoice_Serializer import (
     JobsAddsOnInvoiceSerializer,
 )
 from .job_adds_on_serializer import JobAddsOnSerializer
+from .dispute_serializer import DisputeSerializer  # new

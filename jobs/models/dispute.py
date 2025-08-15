@@ -1,5 +1,7 @@
 from django.db import models
 from django.contrib.contenttypes.fields import GenericRelation
+from django.core.exceptions import ValidationError
+from django.utils.timezone import now
 
 
 from users.models.timestamp import Timestamp
@@ -41,3 +43,40 @@ class Dispute(Timestamp):
         related_name="dispute_attachment_media",
         limit_choices_to={"media_type": MediaType.DISPUTE},
     )
+
+    def clean(self):
+        """
+        Ensure that other_reason is provided if selected reason is Other.
+        """
+
+        if self.reason == DisputeReason.OTHER.value and not self.other_reason:
+            raise ValidationError(
+                {
+                    "other_reason": "You must provide details if selected reason is Other."
+                }
+            )
+
+        return super().clean()
+
+    def save(self, *args, **kwargs):
+        if self.status == DisputeStatus.RESOLVED.value:
+            if not self.resolved_at:
+                self.resolved_at = now()
+        else:
+            self.resolved_at = None
+
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        """
+        String representation of the Dispute object.
+        """
+
+        client_name = (
+            f'{self.job.client.first_name} {self.job.client.last_name}'
+            if self.job.client
+            else 'Unknown Client'
+        )
+
+        return f'Dispute {self.id} for Job {self.job.id} by Client {client_name} - Status: {self.status}'
