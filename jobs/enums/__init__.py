@@ -24,3 +24,5 @@ from .invoices_status import InvoiceStatus, INVOICE_STATUS_CHOICES
 from .payment_status import PaymentStatus, PAYMENT_STATUS_CHOICES
 from .invoice_type import InvoiceType, INVOICE_TYPE_CHOICES
 from .job_category_type import JobCategoryType, JOB_CATEGORY_TYPE_CHOICES
+from .dispute_reason import DisputeReason, DISPUTE_REASON_CHOICES
+from .dispute_status import DisputeStatus, DISPUTE_STATUS_CHOICES
