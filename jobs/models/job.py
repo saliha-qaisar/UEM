@@ -86,13 +86,6 @@ class Job(Timestamp):
         default=0, null=True, blank=True, validators=[MinValueValidator(0)]
     )
 
-    no_of_units = models.IntegerField(
-        default=0,
-        blank=True,
-        validators=[MinValueValidator(0)],
-        help_text='Number of units required',
-    )  # new
-
     address = models.CharField(max_length=256)
     latitude = models.FloatField(default=0.0)
     longitude = models.FloatField(default=0.0)
@@ -116,7 +109,6 @@ class Job(Timestamp):
         related_name="jobs",
     )
 
-    # Service, Extra Service
     job_category_type = models.CharField(
         max_length=30,
         choices=JOB_CATEGORY_TYPE_CHOICES,
@@ -234,11 +226,6 @@ class Job(Timestamp):
             raise ValidationError(
                 "An hourly job must have a valid number of hours and at least one employee."
             )
-
-        # new
-        if self.segregation_type.job_type == JobType.PER_UNIT.value:
-            if self.no_of_units is None or self.no_of_units == 0:
-                raise ValidationError("A per unit job must have atleast one unit.")
 
         super().clean()
 

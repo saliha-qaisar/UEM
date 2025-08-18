@@ -1,6 +1,8 @@
 from django.db import models
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
+
+# from rest_framework.exceptions import ValidationError
 from django.utils.timezone import now
 
 

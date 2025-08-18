@@ -26,3 +26,4 @@ from .invoice_type import InvoiceType, INVOICE_TYPE_CHOICES
 from .job_category_type import JobCategoryType, JOB_CATEGORY_TYPE_CHOICES
 from .dispute_reason import DisputeReason, DISPUTE_REASON_CHOICES  # new
 from .dispute_status import DisputeStatus, DISPUTE_STATUS_CHOICES  # new
+from .dispute_response import DisputeResponse  # new
