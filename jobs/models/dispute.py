@@ -7,6 +7,8 @@ from django.utils.timezone import now
 
 
 from users.models.timestamp import Timestamp
+
+
 from .media import Media
 from jobs.enums import (
     DisputeReason,
@@ -14,6 +16,10 @@ from jobs.enums import (
     DisputeStatus,
     DISPUTE_STATUS_CHOICES,
     MediaType,
+    DisputeSeverity,
+    DISPUTE_SEVERITY_CHOICES,
+    DisputeType,
+    DISPUTE_TYPE_CHOICES,
 )
 
 
@@ -23,6 +29,15 @@ class Dispute(Timestamp):
     """
 
     job = models.ForeignKey("Job", on_delete=models.CASCADE, related_name="disputes")
+    # job_adds_on_request = models.ForeignKey("JobAddsOnRequest", null=True, blank=True, on_delete=models.SET_NULL)  # new
+    # inventory_request = models.ForeignKey(
+    #     "inventories.InventoryRequest",
+    #     null=True,
+    #     blank=True,
+    #     on_delete=models.CASCADE,
+    #     related_name="inventory_disputes",
+    # )
+
     reason = models.CharField(
         max_length=30,
         choices=DISPUTE_REASON_CHOICES,
@@ -36,6 +51,10 @@ class Dispute(Timestamp):
     )
     resolved_at = models.DateTimeField(null=True, blank=True)
     coordinator_remarks = models.TextField(null=True, blank=True)
+
+    # resolved_by = models.ForeignKey("users.Coordinator", null=True, blank=True, on_delete=models.SET_NULL)  # new
+    # severity = models.CharField(max_length=30, choices=DISPUTE_SEVERITY_CHOICES, default=DisputeSeverity.LOW.value)  # new
+    # dispute_type = models.CharField(max_length=30, choices=DISPUTE_TYPE_CHOICES, default=DisputeType.SERVICE.value)  # new
 
     dispute_attachment_media = GenericRelation(
         Media,

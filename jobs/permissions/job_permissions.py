@@ -117,7 +117,7 @@ class CanViewEmployeeJobs(BasePermission):
 class CanUpdateJobStatus(BasePermission):
     """
     Permission to allow:
-    - Employees can only Update Status of their  own jobs.
+    - Employees can only Update Status of their own jobs.
     """
 
     def has_permission(self, request, view):
