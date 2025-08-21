@@ -19,5 +19,8 @@ from .invoice_Serializer import (
     InventoryRequestInvoiceSerializer,
     JobsAddsOnInvoiceSerializer,
 )
-from .job_adds_on_serializer import JobAddsOnSerializer
+from .job_adds_on_serializer import (
+    JobAddsOnSerializer,
+    JobAddsOnForDisputeSerializer,
+)  # new
 from .dispute_serializer import DisputeSerializer  # new

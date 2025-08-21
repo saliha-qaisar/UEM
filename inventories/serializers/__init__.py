@@ -15,7 +15,10 @@ from .return_order_serializer import ReturnOrderSerializer
 from .return_order_payment_serializer import ReturnOrderPaymentSerializer
 from .batch_item_serializer import BatchItemSerializer
 from .batch_serializer import BatchSerializer
-from .inventory_request_serializer import InventoryRequestSerializer
+from .inventory_request_serializer import (
+    InventoryRequestSerializer,
+    InventoryRequestForDisputeSerializer,
+)  # new
 from .inventory_request_item_serializer import InventoryRequestItemSerializer
 from .inventory_delivery_serializer import InventoryDeliverySerializer
 from .inventory_return_request_serializer import InventoryReturnRequestSerializer
