@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 from rest_framework import status
 from rest_framework import filters
@@ -8,10 +9,11 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 
 from inventories.enums import InventoryRequestStatus
+from inventories.models import InventoryRequest
 from users.utils import format_serializer_errors, clean_error_message
 from users.authentications import UserLoggedInAuthentication
 
-from jobs.models import Dispute
+from jobs.models import Dispute, JobAddsOnRequest
 from jobs.serializers import DisputeSerializer
 from jobs.enums import (
     DisputeReason,
@@ -51,23 +53,62 @@ class DisputeViewSet(viewsets.ModelViewSet):
 
     def validate(self, data):
         job = get_job_or_404(data['job'])
+        job_adds_on_request_id = data.get('job_adds_on_request', None)
+        inventory_request_id = data.get('inventory_request', None)
+
+        if job_adds_on_request_id and inventory_request_id:
+            raise Exception(
+                "Dispute cannot be raised against both job add-on request and inventory request at the same time."
+            )
+
+        reason = data.get('reason')
+        job_adds_on_request = None
+        inventory_request = None
+
+        if job_adds_on_request_id:
+            job_adds_on_request = get_object_or_404(
+                JobAddsOnRequest, id=job_adds_on_request_id
+            )
+
+        if inventory_request_id:
+            inventory_request = get_object_or_404(
+                InventoryRequest, id=inventory_request_id
+            )
+
+        if not inventory_request_id:
+            if Dispute.objects.filter(
+                job=job, reason=reason, job_adds_on_request=job_adds_on_request
+            ).exists():
+                raise Exception(
+                    "Dispute against this job and inventory_request with this reason already exists."
+                    if job_adds_on_request
+                    else "Dispute against this job with this reason already exists."
+                )
+        if not job_adds_on_request_id:
+            if Dispute.objects.filter(
+                job=job, reason=reason, inventory_request=inventory_request
+            ).exists():
+                print(inventory_request)
+                raise Exception(
+                    "Dispute against this job and inventory_request with this reason already exists."
+                    if inventory_request
+                    else "Dispute against this job with this reason already exists."
+                )
 
         if not job.status in [JobStatus.COMPLETED.value, JobStatus.CANCELLED.value]:
-            raise ValidationError(
+            raise Exception(
                 "Dispute can only be raised against a Job that is Completed or Cancelled."
             )
 
-        job_adds_on_request_id = data.get('job_adds_on_request', None)
         if job_adds_on_request_id:
             if not job.add_on_services.filter(
                 id=job_adds_on_request_id,
                 status__in=[AddsOnStatus.PAID.value],
             ).exists():
-                raise ValidationError(
+                raise Exception(
                     "Job adds on request must belong to the job and be paid."
                 )
 
-        inventory_request_id = data.get('inventory_request', None)
         if inventory_request_id:
             if not job.inventory_requests.filter(
                 id=inventory_request_id,
@@ -76,14 +117,13 @@ class DisputeViewSet(viewsets.ModelViewSet):
                     InventoryRequestStatus.RETURNED.value,
                 ],
             ).exists():
-                raise ValidationError(
+                raise Exception(
                     "Inventory request must belong to the job and be assigned to a worker or returned."
                 )
 
-        reason = data.get('reason')
         if reason == DisputeReason.OTHER.value:
-            if not data.get('other_reason', None):
-                raise ValidationError(
+            if not data.get('description', None):
+                raise Exception(
                     "Dispute with reason 'Other' must include additional details."
                 )
 
@@ -93,7 +133,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 request_data=request.data,
                 required_keys=['job', 'reason'],
                 optional_keys=[
-                    'other_reason',
+                    'description',
                     'job_adds_on_request',
                     'inventory_request',
                 ],

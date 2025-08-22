@@ -52,7 +52,7 @@ class Dispute(Timestamp):
         choices=DISPUTE_REASON_CHOICES,
         default=DisputeReason.WORKER_NOT_ARRIVED.value,
     )
-    other_reason = models.TextField(null=True, blank=True)
+    description = models.TextField(null=True, blank=True)
     status = models.CharField(
         max_length=30,
         choices=DISPUTE_STATUS_CHOICES,
@@ -70,6 +70,43 @@ class Dispute(Timestamp):
 
     def clean(self):
         super().clean()
+
+        if self.job_adds_on_request and self.inventory_request:
+            raise ValidationError(
+                "Dispute cannot be raised against both job add-on request and inventory request at the same time."
+            )
+
+        if not self.inventory_request:
+            if (
+                Dispute.objects.filter(
+                    job=self.job,
+                    reason=self.reason,
+                    job_adds_on_request=self.job_adds_on_request,
+                )
+                .exclude(id=self.id)
+                .exists()
+            ):
+                raise ValidationError(
+                    "Dispute against this job and job_adds_on_request with this reason already exists."
+                    if self.job_adds_on_request
+                    else "Dispute against this job with this reason already exists."
+                )
+
+        if not self.job_adds_on_request:
+            if (
+                Dispute.objects.filter(
+                    job=self.job,
+                    reason=self.reason,
+                    inventory_request=self.inventory_request,
+                )
+                .exclude(id=self.id)
+                .exists()
+            ):
+                raise ValidationError(
+                    "Dispute against this job and inventory_request with this reason already exists."
+                    if self.inventory_request
+                    else "Dispute against this job with this reason already exists."
+                )
 
         if not self.job.status in [
             JobStatus.COMPLETED.value,
@@ -106,10 +143,10 @@ class Dispute(Timestamp):
                     }
                 )
 
-        if self.reason == DisputeReason.OTHER.value and not self.other_reason:
+        if self.reason == DisputeReason.OTHER.value and not self.description:
             raise ValidationError(
                 {
-                    "other_reason": "Dispute with reason 'Other' must include additional details."
+                    "description": "Dispute with reason 'Other' must include additional details."
                 }
             )
 
@@ -130,10 +167,4 @@ class Dispute(Timestamp):
         String representation of the Dispute object.
         """
 
-        client_name = (
-            f'{self.job.client.first_name} {self.job.client.last_name}'
-            if self.job.client
-            else 'Unknown Client'
-        )
-
-        return f'Dispute {self.id} for Job {self.job.id} by Client {client_name} - Status: {self.status}'
+        return f'Dispute {self.id} - Status: {self.status}'
