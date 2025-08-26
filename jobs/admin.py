@@ -74,6 +74,11 @@ class SlotAdmin(admin.ModelAdmin):
         "end_time",
     )
 
+    def get_employees(self, obj):
+        return ", ".join([e.first_name for e in obj.employees.all()])
+
+    get_employees.short_description = "Employees"
+
 
 @admin.register(Shift)
 class ShiftAdmin(admin.ModelAdmin):
@@ -100,7 +105,35 @@ class ShiftAdmin(admin.ModelAdmin):
     )
 
 
-admin.site.register(Calendar)
+@admin.register(Calendar)
+class CalendarAdmin(admin.ModelAdmin):
+    list_display = (
+        "employee__first_name",
+        "year",
+        "month",
+        "week",
+    )
+    search_fields = (
+        "employee__first_name",
+        "year",
+        "month",
+        "week",
+    )
+    list_filter = (
+        "employee__first_name",
+        "year",
+        "month",
+        "week",
+    )
+    ordering = ("year", "month", "week")
+
+    def employee_first_name(self, obj):
+        return obj.employee.first_name
+
+    employee_first_name.admin_order_field = "employee__first_name"
+    employee_first_name.short_description = "Employee First Name"
+
+
 # admin.site.register(Shift)
 # admin.site.register(Slot)
 # admin.site.register(SlotEmployee)
