@@ -26,6 +26,7 @@ from jobs.utils import (
     append_employee_in_associated_slots,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
+    validate_request_keys,
 )
 from jobs.utils.category_utility import parse_nested_querydict
 from jobs.utils.job_utility import get_job_employees, get_job_hours
@@ -53,6 +54,7 @@ from users.permissions import (
     CustomUserPermission,
     IsAdminOrSuperAdmin,
     IsEmployeeActive,
+    IsEmployee,
 )
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 from users.utils import (
@@ -467,6 +469,49 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="update-number",
+        permission_classes=[IsEmployee],
+    )
+    def update_number(self, request, *args, **kwargs):
+        try:
+            instance = self.get_object()
+            if not request.data:
+                raise Exception(
+                    "Either phone number or emergency phone number must be provided."
+                )
+
+            validate_request_keys(
+                request_data=request.data,
+                optional_keys=['phone_number', 'emergency_phone_number'],
+            )
+
+            with transaction.atomic():
+                try:
+                    serializer = self.get_serializer(
+                        instance, request.data, partial=True
+                    )
+                    if serializer.is_valid():
+                        serializer.save()
+                        return Response(
+                            {
+                                "details": "to-do",
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
+                    else:
+                        raise ValidationError(format_serializer_errors(serializer))
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response({"error": ""})
+
+        except:
+            pass
 
     @action(
         detail=False,
