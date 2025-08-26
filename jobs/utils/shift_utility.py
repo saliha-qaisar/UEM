@@ -1,5 +1,6 @@
 import calendar
 from datetime import date, datetime, timedelta
+import os
 from dateutil.relativedelta import relativedelta
 
 from django.forms import ValidationError
@@ -10,6 +11,8 @@ from django.db.models import Max
 from jobs.constants import day_mapping, MAX_SHIFTS_MONTH
 from jobs.utils.calendar_utility import get_num_weeks_sunday_start
 from celery import shared_task
+
+max_shift_month = int(os.getenv("MAX_SHIFTS_MONTH", 1))
 
 
 def check_overlap_shifts(shifts):
@@ -270,7 +273,8 @@ def get_end_date(effective_date, max_month):
     month += max_month
 
     if month > 12:
-        month = 12
+        month = 1
+        year += 1
 
     # If the original effective date is in November or December, the end date should be December 31
 
@@ -297,7 +301,7 @@ def add_shifts_for_effective_date(employee, effective_date, shifts_dict):
     try:
 
         effective_date = effective_date
-        last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
+        last_date = get_end_date(effective_date, max_shift_month)
 
         for given_date in daterange(effective_date, last_date):
 
@@ -331,7 +335,7 @@ def update_shifts_for_effective_date(employee, effective_date, shifts_dict):
     """
     try:
         effective_date = effective_date.date()
-        last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
+        last_date = get_end_date(effective_date, max_shift_month)
 
         for given_date in daterange(effective_date, last_date):
 

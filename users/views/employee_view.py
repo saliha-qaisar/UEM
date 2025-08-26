@@ -403,7 +403,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     )
 
                 if post_data.get("status", None) == UserStatus.ACTIVE.value:
-                    append_employee_in_associated_slots.delay(serializer.instance.id)
+                    append_employee_in_associated_slots(serializer.instance.id)
 
                 if (
                     post_data.get("status", None) != UserStatus.OFF_BOARDED.value

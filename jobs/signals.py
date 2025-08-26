@@ -1,3 +1,4 @@
+from django.utils import timezone
 import json
 import os
 
@@ -13,12 +14,13 @@ load_dotenv(override=True)
 def setup_periodic_tasks(sender, **kwargs):
     if os.environ.get("ENVIRONMENT") != "development":
         if sender.name == "jobs":
+            tz = timezone.get_current_timezone()
             yearly_schedule, _ = CrontabSchedule.objects.get_or_create(
                 minute="10",
                 hour="19",
                 day_of_month="28",
                 month_of_year="12",
-                timezone="Asia/Riyadh",
+                timezone=tz,
             )
             PeriodicTask.objects.update_or_create(
                 name="Create Employee Calendars Yearly",
@@ -30,7 +32,7 @@ def setup_periodic_tasks(sender, **kwargs):
             )
 
             monthly_schedule, _ = CrontabSchedule.objects.get_or_create(
-                minute="0", hour="21", day_of_month="28", timezone="Asia/Riyadh"
+                minute="0", hour="21", day_of_month="28", timezone=tz
             )
 
             PeriodicTask.objects.update_or_create(
@@ -43,7 +45,7 @@ def setup_periodic_tasks(sender, **kwargs):
             )
 
             daily_schedule, _ = CrontabSchedule.objects.get_or_create(
-                minute="0", hour="23", timezone="Asia/Riyadh"
+                minute="0", hour="23", timezone=tz
             )
             PeriodicTask.objects.update_or_create(
                 name="Create Employee Slots",
@@ -55,7 +57,7 @@ def setup_periodic_tasks(sender, **kwargs):
                 },
             )
             daily_schedule_deletion, _ = CrontabSchedule.objects.get_or_create(
-                minute="0", hour="1", timezone="Asia/Riyadh"
+                minute="0", hour="1", timezone=tz
             )
             PeriodicTask.objects.update_or_create(
                 name="Delete Employee Previous Slots",
@@ -67,13 +69,25 @@ def setup_periodic_tasks(sender, **kwargs):
                 },
             )
             five_minute_schedule, _ = CrontabSchedule.objects.get_or_create(
-                minute="*/1", timezone="Asia/Riyadh"
+                minute="*/1", timezone=tz
             )
             PeriodicTask.objects.update_or_create(
                 name="Expire Invoices",
                 defaults={
                     "crontab": five_minute_schedule,
                     "task": "jobs.utils.invoice_utility.expire_old_invoices",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )
+            monthly_schedule_deletion, _ = CrontabSchedule.objects.update_or_create(
+                minute="15", hour="1", day_of_month="1", timezone=tz
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Delete Employee Previous calendars and Shifts",
+                defaults={
+                    "crontab": monthly_schedule_deletion,
+                    "task": "jobs.utils.calendar_utility.cleanup_old_calendars",
                     "kwargs": json.dumps({}),
                     "enabled": True,
                 },

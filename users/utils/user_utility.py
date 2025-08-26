@@ -21,7 +21,7 @@ def activate_user(user):
 
             from notifications.utils import push_notification_to_coordinators
 
-            append_employee_in_associated_slots.delay(user.id)
+            append_employee_in_associated_slots(user.id)
             user = get_employee_or_service_provider(user.id)
             title = (
                 "Worker Activated"

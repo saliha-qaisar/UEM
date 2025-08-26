@@ -406,7 +406,11 @@ class Employee(BaseUser):
             if creation or (
                 not (self.shifts is None or self.shifts == [] or self.shifts == "{}")
             ):
-                create_calendar_for_employee(self, month=effective_date.month)
+                create_calendar_for_employee(
+                    self,
+                    start_month=effective_date.month,
+                    start_year=effective_date.year,
+                )
                 shifts_con = convert_shifts_to_24_hour_format(shifts_dict=self.shifts)
                 add_shifts_for_effective_date(self, effective_date, shifts_con)
         except Exception as e:
@@ -414,7 +418,3 @@ class Employee(BaseUser):
                 self.delete()
 
             raise ValidationError(str(e))
-
-    def _get_employee_type(self):
-        if hasattr(self, "serviceprovider"):
-            return True
