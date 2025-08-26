@@ -54,7 +54,7 @@ from users.permissions import (
     CustomUserPermission,
     IsAdminOrSuperAdmin,
     IsEmployeeActive,
-    IsEmployee,
+    CanUpdateNumberOfEmployee,
 )
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 from users.utils import (
@@ -116,6 +116,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated(), CanUpdateOrDeleteEmployee()]
         elif action in ["get_valid_workers_against_job"]:
             return [IsAdminOrSuperAdmin()]
+
+        elif action in ["update_number"]:
+            return [IsAuthenticated(), CanUpdateNumberOfEmployee()]
 
         return super().get_permissions()
 
@@ -474,20 +477,33 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         detail=True,
         methods=["patch"],
         url_path="update-number",
-        permission_classes=[IsEmployee],
     )
     def update_number(self, request, *args, **kwargs):
         try:
             instance = self.get_object()
             if not request.data:
                 raise Exception(
-                    "Either phone number or emergency phone number must be provided."
+                    "You must update either phone number or emergency phone number."
                 )
 
             validate_request_keys(
                 request_data=request.data,
                 optional_keys=['phone_number', 'emergency_phone_number'],
             )
+
+            phone_number = request.data.get("phone_number", None)
+            if phone_number:
+                if instance.phone_number == phone_number:
+                    raise Exception(
+                        "The provided phone number matches the existing one."
+                    )
+
+            emergency_phone_number = request.data.get("emergency_phone_number", None)
+            if emergency_phone_number:
+                if instance.emergency_phone_number == emergency_phone_number:
+                    raise Exception(
+                        "The provided emergency phone number matches the existing one."
+                    )
 
             with transaction.atomic():
                 try:
@@ -498,7 +514,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                         serializer.save()
                         return Response(
                             {
-                                "details": "to-do",
+                                "details": EmployeeResponse.EMPLOYEE_200_UPDATION.value,
                                 "data": serializer.data,
                             },
                             status=status.HTTP_200_OK,
@@ -508,10 +524,20 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 except Exception as e:
                     transaction.set_rollback(True)
                     err_message = clean_error_message(str(e))
-                    return Response({"error": ""})
-
-        except:
-            pass
+                    return Response(
+                        {
+                            "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR.value} {err_message}"
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR.value} {err_message}"
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     @action(
         detail=False,

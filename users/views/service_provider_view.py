@@ -6,6 +6,7 @@ from django.db import transaction
 from django.forms import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -15,6 +16,7 @@ from jobs.utils import (
     append_employee_in_associated_slots,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
+    validate_request_keys,
 )
 from jobs.utils.category_utility import parse_nested_querydict
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
@@ -37,6 +39,7 @@ from users.permissions import (
     CanUpdateOrDeleteServiceprovider,
     CustomUserPermission,
     IsserviceProviderActive,
+    CanUpdateNumberOfServiceprovider,
 )
 from users.models import ServiceProvider, LeaveType, Skill
 from users.serializers import (
@@ -92,6 +95,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             GeneralActions.DESTROY,
         ]:
             return [IsAuthenticated(), CanUpdateOrDeleteServiceprovider()]
+
+        elif self.action in ["update_number"]:
+            return [IsAuthenticated(), CanUpdateNumberOfServiceprovider()]
 
         return super().get_permissions()
 
@@ -430,6 +436,74 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             return Response(
                 {
                     "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_PARTIAL_UPDATION_ERROR} {err_message}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="update-number",
+    )
+    def update_number(self, request, *args, **kwargs):
+        try:
+            instance = self.get_object()
+            if not request.data:
+                raise Exception(
+                    "You must update either phone number or emergency phone number."
+                )
+
+            validate_request_keys(
+                request_data=request.data,
+                optional_keys=['phone_number', 'emergency_phone_number'],
+            )
+
+            phone_number = request.data.get("phone_number", None)
+            if phone_number:
+                if instance.phone_number == phone_number:
+                    raise Exception(
+                        "The provided phone number matches the existing one."
+                    )
+
+            emergency_phone_number = request.data.get("emergency_phone_number", None)
+            if emergency_phone_number:
+                if instance.emergency_phone_number == emergency_phone_number:
+                    raise Exception(
+                        "The provided emergency phone number matches the existing one."
+                    )
+
+            with transaction.atomic():
+                try:
+                    serializer = self.get_serializer(
+                        instance, request.data, partial=True
+                    )
+                    if serializer.is_valid():
+                        serializer.save()
+                        return Response(
+                            {
+                                "details": ServiceProviderResponse.SERVICE_PROVIDER_200_UPDATION_PARTIALLY.value,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
+                    else:
+                        raise ValidationError(
+                            format_service_provider_serializer_errors(serializer)
+                        )
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {
+                            "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_PARTIAL_UPDATION_ERROR.value} {err_message}"
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {
+                    "error": f"{ServiceProviderResponse.SERVICE_PROVIDER_400_PARTIAL_UPDATION_ERROR.value} {err_message}"
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
