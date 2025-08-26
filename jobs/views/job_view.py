@@ -1033,6 +1033,8 @@ class JobViewSet(ModelViewSet):
                             status__in=[
                                 EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
                                 EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                                EmployeeJobStatus.IN_PROGRESS.value,
+                                EmployeeJobStatus.COMPLETED.value,
                             ],
                         ).count() != get_job_employees(job):
                             raise Exception(JobResponse.JOB_400_INVALID_ARRIVAL_STATUS)
