@@ -74,7 +74,7 @@ class CanUpdateNumberOfServiceprovider(BasePermission):
         if request.user._get_user_type() in [
             UserTypes.SERVICE_PROVIDER,
         ]:
-            return obj == request.user
+            return obj.id == request.user.id
 
         return False
 

@@ -286,6 +286,42 @@
 								}
 							},
 							"response": []
+						},
+						{
+							"name": "Update Client Info",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "id",
+											"value": "4",
+											"description": "unexpected_field check",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "first_name",
+											"value": "abuhuraira",
+											"type": "text"
+										},
+										{
+											"key": "last_name",
+											"value": "zaheer",
+											"type": "text"
+										},
+										{
+											"key": "phone_number",
+											"value": "+923074417186",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/client/6/update-info/"
+							},
+							"response": []
 						}
 					]
 				},
@@ -872,7 +908,7 @@
 									"response": []
 								},
 								{
-									"name": "Update Service Provider Number",
+									"name": "Update Service Provider Info",
 									"request": {
 										"method": "PATCH",
 										"header": [],
@@ -882,6 +918,7 @@
 												{
 													"key": "passport_expiry_date",
 													"value": "2029-09-10",
+													"description": "unexpected field check",
 													"type": "text",
 													"disabled": true
 												},
@@ -900,17 +937,36 @@
 												{
 													"key": "phone_number",
 													"value": "+923074417886",
-													"type": "text"
+													"type": "text",
+													"disabled": true
 												},
 												{
 													"key": "emergency_phone_number",
 													"value": "+923074417526",
+													"description": "unexpected field check",
+													"type": "text"
+												},
+												{
+													"key": "first_name",
+													"value": "abid",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "last_name",
+													"value": "ali",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "first_name",
+													"value": " ",
 													"type": "text",
 													"disabled": true
 												}
 											]
 										},
-										"url": "{{base_user}}/api/users/service-provider/12/update-number/"
+										"url": "{{base_user}}/api/users/service-provider/12/update-info/"
 									},
 									"response": []
 								}
@@ -1674,8 +1730,8 @@
 										{
 											"key": "passport_expiry_date",
 											"value": "2029-09-10",
-											"type": "text",
-											"disabled": true
+											"description": "unexpected field check",
+											"type": "text"
 										},
 										{
 											"key": "phone_number",
@@ -1692,7 +1748,8 @@
 										{
 											"key": "phone_number",
 											"value": "+923074417786",
-											"type": "text"
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "emergency_phone_number",

@@ -96,7 +96,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
         ]:
             return [IsAuthenticated(), CanUpdateOrDeleteServiceprovider()]
 
-        elif self.action in ["update_number"]:
+        elif self.action in ["update_info"]:
             return [IsAuthenticated(), CanUpdateNumberOfServiceprovider()]
 
         return super().get_permissions()
@@ -443,22 +443,32 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=["patch"],
-        url_path="update-number",
+        url_path="update-info",
     )
-    def update_number(self, request, *args, **kwargs):
+    def update_info(self, request, *args, **kwargs):
         try:
             instance = self.get_object()
             if not request.data:
                 raise Exception(
-                    "You must update either phone number or emergency phone number."
+                    "You must update either first name, last name, or phone number."
                 )
 
             validate_request_keys(
                 request_data=request.data,
                 optional_keys=[
                     'phone_number',
+                    'first_name',
+                    'last_name',
                 ],
             )
+
+            first_name = request.data.get("first_name", None)
+            if first_name is not None and not first_name.strip():
+                raise Exception("First name cannot be empty.")
+
+            last_name = request.data.get("last_name", None)
+            if last_name is not None and not last_name.strip():
+                raise Exception("Last name cannot be empty.")
 
             phone_number = request.data.get("phone_number", None)
             if phone_number:
