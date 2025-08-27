@@ -288,7 +288,7 @@
 							"response": []
 						},
 						{
-							"name": "Update Client Info",
+							"name": "Update Client Number",
 							"request": {
 								"method": "PATCH",
 								"header": [],
@@ -298,29 +298,32 @@
 										{
 											"key": "id",
 											"value": "4",
-											"description": "unexpected_field error",
+											"description": "unexpected_field ",
 											"type": "text",
 											"disabled": true
 										},
 										{
 											"key": "first_name",
 											"value": "abuhuraira",
-											"type": "text"
+											"description": "unexpected_field",
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "last_name",
 											"value": "zaheer",
-											"type": "text"
+											"description": "unexpected_field",
+											"type": "text",
+											"disabled": true
 										},
 										{
 											"key": "phone_number",
 											"value": "+923074417086",
-											"type": "text",
-											"disabled": true
+											"type": "text"
 										}
 									]
 								},
-								"url": "{{base_user}}/api/users/client/6/update-info/"
+								"url": "{{base_user}}/api/users/client/6/update-number/"
 							},
 							"response": []
 						}
