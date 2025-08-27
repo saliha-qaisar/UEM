@@ -455,7 +455,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
 
             validate_request_keys(
                 request_data=request.data,
-                optional_keys=['phone_number', 'emergency_phone_number'],
+                optional_keys=[
+                    'phone_number',
+                ],
             )
 
             phone_number = request.data.get("phone_number", None)
@@ -463,13 +465,6 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 if instance.phone_number == phone_number:
                     raise Exception(
                         "The provided phone number matches the existing one."
-                    )
-
-            emergency_phone_number = request.data.get("emergency_phone_number", None)
-            if emergency_phone_number:
-                if instance.emergency_phone_number == emergency_phone_number:
-                    raise Exception(
-                        "The provided emergency phone number matches the existing one."
                     )
 
             with transaction.atomic():
