@@ -1,9 +1,9 @@
 {
 	"info": {
-		"_postman_id": "e520c62c-5c30-4010-9552-6d03166a6816",
+		"_postman_id": "3ce254c9-ff5d-4252-8223-b75217adcb68",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "45211531"
+		"_exporter_id": "38245990"
 	},
 	"item": [
 		{
@@ -664,8 +664,7 @@
 												},
 												{
 													"key": "email",
-													"type": "text",
-													"src": "serviceprovider0011@gmail.com"
+													"type": "text"
 												}
 											]
 										},
@@ -869,6 +868,49 @@
 												}
 											]
 										}
+									},
+									"response": []
+								},
+								{
+									"name": "Update Service Provider Number",
+									"request": {
+										"method": "PATCH",
+										"header": [],
+										"body": {
+											"mode": "formdata",
+											"formdata": [
+												{
+													"key": "passport_expiry_date",
+													"value": "2029-09-10",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "phone_number",
+													"value": " ",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "emergency_phone_number",
+													"value": " ",
+													"type": "text",
+													"disabled": true
+												},
+												{
+													"key": "phone_number",
+													"value": "+923074417886",
+													"type": "text"
+												},
+												{
+													"key": "emergency_phone_number",
+													"value": "+923074417526",
+													"type": "text",
+													"disabled": true
+												}
+											]
+										},
+										"url": "{{base_user}}/api/users/service-provider/12/update-number/"
 									},
 									"response": []
 								}
@@ -1618,6 +1660,49 @@
 										}
 									]
 								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Employee Number",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "passport_expiry_date",
+											"value": "2029-09-10",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "phone_number",
+											"value": " ",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "emergency_phone_number",
+											"value": " ",
+											"type": "text",
+											"disabled": true
+										},
+										{
+											"key": "phone_number",
+											"value": "+923074417786",
+											"type": "text"
+										},
+										{
+											"key": "emergency_phone_number",
+											"value": "+923074417526",
+											"type": "text",
+											"disabled": true
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/employee/9/update-number/"
 							},
 							"response": []
 						}
