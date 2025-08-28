@@ -22,6 +22,10 @@ class AssignedLeave(Timestamp):
     employee = models.ForeignKey(
         "users.Employee", on_delete=models.CASCADE, related_name="assigned_leaves"
     )
+    year = models.PositiveIntegerField()
 
     class Meta:
-        unique_together = ("leave_type", "employee")
+        unique_together = ("leave_type", "employee", "year")
+
+    def __str__(self):
+        return f"{self.leave_type.type} - {self.year}"

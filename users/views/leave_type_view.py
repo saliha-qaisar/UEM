@@ -1,23 +1,24 @@
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-
-from users.constants.user import LEAVES_TYPE_PRIVATE_ACTIONS
-from users.models import LeaveType
-from users.serializers import LeaveTypeSerializer
-from users.permissions import IsAdminOrSuperAdmin
+from rest_framework.filters import SearchFilter
 from rest_framework.response import Response
 from rest_framework import status
-from users.utils import format_serializer_errors
-from rest_framework.filters import SearchFilter
-from users.enums import LeavesTypesResponse, LeavesTypesStatus
 from rest_framework.exceptions import PermissionDenied
+
+from django.db import transaction
 from users.utils import (
     clean_error_message,
     create_assigned_leaves,
     remove_assigned_leaves,
 )
+from users.utils import format_serializer_errors
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.constants.user import LEAVES_TYPE_PRIVATE_ACTIONS
+from users.models import LeaveType
+from users.serializers import LeaveTypeSerializer
+from users.permissions import IsAdminOrSuperAdmin
 from users.pagination import CustomPagination
+from users.enums import LeavesTypesResponse, LeavesTypesStatus
 
 
 class LeaveTypeViewSet(ModelViewSet):
@@ -41,25 +42,29 @@ class LeaveTypeViewSet(ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         try:
-            serializer = self.get_serializer(data=request.data)
-            if serializer.is_valid(raise_exception=True):
-                serializer.save()
-                from users.models.employee import Employee
+            with transaction.atomic():
 
-                employees = Employee.objects.filter(is_active=True)
-                create_assigned_leaves(employees, [serializer.instance])
-                return Response(
-                    {
-                        "details": LeavesTypesResponse.LEAVES_TYPES_201_CREATION,
-                        "data": serializer.data,
-                    },
-                    status=status.HTTP_201_CREATED,
+                serializer = self.get_serializer(data=request.data)
+                if serializer.is_valid(raise_exception=True):
+                    serializer.save()
+                    from users.models.employee import Employee
+
+                    employees = Employee.objects.filter(is_active=True)
+                    create_assigned_leaves(employees, [serializer.instance])
+                    return Response(
+                        {
+                            "details": LeavesTypesResponse.LEAVES_TYPES_201_CREATION,
+                            "data": serializer.data,
+                        },
+                        status=status.HTTP_201_CREATED,
+                    )
+                raise Exception(
+                    {"error": format_serializer_errors(serializer=serializer)},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
-            raise Exception(
-                {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
         except Exception as e:
+            transaction.set_rollback(True)
+
             err_message = clean_error_message(str(e))
             return Response(
                 {"error": f"{err_message}"},

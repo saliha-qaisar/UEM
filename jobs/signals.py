@@ -18,15 +18,15 @@ def setup_periodic_tasks(sender, **kwargs):
             yearly_schedule, _ = CrontabSchedule.objects.get_or_create(
                 minute="10",
                 hour="19",
-                day_of_month="28",
+                day_of_month="30",
                 month_of_year="12",
                 timezone=tz,
             )
             PeriodicTask.objects.update_or_create(
-                name="Create Employee Calendars Yearly",
+                name="Create yearly leaves quota",
                 defaults={
                     "crontab": yearly_schedule,
-                    "task": "jobs.utils.calendar_utility.create_employee_calendars",
+                    "task": "jobs.utils.availed_leaves_utility.create_yearly_leaves_quota",
                     "kwargs": json.dumps({}),
                 },
             )

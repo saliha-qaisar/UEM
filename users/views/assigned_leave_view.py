@@ -1,3 +1,4 @@
+from datetime import datetime
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
@@ -28,8 +29,11 @@ class AssignedLeaveViewSet(ModelViewSet):
             if not employee_id:
                 raise ValueError("employee_id is required")
             employee = Employee.objects.get(id=employee_id)
+            current_year = datetime.now().year
 
-            assigned_leaves = AssignedLeave.objects.filter(employee=employee)
+            assigned_leaves = AssignedLeave.objects.filter(
+                employee=employee, year=current_year
+            )
             page = self.paginate_queryset(assigned_leaves)
             if page is not None:
                 serializer = self.get_serializer(page, many=True)
