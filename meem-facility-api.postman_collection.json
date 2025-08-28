@@ -664,8 +664,7 @@
 												},
 												{
 													"key": "email",
-													"type": "text",
-													"src": "serviceprovider0011@gmail.com"
+													"type": "text"
 												}
 											]
 										},
@@ -6104,7 +6103,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"type\":\"Annual\",\n    \"count\":8,\n    \"payment\":\"Paid\",\n    \"status\":\"Active\"\n}",
+							"raw": "{\n    \"type\":\"Checker\",\n    \"count\":1,\n    \"payment\":\"Paid\",\n    \"status\":\"Active\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -6313,7 +6312,7 @@
 							]
 						},
 						"url": {
-							"raw": "{{base_user}}/api/users/assigned-leaves/get-assigned-leaves-of-employees?employee_id=14",
+							"raw": "{{base_user}}/api/users/assigned-leaves/get-assigned-leaves-of-employees?employee_id=15",
 							"host": [
 								"{{base_user}}"
 							],
@@ -6326,7 +6325,7 @@
 							"query": [
 								{
 									"key": "employee_id",
-									"value": "14"
+									"value": "15"
 								}
 							]
 						}
@@ -6348,7 +6347,7 @@
 							"formdata": [
 								{
 									"key": "leave_type",
-									"value": "1",
+									"value": "5",
 									"type": "text"
 								},
 								{
@@ -6358,34 +6357,40 @@
 								},
 								{
 									"key": "start_date",
-									"value": "2025-05-18",
+									"value": "2025-09-3",
 									"type": "text"
 								},
 								{
 									"key": "end_date",
-									"value": "2025-05-12",
+									"value": "2025-09-2",
 									"type": "text",
 									"disabled": true
 								},
 								{
-									"key": "attachments[0]",
-									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 6.56.43 PM.png"
-								},
-								{
-									"key": "attachments[2]",
-									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 7.02.08 PM.png"
-								},
-								{
 									"key": "reason",
-									"value": "",
+									"value": "i dont know ",
 									"type": "text"
 								},
 								{
-									"key": "attachments[1]",
-									"type": "file",
-									"src": "/Users/dev/Desktop/Screenshot 2025-04-22 at 7.02.08 PM.png"
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text"
+								},
+								{
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/18046972-2b11-4a1f-bf1b-fe213f37c363.png",
+									"type": "text",
+									"disabled": true
 								}
 							]
 						},
@@ -6399,7 +6404,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/users/avail-leaves/get-availed-leaves-of-employee/?status=Pending,History,Approved,Rejected&employee_id=14&page=1",
+							"raw": "{{base_user}}/api/users/avail-leaves/get-availed-leaves-of-employee/?employee_id=15&page=1",
 							"host": [
 								"{{base_user}}"
 							],
@@ -6413,11 +6418,12 @@
 							"query": [
 								{
 									"key": "status",
-									"value": "Pending,History,Approved,Rejected"
+									"value": "Pending,History,Approved,Rejected",
+									"disabled": true
 								},
 								{
 									"key": "employee_id",
-									"value": "14"
+									"value": "15"
 								},
 								{
 									"key": "page",
@@ -6433,7 +6439,24 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/users/avail-leaves/get_pending_leaves_for_coordinator"
+						"url": {
+							"raw": "{{base_user}}/api/users/avail-leaves/get_pending_leaves_for_coordinator?page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"avail-leaves",
+								"get_pending_leaves_for_coordinator"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
 					},
 					"response": []
 				},
@@ -6447,12 +6470,12 @@
 							"formdata": [
 								{
 									"key": "status",
-									"value": "Rejected",
+									"value": "Approved",
 									"type": "text"
 								}
 							]
 						},
-						"url": "{{base_user}}/api/users/avail-leaves/2/approve-or-reject-leave/"
+						"url": "{{base_user}}/api/users/avail-leaves/7/approve-or-reject-leave/"
 					},
 					"response": []
 				}
@@ -7369,13 +7392,11 @@
 	"variable": [
 		{
 			"key": "auth_token",
-			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMyNDc0NDYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMTY0Njg2NjQyIn0.adeZYrQ3WkyaRAXTdoY4lTQHl3YP7PvxVbnQBgw-ghg",
-			"type": "string"
+			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMyNDc0NDYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMTY0Njg2NjQyIn0.adeZYrQ3WkyaRAXTdoY4lTQHl3YP7PvxVbnQBgw-ghg"
 		},
 		{
 			"key": "base_user",
-			"value": "http://8.213.38.193",
-			"type": "string"
+			"value": "http://8.213.38.193"
 		}
 	]
 }
