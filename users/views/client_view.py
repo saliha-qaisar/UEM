@@ -6,6 +6,7 @@ from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
 
 from rest_framework import status, viewsets
+from rest_framework.exceptions import ValidationError
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
@@ -13,6 +14,8 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 
 from rest_framework.filters import SearchFilter
+
+from jobs.utils import validate_request_keys
 
 from users.enums.user_actions import GeneralActions
 from users.serializers import (
@@ -34,7 +37,11 @@ from users.utils import (
 from users.authentications import UserLoggedInAuthentication
 from users.constants import CLIENT_PUBLIC_ACTIONS
 from users.models import Client, UserToken
-from users.permissions import CustomUserPermission, IsClientActive
+from users.permissions import (
+    CustomUserPermission,
+    IsClientActive,
+    CanUpdateInfoOfClient,
+)
 from users.enums import UserStatus, UserResponse, ClientResponse
 from users.pagination import CustomPagination
 from users.filter_sets import ClientFilter
@@ -60,6 +67,8 @@ class ClientViewSet(viewsets.ModelViewSet):
             return [IsClientActive()]
         if self.action in CLIENT_PUBLIC_ACTIONS:
             return []
+        elif self.action in ["update_info"]:
+            return [IsAuthenticated(), CanUpdateInfoOfClient()]
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
@@ -166,6 +175,77 @@ class ClientViewSet(viewsets.ModelViewSet):
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="update-info",
+    )
+    def update_info(self, request, *args, **kwargs):
+        try:
+            instance = self.get_object()
+            if not request.data:
+                raise Exception(
+                    "You must update either first name, last name, or phone number."
+                )
+            validate_request_keys(
+                request_data=request.data,
+                optional_keys=[
+                    "first_name",
+                    "last_name",
+                    "phone_number",
+                ],
+            )
+
+            first_name = request.data.get("first_name", None)
+            if first_name is not None and not first_name.strip():
+                raise Exception("First name cannot be empty.")
+
+            last_name = request.data.get("last_name", None)
+            if last_name is not None and not last_name.strip():
+                raise Exception("Last name cannot be empty.")
+
+            phone_number = request.data.get('phone_number', None)
+            if phone_number:
+                if instance.phone_number == phone_number:
+                    raise Exception(
+                        "The provided phone number matches the existing one."
+                    )
+
+            with transaction.atomic():
+                try:
+                    serializer = self.get_serializer(
+                        instance, data=request.data, partial=True
+                    )
+
+                    if serializer.is_valid():
+                        serializer.save()
+                        return Response(
+                            {
+                                "details": "Your profile has been successfully updated.",
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
+                    else:
+                        raise ValidationError(format_serializer_errors(serializer))
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {
+                            "error": f"An error occurred while updating the client account. {err_message}"
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {
+                    "error": f"An error occurred while updating the client account. {err_message}"
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
