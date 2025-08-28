@@ -5,6 +5,7 @@ from .employee_permissions import (
     CanCreateOrViewAllEmployee,
     CanUpdateOrDeleteEmployee,
     CanViewOffboardedEmployee,
+    CanUpdateNumberOfEmployee,
 )
 from .coordinator_permissions import (
     IsCoordinatorActive,
@@ -17,6 +18,7 @@ from .service_provider_permissions import (
     CanCreateOrViewAllServiceprovider,
     CanUpdateOrDeleteServiceprovider,
     CanViewOffboardedServiceprovider,
+    CanUpdateNumberOfServiceprovider,
 )
 
 from .vendor_permission import VendorPermission

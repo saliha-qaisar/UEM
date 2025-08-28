@@ -26,6 +26,7 @@ from jobs.utils import (
     append_employee_in_associated_slots,
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
+    validate_request_keys,
 )
 from jobs.utils.category_utility import parse_nested_querydict
 from jobs.utils.job_utility import get_job_employees, get_job_hours
@@ -53,6 +54,7 @@ from users.permissions import (
     CustomUserPermission,
     IsAdminOrSuperAdmin,
     IsEmployeeActive,
+    CanUpdateNumberOfEmployee,
 )
 from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
 from users.utils import (
@@ -114,6 +116,9 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated(), CanUpdateOrDeleteEmployee()]
         elif action in ["get_valid_workers_against_job"]:
             return [IsAdminOrSuperAdmin()]
+
+        elif action in ["update_number"]:
+            return [IsAuthenticated(), CanUpdateNumberOfEmployee()]
 
         return super().get_permissions()
 
@@ -464,6 +469,72 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             return Response(
                 {
                     "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR} {err_message}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="update-number",
+    )
+    def update_number(self, request, *args, **kwargs):
+        try:
+            instance = self.get_object()
+            if not request.data:
+                raise Exception(
+                    "You must update either phone number or emergency phone number."
+                )
+
+            validate_request_keys(
+                request_data=request.data,
+                optional_keys=['phone_number', 'emergency_phone_number'],
+            )
+
+            phone_number = request.data.get("phone_number", None)
+            if phone_number:
+                if instance.phone_number == phone_number:
+                    raise Exception(
+                        "The provided phone number matches the existing one."
+                    )
+
+            emergency_phone_number = request.data.get("emergency_phone_number", None)
+            if emergency_phone_number:
+                if instance.emergency_phone_number == emergency_phone_number:
+                    raise Exception(
+                        "The provided emergency phone number matches the existing one."
+                    )
+
+            with transaction.atomic():
+                try:
+                    serializer = self.get_serializer(
+                        instance, request.data, partial=True
+                    )
+                    if serializer.is_valid():
+                        serializer.save()
+                        return Response(
+                            {
+                                "details": EmployeeResponse.EMPLOYEE_200_UPDATION.value,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
+                    else:
+                        raise ValidationError(format_serializer_errors(serializer))
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {
+                            "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR.value} {err_message}"
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {
+                    "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR.value} {err_message}"
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
