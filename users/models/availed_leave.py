@@ -30,7 +30,7 @@ class AvailedLeave(Timestamp):
     approved_by = models.ForeignKey(
         "users.Coordinator", on_delete=models.SET_NULL, null=True, blank=True
     )
-    attachments = GenericRelation(Media, related_query_name="availedleave")
+    GenericRelation("jobs.Media", related_query_name="availed_leaves")
 
     def clean(self):
         if self.start_date < date.today() or self.end_date < date.today():
@@ -38,6 +38,8 @@ class AvailedLeave(Timestamp):
 
         if self.start_date > self.end_date:
             raise ValidationError("Start date should be less than end date")
+        if self.start_date.year != self.assigned_leave.year:
+            raise ValidationError("Leave must be within the assigned year")
 
         return super().clean()
 

@@ -29,3 +29,6 @@ class LeaveType(Timestamp):
 
     class Meta:
         unique_together = ("type", "count")
+
+    def __str__(self):
+        return f"{self.type}- {self.count}"

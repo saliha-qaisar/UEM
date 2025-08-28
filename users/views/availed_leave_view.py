@@ -18,6 +18,8 @@ from rest_framework.filters import SearchFilter
 from rest_framework.exceptions import PermissionDenied
 
 
+from jobs.enums.media_type import MediaType
+from jobs.utils.media_utility import upload_media
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums import LeavesTypesStatus, AvailedLeavesStatus
 from users.enums.user_actions import GeneralActions
@@ -42,6 +44,7 @@ from jobs.utils import (
 )
 from jobs.filter_sets import JobFilter
 from jobs.enums import EmployeeJobStatus, JobStatus, CancellationReason
+from users.utils.user_utility import get_user_from_token, save_media_for_employee
 
 
 class AvailedLeaveViewSet(ModelViewSet):
@@ -69,11 +72,9 @@ class AvailedLeaveViewSet(ModelViewSet):
                 try:
                     request_data = request.POST.copy()
 
-                    files = []
-
-                    for key in request.FILES:
-                        if key.startswith("attachments["):
-                            files.extend(request.FILES.getlist(key))
+                    media_urls = request.data.getlist("media_urls", None)
+                    if len(media_urls) > 3:
+                        raise Exception("You cannot upload more than 3 files")
 
                     start_date = request_data.get("start_date", None)
                     end_date = request_data.get("end_date", None)
@@ -93,13 +94,14 @@ class AvailedLeaveViewSet(ModelViewSet):
 
                     is_overlap = check_date_overlap(start_date, end_date)
                     is_leave_overlap = check_leaves_overlap(start_date, end_date)
+                    user = get_user_from_token(request)
 
                     if is_overlap:
                         raise Exception("You cannot apply leave on Public Holiday")
 
                     if is_leave_overlap:
                         raise Exception(
-                            "You have already applied a leave on this date/date-range."
+                            "You cannot apply leave on leave already availed"
                         )
 
                     leave_type = LeaveType.objects.filter(
@@ -109,7 +111,9 @@ class AvailedLeaveViewSet(ModelViewSet):
                     request_data.pop("leave_type")
 
                     assigned_leaves = AssignedLeave.objects.filter(
-                        leave_type=leave_type, employee=request.user
+                        leave_type=leave_type,
+                        employee=request.user,
+                        year=start_date.year,
                     ).first()
 
                     if not assigned_leaves:
@@ -129,24 +133,19 @@ class AvailedLeaveViewSet(ModelViewSet):
 
                     serializer = self.get_serializer(data=leave)
                     if serializer.is_valid(raise_exception=True):
-                        serializer.save()
-
-                        if len(files) > 0:
-                            for attachment in files:
-                                attachment_obj = Media.objects.create(
-                                    content_type=ContentType.objects.get_for_model(
-                                        AvailedLeave
-                                    ),
-                                    object_id=serializer.data["id"],
-                                    media=attachment,
-                                    upload_by=request.user,
-                                )
-                        refreshed_serializer = self.get_serializer(serializer.instance)
+                        instance = serializer.save()
+                        if media_urls:
+                            upload_media(
+                                media_urls=media_urls,
+                                object=instance,
+                                user=user,
+                                media_type=MediaType.DEFAULT.value,
+                            )
 
                         return Response(
                             {
                                 "details": "Leave Availed Successfully",
-                                "data": refreshed_serializer.data,
+                                "data": serializer.data,
                             },
                             status=status.HTTP_201_CREATED,
                         )
@@ -155,6 +154,7 @@ class AvailedLeaveViewSet(ModelViewSet):
                         status=status.HTTP_400_BAD_REQUEST,
                     )
                 except Exception as e:
+                    transaction.set_rollback(True)
                     err_message = clean_error_message(str(e))
                     return Response(
                         {"error": err_message},
