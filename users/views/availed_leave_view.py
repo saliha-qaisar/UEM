@@ -20,6 +20,13 @@ from rest_framework.exceptions import PermissionDenied
 
 from jobs.enums.media_type import MediaType
 from jobs.utils.media_utility import upload_media
+from notifications.utils.push_notification_utils import push_notification_to_user
+from notifications.utils.push_real_time_notifications_utils import (
+    push_real_time_notification_to_user,
+)
+from notifications.utils.silent_notification_utils import (
+    send_silent_notification_to_user,
+)
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums import LeavesTypesStatus, AvailedLeavesStatus
 from users.enums.user_actions import GeneralActions
@@ -101,7 +108,7 @@ class AvailedLeaveViewSet(ModelViewSet):
 
                     if is_leave_overlap:
                         raise Exception(
-                            "You cannot apply leave on leave already availed"
+                            "You have already applied a leave on this date/date-range."
                         )
 
                     leave_type = LeaveType.objects.filter(
@@ -238,6 +245,8 @@ class AvailedLeaveViewSet(ModelViewSet):
 
                     if serializer.is_valid(raise_exception=True):
                         serializer.save()
+                        title = "Leave Request Rejected"
+                        message = f"Your leave request for {leave.formatted_dates()} has been rejected"
                         if status_value == AvailedLeavesStatus.APPROVED.value:
 
                             assigned_leave = AssignedLeave.objects.filter(
@@ -297,6 +306,36 @@ class AvailedLeaveViewSet(ModelViewSet):
                                 job_employee.save()
                                 job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
                                 job.save()
+                            title = "Leave Request Accepted"
+                            message = f"Your leave request for {leave.formatted_dates()} has been accepted"
+                        payload = {
+                            "data_id": str(leave.id),
+                            "type": "leave_update",
+                            "worker_id": str(leave.assigned_leave.employee.id),
+                        }
+
+                        transaction.on_commit(
+                            lambda: (
+                                push_notification_to_user(
+                                    user=leave.assigned_leave.employee,
+                                    title=title,
+                                    message=message,
+                                    type="leave_update",
+                                    data_id=str(leave.id),
+                                ),
+                                send_silent_notification_to_user(
+                                    user=leave.assigned_leave.employee,
+                                    data_payload=payload,
+                                ),
+                                push_real_time_notification_to_user(
+                                    user=leave.assigned_leave.employee,
+                                    title=title,
+                                    body=message,
+                                    type="leave_update",
+                                    data_id=str(leave.id),
+                                ),
+                            )
+                        )
                         leave.refresh_from_db()
                         refreshed_serializer = self.get_serializer(leave)
 

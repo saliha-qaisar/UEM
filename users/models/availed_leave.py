@@ -46,3 +46,9 @@ class AvailedLeave(Timestamp):
     def save(self, *args, **kwargs):
         self.full_clean()
         return super().save(*args, **kwargs)
+
+    def formatted_dates(self) -> str:
+        """Return leave dates in single-day or range format."""
+        if self.start_date == self.end_date:
+            return self.start_date.strftime("%Y-%m-%d")
+        return f"{self.start_date.strftime('%Y-%m-%d')} - {self.end_date.strftime('%Y-%m-%d')}"
