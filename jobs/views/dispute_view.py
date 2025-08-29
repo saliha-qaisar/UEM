@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets
 from rest_framework import status
 from rest_framework import filters
@@ -11,22 +12,25 @@ from rest_framework.permissions import IsAuthenticated
 from inventories.enums import InventoryRequestStatus
 from inventories.models import InventoryRequest
 from users.utils import format_serializer_errors, clean_error_message
+from users.enums import GeneralActions, UserTypes
 from users.authentications import UserLoggedInAuthentication
+from users.permissions import IsAdminOrSuperAdmin
 
+from jobs.filter_sets import DisputeFilter
 from jobs.models import Dispute, JobAddsOnRequest
 from jobs.serializers import DisputeSerializer
 from jobs.enums import (
     DisputeReason,
     DisputeResponse,
     JobStatus,
-    AddsOnStatus,
     DisputeStatus,
 )
+
 from jobs.utils import (
     validate_request_keys,
     get_job_or_404,
 )
-from jobs.permissions import IsCoordinator
+from jobs.permissions import CanFetchDispute, CanCreateDispute
 
 
 class DisputeViewSet(viewsets.ModelViewSet):
@@ -37,7 +41,9 @@ class DisputeViewSet(viewsets.ModelViewSet):
     filter_backends = [
         filters.SearchFilter,
         filters.OrderingFilter,
+        DjangoFilterBackend,
     ]
+    filterset_class = DisputeFilter
     search_fields = [
         'id',
         'job__segregation_type__category__parent_category__name',
@@ -51,19 +57,58 @@ class DisputeViewSet(viewsets.ModelViewSet):
         'id',
     ]
 
+    def get_permissions(self):
+        action = self.action
+
+        if action in [
+            GeneralActions.CREATE,
+        ]:
+            return [IsAuthenticated(), CanCreateDispute()]
+        elif action in [
+            GeneralActions.List,
+            GeneralActions.Retrieve,
+        ]:
+            return [IsAuthenticated(), CanFetchDispute()]
+        elif action in [GeneralActions.PARTIAL_UPDATE, GeneralActions.UPDATE]:
+            return [IsAuthenticated(), IsAdminOrSuperAdmin()]
+
+        return super().get_permissions()
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+
+        user = self.request.user
+        if user._get_user_type() in [
+            UserTypes.CLIENT,
+        ]:
+            return qs.filter(job__client=user)
+
+        return qs
+
     def validate(self, data):
         job = get_job_or_404(data['job'])
-        job_adds_on_request_id = data.get('job_adds_on_request', None)
-        inventory_request_id = data.get('inventory_request', None)
 
-        if job_adds_on_request_id and inventory_request_id:
+        if job.status not in [
+            JobStatus.COMPLETED.value,
+            JobStatus.CANCELLED.value,
+        ]:
             raise Exception(
-                "Dispute cannot be raised against both job add-on request and inventory request at the same time."
+                "Dispute can only be raised against a Service that is Completed or Cancelled."
             )
 
         reason = data.get('reason')
-        job_adds_on_request = None
-        inventory_request = None
+        job_adds_on_request_id = data.get('job_adds_on_request', None)
+        inventory_request_id = data.get('inventory_request', None)
+
+        if reason == DisputeReason.ADD_ONS.value and not job_adds_on_request_id:
+            raise Exception(
+                "You must provide a add_ons request if the selected dispute reason is Add_ons."
+            )
+
+        if reason == DisputeReason.INVENTORY.value and not inventory_request_id:
+            raise Exception(
+                "You must provide an inventory request if the selected dispute reason is Inventory."
+            )
 
         if job_adds_on_request_id:
             job_adds_on_request = get_object_or_404(
@@ -75,56 +120,11 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 InventoryRequest, id=inventory_request_id
             )
 
-        if not inventory_request_id:
-            if Dispute.objects.filter(
-                job=job, reason=reason, job_adds_on_request=job_adds_on_request
-            ).exists():
-                raise Exception(
-                    "Dispute against this job and inventory_request with this reason already exists."
-                    if job_adds_on_request
-                    else "Dispute against this job with this reason already exists."
-                )
-        if not job_adds_on_request_id:
-            if Dispute.objects.filter(
-                job=job, reason=reason, inventory_request=inventory_request
-            ).exists():
-                print(inventory_request)
-                raise Exception(
-                    "Dispute against this job and inventory_request with this reason already exists."
-                    if inventory_request
-                    else "Dispute against this job with this reason already exists."
-                )
-
-        if not job.status in [JobStatus.COMPLETED.value, JobStatus.CANCELLED.value]:
-            raise Exception(
-                "Dispute can only be raised against a Job that is Completed or Cancelled."
-            )
-
-        if job_adds_on_request_id:
-            if not job.add_on_services.filter(
-                id=job_adds_on_request_id,
-                status__in=[AddsOnStatus.PAID.value],
-            ).exists():
-                raise Exception(
-                    "Job adds on request must belong to the job and be paid."
-                )
-
-        if inventory_request_id:
-            if not job.inventory_requests.filter(
-                id=inventory_request_id,
-                status__in=[
-                    InventoryRequestStatus.ASSIGNED_WORKER.value,
-                    InventoryRequestStatus.RETURNED.value,
-                ],
-            ).exists():
-                raise Exception(
-                    "Inventory request must belong to the job and be assigned to a worker or returned."
-                )
-
+        description = data.get('description', None)
         if reason == DisputeReason.OTHER.value:
-            if not data.get('description', None):
+            if not description or not description.strip():
                 raise Exception(
-                    "Dispute with reason 'Other' must include additional details."
+                    "You must provide description if the selected dispute reason is Other."
                 )
 
     def create(self, request, *args, **kwargs):
@@ -141,9 +141,20 @@ class DisputeViewSet(viewsets.ModelViewSet):
 
             self.validate(request.data)
 
+            request_data = request.data.copy()
+
+            dispute_reason = request_data['reason']
+            if dispute_reason != DisputeReason.ADD_ONS.value:
+                if request_data.get('job_adds_on_request', None):
+                    request_data.pop('job_adds_on_request')
+
+            if dispute_reason != DisputeReason.INVENTORY.value:
+                if request_data.get('inventory_request', None):
+                    request_data.pop('inventory_request')
+
             with transaction.atomic():
                 try:
-                    serializer = self.get_serializer(data=request.data)
+                    serializer = self.get_serializer(data=request_data)
                     if serializer.is_valid():
                         serializer.save()
                         return Response(

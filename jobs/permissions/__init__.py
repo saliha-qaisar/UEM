@@ -7,4 +7,4 @@ from .job_permissions import (
 )
 from .job_adds_on_permission import IsAdminOrWorkerHimself
 from .invoice_permission import CanPayOrRejectInvoice
-from .dispute_permissions import IsCoordinator
+from .dispute_permissions import CanFetchDispute, CanCreateDispute

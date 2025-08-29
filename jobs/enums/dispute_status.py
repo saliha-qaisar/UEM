@@ -2,8 +2,8 @@ from enum import StrEnum
 
 
 class DisputeStatus(StrEnum):
-    PENDING = "Pending"
-    UNDER_REVIEW = 'Under Review'
+    ACTIVE = 'Active'
+    IN_REVIEW = 'In Review'
     RESOLVED = 'Resolved'
 
 

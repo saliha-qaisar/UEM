@@ -56,98 +56,33 @@ class Dispute(Timestamp):
     status = models.CharField(
         max_length=30,
         choices=DISPUTE_STATUS_CHOICES,
-        default=DisputeStatus.PENDING.value,
-    )
-
-    dispute_attachment_media = GenericRelation(
-        Media,
-        content_type_field="content_type",
-        object_id_field="object_id",
-        related_query_name="dispute_attachment_media",
-        related_name="dispute_attachment_media",
-        limit_choices_to={"media_type": MediaType.DISPUTE},
+        default=DisputeStatus.ACTIVE.value,
     )
 
     def clean(self):
         super().clean()
 
-        if self.job_adds_on_request and self.inventory_request:
-            raise ValidationError(
-                "Dispute cannot be raised against both job add-on request and inventory request at the same time."
-            )
-
-        if not self.inventory_request:
-            if (
-                Dispute.objects.filter(
-                    job=self.job,
-                    reason=self.reason,
-                    job_adds_on_request=self.job_adds_on_request,
-                )
-                .exclude(id=self.id)
-                .exists()
-            ):
-                raise ValidationError(
-                    "Dispute against this job and job_adds_on_request with this reason already exists."
-                    if self.job_adds_on_request
-                    else "Dispute against this job with this reason already exists."
-                )
-
-        if not self.job_adds_on_request:
-            if (
-                Dispute.objects.filter(
-                    job=self.job,
-                    reason=self.reason,
-                    inventory_request=self.inventory_request,
-                )
-                .exclude(id=self.id)
-                .exists()
-            ):
-                raise ValidationError(
-                    "Dispute against this job and inventory_request with this reason already exists."
-                    if self.inventory_request
-                    else "Dispute against this job with this reason already exists."
-                )
-
-        if not self.job.status in [
+        if self.job and not self.job.status in [
             JobStatus.COMPLETED.value,
             JobStatus.CANCELLED.value,
         ]:
             raise ValidationError(
-                {
-                    "job": "Dispute can only be raised against a Job that is Completed or Cancelled."
-                }
+                "Dispute can only be raised against a Service that is Completed or Cancelled."
             )
 
-        if self.job_adds_on_request:
-            if not self.job.add_on_services.filter(
-                id=self.job_adds_on_request.id,
-                status__in=[AddsOnStatus.PAID.value],
-            ).exists():
-                raise ValidationError(
-                    {
-                        "job_adds_on_request": "Job adds on request must belong to the job and be paid."
-                    }
-                )
+        if self.reason == DisputeReason.ADD_ONS.value and not self.job_adds_on_request:
+            raise ValidationError(
+                "You must provide a add_ons request if the selected dispute reason is Add_ons."
+            )
 
-        if self.inventory_request:
-            if not self.job.inventory_requests.filter(
-                id=self.inventory_request.id,
-                status__in=[
-                    InventoryRequestStatus.ASSIGNED_WORKER.value,
-                    InventoryRequestStatus.RETURNED.value,
-                ],
-            ).exists():
-                raise ValidationError(
-                    {
-                        "inventory_request": "Inventory request must belong to the job and be assigned to a worker or returned."
-                    }
-                )
+        if self.reason == DisputeReason.INVENTORY.value and not self.inventory_request:
+            raise ValidationError(
+                "You must provide an inventory request if the selected dispute reason is Inventory."
+            )
 
         if self.reason == DisputeReason.OTHER.value and not self.description:
             raise ValidationError(
-                {
-                    "description": "Dispute with reason 'Other' must include additional details."
-                }
+                "You must provide description if the selected dispute reason is Other."
             )
 
     def save(self, *args, **kwargs):
@@ -156,6 +91,7 @@ class Dispute(Timestamp):
         if self.status == DisputeStatus.RESOLVED.value:
             if not self.resolved_at:
                 self.resolved_at = now()
+                print("I got called")
         else:
             self.resolved_at = None
             self.resolved_by = None
@@ -167,4 +103,14 @@ class Dispute(Timestamp):
         String representation of the Dispute object.
         """
 
-        return f'Dispute {self.id} - Status: {self.status}'
+        job_type = (
+            self.job.segregation_type.category.parent_category.name
+            if self.job
+            and self.job.segregation_type
+            and self.job.segregation_type.category
+            and self.job.segregation_type.category.parent_category
+            and self.job.segregation_type.category.parent_category.name
+            else "Unknown Job Type"
+        )
+
+        return f'{job_type} - Dispute ID {self.id} - {self.created_at} - Status: {self.status}'

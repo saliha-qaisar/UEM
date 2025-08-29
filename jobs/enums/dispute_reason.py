@@ -3,7 +3,9 @@ from enum import StrEnum
 
 class DisputeReason(StrEnum):
     WORKER_NOT_ARRIVED = 'Worker not arrived'
-    PAYMENT_ISSUE = 'Payment issue'
+    SERVICE = 'Service'
+    INVENTORY = 'Inventory'
+    ADD_ONS = 'Add_ons'
     OTHER = 'Other'
 
 
