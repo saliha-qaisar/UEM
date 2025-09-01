@@ -494,7 +494,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             validate_request_keys(
                 request_data=request.data,
-                optional_keys=['phone_number', 'emergency_phone_number'],
+                optional_keys=["phone_number", "emergency_phone_number"],
             )
 
             phone_number = request.data.get("phone_number", None)
@@ -547,8 +547,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
     @action(
         detail=False,
-        methods=['get'],
-        url_path='get-worker-data',
+        methods=["get"],
+        url_path="get-worker-data",
         permission_classes=[IsEmployee],
     )
     def get_worker_data(self, request, *args, **kwargs):

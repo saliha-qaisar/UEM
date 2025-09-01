@@ -456,9 +456,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
             validate_request_keys(
                 request_data=request.data,
                 optional_keys=[
-                    'phone_number',
-                    'first_name',
-                    'last_name',
+                    "phone_number",
+                    "first_name",
+                    "last_name",
                 ],
             )
 

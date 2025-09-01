@@ -61,5 +61,6 @@ SERVICE_PROVIDER_REQUIRED_KEYS = {
     "vat_number",
     "iban_number",
     "workload_limit",
+    "address",
 }
 SERVICE_PROVIDER_OPTIONAL_KEYS = {"media_urls", "status"}
