@@ -18,6 +18,7 @@ from jobs.models import (
     CategoryUnitPrice,
 )
 from jobs.tasks.worker_assignment_task import get_combined_slots_with_buffer
+from jobs.utils.availed_leaves_utility import create_yearly_leaves_quota
 from jobs.utils.slot_utility import (
     check_slots_availability,
     create_slots,
