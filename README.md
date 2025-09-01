@@ -94,8 +94,8 @@ sudo apt install redis-server
 ```
 Start and enable Redis:
 ```bash
-sudo systemctl start redis
-sudo systemctl enable redis
+sudo systemctl start redis-server
+sudo systemctl enable redis-server
 ```
 
 Verify Redis installation:
