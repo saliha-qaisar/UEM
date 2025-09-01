@@ -205,7 +205,7 @@ class ClientViewSet(viewsets.ModelViewSet):
             if last_name is not None and not last_name.strip():
                 raise Exception("Last name cannot be empty.")
 
-            phone_number = request.data.get('phone_number', None)
+            phone_number = request.data.get("phone_number", None)
             if phone_number:
                 if instance.phone_number == phone_number:
                     raise Exception(

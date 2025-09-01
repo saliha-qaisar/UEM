@@ -44,6 +44,7 @@ from users.enums import (
     LeavesTypesStatus,
     UserResponse,
     UserStatus,
+    UserTypes,
 )
 from users.filter_sets import EmployeeFilter
 from users.models import Employee, LeaveType, Skill, UserToken
@@ -55,8 +56,13 @@ from users.permissions import (
     IsAdminOrSuperAdmin,
     IsEmployeeActive,
     CanUpdateNumberOfEmployee,
+    IsEmployee,
 )
-from users.serializers import EmployeeRegistrationSerializer, EmployeeSerializer
+from users.serializers import (
+    EmployeeRegistrationSerializer,
+    EmployeeSerializer,
+    ServiceProviderSerializer,
+)
 from users.utils import (
     clean_error_message,
     decode_token,
@@ -488,7 +494,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             validate_request_keys(
                 request_data=request.data,
-                optional_keys=['phone_number', 'emergency_phone_number'],
+                optional_keys=["phone_number", "emergency_phone_number"],
             )
 
             phone_number = request.data.get("phone_number", None)
@@ -536,6 +542,27 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 {
                     "error": f"{EmployeeResponse.EMPLOYEE_400_UPDATION_ERROR.value} {err_message}"
                 },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="get-worker-data",
+        permission_classes=[IsEmployee],
+    )
+    def get_worker_data(self, request, *args, **kwargs):
+        try:
+            user = get_user_from_token(request)
+            if user._get_user_type() == UserTypes.EMPLOYEE:
+                serializer = EmployeeSerializer(user)
+            elif user._get_user_type() == UserTypes.SERVICE_PROVIDER:
+                serializer = ServiceProviderSerializer(user)
+            return Response(serializer.data)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": err_message},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
