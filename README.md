@@ -121,6 +121,10 @@ After installing Redis, start the Celery worker using:
 ---
 
 ### 11. Start Celery beat
+Before using Celery. Please install in linux by using this command:
+```bash
+sudo apt install celery
+```
 Start Celery Beat worker using:
 ```bash
 celery -A meem_facility_api beat --loglevel=info
