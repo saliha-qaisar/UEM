@@ -203,6 +203,25 @@ class ClientAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
 
+@admin.register(AssignedLeave)
+class AssignedLeaveAdmin(admin.ModelAdmin):
+    list_display = (
+        "leave_type__type",
+        "employee__first_name",
+        "year",
+    )
+    search_fields = (
+        "leave_type__type",
+        "employee__first_name",
+        "year",
+    )
+    list_filter = (
+        "leave_type__type",
+        "employee__first_name",
+        "year",
+    )
+
+
 admin.site.register(Coordinator, CoordinatorAdmin)
 admin.site.register(Employee, EmployeeAdmin)
 admin.site.register(Client, ClientAdmin)
@@ -213,7 +232,7 @@ admin.site.register(ServiceProvider, ServiceProviderAdmin)
 admin.site.register(Address)
 admin.site.register(Holiday)
 admin.site.register(LeaveType)
-admin.site.register(AssignedLeave)
+# admin.site.register(AssignedLeave)
 admin.site.register(AvailedLeave)
 admin.site.register(UserToken)
 admin.site.register(ContactSupport)

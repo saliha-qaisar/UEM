@@ -1,11 +1,12 @@
 from rest_framework import serializers
 from users.models import AvailedLeave
-from jobs.serializers import MediaSerializer
 from users.serializers import AssignedLeaveSerializer
+from django.contrib.contenttypes.models import ContentType
+from jobs.models import Media
 
 
 class AvailedLeaveSerializer(serializers.ModelSerializer):
-    attachments = MediaSerializer(required=False, allow_null=True, many=True)
+    media_urls = serializers.SerializerMethodField()
 
     class Meta:
         model = AvailedLeave
@@ -17,3 +18,14 @@ class AvailedLeaveSerializer(serializers.ModelSerializer):
             instance.assigned_leave
         ).data
         return representation
+
+    def get_media_urls(self, obj):
+
+        media_qs = Media.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.id,
+        )
+
+        urls = [m.oss_object_key if m.oss_object_key else None for m in media_qs]
+
+        return urls
