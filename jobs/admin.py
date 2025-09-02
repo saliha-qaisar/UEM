@@ -23,6 +23,7 @@ from .models import (
     Invoice,
     Payment,
     JobAddsOnRequest,
+    Dispute,
 )
 
 
@@ -155,3 +156,4 @@ admin.site.register(Media)
 admin.site.register(Invoice)
 admin.site.register(Payment)
 admin.site.register(JobAddsOnRequest)
+admin.site.register(Dispute)  # new

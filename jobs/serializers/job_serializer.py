@@ -104,11 +104,11 @@ class JobBasicSerializer(ModelSerializer):
     def get_estimated_complete_time(self, obj):
         from jobs.utils.job_utility import get_job_hours
 
-        return (
-            int(obj.booking.estimated_completed_hours)
-            if hasattr(obj, "booking")
-            else int(get_job_hours(obj)) + obj.additional_adds_on_hours
-        )
+        if hasattr(obj, "booking"):
+            return int(obj.booking.estimated_completed_hours)
+
+        extra_hours = obj.additional_adds_on_hours or 0
+        return int(get_job_hours(obj)) + extra_hours
 
     def get_invoice_id(self, obj):
 

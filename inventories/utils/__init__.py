@@ -9,4 +9,5 @@ from .inventory_request_util import (
     check_item_instance_assigned_to_worker_and_job,
     get_item_instance_assigned_to_worker_and_job,
     get_active_inventory_requests_of_job,
+    get_paid_inventory_request_of_job,
 )

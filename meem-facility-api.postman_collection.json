@@ -1762,6 +1762,14 @@
 								"url": "{{base_user}}/api/users/employee/9/update-number/"
 							},
 							"response": []
+						},
+						{
+							"name": "Get Worker Data",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
 						}
 					]
 				},
@@ -1775,7 +1783,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\":\"+923014398713\",\n    \"otp\":\"855101\"\n}",
+									"raw": "{\n    \"phone_number\":\"+923014398713\",\n    \"otp\":\"574320\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -7413,6 +7421,208 @@
 			]
 		},
 		{
+			"name": "Disputes",
+			"item": [
+				{
+					"name": "Create Dispute",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "job",
+									"value": "7",
+									"type": "text"
+								},
+								{
+									"key": "reason",
+									"value": "Add_ons",
+									"type": "text"
+								},
+								{
+									"key": "job_adds_on_request",
+									"value": "4",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "some description",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "inventory_request",
+									"value": "3",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "media_urls",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/dispute/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Dispute Status",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "Under Review",
+									"type": "text"
+								},
+								{
+									"key": "coordinator_remarks",
+									"value": "some remarks",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/dispute/74/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Disputes",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/dispute/?page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"dispute",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search Disputes",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/dispute/?search=Clean",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"dispute",
+								""
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "Clean"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Filter Disputes",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/dispute/?date_range_after=2025-08-17&date_range_before=2025-09-02&page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"dispute",
+								""
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "Resolved",
+									"disabled": true
+								},
+								{
+									"key": "reason",
+									"value": "Add_ons",
+									"disabled": true
+								},
+								{
+									"key": "date_range_after",
+									"value": "2025-08-17"
+								},
+								{
+									"key": "date_range_before",
+									"value": "2025-09-02"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Dispute By ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/dispute/"
+					},
+					"response": []
+				}
+			]
+		},
+		{
 			"name": "Add FMC Token against the User",
 			"request": {
 				"method": "POST",
@@ -7511,13 +7721,11 @@
 	"variable": [
 		{
 			"key": "auth_token",
-			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMyNDc0NDYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMTY0Njg2NjQyIn0.adeZYrQ3WkyaRAXTdoY4lTQHl3YP7PvxVbnQBgw-ghg",
-			"type": "string"
+			"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMyNDc0NDYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMTY0Njg2NjQyIn0.adeZYrQ3WkyaRAXTdoY4lTQHl3YP7PvxVbnQBgw-ghg"
 		},
 		{
 			"key": "base_user",
-			"value": "http://8.213.38.193",
-			"type": "string"
+			"value": "http://8.213.38.193"
 		}
 	]
 }

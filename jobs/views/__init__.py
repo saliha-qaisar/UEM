@@ -11,3 +11,4 @@ from .category_view import CategoryViewSet
 from .segregation_type_view import SegregationTypeViewSet
 from .invoice_view import InvoiceViewSet
 from .job_adds_on_views import JobAddsOnViewSet
+from .dispute_view import DisputeViewSet  # new

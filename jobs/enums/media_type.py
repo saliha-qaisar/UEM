@@ -9,6 +9,7 @@ class MediaType(StrEnum):
     DEFAULT = "Default"
     PASSPORT = "Worker Passport"
     IQAMA = "Worker Iqama"
+    DISPUTE = "Dispute"
 
 
 MEDIA_TYPE_CHOICES = [(type.value, type.value) for type in MediaType]
