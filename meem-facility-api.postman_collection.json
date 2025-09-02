@@ -7433,19 +7433,18 @@
 							"formdata": [
 								{
 									"key": "job",
-									"value": "6",
+									"value": "7",
 									"type": "text"
 								},
 								{
 									"key": "reason",
-									"value": "Worker not arrived",
+									"value": "Add_ons",
 									"type": "text"
 								},
 								{
 									"key": "job_adds_on_request",
-									"value": "3",
-									"type": "text",
-									"disabled": true
+									"value": "4",
+									"type": "text"
 								},
 								{
 									"key": "description",
@@ -7455,7 +7454,34 @@
 								},
 								{
 									"key": "inventory_request",
-									"value": "2",
+									"value": "3",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "media_urls",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "media_urls",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
 									"type": "text",
 									"disabled": true
 								}
@@ -7475,7 +7501,7 @@
 							"formdata": [
 								{
 									"key": "status",
-									"value": "Resolved",
+									"value": "Under Review",
 									"type": "text"
 								},
 								{
@@ -7485,7 +7511,7 @@
 								}
 							]
 						},
-						"url": "{{base_user}}/api/jobs/dispute/61/"
+						"url": "{{base_user}}/api/jobs/dispute/74/"
 					},
 					"response": []
 				},
@@ -7494,7 +7520,24 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/dispute/"
+						"url": {
+							"raw": "{{base_user}}/api/jobs/dispute/?page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"dispute",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
 					},
 					"response": []
 				},
@@ -7504,7 +7547,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/dispute/?search=4",
+							"raw": "{{base_user}}/api/jobs/dispute/?search=Clean",
 							"host": [
 								"{{base_user}}"
 							],
@@ -7517,7 +7560,7 @@
 							"query": [
 								{
 									"key": "search",
-									"value": "4"
+									"value": "Clean"
 								}
 							]
 						}
@@ -7530,7 +7573,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/dispute/?status=Resolved&reason=Add_ons&date_range_after=2025-08-28&date_range_before=2025-08-30",
+							"raw": "{{base_user}}/api/jobs/dispute/?date_range_after=2025-08-17&date_range_before=2025-09-02&page=1",
 							"host": [
 								"{{base_user}}"
 							],
@@ -7543,19 +7586,25 @@
 							"query": [
 								{
 									"key": "status",
-									"value": "Resolved"
+									"value": "Resolved",
+									"disabled": true
 								},
 								{
 									"key": "reason",
-									"value": "Add_ons"
+									"value": "Add_ons",
+									"disabled": true
 								},
 								{
 									"key": "date_range_after",
-									"value": "2025-08-28"
+									"value": "2025-08-17"
 								},
 								{
 									"key": "date_range_before",
-									"value": "2025-08-30"
+									"value": "2025-09-02"
+								},
+								{
+									"key": "page",
+									"value": "1"
 								}
 							]
 						}
@@ -7567,7 +7616,7 @@
 					"request": {
 						"method": "GET",
 						"header": [],
-						"url": "{{base_user}}/api/jobs/dispute/55/"
+						"url": "{{base_user}}/api/jobs/dispute/"
 					},
 					"response": []
 				}
