@@ -56,22 +56,22 @@ class DisputeViewSet(viewsets.ModelViewSet):
 
     pagination_class = CustomPagination
 
-    # def get_permissions(self):
-    #     action = self.action
+    def get_permissions(self):
+        action = self.action
 
-    #     if action in [
-    #         GeneralActions.CREATE,
-    #     ]:
-    #         return [IsAuthenticated(), CanCreateDispute()]
-    #     elif action in [
-    #         GeneralActions.List,
-    #         GeneralActions.Retrieve,
-    #     ]:
-    #         return [IsAuthenticated(), CanFetchDispute()]
-    #     elif action in [GeneralActions.PARTIAL_UPDATE, GeneralActions.UPDATE]:
-    #         return [IsAuthenticated(), IsAdminOrSuperAdmin()]
+        if action in [
+            GeneralActions.CREATE,
+        ]:
+            return [IsAuthenticated(), CanCreateDispute()]
+        elif action in [
+            GeneralActions.List,
+            GeneralActions.Retrieve,
+        ]:
+            return [IsAuthenticated(), CanFetchDispute()]
+        elif action in [GeneralActions.PARTIAL_UPDATE, GeneralActions.UPDATE]:
+            return [IsAuthenticated(), IsAdminOrSuperAdmin()]
 
-    #     return super().get_permissions()
+        return super().get_permissions()
 
     def get_queryset(self):
         qs = super().get_queryset()

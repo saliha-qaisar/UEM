@@ -42,13 +42,13 @@ class InvoiceViewSet(ModelViewSet):
     filterset_class = InvoiceFilter
     search_fields = ["job__id"]
 
-    # def get_permissions(self):
-    #     action = self.action or self.action_map.get(self.request.method.lower())
+    def get_permissions(self):
+        action = self.action or self.action_map.get(self.request.method.lower())
 
-    #     if action in ["pay_invoice", "reject_invoices_against_job"]:
-    #         return [IsAuthenticated(), CanPayOrRejectInvoice()]
+        if action in ["pay_invoice", "reject_invoices_against_job"]:
+            return [IsAuthenticated(), CanPayOrRejectInvoice()]
 
-    #     return super().get_permissions()
+        return super().get_permissions()
 
     @action(methods=["patch"], detail=True, url_path="pay-invoice")
     def pay_invoice(self, request, pk=None):

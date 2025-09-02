@@ -54,12 +54,12 @@ class JobAddsOnViewSet(ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_class = JobAddOnFilter
 
-    # def get_permissions(self):
-    #     if self.action == "create":
-    #         self.permission_classes = [IsAdminOrWorkerHimself]
-    #     else:
-    #         self.permission_classes = [IsAuthenticated]
-    #     return super().get_permissions()
+    def get_permissions(self):
+        if self.action == "create":
+            self.permission_classes = [IsAdminOrWorkerHimself]
+        else:
+            self.permission_classes = [IsAuthenticated]
+        return super().get_permissions()
 
     def validate(self, data):
         adds_on_type = data.get("adds_on_type")
