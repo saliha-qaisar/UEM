@@ -1263,8 +1263,8 @@ class JobViewSet(ModelViewSet):
         permission_classes=[IsAdminOrSuperAdmin],
     )
     def assign_employees(self, request, pk=None):
-        try:
-            with transaction.atomic():
+        with transaction.atomic():
+            try:
 
                 job = self.get_object()
                 if list(request.data.keys()) != ["employee_ids"]:
@@ -1406,15 +1406,15 @@ class JobViewSet(ModelViewSet):
                 )
 
                 return Response({"results": job_data}, status=status.HTTP_200_OK)
-        except Exception as e:
-            transaction.set_rollback(True)
-            err_message = clean_error_message(str(e))
-            return Response(
-                {
-                    "error": f"{err_message}",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            except Exception as e:
+                transaction.set_rollback(True)
+                err_message = clean_error_message(str(e))
+                return Response(
+                    {
+                        "error": f"{err_message}",
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
     @action(
         detail=True,

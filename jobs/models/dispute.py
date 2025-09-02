@@ -18,6 +18,7 @@ from jobs.enums import (
     AddsOnStatus,
     JobStatus,
 )
+from django.contrib.contenttypes.fields import GenericRelation
 
 
 class Dispute(Timestamp):
@@ -58,6 +59,10 @@ class Dispute(Timestamp):
         choices=DISPUTE_STATUS_CHOICES,
         default=DisputeStatus.ACTIVE.value,
     )
+    media = GenericRelation(Media, related_query_name="disputes")
+
+    class Meta:
+        ordering = ["-created_at"]
 
     def clean(self):
         super().clean()

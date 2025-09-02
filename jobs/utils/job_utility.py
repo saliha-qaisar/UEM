@@ -48,6 +48,7 @@ from inventories.utils import (
     get_pending_assignment_inventory_of_job,
     get_pending_payment_inventory_of_job,
     get_inventory_price_against_a_job,
+    get_paid_inventory_request_of_job,
 )
 
 
@@ -231,6 +232,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         employee_id = user.id
 
     item_assignments = get_assigned_inventory_of_job(job, employee_id=employee_id)
+    job_inventory_requests = get_paid_inventory_request_of_job(job)
     pending_payment_items = get_pending_payment_inventory_of_job(job)
     pending_assignment_items = get_pending_assignment_inventory_of_job(job)
     used_inventory_item = get_used_inventory_of_job(job)
@@ -429,6 +431,24 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                 ),
             }
             for assignment in item_assignments
+        ],
+        "inventory_requests": [
+            {
+                "id": ir.id,
+                "inventory_request_items": [
+                    {
+                        "id": iri.id,
+                        "item": iri.item.id,
+                        "item_name": iri.item.name,
+                        "image": iri.item.image,
+                        "item_barcode": iri.item.barcode,
+                        "quantity": iri.quantity,
+                        "accepted_quantity": iri.accepted_quantity,
+                    }
+                    for iri in ir.inventory_request_items.all()
+                ],
+            }
+            for ir in job_inventory_requests
         ],
         "pending_payment_inventory": [
             {
@@ -1086,6 +1106,7 @@ def get_adds_on_hours_request(obj):
             invoice_type=InvoiceType.ADDITIONAL_HOURS.value
         ).first()
         return {
+            "id": add_on_hour.id,
             "hours": add_on_hour.no_of_hours if add_on_hour else 0,
             "invoice_id": invoice.id if invoice else None,
             "service_price": round(invoice.service_price, 2) if invoice else 0.0,
@@ -1108,6 +1129,7 @@ def get_adds_on_services_request(obj):
             invoice_type=InvoiceType.ADDITIONAL_SERVICE.value
         ).first()
         return {
+            "id": add_on_service.id,
             "segregation_type": (
                 SegregationTypeBasicSerializer(add_on_service.segregation_type).data
                 if add_on_service
@@ -1141,6 +1163,7 @@ def get_adds_on_hours(obj):
             invoice_type=InvoiceType.ADDITIONAL_HOURS.value
         ).first()
         return {
+            "id": add_on_hour.id,
             "hours": add_on_hour.no_of_hours if add_on_hour else 0,
             "invoice_id": invoice.id if invoice else None,
             "service_price": round(invoice.service_price, 2) if invoice else 0.0,
@@ -1162,6 +1185,7 @@ def get_adds_on_services(obj):
             invoice_type=InvoiceType.ADDITIONAL_SERVICE.value
         ).first()
         return {
+            "id": add_on_service.id,
             "segregation_type": (
                 SegregationTypeBasicSerializer(add_on_service.segregation_type).data
                 if add_on_service

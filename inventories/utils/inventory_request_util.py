@@ -162,6 +162,32 @@ def get_pending_assignment_inventory_of_job(job):
     )
 
 
+def get_paid_inventory_request_of_job(job):
+
+    from inventories.enums import (
+        InventoryRequestStatus,
+    )
+    from jobs.enums import InvoiceStatus
+
+    paid_inventory = job.inventory_requests.filter(
+        status__in=[
+            InventoryRequestStatus.ASSIGNED_DELIVERY,
+            InventoryRequestStatus.ASSIGNED_WORKER,
+            InventoryRequestStatus.PENDING_ASSIGNMENT,
+            InventoryRequestStatus.RETURNED,
+        ]
+    ).distinct()
+
+    paid_but_rejected_inventory = job.inventory_requests.filter(
+        status__in=[
+            InventoryRequestStatus.REJECTED,
+        ],
+        inventory_invoice__status=InvoiceStatus.PAID.value,
+    ).distinct()
+
+    return paid_inventory | paid_but_rejected_inventory
+
+
 def get_inventory_price_against_a_job(job):
     from inventories.models.inventory_request import InventoryRequest
 

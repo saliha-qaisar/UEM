@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
+
 from rest_framework import viewsets
 from rest_framework import status
 from rest_framework import filters
@@ -11,6 +12,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from inventories.enums import InventoryRequestStatus
 from inventories.models import InventoryRequest
+
 from users.utils import format_serializer_errors, clean_error_message
 from users.enums import GeneralActions, UserTypes
 from users.authentications import UserLoggedInAuthentication
@@ -24,6 +26,7 @@ from jobs.enums import (
     DisputeResponse,
     JobStatus,
     DisputeStatus,
+    MediaType,
 )
 
 from jobs.utils import (
@@ -31,6 +34,9 @@ from jobs.utils import (
     get_job_or_404,
 )
 from jobs.permissions import CanFetchDispute, CanCreateDispute
+from jobs.utils import upload_media
+from users.utils import get_user_from_token
+from users.pagination import CustomPagination
 
 
 class DisputeViewSet(viewsets.ModelViewSet):
@@ -40,7 +46,6 @@ class DisputeViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     filter_backends = [
         filters.SearchFilter,
-        filters.OrderingFilter,
         DjangoFilterBackend,
     ]
     filterset_class = DisputeFilter
@@ -48,31 +53,25 @@ class DisputeViewSet(viewsets.ModelViewSet):
         'id',
         'job__segregation_type__category__parent_category__name',
     ]
-    ordering_fields = [
-        'job__segregation_type__category__parent_category__name',
-        'id',
-    ]
-    ordering = [
-        'job__segregation_type__category__parent_category__name',
-        'id',
-    ]
 
-    def get_permissions(self):
-        action = self.action
+    pagination_class = CustomPagination
 
-        if action in [
-            GeneralActions.CREATE,
-        ]:
-            return [IsAuthenticated(), CanCreateDispute()]
-        elif action in [
-            GeneralActions.List,
-            GeneralActions.Retrieve,
-        ]:
-            return [IsAuthenticated(), CanFetchDispute()]
-        elif action in [GeneralActions.PARTIAL_UPDATE, GeneralActions.UPDATE]:
-            return [IsAuthenticated(), IsAdminOrSuperAdmin()]
+    # def get_permissions(self):
+    #     action = self.action
 
-        return super().get_permissions()
+    #     if action in [
+    #         GeneralActions.CREATE,
+    #     ]:
+    #         return [IsAuthenticated(), CanCreateDispute()]
+    #     elif action in [
+    #         GeneralActions.List,
+    #         GeneralActions.Retrieve,
+    #     ]:
+    #         return [IsAuthenticated(), CanFetchDispute()]
+    #     elif action in [GeneralActions.PARTIAL_UPDATE, GeneralActions.UPDATE]:
+    #         return [IsAuthenticated(), IsAdminOrSuperAdmin()]
+
+    #     return super().get_permissions()
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -136,12 +135,17 @@ class DisputeViewSet(viewsets.ModelViewSet):
                     'description',
                     'job_adds_on_request',
                     'inventory_request',
+                    "media_urls",
                 ],
             )
+            media_urls = request.data.getlist("media_urls", None)
+            if len(media_urls) > 3:
+                raise Exception("You cannot upload more than 3 files")
 
             self.validate(request.data)
 
             request_data = request.data.copy()
+            request_data.pop('media_urls', None)
 
             dispute_reason = request_data['reason']
             if dispute_reason != DisputeReason.ADD_ONS.value:
@@ -156,7 +160,15 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 try:
                     serializer = self.get_serializer(data=request_data)
                     if serializer.is_valid():
-                        serializer.save()
+                        instance = serializer.save()
+                        user = get_user_from_token(request=request)
+                        if media_urls:
+                            upload_media(
+                                media_urls=media_urls,
+                                object=instance,
+                                user=user,
+                                media_type=MediaType.DEFAULT.value,
+                            )
                         return Response(
                             {
                                 "details": DisputeResponse.DISPUTE_201_CREATION.value,
@@ -189,6 +201,8 @@ class DisputeViewSet(viewsets.ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         try:
             dispute = self.get_object()
+            if dispute.status == DisputeStatus.RESOLVED.value:
+                raise Exception("Dispute has already been resolved.")
             validate_request_keys(
                 request_data=request.data,
                 required_keys=['status'],
