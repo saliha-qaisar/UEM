@@ -177,12 +177,11 @@ class DisputeViewSet(viewsets.ModelViewSet):
                             )
 
                         job_type = (
-                            instance.job.segregation_type.category.parent_category.name
+                            instance.job.segregation_type.category.name
                             if instance.job
                             and instance.job.segregation_type
                             and instance.job.segregation_type.category
-                            and instance.job.segregation_type.category.parent_category
-                            and instance.job.segregation_type.category.parent_category.name
+                            and instance.job.segregation_type.category.name
                             else ""
                         )
 
@@ -271,12 +270,11 @@ class DisputeViewSet(viewsets.ModelViewSet):
                         client = instance.job.client
 
                         job_type = (
-                            instance.job.segregation_type.category.parent_category.name
+                            instance.job.segregation_type.category.name
                             if instance.job
                             and instance.job.segregation_type
                             and instance.job.segregation_type.category
-                            and instance.job.segregation_type.category.parent_category
-                            and instance.job.segregation_type.category.parent_category.name
+                            and instance.job.segregation_type.category.name
                             else ""
                         )
 
