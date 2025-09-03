@@ -5,7 +5,12 @@ from .slot_serializer import SlotSerializer
 from .job_sub_category_serializer import JobSubCategorySerializer
 from .attachment_serializer import AttachmentSerializer
 from .job_category_serializer import JobCategorySerializer
-from .job_serializer import JobSerializer, JobBasicSerializer, JobForInvoiceSerializer
+from .job_serializer import (
+    JobSerializer,
+    JobBasicSerializer,
+    JobForInvoiceSerializer,
+    JobForDisputeSerializer,
+)
 from .category_type_serializer import CategoryTypeSerializer
 from .allowed_type_serializer import AllowedParentTypeSerializer
 from .seggregationn_type_serializer import (
