@@ -167,3 +167,5 @@ vendor_documents
 staticfiles
 .qodo
 uem-meem-firebase-adminsdk*
+
+.python-version

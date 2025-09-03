@@ -18,6 +18,12 @@ from users.enums import GeneralActions, UserTypes
 from users.authentications import UserLoggedInAuthentication
 from users.permissions import IsAdminOrSuperAdmin
 
+from notifications.utils import (
+    push_notification_to_coordinators,
+    push_notification_to_user,
+    push_real_time_notification_to_user,
+)
+
 from jobs.filter_sets import DisputeFilter
 from jobs.models import Dispute, JobAddsOnRequest
 from jobs.serializers import DisputeSerializer
@@ -169,6 +175,43 @@ class DisputeViewSet(viewsets.ModelViewSet):
                                 user=user,
                                 media_type=MediaType.DEFAULT.value,
                             )
+
+                        job_type = (
+                            instance.job.segregation_type.category.name
+                            if instance.job
+                            and instance.job.segregation_type
+                            and instance.job.segregation_type.category
+                            and instance.job.segregation_type.category.name
+                            else ""
+                        )
+
+                        client = instance.job.client
+
+                        transaction.on_commit(
+                            lambda: (
+                                push_notification_to_coordinators(
+                                    title="Dispute Raised",
+                                    message=f"Dispute Id: {instance.id} Dispute has been raised regarding Job: {job_type} job.",
+                                    type="DISPUTE_RAISED_REQUEST",
+                                    data_id=instance.id,
+                                ),
+                                push_notification_to_user(
+                                    user=client,
+                                    title="Dispute Raised",
+                                    message=f"Complaint submitted for job {instance.job.id}, {job_type}.",
+                                    type="DISPUTE_RAISED_REQUEST",
+                                    data_id=instance.id,
+                                ),
+                                push_real_time_notification_to_user(
+                                    user=client,
+                                    title="Dispute Raised",
+                                    body=f"Complaint submitted for job {instance.job.id}, {job_type}.",
+                                    type="DISPUTE_RAISED_REQUEST",
+                                    data_id=instance.id,
+                                ),
+                            )
+                        )
+
                         return Response(
                             {
                                 "details": DisputeResponse.DISPUTE_201_CREATION.value,
@@ -222,7 +265,59 @@ class DisputeViewSet(viewsets.ModelViewSet):
                         dispute, data=request_data, partial=True
                     )
                     if serializer.is_valid():
-                        serializer.save()
+                        instance = serializer.save()
+
+                        client = instance.job.client
+
+                        job_type = (
+                            instance.job.segregation_type.category.name
+                            if instance.job
+                            and instance.job.segregation_type
+                            and instance.job.segregation_type.category
+                            and instance.job.segregation_type.category.name
+                            else ""
+                        )
+
+                        if instance.status == DisputeStatus.IN_REVIEW.value:
+                            transaction.on_commit(
+                                lambda: (
+                                    push_notification_to_user(
+                                        user=client,
+                                        title="Dispute Under Review",
+                                        message=f"Dispute Id: {instance.id}_dispute is under review.",
+                                        type="DISPUTE_UNDER_REVIEW_REQUEST",
+                                        data_id=instance.id,
+                                    ),
+                                    push_real_time_notification_to_user(
+                                        user=client,
+                                        title="Dispute Under Review",
+                                        body=f"Dispute Id: {instance.id}_dispute is under review.",
+                                        type="DISPUTE_UNDER_REVIEW_REQUEST",
+                                        data_id=instance.id,
+                                    ),
+                                )
+                            )
+
+                        elif instance.status == DisputeStatus.RESOLVED.value:
+                            transaction.on_commit(
+                                lambda: (
+                                    push_notification_to_user(
+                                        user=client,
+                                        title="Dispute Resolved",
+                                        message=f"Dispute id: {instance.id} dispute regarding {job_type} job has been resolved.",
+                                        type="DISPUTE_RESOLVED_REQUEST",
+                                        data_id=instance.id,
+                                    ),
+                                    push_real_time_notification_to_user(
+                                        user=client,
+                                        title="Dispute Resolved",
+                                        body=f"Dispute id: {instance.id} dispute regarding {job_type} job has been resolved.",
+                                        type="DISPUTE_RESOLVED_REQUEST",
+                                        data_id=instance.id,
+                                    ),
+                                )
+                            )
+
                         return Response(
                             {
                                 "details": DisputeResponse.DISPUTE_200_STATUS_UPDATION,
