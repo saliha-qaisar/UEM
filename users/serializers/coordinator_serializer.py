@@ -95,3 +95,9 @@ class CoordinatorTokenObtainPairSerializer(serializers.Serializer):
             return {"access_token": access_token}
 
         raise serializers.ValidationError("Invalid credentials")
+
+
+class CoordinatorBasicSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Coordinator
+        fields = ["id", "email", "first_name", "last_name"]

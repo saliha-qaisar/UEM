@@ -5,6 +5,8 @@ from jobs.serializers import (
     JobAddsOnForDisputeSerializer,
 )
 
+from users.serializers import CoordinatorBasicSerializer
+
 from inventories.serializers import InventoryRequestForDisputeSerializer
 
 from django.contrib.contenttypes.models import ContentType
@@ -29,6 +31,12 @@ class DisputeSerializer(serializers.ModelSerializer):
         representation['inventory_request'] = (
             InventoryRequestForDisputeSerializer(instance.inventory_request).data
             if instance.inventory_request
+            else None
+        )
+
+        representation['resolved_by'] = (
+            CoordinatorBasicSerializer(instance.resolved_by).data
+            if instance.resolved_by
             else None
         )
 
