@@ -28,3 +28,7 @@ from .assigned_leave_serializer import AssignedLeaveSerializer
 from .availed_leave_serializer import AvailedLeaveSerializer
 from .address_serializer import AddressSerializer
 from .contact_support_serializer import ContactSupportSerializer
+from .service_location_serializer import (
+    ServiceLocationSerializer,
+    ServiceLocationUpdateSerializer,
+)

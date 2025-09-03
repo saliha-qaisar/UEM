@@ -67,7 +67,7 @@ class JobAddsOnForDisputeSerializer(ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['segregation_type'] = SegregationTypeBasicSerializer(
+        representation["segregation_type"] = SegregationTypeBasicSerializer(
             instance.segregation_type
         ).data
         return representation

@@ -40,7 +40,7 @@ class CanCreateDispute(BasePermission):
             if request.user._get_user_type() in [
                 UserTypes.CLIENT,
             ]:
-                job_id = request.data.get('job', None)
+                job_id = request.data.get("job", None)
 
                 if job_id is None:
                     return False

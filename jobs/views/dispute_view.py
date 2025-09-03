@@ -56,8 +56,8 @@ class DisputeViewSet(viewsets.ModelViewSet):
     ]
     filterset_class = DisputeFilter
     search_fields = [
-        'id',
-        'job__segregation_type__category__parent_category__name',
+        "id",
+        "job__segregation_type__category__parent_category__name",
     ]
 
     pagination_class = CustomPagination
@@ -91,7 +91,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
         return qs
 
     def validate(self, data):
-        job = get_job_or_404(data['job'])
+        job = get_job_or_404(data["job"])
 
         if job.status not in [
             JobStatus.COMPLETED.value,
@@ -101,9 +101,9 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 "Dispute can only be raised against a Service that is Completed or Cancelled."
             )
 
-        reason = data.get('reason')
-        job_adds_on_request_id = data.get('job_adds_on_request', None)
-        inventory_request_id = data.get('inventory_request', None)
+        reason = data.get("reason")
+        job_adds_on_request_id = data.get("job_adds_on_request", None)
+        inventory_request_id = data.get("inventory_request", None)
 
         if reason == DisputeReason.ADD_ONS.value and not job_adds_on_request_id:
             raise Exception(
@@ -125,7 +125,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 InventoryRequest, id=inventory_request_id
             )
 
-        description = data.get('description', None)
+        description = data.get("description", None)
         if reason == DisputeReason.OTHER.value:
             if not description or not description.strip():
                 raise Exception(
@@ -136,11 +136,11 @@ class DisputeViewSet(viewsets.ModelViewSet):
         try:
             validate_request_keys(
                 request_data=request.data,
-                required_keys=['job', 'reason'],
+                required_keys=["job", "reason"],
                 optional_keys=[
-                    'description',
-                    'job_adds_on_request',
-                    'inventory_request',
+                    "description",
+                    "job_adds_on_request",
+                    "inventory_request",
                     "media_urls",
                 ],
             )
@@ -151,16 +151,16 @@ class DisputeViewSet(viewsets.ModelViewSet):
             self.validate(request.data)
 
             request_data = request.data.copy()
-            request_data.pop('media_urls', None)
+            request_data.pop("media_urls", None)
 
-            dispute_reason = request_data['reason']
+            dispute_reason = request_data["reason"]
             if dispute_reason != DisputeReason.ADD_ONS.value:
-                if request_data.get('job_adds_on_request', None):
-                    request_data.pop('job_adds_on_request')
+                if request_data.get("job_adds_on_request", None):
+                    request_data.pop("job_adds_on_request")
 
             if dispute_reason != DisputeReason.INVENTORY.value:
-                if request_data.get('inventory_request', None):
-                    request_data.pop('inventory_request')
+                if request_data.get("inventory_request", None):
+                    request_data.pop("inventory_request")
 
             with transaction.atomic():
                 try:
@@ -227,7 +227,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
                     err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f'{DisputeResponse.DISPUTE_400_CREATION_ERROR.value} {err_message}'
+                            "error": f"{DisputeResponse.DISPUTE_400_CREATION_ERROR.value} {err_message}"
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
@@ -236,7 +236,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
             err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f'{DisputeResponse.DISPUTE_400_CREATION_ERROR.value} {err_message}'
+                    "error": f"{DisputeResponse.DISPUTE_400_CREATION_ERROR.value} {err_message}"
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -248,16 +248,16 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 raise Exception("Dispute has already been resolved.")
             validate_request_keys(
                 request_data=request.data,
-                required_keys=['status'],
-                optional_keys=['coordinator_remarks'],
+                required_keys=["status"],
+                optional_keys=["coordinator_remarks"],
             )
             user = request.user
             request_data = request.data.copy()
 
-            dispute_status = request_data['status']
+            dispute_status = request_data["status"]
             if dispute_status == DisputeStatus.RESOLVED.value:
                 if not dispute.resolved_by:
-                    request_data['resolved_by'] = user
+                    request_data["resolved_by"] = user
 
             with transaction.atomic():
                 try:
@@ -333,7 +333,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
                     err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f'{DisputeResponse.DISPUTE_400_STATUS_UPDATION_ERROR.value} {err_message}'
+                            "error": f"{DisputeResponse.DISPUTE_400_STATUS_UPDATION_ERROR.value} {err_message}"
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
@@ -342,7 +342,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
             err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f'{DisputeResponse.DISPUTE_400_STATUS_UPDATION_ERROR.value} {err_message}'
+                    "error": f"{DisputeResponse.DISPUTE_400_STATUS_UPDATION_ERROR.value} {err_message}"
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

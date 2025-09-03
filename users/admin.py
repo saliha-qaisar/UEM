@@ -16,10 +16,11 @@ from users.models import (
     AvailedLeave,
     UserToken,
     ContactSupport,
+    ServiceLocation,
 )
 from django.contrib.auth.password_validation import validate_password
 
-
+from leaflet.admin import LeafletGeoAdmin
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
@@ -203,6 +204,11 @@ class ClientAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
 
+@admin.register(ServiceLocation)
+class ServiceLocationAdmin(LeafletGeoAdmin):
+    list_display = ("title", "city", "district")
+
+
 @admin.register(AssignedLeave)
 class AssignedLeaveAdmin(admin.ModelAdmin):
     list_display = (
@@ -232,7 +238,6 @@ admin.site.register(ServiceProvider, ServiceProviderAdmin)
 admin.site.register(Address)
 admin.site.register(Holiday)
 admin.site.register(LeaveType)
-# admin.site.register(AssignedLeave)
 admin.site.register(AvailedLeave)
 admin.site.register(UserToken)
 admin.site.register(ContactSupport)
