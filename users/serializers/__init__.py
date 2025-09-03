@@ -6,6 +6,7 @@ from .coordinator_serializer import (
     CoordinatorRegistrationSerializer,
     CoordinatorSerializer,
     CoordinatorTokenObtainPairSerializer,
+    CoordinatorBasicSerializer,
 )
 from .designation_serializer import DesignationSerializer
 from .employee_serializer import (
