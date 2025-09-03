@@ -13,6 +13,10 @@ This is a Django-based application designed for creating and scheduling maintena
 Python v3.12+
 ```
 
+This project requires **PostgreSQL with PostGIS extension** enabled.
+
+#### Install PostgreSQL + PostGIS
+
 ## Setup Instructions
 
 ### 1. Clone the Repository
@@ -31,6 +35,8 @@ python3 -m venv venv
 source venv/bin/activate
 ```
 
+
+
 ### 3. Install Dependencies
 
 Make sure you have all the required dependencies listed in the `requirements.txt`.
@@ -38,6 +44,7 @@ Make sure you have all the required dependencies listed in the `requirements.txt
 ```bash
 pip install -r requirements.txt
 ```
+``` For The
 
 Also install `libmagic`
 

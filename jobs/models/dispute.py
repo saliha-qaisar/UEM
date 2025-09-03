@@ -32,14 +32,14 @@ class Dispute(Timestamp):
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
-        related_name='disputes',
+        related_name="disputes",
     )
     inventory_request = models.ForeignKey(
         "inventories.InventoryRequest",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
-        related_name='disputes',
+        related_name="disputes",
     )
     resolved_by = models.ForeignKey(
         "users.Coordinator", null=True, blank=True, on_delete=models.SET_NULL
@@ -118,4 +118,4 @@ class Dispute(Timestamp):
             else "Unknown Job Type"
         )
 
-        return f'{job_type} - Dispute ID {self.id} - {self.created_at} - Status: {self.status}'
+        return f"{job_type} - Dispute ID {self.id} - {self.created_at} - Status: {self.status}"
