@@ -117,6 +117,23 @@ def get_used_inventory_of_job(job):
     return item_assignments
 
 
+def get_unused_inventory_of_job(job):
+
+    from inventories.models.item_assignment import ItemAssignment
+
+    item_assignments = ItemAssignment.objects.filter(
+        inventory_request__job=job,
+        status__in=[
+            ItemAssignmentStatus.UNUSED.value,
+            ItemAssignmentStatus.REQUESTED_RETURNED.value,
+            ItemAssignmentStatus.RETURNED.value,
+            ItemAssignmentStatus.LOST.value,
+            ItemAssignmentStatus.DAMAGED.value,
+        ],
+    )
+    return item_assignments
+
+
 def get_pending_payment_inventory_of_job(job):
     from inventories.models.inventory_request import InventoryRequest
 
