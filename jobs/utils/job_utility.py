@@ -444,6 +444,8 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
                         "item_barcode": iri.item.barcode,
                         "quantity": iri.quantity,
                         "accepted_quantity": iri.accepted_quantity,
+                        "sale_price": round(iri.sale_price, 2),
+                        "total_amount": round(iri.quantity * iri.sale_price, 2),
                     }
                     for iri in ir.inventory_request_items.all()
                 ],

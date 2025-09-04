@@ -3,6 +3,8 @@ from jobs.models import Dispute
 from jobs.serializers import (
     JobForInvoiceSerializer,
     JobAddsOnForDisputeSerializer,
+    JobSerializer,
+    JobForDisputeSerializer,
 )
 
 from users.serializers import CoordinatorBasicSerializer
@@ -22,7 +24,7 @@ class DisputeSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation["job"] = JobForInvoiceSerializer(instance.job).data
+        representation["job"] = JobForDisputeSerializer(instance.job).data
         representation["job_adds_on_request"] = (
             JobAddsOnForDisputeSerializer(instance.job_adds_on_request).data
             if instance.job_adds_on_request
@@ -34,7 +36,7 @@ class DisputeSerializer(serializers.ModelSerializer):
             else None
         )
 
-        representation['resolved_by'] = (
+        representation["resolved_by"] = (
             CoordinatorBasicSerializer(instance.resolved_by).data
             if instance.resolved_by
             else None
