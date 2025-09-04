@@ -13,6 +13,10 @@ This is a Django-based application designed for creating and scheduling maintena
 Python v3.12+
 ```
 
+This project requires **PostgreSQL with PostGIS extension** enabled.
+
+#### Install PostgreSQL + PostGIS
+
 ## Setup Instructions
 
 ### 1. Clone the Repository
@@ -31,6 +35,8 @@ python3 -m venv venv
 source venv/bin/activate
 ```
 
+
+
 ### 3. Install Dependencies
 
 Make sure you have all the required dependencies listed in the `requirements.txt`.
@@ -38,6 +44,7 @@ Make sure you have all the required dependencies listed in the `requirements.txt
 ```bash
 pip install -r requirements.txt
 ```
+``` For The
 
 Also install `libmagic`
 
@@ -114,13 +121,18 @@ brew services start redis
 Download Redis from [Memurai](https://www.memurai.com/) or [MSOpenTech Redis](https://github.com/microsoftarchive/redis) (since official Redis is not available for Windows).
 
 ### 10. Start Celery Worker
-After installing Redis, start the Celery worker using:
+Before using Celery. Please install in linux by using this command:
+```bash
+sudo apt install celery
+```
+After installing Redis and Celery now, start the Celery worker using:
 ```bash
  celery -A meem_facility_api worker -Q worker_assignment,default,nightly --loglevel=info -c 2 -E
 ```
 ---
 
 ### 11. Start Celery beat
+
 Start Celery Beat worker using:
 ```bash
 celery -A meem_facility_api beat --loglevel=info

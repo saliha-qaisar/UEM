@@ -14,3 +14,4 @@ from .assigned_leave import AssignedLeave
 from .availed_leave import AvailedLeave
 from .user_token import UserToken
 from .contact_support import ContactSupport
+from .service_location import ServiceLocation
