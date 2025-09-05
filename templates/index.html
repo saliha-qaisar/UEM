@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Employee Job Dashboard</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #4CAF50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 1.5em;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .connect-section {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .connect-section input {
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            width: 200px;
+        }
+
+        .connect-section button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .connect-section button:hover {
+            background-color: #45a049;
+        }
+
+        #jobsContainer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .job-card {
+            background-color: white;
+            padding: 20px;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .job-card h4 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+
+        .job-card p {
+            margin: 0 0 15px 0;
+            color: #555;
+        }
+
+        .job-card button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-right: 10px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .acceptBtn {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .acceptBtn:hover {
+            background-color: #45a049;
+        }
+
+        .rejectBtn {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .rejectBtn:hover {
+            background-color: #d32f2f;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid #eee;
+            margin: 15px 0 0 0;
+        }
+    </style>
+</head>
+<body>
+    <header>Employee Job Dashboard</header>
+
+    <div class="connect-section">
+        <input type="text" id="userId" placeholder="User ID">
+        <input type="text" id="token" placeholder="JWT Token">
+        <button id="connectBtn">Connect</button>
+    </div>
+
+    <div id="jobsContainer"></div>
+
+    <script>
+        let socket;
+
+        document.getElementById("connectBtn").addEventListener("click", () => {
+            const userId = document.getElementById("userId").value;
+            const token = document.getElementById("token").value;
+
+            if (!userId || !token) {
+                alert("Enter User ID and Token!");
+                return;
+            }
+
+            const wsUrl = `ws://${window.location.host}/ws/notifications/${userId}/?token=${token}`;
+            socket = new WebSocket(wsUrl);
+
+            socket.addEventListener("open", () => console.log("WebSocket connected!"));
+            socket.addEventListener("close", (event) => console.log("WebSocket closed", event));
+            socket.addEventListener("error", (event) => console.log("WebSocket error", event));
+
+            socket.addEventListener("message", (event) => {
+                const data = JSON.parse(event.data);
+                if (data.type === "job_request") displayJob(data);
+            });
+        });
+
+        function displayJob(job) {
+            const container = document.getElementById("jobsContainer");
+
+            const div = document.createElement("div");
+            div.classList.add("job-card");
+            div.innerHTML = `
+                <h4>${job.title}</h4>
+                <p>${job.message}</p>
+                <button class="acceptBtn">Accept</button>
+                <button class="rejectBtn">Reject</button>
+                <hr>
+            `;
+
+            div.querySelector(".acceptBtn").addEventListener("click", () => {
+                socket.send(JSON.stringify({ action: "accept", job_id: job.job_id }));
+                div.remove();
+            });
+
+            div.querySelector(".rejectBtn").addEventListener("click", () => {
+                socket.send(JSON.stringify({ action: "reject", job_id: job.job_id }));
+                div.remove();
+            });
+
+            container.appendChild(div);
+        }
+    </script>
+</body>
+</html>

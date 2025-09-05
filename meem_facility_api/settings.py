@@ -97,7 +97,7 @@ ROOT_URLCONF = "meem_facility_api.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [os.path.join(BASE_DIR, "templates")],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -198,3 +198,12 @@ from firebase_admin import credentials
 
 cred = credentials.Certificate(os.getenv("FIREBASE_CREDENTIAL"))
 firebase_admin.initialize_app(cred)
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [("127.0.0.1", 6379)],
+        },
+    },
+}

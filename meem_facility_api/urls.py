@@ -8,7 +8,7 @@ from django.urls import include, path, re_path
 from django.views.static import serve
 
 from users.views.healthcheck_api_view import HealthCheckAPIView
-
+from django.views.generic import TemplateView
 
 router = DefaultRouter()
 
@@ -29,4 +29,5 @@ urlpatterns = [
             "document_root": os.path.join(settings.BASE_DIR, ".well-known"),
         },
     ),
+    path("websocket/test/", TemplateView.as_view(template_name="index.html")),
 ]
