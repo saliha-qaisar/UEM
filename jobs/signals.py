@@ -45,7 +45,7 @@ def setup_periodic_tasks(sender, **kwargs):
             )
 
             daily_schedule, _ = CrontabSchedule.objects.get_or_create(
-                minute="0", hour="23", timezone=tz
+                minute="0", hour="16", timezone=tz
             )
             PeriodicTask.objects.update_or_create(
                 name="Create Employee Slots",
