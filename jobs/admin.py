@@ -74,6 +74,7 @@ class SlotAdmin(admin.ModelAdmin):
         "start_time",
         "end_time",
     )
+    ordering = ("date",)
 
     def get_employees(self, obj):
         return ", ".join([e.first_name for e in obj.employees.all()])
