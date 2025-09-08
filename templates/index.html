@@ -148,30 +148,51 @@
         });
 
         function displayJob(job) {
-            const container = document.getElementById("jobsContainer");
+        const container = document.getElementById("jobsContainer");
 
-            const div = document.createElement("div");
-            div.classList.add("job-card");
-            div.innerHTML = `
-                <h4>${job.title}</h4>
-                <p>${job.message}</p>
-                <button class="acceptBtn">Accept</button>
-                <button class="rejectBtn">Reject</button>
-                <hr>
-            `;
+        const div = document.createElement("div");
+        div.classList.add("job-card");
 
-            div.querySelector(".acceptBtn").addEventListener("click", () => {
-                socket.send(JSON.stringify({ action: "accept", job_id: job.job_id }));
+        div.innerHTML = `
+            <p><strong>${job.title}</strong>: ${job.message}</p>
+            <p><em>Expires at: ${new Date(job.expires_at).toLocaleTimeString()}</em></p>
+            <button class="acceptBtn">Accept</button>
+            <button class="rejectBtn">Reject</button>
+            <hr>
+        `;
+
+        const acceptBtn = div.querySelector(".acceptBtn");
+        const rejectBtn = div.querySelector(".rejectBtn");
+
+        // Handle accept
+        acceptBtn.addEventListener("click", () => {
+            socket.send(JSON.stringify({ action: "accept", job_id: job.job_id }));
+            div.remove();
+        });
+
+        // Handle reject
+        rejectBtn.addEventListener("click", () => {
+            socket.send(JSON.stringify({ action: "reject", job_id: job.job_id }));
+            div.remove();
+        });
+
+        // Auto-remove after expiry
+        const expiry = new Date(job.expires_at).getTime();
+        const now = Date.now();
+        const timeout = expiry - now;
+
+        if (timeout > 0) {
+            setTimeout(() => {
                 div.remove();
-            });
-
-            div.querySelector(".rejectBtn").addEventListener("click", () => {
-                socket.send(JSON.stringify({ action: "reject", job_id: job.job_id }));
-                div.remove();
-            });
-
-            container.appendChild(div);
+                console.log(`Job ${job.job_id} expired and removed`);
+            }, timeout);
+        } else {
+            // Already expired → don’t show
+            div.remove();
         }
+
+        container.appendChild(div);
+    }
     </script>
 </body>
 </html>

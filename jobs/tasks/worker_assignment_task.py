@@ -368,6 +368,8 @@ def worker_assignment_task(self, job, booking):
 
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
+from datetime import timedelta
+from django.utils import timezone
 
 channel_layer = get_channel_layer()
 
@@ -544,6 +546,9 @@ def job_assignment_task(self, job, booking):
 
         employee_ids = assigned_employees.keys()
 
+        expiry_minutes = 40
+        expires_at = timezone.now() + timedelta(minutes=expiry_minutes)
+
         for emp_id in employee_ids:
             emp = Employee.objects.get(id=emp_id)
             async_to_sync(channel_layer.group_send)(
@@ -552,10 +557,14 @@ def job_assignment_task(self, job, booking):
                     "type": "send_job_request",
                     "title": "Job Request",
                     "message": f"{job.client.first_name} requested {job.segregation_type.category.name} job.",
+                    "expires_at": expires_at.isoformat(),
                     "job_id": job.id,
                 },
             )
 
+        job_assignment_check_task.apply_async(
+            (job, no_of_employee), countdown=expiry_minutes * 60
+        )
         task_status = "Task Finished"
 
         return task_status
@@ -567,3 +576,10 @@ def job_assignment_task(self, job, booking):
         self.retry(exc=e, countdown=60)
 
         return "Error"
+
+
+@shared_task(
+    bind=True,
+)
+def job_assignment_check_task(self, job_id):
+    pass
