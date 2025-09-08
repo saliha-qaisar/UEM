@@ -173,6 +173,7 @@ def create_slots_for_one_day(slot_creation_date=None):
 
         slots_created = []
         target_date = slot_creation_date
+        segregation_summary = {}
         if not slot_creation_date:
             target_date = date.today() + timedelta(days=NO_OF_SLOT_DAYS + 1)
 
@@ -187,6 +188,9 @@ def create_slots_for_one_day(slot_creation_date=None):
 
             current_time = datetime.combine(target_date, start_time)
             end_of_day = datetime.combine(target_date, end_time)
+
+            total_slots_for_segregation = 0
+            valid_employee_map = {}
 
             while current_time <= end_of_day:
                 slot_end_time = (current_time + slot_duration).time()
@@ -213,7 +217,9 @@ def create_slots_for_one_day(slot_creation_date=None):
                         )
                     ]
                 except Exception as e:
-                    pass
+                    print(f"    ⚠ Error in is_within_shift: {e}")
+                    valid_employees = []
+
                 for employee in valid_employees:
                     job_count = 1
                     if employee._get_user_type() == UserTypes.SERVICE_PROVIDER:
@@ -225,11 +231,36 @@ def create_slots_for_one_day(slot_creation_date=None):
                         employee=employee,
                         defaults={"job_count": job_count},
                     )
-
+                valid_employee_map[f"{current_time.time()}-{slot_end_time}"] = [
+                    emp.id for emp in valid_employees
+                ]
                 slots_created.append(slot)
+                total_slots_for_segregation += 1
                 current_time += slot_duration
+            segregation_summary[segregation_type.name] = {
+                "total_slots": total_slots_for_segregation,
+                "matching_employees": list(
+                    matching_employees.values_list("id", flat=True)
+                ),
+                "slots_with_valid_employees": valid_employee_map,
+            }
+        print("\n=== Summary ===")
+        for seg, details in segregation_summary.items():
+            print(f"Segregation: {seg}")
+            print(f"  Total Slots: {details['total_slots']}")
+            print(f"  Matching Employees: {details['matching_employees']}")
+            print(
+                f"  Slots with valid employees: {details['slots_with_valid_employees']}"
+            )
 
-        print(f"Created {len(slots_created)} slots for the date: {target_date}")
+        print(f"\nCreated {len(slots_created)} slots total for the date: {target_date}")
+
+        return {
+            "status": "success",
+            "slots_created": len(slots_created),
+            "segregation_summary": segregation_summary,
+        }
+
     except Exception as e:
         print(f"An error occurred while creating slots for the next month. {str(e)}")
 
