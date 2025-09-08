@@ -19,12 +19,15 @@ from jobs.models import (
 )
 from jobs.tasks.worker_assignment_task import get_combined_slots_with_buffer
 from jobs.utils.availed_leaves_utility import create_yearly_leaves_quota
+from jobs.utils.calendar_utility import create_calendar_for_employee
+from jobs.utils.shift_utility import create_employee_shifts
 from jobs.utils.slot_utility import (
     check_slots_availability,
     create_slots,
     create_slots_for_one_day,
     delete_previous_slots,
 )
+from users.enums.user_status import UserStatus
 from users.models import Employee, Client
 from django.utils.timezone import now
 from jobs.constants import day_mapping, month_mapping
@@ -103,7 +106,12 @@ class Command(BaseCommand):
         elif seed == "delete_slot":
             ### If manually wants to trigger deletion of previous slots or a targeted date
             delete_previous_slots(date_obj)
+        elif seed == "create_shifts":
 
+            self.seed_shifts()
+        elif seed == "create_calendars":
+
+            self.seed_calendars()
         self.seed_categories_types()
 
         self.stdout.write(self.style.SUCCESS("Successfully seeded database!"))
@@ -301,3 +309,11 @@ class Command(BaseCommand):
 
     def delete_previous_slots(self, date_obj):
         delete_previous_slots(date_obj)
+
+    def seed_shifts(self):
+        create_employee_shifts()
+
+    def seed_calendars(self):
+        employee = Employee.objects.filter(status=UserStatus.ACTIVE.value)
+        for emp in employee:
+            create_calendar_for_employee(emp, datetime.now().month, datetime.now().year)
