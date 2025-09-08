@@ -9,7 +9,10 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Max
 
 from jobs.constants import day_mapping, MAX_SHIFTS_MONTH
-from jobs.utils.calendar_utility import get_num_weeks_sunday_start
+from jobs.utils.calendar_utility import (
+    ensure_next_months_calendar,
+    get_num_weeks_sunday_start,
+)
 from celery import shared_task
 
 max_shift_month = int(os.getenv("MAX_SHIFTS_MONTH", 1))
