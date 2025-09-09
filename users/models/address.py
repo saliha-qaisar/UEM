@@ -1,4 +1,5 @@
 from django.db import models
+from users.enums.user_types import UserTypes
 from users.models import Timestamp, BaseUser
 from rest_framework.exceptions import ValidationError
 
@@ -8,6 +9,8 @@ class Address(Timestamp):
     Model representing a Address.
     """
 
+    title = models.CharField(max_length=250, null=True, blank=True)
+
     address = models.CharField(max_length=250, null=True, blank=True)
     latitude = models.FloatField()
     longitude = models.FloatField()
@@ -15,6 +18,10 @@ class Address(Timestamp):
     user = models.ForeignKey(
         BaseUser, on_delete=models.CASCADE, related_name="addresses"
     )
+
+    class Meta:
+        verbose_name = "Address"
+        verbose_name_plural = "Addresses"
 
     def save(self, *args, **kwargs):
         """
@@ -41,3 +48,8 @@ class Address(Timestamp):
         The string representation is a concatenation of the street name, city and country.
         """
         return f"{self.address}, {self.latitude}, {self.longitude} {self.user}"
+
+    def clean(self):
+        if self.user is not None and self.user._get_user_type() == UserTypes.CLIENT:
+            if self.title is None:
+                raise ValidationError("Title is required to save the address.")
