@@ -16,6 +16,7 @@ class AddressPermission(BasePermission):
                 UserTypes.ADMIN,
                 UserTypes.EMPLOYEE,
                 UserTypes.SERVICE_PROVIDER,
+                UserTypes.CLIENT,
             ]:
                 return True
 

@@ -5,8 +5,9 @@ import requests
 from users.models.timestamp import Timestamp
 from django.contrib.gis.db import models as gis_models
 from django.contrib.gis.geos import Point
-from django.contrib.gis.measure import Distance
+from django.contrib.gis.db.models.functions import Distance
 from django.core.cache import caches
+from django.db.models import F
 
 
 class ServiceLocation(Timestamp):
@@ -121,17 +122,16 @@ class ServiceLocation(Timestamp):
         Check if a given coordinate is within any active serviceable location.
         Uses PostGIS distance calculations for accuracy.
         """
+
         if not cls.is_within_ksa(latitude, longitude):
             return None
 
         point = Point(longitude, latitude, srid=4326)
 
         # Use PostGIS distance query for accurate geographic calculations
-        serviceable_locations = cls.objects.filter(
-            is_active=True,
-            location__distance_lte=(point, Distance(km=models.F("radius_km"))),
-        )
-
+        serviceable_locations = ServiceLocation.objects.annotate(
+            distance=Distance("location", point)
+        ).filter(distance__lte=F("radius_km") * 1000)
         return serviceable_locations.first()
 
     def get_coverage_area(self):
