@@ -1,5 +1,6 @@
 from .user_permission import CustomUserPermission
 from .is_admin_or_super_admin import IsAdminOrSuperAdmin
+from .is_client import IsClient
 from .employee_permissions import (
     IsEmployeeActive,
     CanCreateOrViewAllEmployee,

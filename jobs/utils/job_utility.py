@@ -26,7 +26,6 @@ from jobs.enums.invoice_type import InvoiceType
 from jobs.enums.job_category_type import JobCategoryType
 from jobs.models import Job, JobEmployee, Category, SegregationType, Media
 
-
 from notifications.utils import (
     send_silent_notification_to_user,
     push_notification_to_user,
@@ -1210,3 +1209,82 @@ def get_adds_on_services(obj):
             "created_at": add_on_service.created_at,
         }
     return {}
+
+
+def get_recommended_subcategories(client_id, limit=10):
+
+    client_jobs = get_client_jobs(client_id)
+
+    days_ago = datetime.now(timezone.utc) - timedelta(days=180)
+    completed_jobs = client_jobs.filter(
+        status=JobStatus.COMPLETED.value,
+        created_at__gte=days_ago,
+        segregation_type__isnull=False,
+        segregation_type__category__is_active=True,  # Filter active categories
+    ).select_related('segregation_type', 'segregation_type__category')
+    if not completed_jobs.exists():
+        return None
+
+    subcategory_stats = defaultdict(
+        lambda: {
+            'count': 0,
+            'last_booked': None,
+            'subcategory_id': None,
+            'subcategory_name': '',
+            'price_range': {'min': float('inf'), 'max': 0},
+        }
+    )
+
+    for job in completed_jobs:
+        subcategory = job.segregation_type.category
+
+        key = subcategory.id
+
+        stats = subcategory_stats[key]
+        stats['count'] += 1
+        stats['subcategory_id'] = subcategory.id
+        stats['subcategory_name'] = subcategory.name
+
+        job_price = job.price or 0
+        if job_price < stats['price_range']['min']:
+            stats['price_range']['min'] = job_price
+        if job_price > stats['price_range']['max']:
+            stats['price_range']['max'] = job_price
+
+        job_date = job.updated_at or job.created_at
+        if not stats['last_booked'] or job_date > stats['last_booked']:
+            stats['last_booked'] = job_date
+
+    sorted_subcategories = sorted(
+        subcategory_stats.items(),
+        key=lambda x: (
+            -x[1]['count'],
+            x[1]['last_booked'] or datetime.min.replace(tzinfo=timezone.utc),
+        ),
+    )[:limit]
+
+    data = []
+    for subcategory_id, stats in sorted_subcategories:
+        # price_min = stats['price_range']['min'] if stats['price_range']['min'] != float('inf') else 0
+        # price_max = stats['price_range']['max']
+
+        data.append(
+            {
+                "subcategory_id": stats['subcategory_id'],
+                "subcategory_name": stats['subcategory_name'],
+                "booking_count": stats['count'],
+                "last_booked_at": (
+                    stats['last_booked'].isoformat() if stats['last_booked'] else None
+                ),
+                # "price_range": {
+                #     "min": price_min,
+                #     "max": price_max
+                # }
+            }
+        )
+
+    return {
+        "data": data,
+        "total_unique": len(subcategory_stats),
+        "total_bookings": completed_jobs.count(),
+    }
