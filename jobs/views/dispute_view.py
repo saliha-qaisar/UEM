@@ -284,14 +284,14 @@ class DisputeViewSet(viewsets.ModelViewSet):
                                     push_notification_to_user(
                                         user=client,
                                         title="Dispute Under Review",
-                                        message=f"Dispute Id: {instance.id}_dispute is under review.",
+                                        message=f"Dispute Id: {instance.id} dispute is under review.",
                                         type="DISPUTE_UNDER_REVIEW_REQUEST",
                                         data_id=instance.id,
                                     ),
                                     push_real_time_notification_to_user(
                                         user=client,
                                         title="Dispute Under Review",
-                                        body=f"Dispute Id: {instance.id}_dispute is under review.",
+                                        body=f"Dispute Id: {instance.id} dispute is under review.",
                                         type="DISPUTE_UNDER_REVIEW_REQUEST",
                                         data_id=instance.id,
                                     ),
