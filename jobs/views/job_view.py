@@ -45,10 +45,12 @@ from jobs.utils import (
     upload_media,
     validate_status_update_payload,
     send_notification_to_client_on_job_status_update,
+    get_job_or_404,
 )
 from jobs.tasks.worker_assignment_task import (
     update_or_remove_employee,
     get_combined_slots_with_buffer,
+    pre_expiry_job_checkup_task,
 )
 
 from jobs.enums import (
@@ -84,7 +86,7 @@ from users.utils import (
     get_employee_or_service_provider,
 )
 from users.enums import GeneralActions, UserTypes
-from users.permissions import IsAdminOrSuperAdmin
+from users.permissions import IsAdminOrSuperAdmin, IsEmployee
 from users.utils.public_holiday_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
@@ -133,6 +135,8 @@ class JobViewSet(ModelViewSet):
             return [IsAuthenticated(), CanViewOrFilterClientJobs()]
         if self.action in EMPLOYEE_JOB_PRIVATE_ACTION:
             return [IsAuthenticated(), CanViewEmployeeJobs()]
+        if self.action in ["accept", "reject"]:
+            return [IsAuthenticated(), IsEmployee()]
 
         return super().get_permissions()
 
@@ -1559,5 +1563,120 @@ class JobViewSet(ModelViewSet):
                 {
                     "error": f"{err_message}",
                 },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="accept",
+    )
+    def accept(self, request, *args, **kwargs):
+        try:
+            employee = get_user_from_token(request)
+
+            with transaction.atomic():
+                job = Job.objects.select_for_update().get(id=kwargs["pk"])
+                number_of_employees = int(get_job_employees(job))
+                job_emp = JobEmployee.objects.get(
+                    job=job,
+                    employee=employee,
+                )
+
+                accepted_count = JobEmployee.objects.filter(
+                    job=job,
+                    status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                ).count()
+
+                if accepted_count < number_of_employees:
+                    job_emp.status = EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+                    job_emp.save(update_fields=["status"])
+                    payload = {
+                        "data_id": str(job.id),
+                        "type": "job_update",
+                        "worker_id": str(employee.id),
+                    }
+                    transaction.on_commit(
+                        lambda: (
+                            push_notification_to_user(
+                                user=employee,
+                                title="Job Accepted",
+                                message=f"You accepted the {job.id} - {job.segregation_type.category.name} job.",
+                                type="JOB_ACCEPTED",
+                                data_id=job.id,
+                            ),
+                            push_notification_to_user(
+                                user=job.client,
+                                title="Worker Accepted Your Job",
+                                message=f"{job.id} - {job.segregation_type.category.name} job created.  Job accepted by {employee.first_name}",
+                                type="JOB_ACCEPTED",
+                                data_id=job.id,
+                            ),
+                            push_real_time_notification_to_user(
+                                user=job.client,
+                                title="Worker Assigned",
+                                body=f"{employee.first_name} accepted {job.segregation_type.category.name} job",
+                                type="JOB_ACCEPTED",
+                                data_id=job.id,
+                            ),
+                            push_real_time_notification_to_user(
+                                user=employee,
+                                title="Job Assigned",
+                                body=f"{job.id} , {job.segregation_type.category.name} Job assigned.",
+                                type="JOB_ACCEPTED",
+                                data_id=job.id,
+                            ),
+                            send_silent_notification_to_user(
+                                user=employee, data_payload=payload
+                            ),
+                        )
+                    )
+                    pre_expiry_job_checkup_task.delay(job.id)
+                    return Response(
+                        {"details": f"{JobResponse.JOB_200_ASSIGNMENT.value}"},
+                        status=status.HTTP_200_OK,
+                    )
+                else:
+                    job_emp.status = EmployeeJobStatus.INVALID.value
+                    job_emp.save(update_fields=["status"])
+                    return Response(
+                        {"error": f"{JobResponse.JOB_400_ASSIGNMENT_INVALID.value}"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {
+                    "error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="reject",
+    )
+    def reject(self, request, *args, **kwargs):
+        try:
+            employee = get_user_from_token(request)
+
+            with transaction.atomic():
+                job = Job.objects.select_for_update().get(id=kwargs["pk"])
+                job_emp = JobEmployee.objects.get(
+                    job=job,
+                    employee=employee,
+                )
+                job_emp.status = EmployeeJobStatus.EMPLOYEE_REJECTED.value
+                job_emp.save(update_fields=["status"])
+                pre_expiry_job_checkup_task.delay(job.id)
+                return Response(
+                    {"details": f"{JobResponse.JOB_200_REJECTION.value}"},
+                    status=status.HTTP_200_OK,
+                )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{JobResponse.JOB_400_REJECTION_ERROR.value} {err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )

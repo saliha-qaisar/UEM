@@ -57,3 +57,10 @@ class JobResponse(StrEnum):
     JOB_400_INVALID_ARRIVAL_STATUS = (
         "You can not start job before the assignmnet of require employees."
     )
+    JOB_200_ASSIGNMENT = "Job assigned successfully."
+    JOB_400_ASSIGNMENT_ERROR = "An error occurred while assigning the job."
+    JOB_400_ASSIGNMENT_INVALID = (
+        "Cannot assign job. Required number of employees have already been assigned."
+    )
+    JOB_200_REJECTION = "Job rejected successfully."
+    JOB_400_REJECTION_ERROR = "An error occurred while rejecting the job."

@@ -207,3 +207,10 @@ CHANNEL_LAYERS = {
         },
     },
 }
+
+# CELERY_BEAT_SCHEDULE = {
+#     'pre-expiry-jobs-checkups': {
+#         'task': 'pre_expiry_jobs_checkups_task',
+#         'schedule': 120.0,
+#     },
+# }

@@ -13,6 +13,8 @@ app.conf.task_queues = (
     Queue("default", routing_key="task.#"),
     Queue("worker_assignment", routing_key="worker.assignment.#"),
     Queue("nightly", routing_key="nightly.#"),
+    Queue("post_expiry_job_checkup", routing_key="post.expiry.job.checkup.#"),
+    Queue("pre_expiry_job_checkup", routing_key="pre.expiry.job.checkup.#"),
 )
 
 app.autodiscover_tasks(lambda: settings.INSTALLED_APPS)
