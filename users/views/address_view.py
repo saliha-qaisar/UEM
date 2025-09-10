@@ -19,7 +19,7 @@ from users.utils import (
     validate_address_boundry,
 )
 from users.pagination import CustomPagination
-from users.permissions import AddressPermission
+from users.permissions import AddressPermission, IsUserAddress
 
 
 class AddressViewSet(ModelViewSet):
@@ -30,6 +30,11 @@ class AddressViewSet(ModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter]
     search_fields = ["address"]
     pagination_class = CustomPagination
+
+    def get_permissions(self):
+        if self.action == "destroy":
+            self.permission_classes = [IsAuthenticated, IsUserAddress]
+        return super(AddressViewSet, self).get_permissions()
 
     def create(self, request, *args, **kwargs):
         try:
@@ -56,6 +61,47 @@ class AddressViewSet(ModelViewSet):
                 return Response(
                     {
                         "details": "Address created successfully",
+                        "data": serializer.data,
+                    },
+                    status=status.HTTP_201_CREATED,
+                )
+            else:
+                return Response(
+                    {"error": format_serializer_errors(serializer=serializer)},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    def update(self, request, *args, **kwargs):
+        try:
+            instance = self.get_object()
+            validate_request_keys(
+                request.data,
+                [
+                    "address",
+                    "latitude",
+                    "longitude",
+                    "active",
+                ],
+                ["title"],
+            )
+            request.data["user"] = instance.user.id
+
+            serializer = self.get_serializer(data=request.data, instance=instance)
+            validate_address_boundry(
+                request.user, request.data["latitude"], request.data["longitude"]
+            )
+            if serializer.is_valid():
+                serializer.save()
+
+                return Response(
+                    {
+                        "details": "Address Updated successfully",
                         "data": serializer.data,
                     },
                     status=status.HTTP_201_CREATED,
