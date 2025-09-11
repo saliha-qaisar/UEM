@@ -663,6 +663,7 @@ class JobForDisputeSerializer(serializers.ModelSerializer):
             "no_of_employees",
             "adds_on_hours",
             "adds_on_services",
+            "price",
         ]
 
     def to_representation(self, instance):

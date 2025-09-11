@@ -31,7 +31,7 @@ router.register(r"segregationtype", SegregationTypeViewSet, basename="segregatio
 router.register(r"media", MediaViewSet, basename="media")
 router.register(r"invoice", InvoiceViewSet, basename="invoice")
 router.register(r"job_adds_on", JobAddsOnViewSet, basename="job_adds_on")
-router.register(r"dispute", DisputeViewSet, basename='dispute')
+router.register(r"dispute", DisputeViewSet, basename="dispute")
 router.register(r"", JobViewSet, basename="job")  # new
 
 

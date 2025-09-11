@@ -168,3 +168,5 @@ staticfiles
 .qodo
 templates/
 uem-meem-firebase-adminsdk*
+
+.python-version

@@ -18,6 +18,12 @@ from users.enums import GeneralActions, UserTypes
 from users.authentications import UserLoggedInAuthentication
 from users.permissions import IsAdminOrSuperAdmin
 
+from notifications.utils import (
+    push_notification_to_coordinators,
+    push_notification_to_user,
+    push_real_time_notification_to_user,
+)
+
 from jobs.filter_sets import DisputeFilter
 from jobs.models import Dispute, JobAddsOnRequest
 from jobs.serializers import DisputeSerializer
@@ -50,8 +56,8 @@ class DisputeViewSet(viewsets.ModelViewSet):
     ]
     filterset_class = DisputeFilter
     search_fields = [
-        'id',
-        'job__segregation_type__category__parent_category__name',
+        "id",
+        "job__segregation_type__category__parent_category__name",
     ]
 
     pagination_class = CustomPagination
@@ -85,7 +91,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
         return qs
 
     def validate(self, data):
-        job = get_job_or_404(data['job'])
+        job = get_job_or_404(data["job"])
 
         if job.status not in [
             JobStatus.COMPLETED.value,
@@ -95,9 +101,9 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 "Dispute can only be raised against a Service that is Completed or Cancelled."
             )
 
-        reason = data.get('reason')
-        job_adds_on_request_id = data.get('job_adds_on_request', None)
-        inventory_request_id = data.get('inventory_request', None)
+        reason = data.get("reason")
+        job_adds_on_request_id = data.get("job_adds_on_request", None)
+        inventory_request_id = data.get("inventory_request", None)
 
         if reason == DisputeReason.ADD_ONS.value and not job_adds_on_request_id:
             raise Exception(
@@ -119,7 +125,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 InventoryRequest, id=inventory_request_id
             )
 
-        description = data.get('description', None)
+        description = data.get("description", None)
         if reason == DisputeReason.OTHER.value:
             if not description or not description.strip():
                 raise Exception(
@@ -130,11 +136,11 @@ class DisputeViewSet(viewsets.ModelViewSet):
         try:
             validate_request_keys(
                 request_data=request.data,
-                required_keys=['job', 'reason'],
+                required_keys=["job", "reason"],
                 optional_keys=[
-                    'description',
-                    'job_adds_on_request',
-                    'inventory_request',
+                    "description",
+                    "job_adds_on_request",
+                    "inventory_request",
                     "media_urls",
                 ],
             )
@@ -145,16 +151,16 @@ class DisputeViewSet(viewsets.ModelViewSet):
             self.validate(request.data)
 
             request_data = request.data.copy()
-            request_data.pop('media_urls', None)
+            request_data.pop("media_urls", None)
 
-            dispute_reason = request_data['reason']
+            dispute_reason = request_data["reason"]
             if dispute_reason != DisputeReason.ADD_ONS.value:
-                if request_data.get('job_adds_on_request', None):
-                    request_data.pop('job_adds_on_request')
+                if request_data.get("job_adds_on_request", None):
+                    request_data.pop("job_adds_on_request")
 
             if dispute_reason != DisputeReason.INVENTORY.value:
-                if request_data.get('inventory_request', None):
-                    request_data.pop('inventory_request')
+                if request_data.get("inventory_request", None):
+                    request_data.pop("inventory_request")
 
             with transaction.atomic():
                 try:
@@ -169,6 +175,43 @@ class DisputeViewSet(viewsets.ModelViewSet):
                                 user=user,
                                 media_type=MediaType.DEFAULT.value,
                             )
+
+                        job_type = (
+                            instance.job.segregation_type.category.name
+                            if instance.job
+                            and instance.job.segregation_type
+                            and instance.job.segregation_type.category
+                            and instance.job.segregation_type.category.name
+                            else ""
+                        )
+
+                        client = instance.job.client
+
+                        transaction.on_commit(
+                            lambda: (
+                                push_notification_to_coordinators(
+                                    title="Dispute Raised",
+                                    message=f"Dispute Id: {instance.id} Dispute has been raised regarding Job: {job_type} job.",
+                                    type="DISPUTE_RAISED_REQUEST",
+                                    data_id=instance.id,
+                                ),
+                                push_notification_to_user(
+                                    user=client,
+                                    title="Dispute Raised",
+                                    message=f"Complaint submitted for job {instance.job.id}, {job_type}.",
+                                    type="DISPUTE_RAISED_REQUEST",
+                                    data_id=instance.id,
+                                ),
+                                push_real_time_notification_to_user(
+                                    user=client,
+                                    title="Dispute Raised",
+                                    body=f"Complaint submitted for job {instance.job.id}, {job_type}.",
+                                    type="DISPUTE_RAISED_REQUEST",
+                                    data_id=instance.id,
+                                ),
+                            )
+                        )
+
                         return Response(
                             {
                                 "details": DisputeResponse.DISPUTE_201_CREATION.value,
@@ -184,7 +227,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
                     err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f'{DisputeResponse.DISPUTE_400_CREATION_ERROR.value} {err_message}'
+                            "error": f"{DisputeResponse.DISPUTE_400_CREATION_ERROR.value} {err_message}"
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
@@ -193,7 +236,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
             err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f'{DisputeResponse.DISPUTE_400_CREATION_ERROR.value} {err_message}'
+                    "error": f"{DisputeResponse.DISPUTE_400_CREATION_ERROR.value} {err_message}"
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -205,16 +248,16 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 raise Exception("Dispute has already been resolved.")
             validate_request_keys(
                 request_data=request.data,
-                required_keys=['status'],
-                optional_keys=['coordinator_remarks'],
+                required_keys=["status"],
+                optional_keys=["coordinator_remarks"],
             )
             user = request.user
             request_data = request.data.copy()
 
-            dispute_status = request_data['status']
+            dispute_status = request_data["status"]
             if dispute_status == DisputeStatus.RESOLVED.value:
                 if not dispute.resolved_by:
-                    request_data['resolved_by'] = user
+                    request_data["resolved_by"] = user
 
             with transaction.atomic():
                 try:
@@ -222,7 +265,59 @@ class DisputeViewSet(viewsets.ModelViewSet):
                         dispute, data=request_data, partial=True
                     )
                     if serializer.is_valid():
-                        serializer.save()
+                        instance = serializer.save()
+
+                        client = instance.job.client
+
+                        job_type = (
+                            instance.job.segregation_type.category.name
+                            if instance.job
+                            and instance.job.segregation_type
+                            and instance.job.segregation_type.category
+                            and instance.job.segregation_type.category.name
+                            else ""
+                        )
+
+                        if instance.status == DisputeStatus.IN_REVIEW.value:
+                            transaction.on_commit(
+                                lambda: (
+                                    push_notification_to_user(
+                                        user=client,
+                                        title="Dispute Under Review",
+                                        message=f"Dispute Id: {instance.id} dispute is under review.",
+                                        type="DISPUTE_UNDER_REVIEW_REQUEST",
+                                        data_id=instance.id,
+                                    ),
+                                    push_real_time_notification_to_user(
+                                        user=client,
+                                        title="Dispute Under Review",
+                                        body=f"Dispute Id: {instance.id} dispute is under review.",
+                                        type="DISPUTE_UNDER_REVIEW_REQUEST",
+                                        data_id=instance.id,
+                                    ),
+                                )
+                            )
+
+                        elif instance.status == DisputeStatus.RESOLVED.value:
+                            transaction.on_commit(
+                                lambda: (
+                                    push_notification_to_user(
+                                        user=client,
+                                        title="Dispute Resolved",
+                                        message=f"Dispute id: {instance.id} dispute regarding {job_type} job has been resolved.",
+                                        type="DISPUTE_RESOLVED_REQUEST",
+                                        data_id=instance.id,
+                                    ),
+                                    push_real_time_notification_to_user(
+                                        user=client,
+                                        title="Dispute Resolved",
+                                        body=f"Dispute id: {instance.id} dispute regarding {job_type} job has been resolved.",
+                                        type="DISPUTE_RESOLVED_REQUEST",
+                                        data_id=instance.id,
+                                    ),
+                                )
+                            )
+
                         return Response(
                             {
                                 "details": DisputeResponse.DISPUTE_200_STATUS_UPDATION,
@@ -238,7 +333,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
                     err_message = clean_error_message(str(e))
                     return Response(
                         {
-                            "error": f'{DisputeResponse.DISPUTE_400_STATUS_UPDATION_ERROR.value} {err_message}'
+                            "error": f"{DisputeResponse.DISPUTE_400_STATUS_UPDATION_ERROR.value} {err_message}"
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
@@ -247,7 +342,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
             err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f'{DisputeResponse.DISPUTE_400_STATUS_UPDATION_ERROR.value} {err_message}'
+                    "error": f"{DisputeResponse.DISPUTE_400_STATUS_UPDATION_ERROR.value} {err_message}"
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

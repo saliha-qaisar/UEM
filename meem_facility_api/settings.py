@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "notifications",
     "fcm_django",
     "django_countries",
+    "leaflet",
 ]
 
 REST_FRAMEWORK = {
@@ -118,7 +119,7 @@ WSGI_APPLICATION = "meem_facility_api.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql_psycopg2",
+        "ENGINE": "django.contrib.gis.db.backends.postgis",
         "NAME": os.getenv("POSTGRES_DB"),
         "USER": os.getenv("POSTGRES_USERNAME"),
         "PASSWORD": os.getenv("POSTGRES_PASSWORD"),
