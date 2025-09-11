@@ -1,6 +1,6 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.utils.timezone import now
+from django.utils.timezone import now, timedelta
 from django.core.exceptions import ValidationError
 
 from jobs.enums import (
@@ -41,6 +41,11 @@ class JobEmployee(models.Model):
 
     def __str__(self):
         return f"{self.employee} assigned to {self.job} - Status: {self.status}"
+
+    def save(self, *args, **kwargs):
+        if not self.pk:
+            self.expiry_at = now() + timedelta(minutes=40)
+        return super().save(*args, **kwargs)
 
 
 class Job(Timestamp):

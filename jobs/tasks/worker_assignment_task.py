@@ -1,11 +1,14 @@
 import os
+import json
 from collections import defaultdict
 from datetime import datetime, timedelta
 from geopy.distance import geodesic
 from celery import shared_task
 
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Count, Q
 from django.db import transaction
+from django.utils import timezone
+from django.core.serializers.json import DjangoJSONEncoder
 
 from jobs.models import SlotEmployee
 from jobs.models.job import Job, JobEmployee
@@ -14,9 +17,11 @@ from jobs.utils import (
     get_selected_slots_with_employees,
     get_slots_within_range_for_buffer,
     get_segregation_type_or_404,
+    get_job_employees,
 )
-from jobs.enums import JobType, JobStatus
-from django.db.models import Count, Q
+from jobs.enums import JobType, JobStatus, EmployeeJobStatus
+from jobs.serializers import JobEmployeeBasicSerializer
+
 from notifications.models import Notification
 
 from users.models import Employee
@@ -29,17 +34,12 @@ from notifications.utils import (
     push_notification_to_coordinators,
     push_real_time_notification_to_user,
 )
-from jobs.utils import get_job_employees
 
 from dotenv import load_dotenv
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
-from datetime import timedelta
-from django.utils import timezone
-from jobs.enums import EmployeeJobStatus
 
 channel_layer = get_channel_layer()
-
 
 load_dotenv(override=True)
 RADIUS = int(os.getenv("LOCATION_RADIUS_BOUNDARY", 25))
@@ -296,37 +296,30 @@ def worker_assignment_task(self, job, booking):
         job = Job.objects.get(id=job["id"])
 
         employee_ids = assigned_employees.keys()
-
-        expiry_minutes = 40
-        expires_at = timezone.now() + timedelta(minutes=expiry_minutes)
+        expiry_times = []
 
         for emp_id in employee_ids:
             emp = Employee.objects.get(id=emp_id)
             job_emp = JobEmployee.objects.get(job=job, employee=emp)
-
-            from jobs.serializers import JobEmployeeBasicSerializer
+            expiry_times.append(job_emp.expiry_at)
 
             job_emp_data = JobEmployeeBasicSerializer(job_emp).data
+            safe_data = json.loads(json.dumps(job_emp_data, cls=DjangoJSONEncoder))
 
             async_to_sync(channel_layer.group_send)(
                 f"worker_{emp_id}",
                 {
                     "type": "send_job_request",
-                    "job": job_emp_data["job"],
-                    "employee": job_emp_data["employee"],
-                    "expiry_at": job_emp_data["expiry_at"],
-                    "category": job_emp_data["category"],
-                    "sub_category": job_emp_data["sub_category"],
-                    "date": job_emp_data["date"],
-                    "start_time": job_emp_data["start_time"],
-                    "end_time": job_emp_data["end_time"],
-                    "segregation_type_name": job_emp_data["segregation_type_name"],
-                    "price": job_emp_data["price"],
+                    "data": safe_data,
                 },
             )
 
+        latest_expiry = max(expiry_times)
+        now = timezone.now()
+        countdown_seconds = max(40 * 60, int((latest_expiry - now).total_seconds()))
         post_expiry_job_checkup_task.apply_async(
-            (job.id), countdown=expiry_minutes * 60
+            (job.id),
+            countdown=countdown_seconds,
         )
 
         task_status = "Task Finished"

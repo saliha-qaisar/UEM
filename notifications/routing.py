@@ -7,9 +7,3 @@ websocket_urlpatterns = [
         WorkerAssignmentNotificationConsumer.as_asgi(),
     ),
 ]
-
-# websocket_urlpatterns = [
-#     re_path(
-#         r"ws/notifications/(?P<user_id>\d+)/", JobEmployeeNotificationConsumer.as_asgi()
-#     ),
-# ]

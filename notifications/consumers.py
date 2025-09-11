@@ -52,9 +52,9 @@ class WorkerAssignmentNotificationConsumer(AsyncWebsocketConsumer):
 
             await self.send(text_data=json.dumps(payload))
             logger.info(
-                f"Job {payload.get("job_id", None)} request sent to Worker {self.user.id}."
+                f"Job {payload.get("data", None)["job"]} request sent to Worker {self.user.id}."
             )
         except Exception as e:
             logger.exception(
-                f"Failed to send Job {payload.get("job_id", None)} request to Worker {self.user.id}: {str(e)}"
+                f"Failed to send Job {payload.get("data", None)["job"]} request to Worker {self.user.id}: {str(e)}"
             )
