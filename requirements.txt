@@ -21,7 +21,7 @@ django-filter==24.3
 django-celery-beat==2.7.0
 geopy==2.4.1
 uvicorn==0.34.0
-channels==4.2.0
+channels==4.3.1
 whitenoise==6.9.0
 oss2==2.19.1
 fcm-django==2.2.1
@@ -30,3 +30,4 @@ django-countries==7.6.1
 requests==2.32.3
 django-leaflet ==0.32.0
 djangorestframework-gis == 1.2.0
+channels_redis==4.3.0
