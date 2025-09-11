@@ -3566,8 +3566,9 @@
 				{
 					"name": "Reject Job Request",
 					"request": {
-						"method": "GET",
-						"header": []
+						"method": "POST",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/1/reject/"
 					},
 					"response": []
 				},
