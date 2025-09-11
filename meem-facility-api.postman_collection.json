@@ -987,7 +987,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\": \"+923094147420\"\n}",
+									"raw": "{\n    \"phone_number\": \"+923094147428\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -1768,6 +1768,15 @@
 							"request": {
 								"method": "GET",
 								"header": []
+							},
+							"response": []
+						},
+						{
+							"name": "Get Job Requests",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/users/employee/get-job-requests/"
 							},
 							"response": []
 						}
@@ -3551,6 +3560,24 @@
 								}
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reject Job Request",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/1/reject/"
+					},
+					"response": []
+				},
+				{
+					"name": "Accept Job Request",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/1/accept/"
 					},
 					"response": []
 				}
@@ -7433,28 +7460,28 @@
 							"formdata": [
 								{
 									"key": "job",
-									"value": "7",
+									"value": "1",
 									"type": "text"
 								},
 								{
 									"key": "reason",
-									"value": "Add_ons",
+									"value": "Other",
 									"type": "text"
 								},
 								{
 									"key": "job_adds_on_request",
-									"value": "4",
-									"type": "text"
-								},
-								{
-									"key": "description",
-									"value": "some description",
+									"value": "66",
 									"type": "text",
 									"disabled": true
 								},
 								{
+									"key": "description",
+									"value": "The worker stole my phone.",
+									"type": "text"
+								},
+								{
 									"key": "inventory_request",
-									"value": "3",
+									"value": "128",
 									"type": "text",
 									"disabled": true
 								},

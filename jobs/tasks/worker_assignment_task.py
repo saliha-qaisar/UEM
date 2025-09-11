@@ -1,11 +1,14 @@
 import os
+import json
 from collections import defaultdict
 from datetime import datetime, timedelta
 from geopy.distance import geodesic
 from celery import shared_task
 
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Count, Q
 from django.db import transaction
+from django.utils import timezone
+from django.core.serializers.json import DjangoJSONEncoder
 
 from jobs.models import SlotEmployee
 from jobs.models.job import Job, JobEmployee
@@ -14,8 +17,10 @@ from jobs.utils import (
     get_selected_slots_with_employees,
     get_slots_within_range_for_buffer,
     get_segregation_type_or_404,
+    get_job_employees,
 )
-from jobs.enums import JobType, JobStatus
+from jobs.enums import JobType, JobStatus, EmployeeJobStatus
+from jobs.serializers import JobEmployeeBasicSerializer
 
 from notifications.models import Notification
 
@@ -29,7 +34,12 @@ from notifications.utils import (
     push_notification_to_coordinators,
     push_real_time_notification_to_user,
 )
+
 from dotenv import load_dotenv
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
+
+channel_layer = get_channel_layer()
 
 load_dotenv(override=True)
 RADIUS = int(os.getenv("LOCATION_RADIUS_BOUNDARY", 25))
@@ -282,78 +292,37 @@ def worker_assignment_task(self, job, booking):
             )
             i = i + 1
         print("Total Employee Assignment", assigned_employees)
-        task_status = "Task Finished"
-        job = Job.objects.get(id=job["id"])
-        if sum(assigned_employees.values()) < number_of_employees:
-            logger.warning(
-                "Not enough employees assigned, escalating job to coordinator."
-            )
 
-            task_status = (
-                "Not enough employees assigned, Escalated the job to coordinator"
-            )
-            push_notification_to_coordinators(
-                title="Job Escalated",
-                message=f"{number_of_employees - sum(assigned_employees.values())} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
-                type="JOB_ESCALATED",
-                data_id=job.id,
-            )
-            job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
-            job.save()
-        else:
-            logger.info("Job assigned successfully, updating status.")
-            job.status = JobStatus.EMPLOYEE_ACCEPTED.value
-            job.save()
+        job = Job.objects.get(id=job["id"])
 
         employee_ids = assigned_employees.keys()
+        expiry_times = []
 
-        message = f"Job with id {job.id} assign to you"
-        payload = {
-            "data_id": str(job.id),
-            "type": "job_update",
-        }
         for emp_id in employee_ids:
-
-            payload["worker_id"] = str(emp_id)
-
             emp = Employee.objects.get(id=emp_id)
-            push_notification_to_user(
-                user=emp,
-                title="Job Accepted",
-                message=f"You accepted the {job.id} - {job.segregation_type.category.name} job.",
-                type="JOB_ACCEPTED",
-                data_id=job.id,
+            job_emp = JobEmployee.objects.get(job=job, employee=emp)
+            expiry_times.append(job_emp.expiry_at)
+
+            job_emp_data = JobEmployeeBasicSerializer(job_emp).data
+            safe_data = json.loads(json.dumps(job_emp_data, cls=DjangoJSONEncoder))
+
+            async_to_sync(channel_layer.group_send)(
+                f"worker_{emp_id}",
+                {
+                    "type": "send_job_request",
+                    "data": safe_data,
+                },
             )
 
-            push_notification_to_user(
-                user=job.client,
-                title="Worker Accepted Your Job",
-                message=f"{job.id} - {job.segregation_type.category.name} job created.  Job accepted by {emp.first_name}",
-                type="JOB_ACCEPTED",
-                data_id=job.id,
-            )
-            push_real_time_notification_to_user(
-                user=job.client,
-                title="Worker Assigned",
-                body=f"{emp.first_name} accepted {job.segregation_type.category.name} job",
-                type="JOB_ACCEPTED",
-                data_id=job.id,
-            )
-            push_real_time_notification_to_user(
-                user=emp,
-                title="Job Assigned",
-                body=f"{job.id} , {job.segregation_type.category.name} Job assigned.",
-                type="JOB_ACCEPTED",
-                data_id=job.id,
-            )
-            send_silent_notification_to_user(user=emp, data_payload=payload)
-        client_payload = {
-            "data_id": str(job.id),
-            "type": "job_update",
-            "client_id": str(job.client.id),
-        }
+        latest_expiry = max(expiry_times)
+        now = timezone.now()
+        countdown_seconds = max(40 * 60, int((latest_expiry - now).total_seconds()))
+        post_expiry_job_checkup_task.apply_async(
+            (job.id),
+            countdown=countdown_seconds,
+        )
 
-        send_silent_notification_to_user(user=job.client, data_payload=client_payload)
+        task_status = "Task Finished"
 
         return task_status
 
@@ -363,4 +332,162 @@ def worker_assignment_task(self, job, booking):
         )
         self.retry(exc=e, countdown=60)
 
+        return "Error"
+
+
+@shared_task(
+    bind=True,
+    queue="post_expiry_job_checkup",
+    routing_key="post.expiry.job.checkup.task",
+    name="post_expiry_job_checkup_task",
+)
+def post_expiry_job_checkup_task(self, job_id):
+    try:
+        logger.info(f"Performing post-expiry checkup for Job {job_id}.")
+        with transaction.atomic():
+            job = Job.objects.get(id=job_id)
+            number_of_employees = int(get_job_employees(job))
+            accepted_count = JobEmployee.objects.filter(
+                job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+            ).count()
+
+            pending_job_employees = JobEmployee.objects.filter(
+                job=job, status=EmployeeJobStatus.PENDING_REQUEST.value
+            )
+            for job_emp in pending_job_employees:
+                job_emp.status = EmployeeJobStatus.EXPIRED.value
+                job_emp.save(update_fields=["status"])
+
+            logger.info(
+                f"Job {job.id}: {accepted_count}/{number_of_employees} employees accepted."
+            )
+
+            if accepted_count == number_of_employees:
+                logger.info(
+                    f"Job {job.id}: Required workers accepted the job request. Checking job status."
+                )
+                if job.status != JobStatus.EMPLOYEE_ACCEPTED.value:
+                    job.status = JobStatus.EMPLOYEE_ACCEPTED.value
+                    job.save(update_fields=["status"])
+                    logger.info(f"Job {job.id}: Status updated to Employee Accepted.")
+                    client_payload = {
+                        "data_id": str(job.id),
+                        "type": "job_update",
+                        "client_id": str(job.client.id),
+                    }
+                    transaction.on_commit(
+                        lambda: send_silent_notification_to_user(
+                            user=job.client, data_payload=client_payload
+                        )
+                    )
+                else:
+                    logger.info(
+                        f"Job {job.id}: Status already set to Employee Accepted."
+                    )
+
+            else:
+                logger.info(
+                    f"Job {job.id}: Required workers did not accept the job request. Checking job status."
+                )
+                if job.status != JobStatus.ESCALATED_TO_COORDINATOR.value:
+                    job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+                    job.save(update_fields=["status"])
+                    logger.info(f"Job {job.id}: Job escalated to coordinator.")
+                    transaction.on_commit(
+                        lambda: push_notification_to_coordinators(
+                            title="Job Escalated",
+                            message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                            type="JOB_ESCALATED",
+                            data_id=job.id,
+                        )
+                    )
+                else:
+                    logger.info(f"Job {job.id}: Job already escalated to coordinator.")
+
+            task_status = "Task Finished"
+            return task_status
+
+    except Exception as e:
+        logger.exception(
+            f"post_expiry_job_checkup_task: Error while performing post-expiry checkup for Job {job_id}: {e}"
+        )
+        self.retry(exc=e, countdown=60)
+
+        return "Error"
+
+
+@shared_task(
+    bind=True,
+    queue="pre_expiry_job_checkup",
+    routing_key="pre.expiry.job.checkup.task",
+    name="pre_expiry_job_checkup_task",
+)
+def pre_expiry_job_checkup_task(self, job_id):
+    try:
+        logger.info(f"Performing pre-expiry checkup for Job {job_id}.")
+
+        with transaction.atomic():
+            job = Job.objects.get(id=job_id)
+            number_of_employees = int(get_job_employees(job))
+            counts = JobEmployee.objects.filter(job=job).aggregate(
+                accepted=Count(
+                    'id', filter=Q(status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value)
+                ),
+                pending=Count(
+                    'id', filter=Q(status=EmployeeJobStatus.PENDING_REQUEST.value)
+                ),
+            )
+
+            accepted_count = counts['accepted']
+            pending_count = counts['pending']
+
+            logger.info(
+                f"Job {job.id}: {accepted_count}/{number_of_employees} employees accepted."
+            )
+
+            if accepted_count == number_of_employees:
+                logger.info(
+                    f"Job {job.id}: Required workers accepted the job request. Checking job status."
+                )
+                if job.status != JobStatus.EMPLOYEE_ACCEPTED.value:
+                    job.status = JobStatus.EMPLOYEE_ACCEPTED.value
+                    job.save(update_fields=["status"])
+                    logger.info(f"Job {job.id}: Status updated to Employee Accepted.")
+                    client_payload = {
+                        "data_id": str(job.id),
+                        "type": "job_update",
+                        "client_id": str(job.client.id),
+                    }
+                    transaction.on_commit(
+                        lambda: send_silent_notification_to_user(
+                            user=job.client, data_payload=client_payload
+                        )
+                    )
+                else:
+                    logger.info(
+                        f"Job {job.id}: Status already set to Employee Accepted."
+                    )
+            elif pending_count == 0:
+                logger.info(f"Job {job.id}: No pending requests. Checking job status.")
+                if job.status != JobStatus.ESCALATED_TO_COORDINATOR.value:
+                    job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+                    job.save(update_fields=["status"])
+                    logger.info(f"Job {job.id}: Job escalated to coordinator.")
+                    transaction.on_commit(
+                        lambda: push_notification_to_coordinators(
+                            title="Job Escalated",
+                            message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                            type="JOB_ESCALATED",
+                            data_id=job.id,
+                        )
+                    )
+                else:
+                    logger.info(f"Job {job.id}: Job already escalated to coordinator.")
+
+        return "Task Finished"
+    except Exception as e:
+        logger.exception(
+            f"pre_expiry_job_checkup_task: Error while performing pre-expiry checkup for Job {job_id}: {e}"
+        )
+        self.retry(exc=e, countdown=60)
         return "Error"

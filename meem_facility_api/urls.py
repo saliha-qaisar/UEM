@@ -9,7 +9,6 @@ from django.views.static import serve
 
 from users.views.healthcheck_api_view import HealthCheckAPIView
 
-
 router = DefaultRouter()
 
 router.register(r"task-status", TaskStatusViewSet, basename="task-status")

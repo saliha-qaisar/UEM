@@ -28,6 +28,7 @@ from jobs.utils import (
     update_slots_of_employee_according_to_shifts,
     validate_request_keys,
 )
+from jobs.serializers import JobEmployeeBasicSerializer
 from jobs.utils.category_utility import parse_nested_querydict
 from jobs.utils.job_utility import get_job_employees, get_job_hours
 from jobs.utils.slot_utility import get_all_available_slots_with_spillage_against_date
@@ -856,3 +857,27 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             err_mess = clean_error_message(str(e))
 
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="get-job-requests",
+        permission_classes=[IsAuthenticated, IsEmployee],
+    )
+    def get_job_requests(self, request, *args, **kwargs):
+        try:
+            worker = get_user_from_token(request)
+            worker_jobs = JobEmployee.objects.filter(
+                employee=worker, status=EmployeeJobStatus.PENDING_REQUEST.value
+            )
+            serializer = JobEmployeeBasicSerializer(worker_jobs, many=True)
+            return Response(
+                {"data": serializer.data},
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
