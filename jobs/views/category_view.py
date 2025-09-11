@@ -32,7 +32,7 @@ from jobs.utils import (
 from jobs.enums import JobType, CategoryTypes, CategoryResponse
 from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
 from jobs.serializers import CategorySerializer, SegregationTypeSerializer
-
+from jobs.serializers import ReorderSerializer
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums import DeliveryWorkerSkill, UserTypes
@@ -806,15 +806,17 @@ class CategoryViewSet(ModelViewSet):
                 active_segregations = subcategory.SegregationType.filter(is_active=True)
                 subcategory_data = self.get_serializer(subcategory).data
 
-                # Replace segregation_types with only active ones
                 subcategory_data["segregation_types"] = SegregationTypeSerializer(
                     active_segregations, many=True
                 ).data
 
                 result.append(subcategory_data)
 
-            result.sort(key=lambda x: x["name"].lower())
-            return Response(result, status=status.HTTP_200_OK)
+            result.sort(key=lambda x: x.name.lower())
+            serializer = CategorySerializer(
+                result, many=True, context={"request": request}
+            )
+            return Response(serializer.data, status=status.HTTP_200_OK)
 
         except Exception as e:
             err_message = clean_error_message(str(e))
@@ -836,24 +838,19 @@ class CategoryViewSet(ModelViewSet):
 
             if not recommendations:
                 return Response(
-                    {
-                        "message": "You have no previous orders yet.",
-                        "data": [],
-                        "total_unique_subcategories": 0,
-                        "client_total_bookings": 0,
-                    },
+                    {"message": "You have no previous orders yet."},
                     status=status.HTTP_200_OK,
                 )
 
-            return Response(
-                {
+            else:
+                response_data = {
                     "message": "Top subcategories based on your booking history",
                     "data": recommendations["data"],
                     "total_unique_subcategories": recommendations["total_unique"],
                     "client_total_bookings": recommendations["total_bookings"],
-                },
-                status=status.HTTP_200_OK,
-            )
+                }
+                serializer = ReorderSerializer(response_data)
+                return Response(serializer.data, status=status.HTTP_200_OK)
 
         except Exception as e:
             err_message = clean_error_message(str(e))

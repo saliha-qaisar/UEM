@@ -1,11 +1,9 @@
 from collections import defaultdict
 import json
 from datetime import datetime, timezone, timedelta
-
-from django.utils.timezone import now
+from django.utils.timezone import now, get_current_timezone
 from django.db.models import Prefetch, Count, Q
 from django.contrib.contenttypes.models import ContentType
-
 from rest_framework.exceptions import ValidationError
 
 from jobs.enums import (
@@ -1212,15 +1210,15 @@ def get_adds_on_services(obj):
 
 
 def get_recommended_subcategories(client_id, limit=10):
+    from jobs.serializers import ReorderItemSerializer
 
     client_jobs = get_client_jobs(client_id)
-
-    days_ago = datetime.now(timezone.utc) - timedelta(days=180)
+    days_ago = now() - timedelta(days=180)
     completed_jobs = client_jobs.filter(
-        status=JobStatus.COMPLETED.value,
+        status=JobStatus.PAID.value,
         created_at__gte=days_ago,
         segregation_type__isnull=False,
-        segregation_type__category__is_active=True,  # Filter active categories
+        segregation_type__category__is_active=True,
     ).select_related('segregation_type', 'segregation_type__category')
     if not completed_jobs.exists():
         return None
@@ -1259,29 +1257,23 @@ def get_recommended_subcategories(client_id, limit=10):
         subcategory_stats.items(),
         key=lambda x: (
             -x[1]['count'],
-            x[1]['last_booked'] or datetime.min.replace(tzinfo=timezone.utc),
+            x[1]['last_booked'] or datetime.min.replace(tzinfo=get_current_timezone()),
         ),
     )[:limit]
 
     data = []
     for subcategory_id, stats in sorted_subcategories:
-        # price_min = stats['price_range']['min'] if stats['price_range']['min'] != float('inf') else 0
-        # price_max = stats['price_range']['max']
 
-        data.append(
-            {
-                "subcategory_id": stats['subcategory_id'],
-                "subcategory_name": stats['subcategory_name'],
-                "booking_count": stats['count'],
-                "last_booked_at": (
-                    stats['last_booked'].isoformat() if stats['last_booked'] else None
-                ),
-                # "price_range": {
-                #     "min": price_min,
-                #     "max": price_max
-                # }
-            }
-        )
+        item_data = {
+            "subcategory_id": stats['subcategory_id'],
+            "subcategory_name": stats['subcategory_name'],
+            "booking_count": stats['count'],
+            "last_booked_at": stats['last_booked'],
+        }
+
+        serializer = ReorderItemSerializer(data=item_data)
+        if serializer.is_valid():
+            data.append(serializer.validated_data)
 
     return {
         "data": data,

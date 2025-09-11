@@ -4530,6 +4530,15 @@
 					"response": []
 				},
 				{
+					"name": "Disable  Or Enable Popular on Subcategory",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/category/1/disable-or-enable-popular/"
+					},
+					"response": []
+				},
+				{
 					"name": "Disable Or Enable Type",
 					"request": {
 						"method": "PATCH",
