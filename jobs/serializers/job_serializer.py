@@ -64,6 +64,9 @@ class JobEmployeeBasicSerializer(ModelSerializer):
             "end_time",
             "segregation_type_name",
             "price",
+            "latitude",
+            "longitude",
+            "detailed_address",
         ]
 
     def get_category(self, obj):

@@ -43,28 +43,31 @@ class LeaveTypeViewSet(ModelViewSet):
     def create(self, request, *args, **kwargs):
         try:
             with transaction.atomic():
+                try:
+                    serializer = self.get_serializer(data=request.data)
+                    if serializer.is_valid():
+                        serializer.save()
+                        from users.models.employee import Employee
 
-                serializer = self.get_serializer(data=request.data)
-                if serializer.is_valid(raise_exception=True):
-                    serializer.save()
-                    from users.models.employee import Employee
-
-                    employees = Employee.objects.filter(is_active=True)
-                    create_assigned_leaves(employees, [serializer.instance])
+                        employees = Employee.objects.filter(is_active=True)
+                        create_assigned_leaves(employees, [serializer.instance])
+                        return Response(
+                            {
+                                "details": LeavesTypesResponse.LEAVES_TYPES_201_CREATION,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                    else:
+                        raise Exception(format_serializer_errors(serializer=serializer))
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
                     return Response(
-                        {
-                            "details": LeavesTypesResponse.LEAVES_TYPES_201_CREATION,
-                            "data": serializer.data,
-                        },
-                        status=status.HTTP_201_CREATED,
+                        {"error": f"{err_message}"},
+                        status=status.HTTP_400_BAD_REQUEST,
                     )
-                raise Exception(
-                    {"error": format_serializer_errors(serializer=serializer)},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
         except Exception as e:
-            transaction.set_rollback(True)
-
             err_message = clean_error_message(str(e))
             return Response(
                 {"error": f"{err_message}"},
@@ -73,21 +76,28 @@ class LeaveTypeViewSet(ModelViewSet):
 
     def update(self, request, *args, **kwargs):
         try:
-            instance = self.get_object()
-            serializer = self.get_serializer(instance, data=request.data)
-            if serializer.is_valid(raise_exception=True):
-                serializer.save()
-                return Response(
-                    {
-                        "details": LeavesTypesResponse.LEAVES_TYPES_200_UPDATION,
-                        "data": serializer.data,
-                    },
-                    status=status.HTTP_200_OK,
-                )
-            raise Exception(
-                {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            with transaction.atomic():
+                try:
+                    instance = self.get_object()
+                    serializer = self.get_serializer(instance, data=request.data)
+                    if serializer.is_valid():
+                        serializer.save()
+                        return Response(
+                            {
+                                "details": LeavesTypesResponse.LEAVES_TYPES_200_UPDATION,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
+                    else:
+                        raise Exception(format_serializer_errors(serializer=serializer))
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {"error": f"{err_message}"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response(
@@ -102,32 +112,40 @@ class LeaveTypeViewSet(ModelViewSet):
                 updated_data = {"status": leave_status}
             else:
                 raise Exception(LeavesTypesResponse.LEAVES_TYPES_400_DISABLED_ERROR)
-            serializer = LeaveTypeSerializer(
-                data=updated_data, partial=True, instance=self.get_object()
-            )
-            if serializer.is_valid():
-                serializer.save()
-                from users.models.employee import Employee
 
-                if leave_status == LeavesTypesStatus.ACTIVE.value:
+            with transaction.atomic():
+                try:
+                    serializer = LeaveTypeSerializer(
+                        data=updated_data, partial=True, instance=self.get_object()
+                    )
+                    if serializer.is_valid():
+                        serializer.save()
+                        from users.models.employee import Employee
 
-                    employees = Employee.objects.filter(is_active=True)
-                    create_assigned_leaves(employees, [serializer.instance])
-                elif leave_status == LeavesTypesStatus.INACTIVE.value:
-                    employees = Employee.objects.filter(is_active=True)
-                    remove_assigned_leaves(employees, [serializer.instance])
+                        if leave_status == LeavesTypesStatus.ACTIVE.value:
 
-                return Response(
-                    {
-                        "details": LeavesTypesResponse.LEAVES_TYPES_200_UPDATION,
-                        "data": serializer.data,
-                    },
-                    status=status.HTTP_201_CREATED,
-                )
-            raise Exception(
-                {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+                            employees = Employee.objects.filter(is_active=True)
+                            create_assigned_leaves(employees, [serializer.instance])
+                        elif leave_status == LeavesTypesStatus.INACTIVE.value:
+                            employees = Employee.objects.filter(is_active=True)
+                            remove_assigned_leaves(employees, [serializer.instance])
+
+                        return Response(
+                            {
+                                "details": LeavesTypesResponse.LEAVES_TYPES_200_UPDATION,
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_201_CREATED,
+                        )
+                    else:
+                        raise Exception(format_serializer_errors(serializer=serializer))
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {"error": f"{err_message}"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response(
