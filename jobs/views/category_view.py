@@ -32,7 +32,6 @@ from jobs.utils import (
 from jobs.enums import JobType, CategoryTypes, CategoryResponse
 from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
 from jobs.serializers import CategorySerializer, SegregationTypeSerializer
-from jobs.serializers import ReorderSerializer
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums import DeliveryWorkerSkill, UserTypes
@@ -786,7 +785,7 @@ class CategoryViewSet(ModelViewSet):
         detail=False,
         methods=["get"],
         url_path="popular-services",
-        permission_classes=[IsClient],
+        permission_classes=[IsClient,IsAdminOrSuperAdmin],
     )
     def popular_services(self, request):
         try:
@@ -826,12 +825,11 @@ class CategoryViewSet(ModelViewSet):
         detail=False,
         methods=["get"],
         url_path="reordered-services",
-        permission_classes=[IsClient],
+        permission_classes=[IsAuthenticated,IsClient],
     )
     def recommended_subcategories(self, request):
         try:
             client_id = request.user.id
-
             limit = int(request.query_params.get("limit", 10))
 
             recommendations = get_recommended_subcategories(client_id, limit)
@@ -842,15 +840,15 @@ class CategoryViewSet(ModelViewSet):
                     status=status.HTTP_200_OK,
                 )
 
-            else:
-                response_data = {
-                    "message": "Top subcategories based on your booking history",
-                    "data": recommendations["data"],
-                    "total_unique_subcategories": recommendations["total_unique"],
-                    "client_total_bookings": recommendations["total_bookings"],
-                }
-                serializer = ReorderSerializer(response_data)
-                return Response(serializer.data, status=status.HTTP_200_OK)
+            serialized_data = CategorySerializer(
+                recommendations["data"],
+                many=True,
+                context={'request': request}
+            ).data
+
+            return Response({
+                "data": serialized_data
+            }, status=status.HTTP_200_OK)
 
         except Exception as e:
             err_message = clean_error_message(str(e))

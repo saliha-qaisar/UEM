@@ -1210,8 +1210,8 @@ def get_adds_on_services(obj):
 
 
 def get_recommended_subcategories(client_id, limit=10):
-    from jobs.serializers import ReorderItemSerializer
-
+    from jobs.models import Category
+    
     client_jobs = get_client_jobs(client_id)
     days_ago = now() - timedelta(days=180)
     completed_jobs = client_jobs.filter(
@@ -1219,7 +1219,9 @@ def get_recommended_subcategories(client_id, limit=10):
         created_at__gte=days_ago,
         segregation_type__isnull=False,
         segregation_type__category__is_active=True,
+        segregation_type__is_active=True,
     ).select_related('segregation_type', 'segregation_type__category')
+    
     if not completed_jobs.exists():
         return None
 
@@ -1227,27 +1229,17 @@ def get_recommended_subcategories(client_id, limit=10):
         lambda: {
             'count': 0,
             'last_booked': None,
-            'subcategory_id': None,
-            'subcategory_name': '',
-            'price_range': {'min': float('inf'), 'max': 0},
+            'subcategory': None,
         }
     )
+    print(subcategory_stats)
 
     for job in completed_jobs:
         subcategory = job.segregation_type.category
-
         key = subcategory.id
-
         stats = subcategory_stats[key]
         stats['count'] += 1
-        stats['subcategory_id'] = subcategory.id
-        stats['subcategory_name'] = subcategory.name
-
-        job_price = job.price or 0
-        if job_price < stats['price_range']['min']:
-            stats['price_range']['min'] = job_price
-        if job_price > stats['price_range']['max']:
-            stats['price_range']['max'] = job_price
+        stats['subcategory'] = subcategory
 
         job_date = job.updated_at or job.created_at
         if not stats['last_booked'] or job_date > stats['last_booked']:
@@ -1261,22 +1253,6 @@ def get_recommended_subcategories(client_id, limit=10):
         ),
     )[:limit]
 
-    data = []
-    for subcategory_id, stats in sorted_subcategories:
-
-        item_data = {
-            "subcategory_id": stats['subcategory_id'],
-            "subcategory_name": stats['subcategory_name'],
-            "booking_count": stats['count'],
-            "last_booked_at": stats['last_booked'],
-        }
-
-        serializer = ReorderItemSerializer(data=item_data)
-        if serializer.is_valid():
-            data.append(serializer.validated_data)
-
-    return {
-        "data": data,
-        "total_unique": len(subcategory_stats),
-        "total_bookings": completed_jobs.count(),
-    }
+    category_instances = [stats['subcategory'] for _, stats in sorted_subcategories]
+    
+    return {"data": category_instances}
