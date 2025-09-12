@@ -120,32 +120,58 @@ class AddressViewSet(ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         try:
-            allowed_fields = {"active"}
-            incoming_fields = set(request.data.keys())
-            disallowed = incoming_fields - allowed_fields
-            if disallowed:
-                return Response(
-                    {
-                        "error": f"Fields not allowed for activation of address : {', '.join(disallowed)}"
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
             instance = self.get_object()
 
-            serializer = AddressSerializer(instance, data=request.data, partial=True)
+            if not request.data:
+                raise Exception(
+                    "No data provided. Please include at least one field to update."
+                )
+
+            validate_request_keys(
+                request.data,
+                optional_keys=[
+                    "address",
+                    "latitude",
+                    "longitude",
+                    "active",
+                    "title",
+                ],
+            )
+
+            latitude = request.data.get("latitude", None)
+            longitude = request.data.get("longitude", None)
+
+            if (latitude is not None and longitude is None) or (
+                latitude is None and longitude is not None
+            ):
+                raise Exception(
+                    "Both latitude and longitude must be provided together."
+                )
+
+            serializer = self.get_serializer(
+                data=request.data, instance=instance, partial=True
+            )
+
+            if latitude is not None and longitude is not None:
+                validate_address_boundry(
+                    request.user, request.data["latitude"], request.data["longitude"]
+                )
+
             if serializer.is_valid():
                 serializer.save()
+
                 return Response(
                     {
-                        "details": "Address updated successfully",
+                        "details": "Address Updated successfully",
                         "data": serializer.data,
                     },
-                    status=status.HTTP_200_OK,
+                    status=status.HTTP_201_CREATED,
                 )
-            return Response(
-                {"error": format_serializer_errors(serializer=serializer)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            else:
+                return Response(
+                    {"error": format_serializer_errors(serializer=serializer)},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response(
