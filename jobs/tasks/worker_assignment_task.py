@@ -318,7 +318,7 @@ def worker_assignment_task(self, job, booking):
         now = timezone.now()
         countdown_seconds = max(40 * 60, int((latest_expiry - now).total_seconds()))
         post_expiry_job_checkup_task.apply_async(
-            (job.id),
+            args=(job.id,),
             countdown=countdown_seconds,
         )
 
