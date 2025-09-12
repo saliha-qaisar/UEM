@@ -47,6 +47,9 @@ class JobEmployeeBasicSerializer(ModelSerializer):
     end_time = SerializerMethodField()
     price = SerializerMethodField()
     segregation_type_name = SerializerMethodField()
+    latitude = SerializerMethodField()
+    longitude = SerializerMethodField()
+    detailed_address = SerializerMethodField()
 
     class Meta:
         model = JobEmployee
@@ -104,6 +107,18 @@ class JobEmployeeBasicSerializer(ModelSerializer):
 
     def get_price(self, obj):
         return obj.job.price if obj.job else None
+
+    def get_latitude(self, obj):
+        return obj.job.latitude if obj.job else None
+
+    def get_longitude(self, obj):
+        return obj.job.longitude if obj.job else None
+
+    def get_detailed_address(self, obj):
+        if obj.job:
+            return obj.job.detailed_address if obj.job.detailed_address else None
+        else:
+            return None
 
 
 class JobBasicSerializer(ModelSerializer):
