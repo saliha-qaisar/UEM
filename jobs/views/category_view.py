@@ -853,3 +853,4 @@ class CategoryViewSet(ModelViewSet):
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+        

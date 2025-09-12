@@ -1210,16 +1210,18 @@ def get_adds_on_services(obj):
 
 
 def get_recommended_subcategories(client_id, limit=10):
-    from jobs.models import Category
-    
+
     client_jobs = get_client_jobs(client_id)
     days_ago = now() - timedelta(days=180)
     completed_jobs = client_jobs.filter(
-        status=JobStatus.PAID.value,
         created_at__gte=days_ago,
         segregation_type__isnull=False,
         segregation_type__category__is_active=True,
         segregation_type__is_active=True,
+    ).exclude(
+        Q(status=JobStatus.FAILED.value) | 
+        Q(status=JobStatus.CANCELLED.value) | 
+        Q(status=JobStatus.PENDING_PAYMENT.value)
     ).select_related('segregation_type', 'segregation_type__category')
     
     if not completed_jobs.exists():
