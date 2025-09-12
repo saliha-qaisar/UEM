@@ -1258,3 +1258,4 @@ def get_recommended_subcategories(client_id, limit=10):
     category_instances = [stats['subcategory'] for _, stats in sorted_subcategories]
     
     return {"data": category_instances}
+
