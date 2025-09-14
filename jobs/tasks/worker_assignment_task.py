@@ -296,33 +296,59 @@ def worker_assignment_task(self, job, booking):
         job = Job.objects.get(id=job["id"])
 
         employee_ids = assigned_employees.keys()
-        expiry_times = []
+        task_status = "Task Finished"
 
-        for emp_id in employee_ids:
-            emp = Employee.objects.get(id=emp_id)
-            job_emp = JobEmployee.objects.get(job=job, employee=emp)
-            expiry_times.append(job_emp.expiry_at)
-
-            job_emp_data = JobEmployeeBasicSerializer(job_emp).data
-            safe_data = json.loads(json.dumps(job_emp_data, cls=DjangoJSONEncoder))
-
-            async_to_sync(channel_layer.group_send)(
-                f"worker_{emp_id}",
-                {
-                    "type": "send_job_request",
-                    "data": safe_data,
-                },
+        if sum(assigned_employees.values()) < number_of_employees:
+            logger.warning(
+                "Not enough employees assigned, escalating job to coordinator."
+            )
+            job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+            job.save(update_fields=["status"])
+            push_notification_to_coordinators(
+                title="Job Escalated",
+                message=f"{number_of_employees - sum(assigned_employees.values())} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                type="JOB_ESCALATED",
+                data_id=job.id,
+            )
+            task_status = (
+                "Not enough employees assigned, Escalated the job to coordinator"
             )
 
-        latest_expiry = max(expiry_times)
-        now = timezone.now()
-        countdown_seconds = max(40 * 60, int((latest_expiry - now).total_seconds()))
-        post_expiry_job_checkup_task.apply_async(
-            args=(job.id,),
-            countdown=countdown_seconds,
-        )
+        if employee_ids:
+            expiry_times = []
 
-        task_status = "Task Finished"
+            for emp_id in employee_ids:
+                emp = Employee.objects.get(id=emp_id)
+                job_emp = JobEmployee.objects.get(job=job, employee=emp)
+                expiry_times.append(job_emp.expiry_at)
+
+                job_emp_data = JobEmployeeBasicSerializer(job_emp).data
+                safe_data = json.loads(json.dumps(job_emp_data, cls=DjangoJSONEncoder))
+                logger.info(
+                    f"Job {job.id}: Sending job request to worker {emp.id} through websockets."
+                )
+                async_to_sync(channel_layer.group_send)(
+                    f"worker_{emp_id}",
+                    {
+                        "type": "send_job_request",
+                        "data": safe_data,
+                    },
+                )
+
+            now = timezone.now()
+
+            if expiry_times:
+                latest_expiry = max(expiry_times)
+                countdown_seconds = max(
+                    40 * 60, int((latest_expiry - now).total_seconds())
+                )
+            else:
+                countdown_seconds = 40 * 60
+
+            post_expiry_job_checkup_task.apply_async(
+                args=(job.id,),
+                countdown=countdown_seconds,
+            )
 
         return task_status
 
@@ -387,22 +413,21 @@ def post_expiry_job_checkup_task(self, job_id):
 
             else:
                 logger.info(
-                    f"Job {job.id}: Required workers did not accept the job request. Checking job status."
+                    f"Job {job.id}: Required workers did not accept the job request."
                 )
                 if job.status != JobStatus.ESCALATED_TO_COORDINATOR.value:
                     job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
                     job.save(update_fields=["status"])
-                    logger.info(f"Job {job.id}: Job escalated to coordinator.")
-                    transaction.on_commit(
-                        lambda: push_notification_to_coordinators(
-                            title="Job Escalated",
-                            message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
-                            type="JOB_ESCALATED",
-                            data_id=job.id,
-                        )
+
+                logger.info(f"Job {job.id}: Job escalated to coordinator.")
+                transaction.on_commit(
+                    lambda: push_notification_to_coordinators(
+                        title="Job Escalated",
+                        message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                        type="JOB_ESCALATED",
+                        data_id=job.id,
                     )
-                else:
-                    logger.info(f"Job {job.id}: Job already escalated to coordinator.")
+                )
 
             task_status = "Task Finished"
             return task_status
@@ -468,21 +493,20 @@ def pre_expiry_job_checkup_task(self, job_id):
                         f"Job {job.id}: Status already set to Employee Accepted."
                     )
             elif pending_count == 0:
-                logger.info(f"Job {job.id}: No pending requests. Checking job status.")
+                logger.info(f"Job {job.id}: No pending requests.")
                 if job.status != JobStatus.ESCALATED_TO_COORDINATOR.value:
                     job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
                     job.save(update_fields=["status"])
-                    logger.info(f"Job {job.id}: Job escalated to coordinator.")
-                    transaction.on_commit(
-                        lambda: push_notification_to_coordinators(
-                            title="Job Escalated",
-                            message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
-                            type="JOB_ESCALATED",
-                            data_id=job.id,
-                        )
+
+                logger.info(f"Job {job.id}: Job escalated to coordinator.")
+                transaction.on_commit(
+                    lambda: push_notification_to_coordinators(
+                        title="Job Escalated",
+                        message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                        type="JOB_ESCALATED",
+                        data_id=job.id,
                     )
-                else:
-                    logger.info(f"Job {job.id}: Job already escalated to coordinator.")
+                )
 
         return "Task Finished"
     except Exception as e:
