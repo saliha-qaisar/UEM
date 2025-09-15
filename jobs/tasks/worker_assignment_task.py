@@ -5,7 +5,8 @@ from datetime import datetime, timedelta
 from geopy.distance import geodesic
 from celery import shared_task
 
-from django.db.models import Prefetch, Count, Q
+from django.db.models import Prefetch, Count, Q, Sum
+from django.db.models.functions import Coalesce
 from django.db import transaction
 from django.utils import timezone
 from django.core.serializers.json import DjangoJSONEncoder
@@ -123,6 +124,75 @@ def append_or_add_employee(job, employee, assign_count=1):
         return Exception(
             "append_or_add_employee: An error occured while adding the employees", e
         )
+
+
+def is_worker_available_across_slots(job, worker):
+    try:
+        segregation_type_id = job.segregation_type.id
+        start_time = job.booking.start_time
+        date = job.booking.date
+
+        start_datetime = datetime.combine(date, start_time)
+
+        from jobs.utils import get_job_hours
+
+        number_of_hours = int(get_job_hours(job))
+
+        slots = get_selected_slots_with_employees(
+            segregation_type_id=segregation_type_id,
+            start_time=start_datetime,
+            no_of_hours=number_of_hours,
+        )
+        # print(f"slots: {slots}")
+        if not slots:
+            return False
+
+        from users.enums import UserTypes
+
+        if worker._get_user_type() == UserTypes.EMPLOYEE.value:
+            available = slots["employees"].get(worker.id)
+        elif worker._get_user_type() == UserTypes.SERVICE_PROVIDER.value:
+            available = slots["serviceproviders"].get(worker.id)
+        else:
+            return False
+
+        if not available:
+            return False
+        else:
+            return True
+
+    except Exception as e:
+        return False
+
+
+def remove_worker_across_slots(job, worker):
+    try:
+        segregation_type_id = job.segregation_type.id
+        start_time = job.booking.start_time
+        date = job.booking.date
+
+        from jobs.utils import get_job_hours
+
+        number_of_hours = int(get_job_hours(job))
+
+        combined_slots = get_combined_slots_with_buffer(
+            segregation_type_id, start_time, date, number_of_hours
+        )
+
+        if isinstance(combined_slots, Exception) or not combined_slots:
+            return False
+
+        job_emp = JobEmployee.objects.get(
+            job=job, employee=worker, status=EmployeeJobStatus.PENDING_REQUEST.value
+        )
+        assign_count = job_emp.count
+
+        for slot_chunk in combined_slots:
+            update_or_remove_employee(slot_chunk, worker, assign_count)
+
+        return True
+    except Exception as e:
+        return False
 
 
 @shared_task(
@@ -261,8 +331,6 @@ def worker_assignment_task(self, job, booking):
                             assigned_employees.get(emp[1].id, 0) + 1
                         )
                         total_assigned_count += 1
-                    update_or_remove_employee(slot_chunk, emp[1])
-
             else:
                 remaining_count = number_of_employees
 
@@ -279,19 +347,15 @@ def worker_assignment_task(self, job, booking):
                             )
                             total_assigned_count += assign_count
 
-                        update_or_remove_employee(
-                            slot_chunk, emp[1], decrement=assign_count
-                        )
-
                         remaining_count -= assign_count
 
                     if remaining_count == 0:
                         break
             logger.info(
-                f"Total employees assigned: {total_assigned_count} => {assigned_employees}"
+                f"Total employees Request: {total_assigned_count} => {assigned_employees}"
             )
             i = i + 1
-        print("Total Employee Assignment", assigned_employees)
+        print("Total Employee Request", assigned_employees)
 
         job = Job.objects.get(id=job["id"])
 
@@ -319,7 +383,11 @@ def worker_assignment_task(self, job, booking):
 
             for emp_id in employee_ids:
                 emp = Employee.objects.get(id=emp_id)
-                job_emp = JobEmployee.objects.get(job=job, employee=emp)
+                job_emp = JobEmployee.objects.get(
+                    job=job,
+                    employee=emp,
+                    status=EmployeeJobStatus.PENDING_REQUEST.value,
+                )
                 expiry_times.append(job_emp.expiry_at)
 
                 job_emp_data = JobEmployeeBasicSerializer(job_emp).data
@@ -373,9 +441,13 @@ def post_expiry_job_checkup_task(self, job_id):
         with transaction.atomic():
             job = Job.objects.get(id=job_id)
             number_of_employees = int(get_job_employees(job))
-            accepted_count = JobEmployee.objects.filter(
-                job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
-            ).count()
+            accepted_count = (
+                JobEmployee.objects.filter(
+                    job=job,
+                    status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                ).aggregate(total=Sum("count"))["total"]
+                or 0
+            )
 
             pending_job_employees = JobEmployee.objects.filter(
                 job=job, status=EmployeeJobStatus.PENDING_REQUEST.value
@@ -455,11 +527,15 @@ def pre_expiry_job_checkup_task(self, job_id):
             job = Job.objects.get(id=job_id)
             number_of_employees = int(get_job_employees(job))
             counts = JobEmployee.objects.filter(job=job).aggregate(
-                accepted=Count(
-                    'id', filter=Q(status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value)
+                accepted=Coalesce(
+                    Sum(
+                        "count",
+                        filter=Q(status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value),
+                    ),
+                    0,
                 ),
                 pending=Count(
-                    'id', filter=Q(status=EmployeeJobStatus.PENDING_REQUEST.value)
+                    "id", filter=Q(status=EmployeeJobStatus.PENDING_REQUEST.value)
                 ),
             )
 

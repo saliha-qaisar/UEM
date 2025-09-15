@@ -35,6 +35,7 @@ class JobEmployee(models.Model):
     cancellation_reason = models.TextField(null=True, blank=True)
     proof_of_arrival = GenericRelation(Media, related_query_name="jobemployee")
     expiry_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(null=True, blank=True)
 
     class Meta:
         unique_together = ("job", "employee")
