@@ -67,7 +67,6 @@ class Modules(Enum):
     SKILL = "Skill"
     CATEGORY = "Category"
     ALL = "All"
-
     LEAVES = "Leaves"
     INVENTORY = "Inventory"
     REFUND = "Refund"

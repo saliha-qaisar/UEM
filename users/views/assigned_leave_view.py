@@ -5,6 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
 
+from jobs.permissions.job_adds_on_permission import IsAdminOrWorkerHimself
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.decorators.module_access_decorators import require_module_access
 from users.models import AssignedLeave
@@ -24,6 +25,14 @@ class AssignedLeaveViewSet(ModelViewSet):
     queryset = AssignedLeave.objects.all()
     serializer_class = AssignedLeaveSerializer
     pagination_class = CustomPagination
+
+    def get_permissions(self):
+        if self.action in [
+            "get_assigned_leaves_of_employees",
+        ]:
+            self.permission_classes = [IsAdminOrWorkerHimself]
+        self.permission_classes = [IsAuthenticated]
+        return super().get_permissions()
 
     @action(detail=False, methods=["get"], url_path="get-assigned-leaves-of-employees")
     def get_assigned_leaves_of_employees(self, request, *args, **kwargs):

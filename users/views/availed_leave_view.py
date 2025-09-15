@@ -67,7 +67,7 @@ class AvailedLeaveViewSet(ModelViewSet):
     pagination_class = CustomPagination
 
     def get_permissions(self):
-        if self.action == "create":
+        if self.action in ["create", "get_availed_leaves_of_employee"]:
             self.permission_classes = [IsAdminOrWorkerHimself]
 
         return super().get_permissions()

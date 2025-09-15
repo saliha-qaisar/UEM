@@ -30,6 +30,17 @@ class ContactSupportViewSet(viewsets.ModelViewSet):
 
     skip_module_access_actions = ["get-contact-support"]
 
+    def get_permissions(self):
+        if self.action in [
+            GeneralActions.CREATE,
+            GeneralActions.UPDATE,
+            GeneralActions.PARTIAL_UPDATE,
+        ]:
+            self.permission_classes = [IsAuthenticated, IsAdminOrSuperAdmin]
+        else:
+            self.permission_classes = [IsAuthenticated]
+        return super().get_permissions()
+
     def create(self, request, *args, **kwargs):
         try:
             data = request.data
