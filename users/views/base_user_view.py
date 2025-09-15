@@ -29,8 +29,11 @@ class UserViewSet(viewsets.ViewSet):
     def logout(self, request):
         user = request.user
         device_id = request.query_params.get("device_id", None)
+        from django.utils import timezone
 
-        now = datetime.now(tz=timezone.utc)
+        tz = timezone.get_current_timezone()
+
+        now = datetime.now(tz=tz)
 
         auth_header = request.headers.get("Authorization", "")
         token_value = auth_header.replace("Bearer ", "").replace("Token ", "")
@@ -71,6 +74,7 @@ class UserViewSet(viewsets.ViewSet):
             id=user.id
         )
         user_type = user._get_user_type()
+
         address_obj = user.addresses.filter(active=True).first()
 
         user_data = {

@@ -10,9 +10,9 @@ class IsAdminOrSuperAdmin(BasePermission):
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
             # Allow access if the user is staff (admin) or superuser
-            return (
-                request.user._get_user_type() == UserTypes.ADMIN
-                or request.user._get_user_type() == UserTypes.COORDINATOR
-            )
+            return request.user._get_user_type() in [
+                UserTypes.ADMIN,
+                UserTypes.SUPER_ADMIN,
+            ]
 
         return False

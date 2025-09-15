@@ -62,6 +62,10 @@ class CoordinatorRegistrationSerializer(serializers.ModelSerializer):
             "designation",
         ] + CommonUserFieldsMixin.common_fields
 
+        extra_kwargs = {
+            "password": {"write_only": True},
+        }
+
     def validate(self, attrs):
         if not attrs.get("email"):
             raise serializers.ValidationError(

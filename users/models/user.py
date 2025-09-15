@@ -4,7 +4,8 @@ from django.db.models import Q
 from phonenumber_field.modelfields import PhoneNumberField
 
 from users.enums import UserTypes, UserStatus, USER_STATUS_CHOICES
-from users.enums.gender_type import GENDER_TYPE_CHOICES
+from users.enums import GENDER_TYPE_CHOICES, AllowedDesignations
+
 from users.models.managers import UserManager
 from users.models.timestamp import Timestamp
 
@@ -76,12 +77,28 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
         elif hasattr(self, UserTypes.EMPLOYEE):
             return UserTypes.EMPLOYEE
         elif hasattr(self, UserTypes.COORDINATOR):
-            return UserTypes.COORDINATOR
+            from users.models.coordinator import Coordinator
+
+            coordinator = Coordinator.objects.get(id=self.id)
+            if coordinator.designation.name == AllowedDesignations.FINANCE_MANAGER:
+                return UserTypes.FINANCE_MANAGER
+            elif coordinator.designation.name == AllowedDesignations.INVENTORY_MANAGER:
+                return UserTypes.INVENTORY_MANAGER
+            elif coordinator.designation.name == AllowedDesignations.HR:
+                return UserTypes.HR
+            elif coordinator.designation.name == AllowedDesignations.SUPERVISOR:
+                return UserTypes.SUPERVISOR
+            elif coordinator.designation.name == AllowedDesignations.SUPER_ADMIN:
+                return UserTypes.SUPER_ADMIN
+
         elif hasattr(self, UserTypes.CLIENT):
             return UserTypes.CLIENT
 
         else:
             return UserTypes.UNKNOWN
+
+    def _is_coordinator(self):
+        return hasattr(self, UserTypes.COORDINATOR)
 
     def _get_serializer_class(self):
         """

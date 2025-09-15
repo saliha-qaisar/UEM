@@ -18,7 +18,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         self.stdout.write("Seeding database...")
-        # self.create_designations()
+        self.create_designations()
         self.create_skills()
         # self.create_clients()
         # self.create_employees()
@@ -27,19 +27,12 @@ class Command(BaseCommand):
 
     def create_designations(self):
         """Create sample designations."""
-        designations = [
-            {
-                "name": "Software Engineer",
-                "description": "Responsible for software development.",
-            },
-            {"name": "Team Lead", "description": "Leads a team of developers."},
-            {
-                "name": "Project Manager",
-                "description": "Manages projects and deadlines.",
-            },
-        ]
-        for designation in designations:
-            Designation.objects.get_or_create(**designation)
+        from users.enums import AllowedDesignations
+
+        for designation in AllowedDesignations:
+            Designation.objects.get_or_create(
+                name=designation.value, description=designation.value
+            )
 
     def create_skills(self):
         """Create sample skills."""

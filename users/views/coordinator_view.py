@@ -31,10 +31,12 @@ from users.serializers import (
 from users.utils import (
     encode_token,
     reset_password_utility,
+    reset_password,
     send_password_reset_email,
     format_serializer_errors,
     clean_error_message,
 )
+from users.utils.auth_utility import send_password__email
 
 load_dotenv()
 
@@ -70,10 +72,18 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         with transaction.atomic():
             try:
+                password = request.data["password"]
                 request.data["status"] = UserStatus.ACTIVE.value
                 serializer = CoordinatorRegistrationSerializer(data=request.data)
                 if serializer.is_valid():
                     serializer.save()
+
+                    send_password__email.delay(
+                        subject="Your Meem Account Credentials",
+                        email=request.data["email"],
+                        password=password,
+                        html_page="account_creation",
+                    )
                     return Response(
                         {
                             "details": CoordinatorResponse.COORDINATOR_201_CREATION,
@@ -187,3 +197,42 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
         return reset_password_utility(
             token, new_password, confirm_password, Coordinator
         )
+
+    @action(detail=True, methods=["patch"], url_path="reset-password-manually")
+    def reset_password_manually(self, request, pk=None):
+        """
+        Resets a coordinator's password.
+
+        Args:
+            request: The request object.
+
+        Returns:
+            Response: A response object with a JSON payload containing a message
+                about the password reset.
+
+        Raises:
+            Response: A response object with a JSON payload containing an error
+                message if the token is invalid or expired, the password and
+                confirm password do not match, or the user s not found.
+        """
+        try:
+            user = self.get_object()
+            from django.contrib.auth.password_validation import validate_password
+            from django.core.exceptions import ValidationError
+
+            new_password = request.data.get("new_password")
+            confirm_password = request.data.get("confirm_password")
+            validate_password(new_password, user)
+
+            return reset_password(user, new_password, confirm_password, Coordinator)
+        except ValidationError as e:
+            return Response(
+                {"error": list(e.messages)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        except Exception as e:
+            return Response(
+                {"error": f"Invalid Password Reset.{e}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
