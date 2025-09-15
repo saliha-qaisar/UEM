@@ -39,6 +39,91 @@ class JobEmployeeSerializer(ModelSerializer):
         return MediaSerializer.get_media_by_category(obj, MediaType.DEFAULT.value)
 
 
+class JobEmployeeBasicSerializer(ModelSerializer):
+    category = SerializerMethodField()
+    sub_category = SerializerMethodField()
+    date = SerializerMethodField()
+    start_time = SerializerMethodField()
+    end_time = SerializerMethodField()
+    price = SerializerMethodField()
+    segregation_type_name = SerializerMethodField()
+    latitude = SerializerMethodField()
+    longitude = SerializerMethodField()
+    detailed_address = SerializerMethodField()
+
+    class Meta:
+        model = JobEmployee
+        fields = [
+            "job",
+            "employee",
+            "expiry_at",
+            "category",
+            "sub_category",
+            "date",
+            "start_time",
+            "end_time",
+            "segregation_type_name",
+            "price",
+            "latitude",
+            "longitude",
+            "detailed_address",
+        ]
+
+    def get_category(self, obj):
+        if obj.job:
+            category_hierarchy = get_category_hierarchy(obj.job)
+
+            return category_hierarchy[1] if category_hierarchy else None
+        else:
+            return None
+
+    def get_sub_category(self, obj):
+        if obj.job:
+            category_hierarchy = get_category_hierarchy(obj.job)
+            return category_hierarchy[0] if len(category_hierarchy) > 1 else None
+        else:
+            return None
+
+    def get_date(self, obj):
+        if obj.job:
+            return obj.job.booking.date if hasattr(obj.job, "booking") else None
+        else:
+            return None
+
+    def get_start_time(self, obj):
+        if obj.job:
+            return obj.job.booking.start_time if hasattr(obj.job, "booking") else None
+        else:
+            return None
+
+    def get_end_time(self, obj):
+        if obj.job:
+            return obj.job.booking.end_time if hasattr(obj.job, "booking") else None
+        else:
+            return None
+
+    def get_segregation_type_name(self, obj):
+        if obj.job:
+            return obj.job.segregation_type.name if obj.job.segregation_type else None
+        else:
+            return None
+
+    def get_price(self, obj):
+        return obj.job.price if obj.job else None
+
+    def get_latitude(self, obj):
+        return obj.job.latitude if obj.job else None
+
+    def get_longitude(self, obj):
+        return obj.job.longitude if obj.job else None
+
+    def get_detailed_address(self, obj):
+        if obj.job:
+            return obj.job.detailed_address if obj.job.detailed_address else None
+        else:
+            return None
+
+
 class JobBasicSerializer(ModelSerializer):
     """
     Serializer for the Job model.

@@ -10,6 +10,7 @@ from .job_serializer import (
     JobBasicSerializer,
     JobForInvoiceSerializer,
     JobForDisputeSerializer,
+    JobEmployeeBasicSerializer,
 )
 from .category_type_serializer import CategoryTypeSerializer
 from .allowed_type_serializer import AllowedParentTypeSerializer

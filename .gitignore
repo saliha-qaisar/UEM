@@ -166,6 +166,7 @@ item_images
 vendor_documents
 staticfiles
 .qodo
+templates/
 uem-meem-firebase-adminsdk*
 
 .python-version

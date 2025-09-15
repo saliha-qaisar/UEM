@@ -14,7 +14,7 @@ class LeaveType(Timestamp):
     Model representing configurable leavetypes.
     """
 
-    type = models.CharField(max_length=250)
+    type = models.CharField(max_length=250,unique= True)
     count = models.FloatField(validators=[MinValueValidator(0.0)])
     payment = models.CharField(
         max_length=250,

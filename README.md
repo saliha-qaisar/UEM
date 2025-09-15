@@ -127,7 +127,7 @@ sudo apt install celery
 ```
 After installing Redis and Celery now, start the Celery worker using:
 ```bash
- celery -A meem_facility_api worker -Q worker_assignment,default,nightly --loglevel=info -c 2 -E
+ celery -A meem_facility_api worker -Q worker_assignment,pre_expiry_job_checkup,post_expiry_job_checkup,default,nightly --loglevel=info -c 2 -E
 ```
 ---
 

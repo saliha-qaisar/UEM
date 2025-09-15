@@ -1,6 +1,6 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.utils.timezone import now
+from django.utils.timezone import now, timedelta
 from django.core.exceptions import ValidationError
 
 from jobs.enums import (
@@ -30,16 +30,22 @@ class JobEmployee(models.Model):
     status = models.CharField(
         max_length=30,
         choices=EMPLOYEE_JOB_STATUS_CHOICES,
-        default=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+        default=EmployeeJobStatus.PENDING_REQUEST.value,
     )
     cancellation_reason = models.TextField(null=True, blank=True)
     proof_of_arrival = GenericRelation(Media, related_query_name="jobemployee")
+    expiry_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = ("job", "employee")
 
     def __str__(self):
         return f"{self.employee} assigned to {self.job} - Status: {self.status}"
+
+    def save(self, *args, **kwargs):
+        if not self.pk:
+            self.expiry_at = now() + timedelta(minutes=40)
+        return super().save(*args, **kwargs)
 
 
 class Job(Timestamp):
