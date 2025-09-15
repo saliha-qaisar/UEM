@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0065_jobemployee_expiry_at"),
+        ("jobs", "0064_alter_jobemployee_status"),
     ]
 
     operations = [
