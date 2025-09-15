@@ -37,6 +37,7 @@ from users.constants import (
     EMPLOYEE_PUBLIC_ACTIONS,
     EMPLOYEE_REQUIRED_KEYS,
 )
+from users.decorators.module_access_decorators import require_module_access
 from users.enums import (
     DeliveryWorkerSkill,
     EmployeeResponse,
@@ -58,6 +59,7 @@ from users.permissions import (
     CanUpdateNumberOfEmployee,
     IsEmployee,
 )
+from users.permissions.user_permission import Modules
 from users.serializers import (
     EmployeeRegistrationSerializer,
     EmployeeSerializer,
@@ -81,15 +83,17 @@ from users.utils.user_utility import (
     get_user_from_token,
     save_media_for_employee,
 )
+from django.utils.decorators import method_decorator
 
 load_dotenv(override=True)
 
 
+@require_module_access(Modules.WORKER)
 class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.filter(serviceprovider__isnull=True)
     serializer_class = EmployeeSerializer
     authentication_classes = [UserLoggedInAuthentication]
-    permission_classes = [IsAuthenticated, CustomUserPermission]
+    permission_classes = [IsAuthenticated]
     filter_backends = [SearchFilter, DjangoFilterBackend]
     search_fields = [
         "first_name",
@@ -100,6 +104,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     ]
     filterset_class = EmployeeFilter
     pagination_class = CustomPagination
+    required_module = Modules.WORKER
+    skip_module_access_actions = ["list", "get_delivery_workers"]
+    action_required_modules = {
+        "get_valid_workers_against_job": [Modules.WORKER, Modules.JOB],
+    }
 
     def get_permissions(self):
         action = self.action or self.action_map.get(self.request.method.lower())
@@ -108,20 +117,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             return []
         if action in [GeneralActions.Login]:
             return [IsEmployeeActive()]
-        if action in [
-            GeneralActions.Retrieve,
-            GeneralActions.List,
-            GeneralActions.CREATE,
-        ]:
-            return [IsAuthenticated(), CanCreateOrViewAllEmployee()]
-        elif action in [
-            GeneralActions.PARTIAL_UPDATE,
-            GeneralActions.UPDATE,
-            GeneralActions.DESTROY,
-        ]:
-            return [IsAuthenticated(), CanUpdateOrDeleteEmployee()]
-        elif action in ["get_valid_workers_against_job"]:
-            return [IsAdminOrSuperAdmin()]
 
         elif action in ["update_number"]:
             return [IsAuthenticated(), CanUpdateNumberOfEmployee()]

@@ -1,5 +1,6 @@
 from rest_framework.permissions import BasePermission
 from rest_framework.exceptions import PermissionDenied
+from users.decorators.module_access_decorators import ModuleAccessPermission
 from users.enums import UserStatus, UserTypes
 
 
@@ -36,13 +37,8 @@ class IsClientActive(BasePermission):
 class CanUpdateInfoOfClient(BasePermission):
     def has_object_permission(self, request, view, obj):
 
-        if obj.status == UserStatus.OFF_BOARDED.value:
-            return request.user.is_superuser
-
-        if request.user.is_superuser or request.user._get_user_type() in [
-            UserTypes.COORDINATOR,
-        ]:
-            return True
+        if hasattr(request.user, "coordinator"):
+            return ModuleAccessPermission().has_permission(request, view)
 
         if request.user._get_user_type() in [
             UserTypes.CLIENT,

@@ -13,6 +13,7 @@ from rest_framework.exceptions import ValidationError
 
 from users.authentications import UserLoggedInAuthentication
 from users.constants import COORDINATOR_PUBLIC_ACTIONS
+from users.decorators.module_access_decorators import require_module_access
 from users.enums import UserStatus, CoordinatorResponse, UserResponse
 
 from users.models import Coordinator
@@ -37,12 +38,14 @@ from users.utils import (
     clean_error_message,
 )
 from users.utils.auth_utility import send_password__email
+from users.permissions.user_permission import Modules
 
 load_dotenv()
 
 RESET_PASSWORD_LINK_EXPIRY = int(os.getenv("RESET_PASSWORD_LINK_EXPIRY"))
 
 
+@require_module_access(Modules.COORDINATOR)
 class CoordinatorViewSet(viewsets.ModelViewSet):
     queryset = Coordinator.objects.all()
     serializer_class = CoordinatorSerializer

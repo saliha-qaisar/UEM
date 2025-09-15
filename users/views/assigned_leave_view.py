@@ -6,8 +6,10 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
 from users.models import AssignedLeave
 from users.models.employee import Employee
+from users.permissions.user_permission import Modules
 from users.serializers import AssignedLeaveSerializer
 
 
@@ -15,6 +17,7 @@ from users.utils import clean_error_message
 from users.pagination import CustomPagination
 
 
+@require_module_access(Modules.LEAVES)
 class AssignedLeaveViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]

@@ -1,5 +1,6 @@
 from rest_framework.permissions import BasePermission
 from rest_framework.exceptions import PermissionDenied
+from users.decorators.module_access_decorators import ModuleAccessPermission
 from users.enums import UserStatus, UserTypes
 
 
@@ -48,10 +49,8 @@ class CanViewOffboardedEmployee(BasePermission):
 class CanUpdateOrDeleteEmployee(BasePermission):
     def has_object_permission(self, request, view, obj):
         # Allow only super admins to update or delete employees
-        if obj.status == UserStatus.OFF_BOARDED:
-            if request.method in ["PUT", "PATCH", "DELETE"]:
-                return request.user.is_superuser
-
+        if hasattr(request.user, "coordinator"):
+            return ModuleAccessPermission().has_permission(request, view)
         else:
             return request.user.is_superuser or request.user._get_user_type() in [
                 UserTypes.COORDINATOR,
@@ -63,14 +62,8 @@ class CanUpdateOrDeleteEmployee(BasePermission):
 class CanUpdateNumberOfEmployee(BasePermission):
     def has_object_permission(self, request, view, obj):
 
-        if obj.status == UserStatus.OFF_BOARDED:
-            return request.user.is_superuser
-
-        if request.user.is_superuser or request.user._get_user_type() in [
-            UserTypes.COORDINATOR,
-        ]:
-            return True
-
+        if hasattr(request.user, "coordinator"):
+            return ModuleAccessPermission().has_permission(request, view)
         if request.user._get_user_type() in [
             UserTypes.EMPLOYEE,
         ]:
@@ -81,29 +74,19 @@ class CanUpdateNumberOfEmployee(BasePermission):
 
 class CanCreateOrViewAllEmployee(BasePermission):
     def has_permission(self, request, view):
+
+        if hasattr(request.user, "coordinator"):
+            return ModuleAccessPermission().has_permission(request, view)
         if request.method in ["GET"]:
             if "pk" in view.kwargs:
 
-                return request.user.is_superuser or request.user._get_user_type() in [
-                    UserTypes.COORDINATOR,
+                request.user._get_user_type() in [
                     UserTypes.EMPLOYEE,
                 ]
-            else:
-                return request.user.is_superuser or request.user._get_user_type() in [
-                    UserTypes.COORDINATOR,
-                ]
-
-        if request.method == "POST":
-            return request.user.is_superuser or request.user._get_user_type() in [
-                UserTypes.COORDINATOR,
-            ]
-        return False
 
     def has_object_permission(self, request, view, obj):
+        if hasattr(request.user, "coordinator"):
+            return ModuleAccessPermission().has_permission(request, view)
         if request.method in ["GET"]:
-            return (
-                request.user.is_superuser
-                or request.user._get_user_type() in [UserTypes.COORDINATOR]
-                or obj.id == request.user.id
-            )
+            return obj.id == request.user.id
         return False

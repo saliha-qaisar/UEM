@@ -12,6 +12,7 @@ from users.authentications import UserLoggedInAuthentication
 from users.enums import UserTypes, DeliveryWorkerSkill
 from users.models.user import BaseUser
 from users.models.user_token import UserToken
+from users.permissions.user_permission import get_user_permissions
 from users.utils import get_user_from_token
 from users.enums import UserResponse
 from fcm_django.models import FCMDevice
@@ -88,6 +89,9 @@ class UserViewSet(viewsets.ViewSet):
             "profile_picture": user.profile_picture if user.profile_picture else None,
             "address": AddressSerializer(address_obj).data if address_obj else None,
         }
+        if request.user._is_coordinator():
+            perm = get_user_permissions(request.user)
+            user_data["modules"] = [p.value for p in perm]
 
         if user_type == UserTypes.EMPLOYEE or user_type == UserTypes.SERVICE_PROVIDER:
             from users.models import Employee
