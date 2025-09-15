@@ -11,7 +11,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
 from rest_framework import status
-
+from users.permissions import IsAdminOrSuperAdmin, IsClient
+from jobs.utils.job_utility import get_recommended_subcategories
 
 from jobs.utils import (
     create_slots,
@@ -31,7 +32,6 @@ from jobs.utils import (
 from jobs.enums import JobType, CategoryTypes, CategoryResponse
 from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
 from jobs.serializers import CategorySerializer, SegregationTypeSerializer
-
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums import DeliveryWorkerSkill, UserTypes
@@ -744,3 +744,113 @@ class CategoryViewSet(ModelViewSet):
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="disable-or-enable-popular",
+        permission_classes=[IsAdminOrSuperAdmin],
+    )
+    def toggle_popular(self, request, pk=None):
+        try:
+            category = self.get_object()
+
+            if category.parent_category is None:
+                return Response(
+                    {"error": "Popular status can only be toggled for sub-categories."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if not category.is_active:
+                return Response(
+                    {"error": "Cannot modify popular status of inactive categories."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            category.is_popular = not category.is_popular
+            category.save(update_fields=["is_popular"])
+
+            serializer = self.get_serializer(category)
+            return Response(
+                {
+                    "details": "Category popularity updated successfully.",
+                    "data": serializer.data,
+                },
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="popular-services",
+        permission_classes=[IsClient,IsAdminOrSuperAdmin],
+    )
+    def popular_services(self, request):
+        try:
+            popular_subcategories = (
+                Category.objects.filter(
+                    is_active=True,
+                    is_popular=True,
+                    parent_category__isnull=False,
+                    parent_category__is_active=True,
+                )
+                .select_related("category_type", "parent_category")
+                .prefetch_related("SegregationType")
+            )
+
+            result = []
+            for subcategory in popular_subcategories:
+                active_segregations = subcategory.SegregationType.filter(is_active=True)
+                subcategory_data = self.get_serializer(subcategory).data
+
+                subcategory_data["segregation_types"] = SegregationTypeSerializer(
+                    active_segregations, many=True
+                ).data
+
+                result.append(subcategory_data)
+
+            result.sort(key=lambda x: x.name.lower())
+            serializer = CategorySerializer(
+                result, many=True, context={"request": request}
+            )
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="reordered-services",
+        permission_classes=[IsAuthenticated,IsClient],
+    )
+    def recommended_subcategories(self, request):
+        try:
+            client_id = request.user.id
+            limit = int(request.query_params.get("limit", 10))
+
+            recommendations = get_recommended_subcategories(client_id, limit)
+
+            if not recommendations:
+                return Response(
+                    {"message": "You have no previous orders yet."},
+                    status=status.HTTP_200_OK,
+                )
+
+            serialized_data = CategorySerializer(
+                recommendations["data"],
+                many=True,
+                context={'request': request}
+            ).data
+
+            return Response({
+                "data": serialized_data
+            }, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+        

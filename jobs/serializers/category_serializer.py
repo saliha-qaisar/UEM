@@ -39,6 +39,7 @@ class CategorySerializer(ModelSerializer):
             "is_active",
             "children",
             "no_of_jobs",
+            "is_popular",
         ]
 
     def to_representation(self, instance):
@@ -47,6 +48,8 @@ class CategorySerializer(ModelSerializer):
         representation["category_type"] = CategoryTypeSerializer(
             instance.category_type
         ).data
+        if instance.parent_category is None:
+            representation.pop('is_popular', None)
         return representation
 
     def get_children(self, obj):

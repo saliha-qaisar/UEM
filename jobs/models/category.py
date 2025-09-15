@@ -25,6 +25,7 @@ class Category(Timestamp):
     )
 
     is_active = models.BooleanField(default=True)
+    is_popular = models.BooleanField(default=False)
 
     def __str__(self):
         """
