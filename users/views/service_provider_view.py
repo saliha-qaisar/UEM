@@ -32,6 +32,7 @@ from users.enums import (
     UserStatus,
 )
 from users.enums.leaves_types_status import LeavesTypesStatus
+from users.enums.user_types import UserTypes
 from users.filter_sets import ServiceProviderFilter
 from users.pagination import CustomPagination
 from users.permissions import (
@@ -117,6 +118,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         json_data,
                         additional_required_keys=SERVICE_PROVIDER_REQUIRED_KEYS,
                         additional_optional_keys=SERVICE_PROVIDER_OPTIONAL_KEYS,
+                        user_type=UserTypes.SERVICE_PROVIDER,
                     )
 
                     media_urls_json = data.get("media_urls", None)
@@ -190,6 +192,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                         json_data,
                         additional_required_keys=SERVICE_PROVIDER_REQUIRED_KEYS,
                         additional_optional_keys=SERVICE_PROVIDER_OPTIONAL_KEYS,
+                        user_type=UserTypes.SERVICE_PROVIDER,
                     )
 
                     media_urls_json = data.get("media_urls", None)
@@ -306,6 +309,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 additional_optional_keys=SERVICE_PROVIDER_REQUIRED_KEYS
                 | SERVICE_PROVIDER_OPTIONAL_KEYS,
                 partial=True,
+                user_type=UserTypes.SERVICE_PROVIDER,
             )
 
             shifts = []
