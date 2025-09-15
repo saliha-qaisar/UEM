@@ -1,11 +1,9 @@
 from collections import defaultdict
 import json
 from datetime import datetime, timezone, timedelta
-
-from django.utils.timezone import now
+from django.utils.timezone import now, get_current_timezone
 from django.db.models import Prefetch, Count, Q
 from django.contrib.contenttypes.models import ContentType
-
 from rest_framework.exceptions import ValidationError
 
 from jobs.enums import (
@@ -25,7 +23,6 @@ from jobs.enums.adds_on_type import AddsOnType
 from jobs.enums.invoice_type import InvoiceType
 from jobs.enums.job_category_type import JobCategoryType
 from jobs.models import Job, JobEmployee, Category, SegregationType, Media
-
 
 from notifications.utils import (
     send_silent_notification_to_user,
@@ -1210,3 +1207,55 @@ def get_adds_on_services(obj):
             "created_at": add_on_service.created_at,
         }
     return {}
+
+
+def get_recommended_subcategories(client_id, limit=10):
+
+    client_jobs = get_client_jobs(client_id)
+    days_ago = now() - timedelta(days=180)
+    completed_jobs = client_jobs.filter(
+        created_at__gte=days_ago,
+        segregation_type__isnull=False,
+        segregation_type__category__is_active=True,
+        segregation_type__is_active=True,
+    ).exclude(
+        Q(status=JobStatus.FAILED.value) | 
+        Q(status=JobStatus.CANCELLED.value) | 
+        Q(status=JobStatus.PENDING_PAYMENT.value)
+    ).select_related('segregation_type', 'segregation_type__category')
+    
+    if not completed_jobs.exists():
+        return None
+
+    subcategory_stats = defaultdict(
+        lambda: {
+            'count': 0,
+            'last_booked': None,
+            'subcategory': None,
+        }
+    )
+    print(subcategory_stats)
+
+    for job in completed_jobs:
+        subcategory = job.segregation_type.category
+        key = subcategory.id
+        stats = subcategory_stats[key]
+        stats['count'] += 1
+        stats['subcategory'] = subcategory
+
+        job_date = job.updated_at or job.created_at
+        if not stats['last_booked'] or job_date > stats['last_booked']:
+            stats['last_booked'] = job_date
+
+    sorted_subcategories = sorted(
+        subcategory_stats.items(),
+        key=lambda x: (
+            -x[1]['count'],
+            x[1]['last_booked'] or datetime.min.replace(tzinfo=get_current_timezone()),
+        ),
+    )[:limit]
+
+    category_instances = [stats['subcategory'] for _, stats in sorted_subcategories]
+    
+    return {"data": category_instances}
+
