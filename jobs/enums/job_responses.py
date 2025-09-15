@@ -62,5 +62,8 @@ class JobResponse(StrEnum):
     JOB_400_ASSIGNMENT_INVALID = (
         "Cannot assign job. Required number of employees have already been assigned."
     )
+    JOB_400_WORKER_ALREADY_ASSIGNED = (
+        "Cannot assign job. You already have a job in this time slot."
+    )
     JOB_200_REJECTION = "Job rejected successfully."
     JOB_400_REJECTION_ERROR = "An error occurred while rejecting the job."
