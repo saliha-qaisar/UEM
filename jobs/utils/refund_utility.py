@@ -15,10 +15,11 @@ def get_refundable_unused_inventory(job):
         refund_items__isnull=True
     ).select_related(
         'inventory_request',
-        'inventory_request__item_instance',
-        'inventory_request__item_instance__batch',
-        'inventory_request__item_instance__batch__item',
+        'item_instance',
+        'item_instance__batch',
+        'item_instance__batch__item',
     )
+
     return refundable_items
 
 
@@ -31,8 +32,9 @@ def get_refundable_used_inventory(job):
 
     refundable_items = used_inventory.filter(refund_items__isnull=True).select_related(
         'inventory_request',
-        'inventory_request__item_instance',
-        'inventory_request__item_instance__batch',
-        'inventory_request__item_instance__batch__item',
+        'item_instance',
+        'item_instance__batch',
+        'item_instance__batch__item',
     )
+
     return refundable_items
