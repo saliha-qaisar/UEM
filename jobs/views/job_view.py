@@ -16,7 +16,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import status, filters
 
 from jobs.models import Job, JobEmployee, Invoice
-from jobs.tasks.worker_assignment_task import get_combined_slots_with_buffer
+from jobs.tasks.worker_assignment_task import (
+    get_combined_slots_with_buffer,
+    is_worker_available_across_slots,
+    remove_worker_across_slots,
+)
 from jobs.serializers import (
     JobSerializer,
     JobInvoiceSerializer,
@@ -1585,11 +1589,6 @@ class JobViewSet(ModelViewSet):
                 job = Job.objects.select_for_update().get(id=kwargs["pk"])
                 employee = Employee.objects.select_for_update().get(id=worker.id)
 
-                from jobs.tasks.worker_assignment_task import (
-                    is_worker_available_across_slots,
-                    remove_worker_across_slots,
-                )
-
                 available = is_worker_available_across_slots(job, employee)
 
                 if not available:
@@ -1616,7 +1615,7 @@ class JobViewSet(ModelViewSet):
                 )
 
                 if accepted_count + job_emp.count <= number_of_employees:
-                    success = remove_worker_across_slots(job, employee)
+                    success = remove_worker_across_slots(job, employee, job_emp.count)
                     if not success:
                         return Response(
                             {"error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value}"},

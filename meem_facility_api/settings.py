@@ -200,11 +200,13 @@ from firebase_admin import credentials
 cred = credentials.Certificate(os.getenv("FIREBASE_CREDENTIAL"))
 firebase_admin.initialize_app(cred)
 
+REDIS_URL = os.getenv("REDIS_URL")
+
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [("127.0.0.1", 6379)],
+            "hosts": [f"{REDIS_URL}/2"],
         },
     },
 }
