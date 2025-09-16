@@ -1,0 +1,13 @@
+from enum import StrEnum
+
+
+class RefundReason(StrEnum):
+    UNUSED_INVENTORY = "UNUSED_INVENTORY"
+    CANCELLED_JOB = "CANCELLED_JOB"
+    DISPUTED_JOB = "DISPUTED_JOB"
+    CANCELLED_AND_DISPUTED = "CANCELLED_AND_DISPUTED"
+    COMPLETED_AND_DISPUTED = "COMPLETED_AND_DISPUTED"
+    OTHER = "OTHER"
+
+
+REFUND_REASON_CHOICES = [(reason.value, reason.value) for reason in RefundReason]
