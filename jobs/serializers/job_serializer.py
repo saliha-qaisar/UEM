@@ -67,6 +67,7 @@ class JobEmployeeBasicSerializer(ModelSerializer):
             "latitude",
             "longitude",
             "detailed_address",
+            "status",
         ]
 
     def get_category(self, obj):

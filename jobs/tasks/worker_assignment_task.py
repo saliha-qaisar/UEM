@@ -193,13 +193,12 @@ def remove_worker_across_slots(job, worker, count):
 )
 def worker_assignment_task(self, job, booking):
     try:
-        job = Job.objects.get(id=job["id"])
         radius_km_threshold = RADIUS
-        logger.info(f"Job ID: {job.id} - Starting worker_assignment_task.")
+        logger.info(f"Job ID: {job['id']} - Starting worker_assignment_task.")
 
         segregation_type_id = job["segregation_type"]["id"]
 
-        logger.info(f"Job ID: {job.id} - Segregation Type ID: {segregation_type_id}")
+        logger.info(f"Job ID: {job['id']} - Segregation Type ID: {segregation_type_id}")
 
         start_time = booking["start_time"]
         date = booking["date"]
@@ -220,7 +219,7 @@ def worker_assignment_task(self, job, booking):
         job_skills = set(skill["id"] for skill in job["segregation_type"]["skills"])
         job_location = (job["latitude"], job["longitude"])
 
-        logger.info(f"Job ID: {job.id} - Fetching slot with selected employees.")
+        logger.info(f"Job ID: {job['id']} - Fetching slot with selected employees.")
 
         slot = get_selected_slots_with_employees(
             segregation_type_id=segregation_type_id,
@@ -246,7 +245,7 @@ def worker_assignment_task(self, job, booking):
             .filter(id__in=map(int, targeted_employees.keys()))
             .exclude(skills__name=DeliveryWorkerSkill.DELIVERY_WORKER.value)
         )
-        logger.info(f"Job ID: {job.id} - Total workers fetched: {employees.count()}")
+        logger.info(f"Job ID: {job['id']} - Total workers fetched: {employees.count()}")
 
         employee_distances = [
             (
@@ -264,7 +263,7 @@ def worker_assignment_task(self, job, booking):
             (kms, emp) for kms, emp in employee_distances if kms <= radius_km_threshold
         ]
         employee_distances.sort(key=lambda x: x[0])
-        logger.info(f"Job ID: {job.id} - Workers sorted by distance.")
+        logger.info(f"Job ID: {job['id']} - Workers sorted by distance.")
 
         sorted_employees = []
         if len(job_skills) <= 1:
@@ -278,7 +277,9 @@ def worker_assignment_task(self, job, booking):
             sorted_employees.sort(key=lambda x: (-x[0], x[1]))
             sorted_employees = [(kms, emp) for _, kms, emp in sorted_employees]
 
-        logger.info(f"Job ID: {job.id} - Workers sorted by skill match and distance.")
+        logger.info(
+            f"Job ID: {job['id']} - Workers sorted by skill match and distance."
+        )
 
         slots = get_slots_within_range(
             segregation_type_id=segregation_type_id,
@@ -333,10 +334,10 @@ def worker_assignment_task(self, job, booking):
                     if remaining_count == 0:
                         break
             logger.info(
-                f"Job ID: {job.id} - Total workers Request: {total_assigned_count} => {assigned_employees}"
+                f"Job ID: {job['id']} - Total workers Request: {total_assigned_count} => {assigned_employees}"
             )
             i = i + 1
-        print(f"Job ID: {job.id} - Total workers Request", assigned_employees)
+        print(f"Job ID: {job['id']} - Total workers Request", assigned_employees)
 
         job = Job.objects.get(id=job["id"])
 
@@ -402,7 +403,7 @@ def worker_assignment_task(self, job, booking):
 
     except Exception as e:
         logger.exception(
-            f"worker_assignment_task: Error occurred while assigning employees for job id {job["id"]}. {e}"
+            f"worker_assignment_task: Error occurred while assigning employees for job id. {e}"
         )
         self.retry(exc=e, countdown=60)
 
