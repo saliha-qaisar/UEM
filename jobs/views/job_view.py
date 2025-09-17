@@ -89,7 +89,9 @@ from jobs.constants import (
 )
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
 from users.permissions.is_employee import IsEmployee
+from users.permissions.user_permission import Modules
 from users.utils import (
     format_serializer_errors,
     get_employee_or_service_provider,
@@ -112,6 +114,7 @@ from notifications.utils import (
 )
 
 
+@require_module_access(Modules.JOB)
 class JobViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]

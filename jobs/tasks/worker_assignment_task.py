@@ -533,8 +533,8 @@ def pre_expiry_job_checkup_task(self, job_id):
                 ),
             )
 
-            accepted_count = counts['accepted']
-            pending_count = counts['pending']
+            accepted_count = counts["accepted"]
+            pending_count = counts["pending"]
 
             logger.info(
                 f"Job ID: {job.id} - {accepted_count}/{number_of_employees} employees accepted."

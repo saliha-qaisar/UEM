@@ -27,8 +27,12 @@ from inventories.enums import ItemStatus, ItemAssignmentStatus
 from inventories.utils import validate_inventory_post_data
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
 from users.enums.user_actions import GeneralActions
+from users.models.coordinator import Coordinator
 from users.models.employee import Employee
+from users.permissions.availed_leave_permissions import IsAdminOrWorkerHimself
+from users.permissions.user_permission import Modules
 from users.utils.serializers_utility import (
     clean_error_message,
     format_serializer_errors,
@@ -43,6 +47,7 @@ from notifications.utils import (
 )
 
 
+@require_module_access(Modules.INVENTORY)
 class ItemAssignmentViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
@@ -55,6 +60,10 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
         "status",
     ]
     pagination_class = CustomPagination
+    skip_module_access_actions = [
+        "get-assigned-item-of-worke",
+        "get-unused-item-of-worker",
+    ]
 
     def get_permissions(self):
         if self.action in [GeneralActions.CREATE]:
@@ -65,6 +74,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
         try:
             with transaction.atomic():
                 try:
+
                     post_data = request.data
 
                     validate_inventory_post_data(post_data)
@@ -173,6 +183,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                                 if not delivery_worker_id
                                 else InventoryRequestStatus.ASSIGNED_DELIVERY.value
                             )
+                            user = Coordinator.objects.get(id=user.id)
 
                             inventory_request_item.approved_by = user
                             inventory_request_item.save_with_user(user=user)
@@ -267,7 +278,12 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=["get"], url_path="get-assigned-item-of-worker")
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="get-assigned-item-of-worker",
+        permission_classes=[IsAdminOrWorkerHimself],
+    )
     def get_assigned_item_of_worker(self, request):
         try:
             employee_id = request.query_params.get("employee_id")
@@ -293,7 +309,12 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=["get"], url_path="get-unused-item-of-worker")
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="get-unused-item-of-worker",
+        permission_classes=[IsAdminOrWorkerHimself],
+    )
     def get_unused_item_of_worker(self, request):
         try:
             employee_id = request.query_params.get("employee_id")

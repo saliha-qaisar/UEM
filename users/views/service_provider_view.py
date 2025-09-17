@@ -25,6 +25,7 @@ from users.constants import (
     SERVICE_PROVIDER_OPTIONAL_KEYS,
     SERVICE_PROVIDER_REQUIRED_KEYS,
 )
+from users.decorators.module_access_decorators import require_module_access
 from users.enums import (
     DeliveryWorkerSkill,
     GeneralActions,
@@ -43,6 +44,7 @@ from users.permissions import (
     CanUpdateNumberOfServiceprovider,
 )
 from users.models import ServiceProvider, LeaveType, Skill
+from users.permissions.user_permission import Modules
 from users.serializers import (
     ServiceProviderRegistrationSerializer,
     ServiceProviderSerializer,
@@ -60,11 +62,12 @@ from users.utils.serializers_utility import (
 )
 
 
+@require_module_access(Modules.WORKER)
 class ServiceProviderViewSet(viewsets.ModelViewSet):
     queryset = ServiceProvider.objects.all()
     serializer_class = ServiceProviderSerializer
     authentication_classes = [UserLoggedInAuthentication]
-    permission_classes = [IsAuthenticated, CustomUserPermission]
+    permission_classes = [IsAuthenticated]
     filter_backends = [SearchFilter, DjangoFilterBackend]
     filterset_class = ServiceProviderFilter
     search_fields = [
@@ -78,24 +81,13 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
         "phone_number",
     ]
     pagination_class = CustomPagination
+    skip_module_access_actions = ["list"]
 
     def get_permissions(self):
         if self.action in EMPLOYEE_PUBLIC_ACTIONS:
             return []
         if self.action in [GeneralActions.Login]:
             return [IsserviceProviderActive()]
-        if self.action in [
-            GeneralActions.Retrieve,
-            GeneralActions.List,
-            GeneralActions.CREATE,
-        ]:
-            return [IsAuthenticated(), CanCreateOrViewAllServiceprovider()]
-        elif self.action in [
-            GeneralActions.PARTIAL_UPDATE,
-            GeneralActions.UPDATE,
-            GeneralActions.DESTROY,
-        ]:
-            return [IsAuthenticated(), CanUpdateOrDeleteServiceprovider()]
 
         elif self.action in ["update_info"]:
             return [IsAuthenticated(), CanUpdateNumberOfServiceprovider()]

@@ -13,8 +13,10 @@ from jobs.utils import get_calendar_ids_between_dates
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.constants.user import PUBLIC_HOLIDAYS_PRIVATE_ACTIONS
+from users.decorators.module_access_decorators import require_module_access
 from users.enums import PublicHolidayResponse
 from users.models import Holiday
+from users.permissions.user_permission import Modules
 from users.serializers import PublicHolidaySerializer
 from users.permissions import IsAdminOrSuperAdmin
 
@@ -27,6 +29,7 @@ from users.utils import (
 from users.pagination import CustomPagination
 
 
+@require_module_access(Modules.PUBLIC_HOLIDAYS)
 class PublicHolidayViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]

@@ -1,4 +1,8 @@
-from .user_permission import CustomUserPermission
+from .user_permission import (
+    CustomUserPermission,
+    get_user_permissions,
+    has_module_access,
+)
 from .is_admin_or_super_admin import IsAdminOrSuperAdmin
 from .is_client import IsClient
 from .is_admin_or_super_admin_or_client import IsAdminOrCoordinatorOrActiveClient
@@ -19,7 +23,6 @@ from .service_provider_permissions import (
     IsserviceProviderActive,
     CanCreateOrViewAllServiceprovider,
     CanUpdateOrDeleteServiceprovider,
-    CanViewOffboardedServiceprovider,
     CanUpdateNumberOfServiceprovider,
 )
 

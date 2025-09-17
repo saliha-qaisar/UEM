@@ -15,8 +15,10 @@ from inventories.filter_sets import (
 )
 from inventories.permissions import CanRequestInventoryReturn
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
 from users.permissions import IsAdminOrSuperAdmin
 from users.pagination import CustomPagination
+from users.permissions.user_permission import Modules
 from users.utils import clean_error_message, format_serializer_errors
 from users.enums import GeneralActions
 from users.utils import get_user_from_token
@@ -27,6 +29,7 @@ from notifications.utils import (
 )
 
 
+@require_module_access(Modules.INVENTORY)
 class InventoryReturnRequestViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]

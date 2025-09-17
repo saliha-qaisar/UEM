@@ -14,7 +14,10 @@ from rest_framework.response import Response
 from twilio.base.exceptions import TwilioRestException
 from twilio.rest import Client
 
+from users.models.user_token import UserToken
+
 from .jwt_utility import decode_token, encode_token
+from fcm_django.models import FCMDevice
 
 load_dotenv(override=True)
 
@@ -279,3 +282,55 @@ def reset_password_utility(token, new_password, confirm_password, model):
         },
         status=status.HTTP_200_OK,
     )
+
+
+def reset_password(user, new_password, confirm_password, model):
+    try:
+        if new_password != confirm_password:
+            return Response(
+                {"error": "Passwords do not match."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user.set_password(new_password)
+        user.save()
+        send_password__email.delay(
+            "Password Reset", user.email, new_password, "reset_password"
+        )
+        UserToken.objects.filter(user=user, is_active=True).delete()
+        FCMDevice.objects.filter(user=user).delete()
+        user.is_logged_in = False
+
+        user.save(update_fields=["is_logged_in"])
+        return Response(
+            {
+                "details": "Password reset successfully. You can now log in with the new password."
+            },
+            status=status.HTTP_200_OK,
+        )
+    except:
+        return Response(
+            {"error": "Invalid Password Reset."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+@shared_task(queue="nightly", routing_key="nightly.send_password__email")
+def send_password__email(subject, email, password, html_page):
+    """
+    Sends a Profile Credential Email to the specified email address using an HTML email template.
+    Args:
+        email (str): The recipient's email address.
+        Password (str): The URL to the password reset page.
+    The email is rendered from a template, and the Password  is embedded within the message.
+    """
+    subject = subject
+    message = render_to_string(
+        f"email/{html_page}.html",
+        {
+            "email": email,
+            "password": password,
+        },
+    )
+    email_message = EmailMessage(subject, message, to=[email])
+    email_message.content_subtype = "html"
+    email_message.send()

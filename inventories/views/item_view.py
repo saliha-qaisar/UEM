@@ -31,7 +31,10 @@ from inventories.filter_sets import ItemFilter
 
 from jobs.models.job import Job
 
+from users.permissions import IsAdminOrWorkerHimself
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
+from users.permissions.user_permission import Modules
 from users.utils.serializers_utility import (
     clean_error_message,
     format_serializer_errors,
@@ -39,6 +42,7 @@ from users.utils.serializers_utility import (
 from users.pagination import CustomPagination
 
 
+@require_module_access(Modules.INVENTORY)
 class ItemViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
@@ -48,6 +52,7 @@ class ItemViewSet(viewsets.ModelViewSet):
     filterset_class = ItemFilter
     pagination_class = CustomPagination
     search_fields = ["name", "batches__batch_number", "barcode"]
+    skip_module_access_actions = ["get-items-against-job"]
 
     def create(self, request, *args, **kwargs):
         try:
@@ -93,7 +98,12 @@ class ItemViewSet(viewsets.ModelViewSet):
                 {"error": f"{err_message}"}, status=status.HTTP_400_BAD_REQUEST
             )
 
-    @action(detail=False, methods=["get"], url_path="get-items-against-job")
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="get-items-against-job",
+        permission_classes=[IsAdminOrWorkerHimself],
+    )
     def get_items_against_job(self, request):
         try:
             job_id = request.query_params.get("job_id", None)
@@ -175,7 +185,10 @@ class ItemViewSet(viewsets.ModelViewSet):
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(
-        detail=False, methods=["get"], url_path="get-available-quantity-against-barcode"
+        detail=False,
+        methods=["get"],
+        url_path="get-available-quantity-against-barcode",
+        permission_classes=[IsAdminOrWorkerHimself],
     )
     def get_available_quantity_against_barcode(self, request):
         try:

@@ -8,9 +8,12 @@ from inventories.models import Batch
 from inventories.serializers import BatchItemSerializer
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
+from users.permissions.user_permission import Modules
 from users.utils import format_serializer_errors, clean_error_message
 
 
+@require_module_access(Modules.INVENTORY)
 class BatchViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]

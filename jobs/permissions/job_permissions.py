@@ -1,16 +1,14 @@
 from rest_framework.permissions import BasePermission
 from rest_framework.exceptions import PermissionDenied
+from users.decorators.module_access_decorators import ModuleAccessPermission
 from users.enums import UserTypes
 
 
 class IsAdminOrCoordinatorOrClientItself(BasePermission):
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
-            if (
-                request.user.is_superuser
-                or request.user._get_user_type() == UserTypes.COORDINATOR
-            ):
-                return True
+            if hasattr(request.user, "coordinator"):
+                return ModuleAccessPermission().has_permission(request, view)
 
             user = request.user
 
@@ -39,11 +37,8 @@ class CanViewOrFilterClientJobs(BasePermission):
 
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
-            if (
-                request.user.is_superuser
-                or request.user._get_user_type() == UserTypes.COORDINATOR
-            ):
-                return True
+            if hasattr(request.user, "coordinator"):
+                return ModuleAccessPermission().has_permission(request, view)
 
             user = request.user
 
@@ -57,11 +52,8 @@ class CanViewOrFilterClientJobs(BasePermission):
         return False
 
     def has_object_permission(self, request, view, obj):
-        if (
-            request.user.is_superuser
-            or request.user._get_user_type() == UserTypes.COORDINATOR
-        ):
-            return True
+        if hasattr(request.user, "coordinator"):
+            return ModuleAccessPermission().has_permission(request, view)
 
         if str(obj.client.id) == request.query_params.get("client_id"):
             return True
@@ -77,11 +69,8 @@ class CanViewEmployeeJobs(BasePermission):
 
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
-            if (
-                request.user.is_superuser
-                or request.user._get_user_type() == UserTypes.COORDINATOR
-            ):
-                return True
+            if hasattr(request.user, "coordinator"):
+                return ModuleAccessPermission().has_permission(request, view)
 
             user = request.user
 
@@ -99,11 +88,8 @@ class CanViewEmployeeJobs(BasePermission):
         return False
 
     def has_object_permission(self, request, view, obj):
-        if (
-            request.user.is_superuser
-            or request.user._get_user_type() == UserTypes.COORDINATOR
-        ):
-            return True
+        if hasattr(request.user, "coordinator"):
+            return ModuleAccessPermission().has_permission(request, view)
 
         job_employees = obj.employees.all()
 

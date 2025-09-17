@@ -49,7 +49,7 @@ class CategorySerializer(ModelSerializer):
             instance.category_type
         ).data
         if instance.parent_category is None:
-            representation.pop('is_popular', None)
+            representation.pop("is_popular", None)
         return representation
 
     def get_children(self, obj):

@@ -28,10 +28,12 @@ from notifications.utils.silent_notification_utils import (
     send_silent_notification_to_user,
 )
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
 from users.enums import LeavesTypesStatus, AvailedLeavesStatus
 from users.enums.user_actions import GeneralActions
 from users.models import AvailedLeave, AssignedLeave, LeaveType
 from users.models.employee import Employee
+from users.permissions.user_permission import Modules
 from users.serializers import AvailedLeaveSerializer
 from users.permissions import IsAdminOrWorkerHimself, IsAdminOrSuperAdmin
 from users.utils import (
@@ -54,6 +56,7 @@ from jobs.enums import EmployeeJobStatus, JobStatus, CancellationReason
 from users.utils.user_utility import get_user_from_token, save_media_for_employee
 
 
+@require_module_access(Modules.LEAVES)
 class AvailedLeaveViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
@@ -64,13 +67,9 @@ class AvailedLeaveViewSet(ModelViewSet):
     pagination_class = CustomPagination
 
     def get_permissions(self):
-        if self.action == "create":
+        if self.action in ["create", "get_availed_leaves_of_employee"]:
             self.permission_classes = [IsAdminOrWorkerHimself]
-        elif (
-            self.action == "get_pending_leaves_for_coordinator"
-            or self.action == GeneralActions.List
-        ):
-            self.permission_classes = [IsAdminOrSuperAdmin]
+
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
