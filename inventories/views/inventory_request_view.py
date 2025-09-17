@@ -13,8 +13,11 @@ from rest_framework.exceptions import ValidationError
 
 from notifications.utils.push_notification_utils import push_notification_to_user
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
 from users.pagination import CustomPagination
 from users.enums.user_actions import GeneralActions
+from users.permissions.availed_leave_permissions import IsAdminOrWorkerHimself
+from users.permissions.user_permission import Modules
 from users.utils import (
     format_serializer_errors,
     clean_error_message,
@@ -45,6 +48,7 @@ from notifications.utils import (
 )
 
 
+@require_module_access(Modules.INVENTORY)
 class InventoryRequestViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
@@ -52,6 +56,7 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
     serializer_class = InventoryRequestSerializer
     filter_backends = [InventoryRequestItemSearchFilter, DjangoFilterBackend]
     filterset_class = InventoryRequestFilter
+    skip_module_access_actions = ["create", "get_pending_inventory_requests"]
 
     pagination_class = CustomPagination
 
@@ -226,7 +231,12 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=["get"], url_path="get-pending-item-of-worker")
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="get-pending-item-of-worker",
+        permission_classes=[IsAdminOrWorkerHimself],
+    )
     def get_pending_assignment_of_worker(self, request):
         try:
             employee_id = request.query_params.get("employee_id")

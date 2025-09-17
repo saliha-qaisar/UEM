@@ -431,15 +431,15 @@ def pre_expiry_job_checkup_task(self, job_id):
             number_of_employees = int(get_job_employees(job))
             counts = JobEmployee.objects.filter(job=job).aggregate(
                 accepted=Count(
-                    'id', filter=Q(status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value)
+                    "id", filter=Q(status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value)
                 ),
                 pending=Count(
-                    'id', filter=Q(status=EmployeeJobStatus.PENDING_REQUEST.value)
+                    "id", filter=Q(status=EmployeeJobStatus.PENDING_REQUEST.value)
                 ),
             )
 
-            accepted_count = counts['accepted']
-            pending_count = counts['pending']
+            accepted_count = counts["accepted"]
+            pending_count = counts["pending"]
 
             logger.info(
                 f"Job {job.id}: {accepted_count}/{number_of_employees} employees accepted."

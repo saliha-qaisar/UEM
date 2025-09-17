@@ -11,10 +11,10 @@ class IsAdminOrWorkerHimself(BasePermission):
 
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
-            if (
-                request.user.is_superuser
-                or request.user._get_user_type() == UserTypes.ADMIN
-            ):
+            if request.user.is_superuser or request.user._get_user_type() in [
+                UserTypes.ADMIN,
+                UserTypes.SUPER_ADMIN,
+            ]:
                 return True
 
             user = request.user
