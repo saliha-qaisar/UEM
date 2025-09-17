@@ -20,7 +20,7 @@ class Command(BaseCommand):
         self.stdout.write("Seeding database...")
         self.create_designations()
         self.create_skills()
-        # self.create_clients()
+
         # self.create_employees()
         # self.create_addresses()
         self.stdout.write("Seeding complete.")

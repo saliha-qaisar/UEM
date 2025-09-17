@@ -13,6 +13,8 @@ from rest_framework.permissions import IsAuthenticated
 from inventories.enums import InventoryRequestStatus
 from inventories.models import InventoryRequest
 
+from users.decorators.module_access_decorators import require_module_access
+from users.permissions.user_permission import Modules
 from users.utils import format_serializer_errors, clean_error_message
 from users.enums import GeneralActions, UserTypes
 from users.authentications import UserLoggedInAuthentication
@@ -45,6 +47,7 @@ from users.utils import get_user_from_token
 from users.pagination import CustomPagination
 
 
+@require_module_access(Modules.DISPUTE)
 class DisputeViewSet(viewsets.ModelViewSet):
     queryset = Dispute.objects.all()
     serializer_class = DisputeSerializer

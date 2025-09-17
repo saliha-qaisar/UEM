@@ -29,6 +29,7 @@ from inventories.utils import validate_inventory_post_data
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.decorators.module_access_decorators import require_module_access
 from users.enums.user_actions import GeneralActions
+from users.models.coordinator import Coordinator
 from users.models.employee import Employee
 from users.permissions.availed_leave_permissions import IsAdminOrWorkerHimself
 from users.permissions.user_permission import Modules
@@ -73,6 +74,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
         try:
             with transaction.atomic():
                 try:
+
                     post_data = request.data
 
                     validate_inventory_post_data(post_data)
@@ -181,6 +183,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                                 if not delivery_worker_id
                                 else InventoryRequestStatus.ASSIGNED_DELIVERY.value
                             )
+                            user = Coordinator.objects.get(id=user.id)
 
                             inventory_request_item.approved_by = user
                             inventory_request_item.save_with_user(user=user)
