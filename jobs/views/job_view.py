@@ -16,8 +16,17 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import status, filters
 
 from jobs.models import Job, JobEmployee, Invoice
-from jobs.tasks.worker_assignment_task import get_combined_slots_with_buffer
-from jobs.serializers import JobSerializer, JobInvoiceSerializer, BookingSerializer
+from jobs.tasks.worker_assignment_task import (
+    get_combined_slots_with_buffer,
+    is_worker_available_across_slots,
+    remove_worker_across_slots,
+)
+from jobs.serializers import (
+    JobSerializer,
+    JobInvoiceSerializer,
+    BookingSerializer,
+    JobEmployeeBasicSerializer,
+)
 from jobs.utils import (
     get_jobs_by_type,
     get_jobs_against_sub_category,
@@ -93,6 +102,7 @@ from users.utils.public_holiday_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
 from users.pagination import CustomPagination
+from users.models import Employee
 
 from inventories.utils import get_active_inventory_requests_of_job
 
@@ -1576,24 +1586,47 @@ class JobViewSet(ModelViewSet):
     )
     def accept(self, request, *args, **kwargs):
         try:
-            employee = get_user_from_token(request)
+            worker = get_user_from_token(request)
 
             with transaction.atomic():
                 job = Job.objects.select_for_update().get(id=kwargs["pk"])
+                employee = Employee.objects.select_for_update().get(id=worker.id)
+
+                available = is_worker_available_across_slots(job, employee)
+
+                if not available:
+                    return Response(
+                        {
+                            "error": f"{JobResponse.JOB_400_WORKER_ALREADY_ASSIGNED.value}"
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
                 number_of_employees = int(get_job_employees(job))
                 job_emp = JobEmployee.objects.get(
                     job=job,
                     employee=employee,
+                    status=EmployeeJobStatus.PENDING_REQUEST.value,
                 )
 
-                accepted_count = JobEmployee.objects.filter(
-                    job=job,
-                    status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                ).count()
+                accepted_count = (
+                    JobEmployee.objects.filter(
+                        job=job,
+                        status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                    ).aggregate(total=Sum("count"))["total"]
+                    or 0
+                )
 
-                if accepted_count < number_of_employees:
+                if accepted_count + job_emp.count <= number_of_employees:
+                    success = remove_worker_across_slots(job, employee, job_emp.count)
+                    if not success:
+                        return Response(
+                            {"error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value}"},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
                     job_emp.status = EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
                     job_emp.save(update_fields=["status"])
+
                     payload = {
                         "data_id": str(job.id),
                         "type": "job_update",
@@ -1664,19 +1697,43 @@ class JobViewSet(ModelViewSet):
         try:
             employee = get_user_from_token(request)
 
+            validate_request_keys(
+                request_data=request.data, optional_keys=["rejection_reason"]
+            )
+            request_data = request.data.copy()
+            request_data["status"] = EmployeeJobStatus.EMPLOYEE_REJECTED.value
+
             with transaction.atomic():
-                job = Job.objects.select_for_update().get(id=kwargs["pk"])
-                job_emp = JobEmployee.objects.get(
-                    job=job,
-                    employee=employee,
-                )
-                job_emp.status = EmployeeJobStatus.EMPLOYEE_REJECTED.value
-                job_emp.save(update_fields=["status"])
-                pre_expiry_job_checkup_task.delay(job.id)
-                return Response(
-                    {"details": f"{JobResponse.JOB_200_REJECTION.value}"},
-                    status=status.HTTP_200_OK,
-                )
+                try:
+                    job = Job.objects.get(id=kwargs["pk"])
+                    job_emp = JobEmployee.objects.get(
+                        job=job,
+                        employee=employee,
+                        status=EmployeeJobStatus.PENDING_REQUEST.value,
+                    )
+                    serializer = JobEmployeeBasicSerializer(
+                        job_emp, data=request_data, partial=True
+                    )
+
+                    if serializer.is_valid():
+                        serializer.save()
+                        pre_expiry_job_checkup_task.delay(job.id)
+                        return Response(
+                            {"details": f"{JobResponse.JOB_200_REJECTION.value}"},
+                            status=status.HTTP_200_OK,
+                        )
+                    else:
+                        raise Exception(format_serializer_errors(serializer))
+
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {
+                            "error": f"{JobResponse.JOB_400_REJECTION_ERROR.value} {err_message}"
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response(

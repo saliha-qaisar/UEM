@@ -5,6 +5,7 @@ from .user_permission import (
 )
 from .is_admin_or_super_admin import IsAdminOrSuperAdmin
 from .is_client import IsClient
+from .is_admin_or_super_admin_or_client import IsAdminOrCoordinatorOrActiveClient
 from .employee_permissions import (
     IsEmployeeActive,
     CanCreateOrViewAllEmployee,

@@ -8,7 +8,11 @@ from users.models.skill import Skill
 
 
 def validate_employee_request(
-    request, additional_required_keys=None, additional_optional_keys=None, partial=False
+    request,
+    additional_required_keys=None,
+    additional_optional_keys=None,
+    partial=False,
+    user_type=UserTypes.EMPLOYEE,
 ):
     from jobs.utils.request_utility import validate_request_keys
     from jobs.utils.shift_utility import check_overlap_shifts
@@ -30,9 +34,10 @@ def validate_employee_request(
         "shifts",
         "payment_type",
         "first_name",
-        "last_name",
         "phone_number",
     }
+    if user_type == UserTypes.EMPLOYEE:
+        common_required_keys.add("last_name")
 
     if partial:
         common_optional_keys.update(common_required_keys)

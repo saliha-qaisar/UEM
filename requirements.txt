@@ -20,7 +20,7 @@ pandas==2.2.3
 django-filter==24.3
 django-celery-beat==2.7.0
 geopy==2.4.1
-uvicorn==0.34.0
+uvicorn[standard]==0.34.0
 channels==4.3.1
 whitenoise==6.9.0
 oss2==2.19.1
