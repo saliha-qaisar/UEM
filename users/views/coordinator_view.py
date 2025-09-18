@@ -39,7 +39,7 @@ from users.utils import (
 )
 from users.utils.auth_utility import send_password__email
 from users.permissions.user_permission import Modules
-
+from users.pagination import CustomPagination
 from jobs.utils.request_utility import validate_request_keys
 
 load_dotenv()
@@ -53,6 +53,7 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
     serializer_class = CoordinatorSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
+    pagination_class = CustomPagination
 
     def get_permissions(self):
         if self.action in COORDINATOR_PUBLIC_ACTIONS:
