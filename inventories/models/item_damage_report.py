@@ -1,49 +1,23 @@
 from django.db import models
-from django.core.validators import MinValueValidator, MaxValueValidator
+from users.models.timestamp import Timestamp
 from users.models.coordinator import Coordinator
-from inventories.models.item_instance import ItemInstance
 from inventories.models.batch import Batch
-from inventories.enums import DamageSource, DAMAGE_SOURCE_CHOICES
+from inventories.models.status_history_mixin import StatusHistoryMixin
+from inventories.enums import DamageSource, DAMAGE_SOURCE_CHOICES, DamageStatus
+from jobs.models.media import Media
+from django.contrib.contenttypes.models import ContentType
 
-
-class ItemDamageReport(models.Model):
+class ItemDamageReport(StatusHistoryMixin, Timestamp):
     """
     Model representing a damage report for inventory items.
-    Tracks when items are marked as damaged, by whom, and with supporting evidence.
+    Uses StatusHistoryMixin for automatic status tracking and Media model for attachments.
     """
-
-    item_instance = models.ForeignKey(
-        ItemInstance,
-        on_delete=models.CASCADE,
-        related_name="damage_reports",
-        help_text="The specific item instance that was damaged"
-    )
-    
-    marked_damaged = models.DateTimeField(
-        auto_now_add=True,
-        help_text="Timestamp when the item was marked as damaged"
-    )
-    
-    unmarked_damaged = models.DateTimeField(
-        null=True,
-        blank=True,
-        help_text="Timestamp when the item was unmarked as damaged"
-    )
     
     batch = models.ForeignKey(
         Batch,
         on_delete=models.CASCADE,
         related_name="damage_reports",
-        help_text="The batch this damaged item belongs to"
-    )
-    
-    reported_by = models.ForeignKey(
-        Coordinator,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="damage_reports",
-        help_text="Coordinator who marked the item as damaged"
+        help_text="The batch where damage occurred"
     )
     
     damage_source = models.CharField(
@@ -52,71 +26,76 @@ class ItemDamageReport(models.Model):
         help_text="Source/reason for the damage"
     )
     
-    batch_number = models.CharField(
-        max_length=50,
+    reported_by = models.ForeignKey(
+        Coordinator,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="reported_damages",
+        help_text="Coordinator who reported the damage"
     )
     
-    media_url_1 = models.URLField(
-        max_length=1000,
+    resolved_by = models.ForeignKey(
+        Coordinator,
+        on_delete=models.SET_NULL,
         null=True,
         blank=True,
+        related_name="resolved_damages",
+        help_text="Coordinator who resolved the damage"
     )
-    
-    media_url_2 = models.URLField(
-        max_length=1000,
-        null=True,
-        blank=True,
-    )
-    
-    media_url_3 = models.URLField(
-        max_length=1000,
-        null=True,
-        blank=True,
-    )
-    
     
     notes = models.TextField(
         null=True,
         blank=True,
         help_text="Additional notes about the damage incident"
     )
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.pk and not self.status:
+            self.status = DamageStatus.DAMAGED.value
 
     class Meta:
-        ordering = ["-marked_damaged"]
+        ordering = ["-created_at"]
         verbose_name = "Item Damage Report"
         verbose_name_plural = "Item Damage Reports"
 
     def __str__(self):
-        return f"Damage Report - {self.batch_number} - {self.damage_source} - {self.marked_damaged.strftime('%Y-%m-%d')}"
+        return f"Damage Report - {self.batch.batch_number} - {self.damage_source} - {self.status}"
 
-    def save(self, *args, **kwargs):
-        """
-        Override save to populate batch_number from the related batch.
-        """
-        if self.batch:
-            self.batch_number = self.batch.batch_number
-        super().save(*args, **kwargs)
+    @property
+    def batch_number(self):
+        """Get batch number from related batch."""
+        return self.batch.batch_number if self.batch else None
+        
+    @property
+    def item_name(self):
+        """Get item name from related batch."""
+        return self.batch.item.name if self.batch and self.batch.item else None
+        
+    @property
+    def is_resolved(self):
+        """Check if damage is resolved."""
+        return self.status == DamageStatus.RESOLVED.value
+        
+    def get_media_attachments(self):
 
-    def get_media_urls(self):
-        """
-        Returns a list of non-empty media URLs.
-        """
-        urls = []
-        for url in [self.media_url_1, self.media_url_2, self.media_url_3]:
-            if url:
-                urls.append(url)
-        return urls
-
-    def get_item_details(self):
-        """
-        Returns basic item information for quick reference.
-        """
-        if self.item_instance and self.item_instance.batch and self.item_instance.batch.item:
-            item = self.item_instance.batch.item
-            return {
-                "item_id": item.id,
-                "item_name": item.name,
-                "item_barcode": item.barcode,
-                "serial_number": str(self.item_instance.serial_number),
-            }
-        return None
+        content_type = ContentType.objects.get_for_model(self)
+        return Media.objects.filter(
+            content_type=content_type,
+            object_id=self.id
+        )
+        
+    def get_status_history(self):
+        """Get all status changes for this damage report."""
+        return self.status_history.all().order_by('-created_at')
+        
+    def mark_resolved(self, user):
+        """Mark damage as resolved with proper history tracking."""
+        self.status = DamageStatus.RESOLVED.value
+        self.resolved_by = user.coordinator if hasattr(user, 'coordinator') else None
+        self.save_with_user(user=user)
+        
+    def mark_damaged(self, user):
+        """Mark as damaged with proper history tracking."""
+        self.status = DamageStatus.DAMAGED.value
+        self.save_with_user(user=user)
