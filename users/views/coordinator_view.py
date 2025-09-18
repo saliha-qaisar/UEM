@@ -17,6 +17,7 @@ from users.decorators.module_access_decorators import require_module_access
 from users.enums import UserStatus, CoordinatorResponse, UserResponse
 
 from users.models import Coordinator
+from users.models.user_token import UserToken
 from users.permissions import (
     CustomUserPermission,
     CanCreateOrViewAllCoordinator,
@@ -237,5 +238,45 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {"error": f"Invalid Password Reset.{e}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(detail=True, methods=["patch"], url_path="toggle-status")
+    def toggle_status(self, request, pk=None):
+        try:
+            with transaction.atomic():
+                try:
+                    instance = self.get_object()
+                    new_status = (
+                        UserStatus.ACTIVE.value
+                        if instance.status == UserStatus.INACTIVE.value
+                        else UserStatus.INACTIVE.value
+                    )
+                    data = {"status": new_status}
+
+                    serializer = self.get_serializer(instance, data=data, partial=True)
+                    if serializer.is_valid():
+                        serializer.save()
+                        UserToken.objects.filter(user=serializer.instance).delete()
+                        return Response(
+                            {
+                                "details": f"Coordinator status has been successfully udated.",
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
+                    else:
+                        raise Exception(format_serializer_errors(serializer=serializer))
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {"error": f"{err_message}"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
