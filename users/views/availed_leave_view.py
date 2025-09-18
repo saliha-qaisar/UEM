@@ -101,14 +101,22 @@ class AvailedLeaveViewSet(ModelViewSet):
                     is_overlap = check_date_overlap(start_date, end_date)
                     is_leave_overlap = check_leaves_overlap(start_date, end_date)
                     user = get_user_from_token(request)
+                    leave_type = LeaveType.objects.filter(
+                        id=int(request_data["leave_type"])
+                    ).first()
 
                     if is_overlap:
                         raise Exception("You cannot apply leave on Public Holiday")
 
                     if is_leave_overlap:
-                        raise Exception(
-                            "You have already applied a leave on this date/date-range."
-                        )
+                        if start_date == end_date:
+                            raise Exception(
+                                f"You already have an applied/approved {leave_type.type} leave on {start_date}."
+                            )
+                        else:
+                            raise Exception(
+                                f"You already have an applied/approved {leave_type.type} leave between {start_date} and {end_date}."
+                            )
 
                     leave_type = LeaveType.objects.filter(
                         id=int(request_data["leave_type"])
