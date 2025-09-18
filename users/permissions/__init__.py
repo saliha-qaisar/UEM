@@ -16,7 +16,6 @@ from .employee_permissions import (
 from .coordinator_permissions import (
     IsCoordinatorActive,
     CanCreateOrViewAllCoordinator,
-    CanUpdateOrDeleteCoordinator,
     CanViewOffboardedCoordinator,
 )
 from .service_provider_permissions import (
