@@ -21,7 +21,6 @@ from users.models.user_token import UserToken
 from users.permissions import (
     CustomUserPermission,
     CanCreateOrViewAllCoordinator,
-    CanUpdateOrDeleteCoordinator,
     IsCoordinatorActive,
 )
 from users.enums import GeneralActions
@@ -40,6 +39,8 @@ from users.utils import (
 )
 from users.utils.auth_utility import send_password__email
 from users.permissions.user_permission import Modules
+
+from jobs.utils.request_utility import validate_request_keys
 
 load_dotenv()
 
@@ -64,12 +65,6 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             GeneralActions.CREATE,
         ]:
             return [CanCreateOrViewAllCoordinator()]
-        elif self.action in [
-            GeneralActions.PARTIAL_UPDATE,
-            GeneralActions.UPDATE,
-            GeneralActions.DESTROY,
-        ]:
-            return [CanUpdateOrDeleteCoordinator()]
 
         return super().get_permissions()
 
@@ -108,6 +103,29 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+
+    def partial_update(self, request, *args, **kwargs):
+        try:
+            coordinator = self.get_object()
+            validate_request_keys(
+                request.data,
+                optional_keys=["first_name", "last_name", "designation", "email"],
+            )
+
+            serializer = self.get_serializer(
+                coordinator, data=request.data, partial=True
+            )
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data, status=status.HTTP_200_OK)
+            else:
+                raise Exception(format_serializer_errors(serializer=serializer))
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
