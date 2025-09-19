@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.db.models import Q
+import logging
 
 from inventories.models import ItemDamageReport, Batch, ItemInstance
 from inventories.serializers.item_damage_report_serializer import (
@@ -71,34 +72,38 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
             damaged_instance = unassigned_instances.first()
 
             with transaction.atomic():
-                damaged_instance.status = ItemStatus.DAMAGED.value
-                damaged_instance.save()
+                try:
+                    damaged_instance.status = ItemStatus.DAMAGED.value
+                    damaged_instance.save()
 
-                batch.quantity -= 1
-                batch.save()
+                    batch.quantity -= 1
+                    batch.save()
 
-                damage_report = ItemDamageReport.objects.create(
-                    item_instance=damaged_instance,
-                    damage_source=damage_source,
-                    reported_by=getattr(request.user, 'coordinator', None),
-                    notes=notes,
-                    status=DamageStatus.DAMAGED.value,
-                )
-
-                damage_report.save_with_user(user=request.user)
-
-                content_type = ContentType.objects.get_for_model(ItemDamageReport)
-                for media_url in media_urls:
-                    Media.objects.create(
-                        content_type=content_type,
-                        object_id=damage_report.id,
-                        oss_object_key=media_url,
-                        upload_by=request.user,
-                        metadata={"url": media_url, "type": "external_url"},
+                    damage_report = ItemDamageReport.objects.create(
+                        item_instance=damaged_instance,
+                        damage_source=damage_source,
+                        reported_by=getattr(request.user, 'coordinator', None),
+                        notes=notes,
+                        status=DamageStatus.DAMAGED.value,
                     )
 
-            serializer = ItemDamageReportSerializer(damage_report)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+                    damage_report.save_with_user(user=request.user)
+
+                    content_type = ContentType.objects.get_for_model(ItemDamageReport)
+                    for media_url in media_urls:
+                        Media.objects.create(
+                            content_type=content_type,
+                            object_id=damage_report.id,
+                            oss_object_key=media_url,
+                            upload_by=request.user,
+                            metadata={"url": media_url, "type": "external_url"},
+                        )
+
+                    serializer = ItemDamageReportSerializer(damage_report)
+                    return Response(serializer.data, status=status.HTTP_200_OK)
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    raise e
 
         except Exception as e:
             err_message = clean_error_message(str(e))
@@ -131,30 +136,35 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
             undamaged_instance = damaged_instances.first()
 
             with transaction.atomic():
-                undamaged_instance.status = ItemStatus.UNASSIGNED.value
-                undamaged_instance.save()
+                try:
+                    undamaged_instance.status = ItemStatus.UNASSIGNED.value
+                    undamaged_instance.save()
 
-                batch.quantity += 1
-                batch.save()
+                    batch.quantity += 1
+                    batch.save()
 
-                damage_report = (
-                    ItemDamageReport.objects.filter(
-                        item_instance=undamaged_instance,
-                        status=DamageStatus.DAMAGED.value,
+                    damage_report = (
+                        ItemDamageReport.objects.filter(
+                            item_instance=undamaged_instance,
+                            status=DamageStatus.DAMAGED.value,
+                        )
+                        .order_by('-created_at')
+                        .first()
                     )
-                    .order_by('-created_at')
-                    .first()
-                )
 
-                if damage_report:
-                    damage_report.status = DamageStatus.UNDAMAGED.value
-                    damage_report.save_with_user(user=request.user)
+                    if damage_report:
+                        damage_report.status = DamageStatus.UNDAMAGED.value
+                        damage_report.save_with_user(user=request.user)
 
-            if damage_report:
-                serializer = ItemDamageReportSerializer(damage_report)
-                return Response(serializer.data, status=status.HTTP_200_OK)
-            else:
-                return Response({}, status=status.HTTP_200_OK)
+                    if damage_report:
+                        serializer = ItemDamageReportSerializer(damage_report)
+                        return Response(serializer.data, status=status.HTTP_200_OK)
+                    else:
+                        return Response({}, status=status.HTTP_200_OK)
+
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    raise e
 
         except Exception as e:
             err_message = clean_error_message(str(e))
@@ -226,31 +236,38 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
                 raise Exception("You cannot have more than 3 media URLs")
 
             with transaction.atomic():
-                if damage_source:
-                    damage_report.damage_source = damage_source
+                try:
+                    if damage_source:
+                        damage_report.damage_source = damage_source
 
-                if notes is not None:
-                    damage_report.notes = notes
+                    if notes is not None:
+                        damage_report.notes = notes
 
-                if media_urls:
-                    content_type = ContentType.objects.get_for_model(ItemDamageReport)
-                    Media.objects.filter(
-                        content_type=content_type, object_id=damage_report.id
-                    ).delete()
-
-                    for media_url in media_urls:
-                        Media.objects.create(
-                            content_type=content_type,
-                            object_id=damage_report.id,
-                            oss_object_key=media_url,
-                            upload_by=request.user,
-                            metadata={"url": media_url, "type": "external_url"},
+                    if media_urls:
+                        content_type = ContentType.objects.get_for_model(
+                            ItemDamageReport
                         )
+                        Media.objects.filter(
+                            content_type=content_type, object_id=damage_report.id
+                        ).delete()
 
-                damage_report.save_with_user(user=request.user)
+                        for media_url in media_urls:
+                            Media.objects.create(
+                                content_type=content_type,
+                                object_id=damage_report.id,
+                                oss_object_key=media_url,
+                                upload_by=request.user,
+                                metadata={"url": media_url, "type": "external_url"},
+                            )
 
-            serializer = ItemDamageReportSerializer(damage_report)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+                    damage_report.save_with_user(user=request.user)
+
+                    serializer = ItemDamageReportSerializer(damage_report)
+                    return Response(serializer.data, status=status.HTTP_200_OK)
+
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    raise e
 
         except Exception as e:
             err_message = clean_error_message(str(e))
