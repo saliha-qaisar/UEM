@@ -78,28 +78,46 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
                     batch.quantity -= 1
                     batch.save()
 
-                    damage_report = ItemDamageReport.objects.create(
-                        item_instance=damaged_instance,
-                        damage_source=damage_source,
-                        reported_by=getattr(request.user, 'coordinator', None),
-                        notes=notes,
-                        status=DamageStatus.DAMAGED.value,
+                    damage_report_data = {
+                        'item_instance': damaged_instance.id,
+                        'damage_source': damage_source,
+                        'notes': notes,
+                    }
+
+                    serializer = ItemDamageReportSerializer(
+                        data=damage_report_data, context=self.get_serializer_context()
                     )
-
-                    damage_report.save_with_user(user=request.user)
-
-                    content_type = ContentType.objects.get_for_model(ItemDamageReport)
-                    for media_url in media_urls:
-                        Media.objects.create(
-                            content_type=content_type,
-                            object_id=damage_report.id,
-                            oss_object_key=media_url,
-                            upload_by=request.user,
-                            metadata={"url": media_url, "type": "external_url"},
+                    if serializer.is_valid():
+                        damage_report = ItemDamageReport.objects.create(
+                            item_instance=damaged_instance,
+                            damage_source=damage_source,
+                            reported_by=getattr(request.user, 'coordinator', None),
+                            notes=notes,
+                            status=DamageStatus.DAMAGED.value,
                         )
 
-                    serializer = ItemDamageReportSerializer(damage_report)
-                    return Response(serializer.data, status=status.HTTP_200_OK)
+                        damage_report.save_with_user(user=request.user)
+
+                        content_type = ContentType.objects.get_for_model(
+                            ItemDamageReport
+                        )
+                        for media_url in media_urls:
+                            Media.objects.create(
+                                content_type=content_type,
+                                object_id=damage_report.id,
+                                oss_object_key=media_url,
+                                upload_by=request.user,
+                                metadata={"url": media_url, "type": "external_url"},
+                            )
+
+                        response_serializer = ItemDamageReportSerializer(
+                            damage_report, context=self.get_serializer_context()
+                        )
+                        return Response(
+                            response_serializer.data, status=status.HTTP_200_OK
+                        )
+                    else:
+                        raise Exception(format_serializer_errors(serializer=serializer))
                 except Exception as e:
                     transaction.set_rollback(True)
                     raise e
@@ -134,36 +152,52 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
 
             undamaged_instance = damaged_instances.first()
 
-            with transaction.atomic():
-                try:
-                    undamaged_instance.status = ItemStatus.UNASSIGNED.value
-                    undamaged_instance.save()
+            unmark_data = {
+                'status': DamageStatus.UNDAMAGED.value,
+            }
 
-                    batch.quantity += 1
-                    batch.save()
+            damage_report = (
+                ItemDamageReport.objects.filter(
+                    item_instance=undamaged_instance,
+                    status=DamageStatus.DAMAGED.value,
+                )
+                .order_by('-created_at')
+                .first()
+            )
 
-                    damage_report = (
-                        ItemDamageReport.objects.filter(
-                            item_instance=undamaged_instance,
-                            status=DamageStatus.DAMAGED.value,
-                        )
-                        .order_by('-created_at')
-                        .first()
-                    )
+            if damage_report:
+                serializer = ItemDamageReportSerializer(
+                    damage_report,
+                    data=unmark_data,
+                    partial=True,
+                    context=self.get_serializer_context(),
+                )
+                if serializer.is_valid():
+                    with transaction.atomic():
+                        try:
+                            undamaged_instance.status = ItemStatus.UNASSIGNED.value
+                            undamaged_instance.save()
 
-                    if damage_report:
-                        damage_report.status = DamageStatus.UNDAMAGED.value
-                        damage_report.save_with_user(user=request.user)
+                            batch.quantity += 1
+                            batch.save()
 
-                    if damage_report:
-                        serializer = ItemDamageReportSerializer(damage_report)
-                        return Response(serializer.data, status=status.HTTP_200_OK)
-                    else:
-                        return Response({}, status=status.HTTP_200_OK)
+                            damage_report.status = DamageStatus.UNDAMAGED.value
+                            damage_report.save_with_user(user=request.user)
 
-                except Exception as e:
-                    transaction.set_rollback(True)
-                    raise e
+                            response_serializer = ItemDamageReportSerializer(
+                                damage_report, context=self.get_serializer_context()
+                            )
+                            return Response(
+                                response_serializer.data, status=status.HTTP_200_OK
+                            )
+
+                        except Exception as e:
+                            transaction.set_rollback(True)
+                            raise e
+                else:
+                    raise Exception(format_serializer_errors(serializer=serializer))
+            else:
+                return Response({}, status=status.HTTP_200_OK)
 
         except Exception as e:
             err_message = clean_error_message(str(e))
@@ -234,39 +268,58 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
             if len(media_urls) > 3:
                 raise Exception("You cannot have more than 3 media URLs")
 
-            with transaction.atomic():
-                try:
-                    if damage_source:
-                        damage_report.damage_source = damage_source
+            update_data = {}
+            if damage_source:
+                update_data['damage_source'] = damage_source
+            if notes is not None:
+                update_data['notes'] = notes
 
-                    if notes is not None:
-                        damage_report.notes = notes
+            serializer = ItemDamageReportSerializer(
+                damage_report,
+                data=update_data,
+                partial=True,
+                context=self.get_serializer_context(),
+            )
+            if serializer.is_valid():
+                with transaction.atomic():
+                    try:
+                        if damage_source:
+                            damage_report.damage_source = damage_source
 
-                    if media_urls:
-                        content_type = ContentType.objects.get_for_model(
-                            ItemDamageReport
-                        )
-                        Media.objects.filter(
-                            content_type=content_type, object_id=damage_report.id
-                        ).delete()
+                        if notes is not None:
+                            damage_report.notes = notes
 
-                        for media_url in media_urls:
-                            Media.objects.create(
-                                content_type=content_type,
-                                object_id=damage_report.id,
-                                oss_object_key=media_url,
-                                upload_by=request.user,
-                                metadata={"url": media_url, "type": "external_url"},
+                        if media_urls:
+                            content_type = ContentType.objects.get_for_model(
+                                ItemDamageReport
                             )
+                            Media.objects.filter(
+                                content_type=content_type, object_id=damage_report.id
+                            ).delete()
 
-                    damage_report.save_with_user(user=request.user)
+                            for media_url in media_urls:
+                                Media.objects.create(
+                                    content_type=content_type,
+                                    object_id=damage_report.id,
+                                    oss_object_key=media_url,
+                                    upload_by=request.user,
+                                    metadata={"url": media_url, "type": "external_url"},
+                                )
 
-                    serializer = ItemDamageReportSerializer(damage_report)
-                    return Response(serializer.data, status=status.HTTP_200_OK)
+                        damage_report.save_with_user(user=request.user)
 
-                except Exception as e:
-                    transaction.set_rollback(True)
-                    raise e
+                        response_serializer = ItemDamageReportSerializer(
+                            damage_report, context=self.get_serializer_context()
+                        )
+                        return Response(
+                            response_serializer.data, status=status.HTTP_200_OK
+                        )
+
+                    except Exception as e:
+                        transaction.set_rollback(True)
+                        raise e
+            else:
+                raise Exception(format_serializer_errors(serializer=serializer))
 
         except Exception as e:
             err_message = clean_error_message(str(e))
