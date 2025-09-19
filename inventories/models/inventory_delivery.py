@@ -8,7 +8,6 @@ from inventories.enums import (
 )
 from inventories.models.status_history_mixin import StatusHistoryMixin
 from inventories.models import InventoryRequest
-from users.models import Employee
 
 
 class InventoryDelivery(Timestamp, StatusHistoryMixin):
@@ -23,7 +22,7 @@ class InventoryDelivery(Timestamp, StatusHistoryMixin):
     )
 
     delivery_worker = models.ForeignKey(
-        Employee, on_delete=models.CASCADE, related_name="inventory_deliveries"
+        "users.Employee", on_delete=models.CASCADE, related_name="inventory_deliveries"
     )
 
     status = models.CharField(

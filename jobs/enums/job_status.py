@@ -15,6 +15,7 @@ class JobStatus(StrEnum):
     PAID = "Payment Successfully Processed"
     ESCALATED_TO_COORDINATOR = "Manual Reassignment"
     FAILED = "Failed"
+    DISPUTED = "Disputed"
 
 
 JOB_STATUS_CHOICES = [(type.value, type.value) for type in JobStatus]

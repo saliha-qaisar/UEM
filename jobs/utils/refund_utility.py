@@ -1,56 +1,102 @@
-from inventories.models.item_assignment import ItemAssignment, ItemAssignmentStatus
-from inventories.models.item import Item
-from jobs.models import Refund, Job
-from jobs.enums import AddsOnStatus, AddsOnType, RefundStatus
+from jobs.utils import validate_request_keys
 
 
-from inventories.models.item_assignment import ItemAssignmentStatus
-from inventories.utils import get_used_inventory_of_job, get_unused_inventory_of_job
+def validate_refund_payload_structure(data):
+    """
+    Function to validate refund payload structure.
+    """
+    if data:
+        validate_request_keys(
+            request_data=data,
+            required_keys=["job", "reason", "type"],
+            optional_keys=[
+                "description",
+                "service",
+                "additional_services",
+                "additional_hours",
+                "inventory_items",
+            ],
+            context="",
+        )
 
+        refund_items = {
+            "service": {
+                "type": dict,
+                "required_keys": [
+                    "job",
+                    "charge_id",
+                    "original_amount",
+                    "refund_amount",
+                ],
+            },
+            "additional_services": {
+                "type": dict,
+                "required_keys": [
+                    "job_adds_on_request",
+                    "charge_id",
+                    "original_amount",
+                    "refund_amount",
+                ],
+            },
+            "additional_hours": {
+                "type": dict,
+                "required_keys": [
+                    "job_adds_on_request",
+                    "charge_id",
+                    "original_amount",
+                    "refund_amount",
+                ],
+            },
+            "inventory_items": {
+                "type": list,
+                "required_keys": [
+                    "inventory_request",
+                    "item_assignment",
+                    "charge_id",
+                    "original_amount",
+                    "refund_amount",
+                    "barcode",
+                ],
+            },
+        }
 
-def get_refundable_unused_inventory(job):
-    """Get unused inventory items that can be refunded"""
-    unused_inventory = get_unused_inventory_of_job(job).filter(
-        status=ItemAssignmentStatus.UNUSED.value
-    )
-    refundable_items = unused_inventory.filter(
-        refund_items__isnull=True
-    ).select_related(
-        'inventory_request',
-        'item_instance',
-        'item_instance__batch',
-        'item_instance__batch__item',
-    )
-    return refundable_items
+        if not any(data.get(key) for key in refund_items):
+            raise Exception(
+                "Please provide at least one refund item"
+                " i.e service, additional_services, additional_hours, inventory_items."
+            )
 
+        for field, rules in refund_items.items():
+            value = data.get(field)
+            if value is None:
+                continue
 
-def get_refundable_used_inventory(job):
-    """Get used inventory items that can be refunded"""
-    used_inventory = get_used_inventory_of_job(job).filter(
-        status=ItemAssignmentStatus.USED.value
-    )
-    refundable_items = used_inventory.filter(refund_items__isnull=True).select_related(
-        'inventory_request',
-        'item_instance',
-        'item_instance__batch',
-        'item_instance__batch__item',
-    )
-    return refundable_items
+            if not isinstance(value, rules["type"]):
+                raise Exception(
+                    f"Please provide {field} in a valid format, must be a {rules['type'].__name__}."
+                )
 
+            if isinstance(value, dict):
+                validate_request_keys(
+                    request_data=value,
+                    required_keys=rules["required_keys"],
+                    context=f"{field} ",
+                )
 
-def get_refundable_addon_hours_for_job(job):
-    """Get add-on hours that can be refunded for a job"""
-    return job.add_on_services.filter(
-        adds_on_type=AddsOnType.HOURS.value,
-        status=AddsOnStatus.PAID.value,
-        refund_additional_services__isnull=True,
-    ).select_related('requested_by')
+            if isinstance(value, list):
+                if not value:
+                    raise Exception(f"{field} must contain at least one item.")
+                for i, item in enumerate(value, start=1):
+                    if not isinstance(item, dict):
+                        raise Exception(
+                            f"Please provide {field} item at index {i} in a valid format, must be a dict."
+                        )
+                    validate_request_keys(
+                        request_data=item,
+                        required_keys=rules["required_keys"],
+                        context=f"{field} at index {i} ",
+                    )
 
-
-def get_refundable_addon_services_for_job(job):
-    """Get add-on services that can be refunded for a job"""
-    return job.add_on_services.filter(
-        adds_on_type=AddsOnType.SERVICES.value,
-        status=AddsOnStatus.PAID.value,
-        refund_additional_services__isnull=True,
-    ).select_related('segregation_type', 'requested_by')
+        return True
+    else:
+        raise Exception("Request data cannot be empty.")

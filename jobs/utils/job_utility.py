@@ -13,6 +13,7 @@ from jobs.enums import (
     EmployeeJobStatus,
     CancellationReason,
     MediaType,
+    InvoiceType,
 )
 from jobs.constants import (
     CLIENT_VALID_STATUSES,
@@ -40,6 +41,7 @@ from inventories.enums.inventory_request_status import InventoryRequestStatus
 from inventories.utils import (
     check_item_instance_assigned_to_worker_and_job,
     get_used_inventory_of_job,
+    get_unused_inventory_of_job,
     get_item_instance_assigned_to_worker_and_job,
     get_assigned_inventory_of_job,
     get_pending_assignment_inventory_of_job,
@@ -1213,17 +1215,21 @@ def get_recommended_subcategories(client_id, limit=10):
 
     client_jobs = get_client_jobs(client_id)
     days_ago = now() - timedelta(days=180)
-    completed_jobs = client_jobs.filter(
-        created_at__gte=days_ago,
-        segregation_type__isnull=False,
-        segregation_type__category__is_active=True,
-        segregation_type__is_active=True,
-    ).exclude(
-        Q(status=JobStatus.FAILED.value) | 
-        Q(status=JobStatus.CANCELLED.value) | 
-        Q(status=JobStatus.PENDING_PAYMENT.value)
-    ).select_related('segregation_type', 'segregation_type__category')
-    
+    completed_jobs = (
+        client_jobs.filter(
+            created_at__gte=days_ago,
+            segregation_type__isnull=False,
+            segregation_type__category__is_active=True,
+            segregation_type__is_active=True,
+        )
+        .exclude(
+            Q(status=JobStatus.FAILED.value)
+            | Q(status=JobStatus.CANCELLED.value)
+            | Q(status=JobStatus.PENDING_PAYMENT.value)
+        )
+        .select_related('segregation_type', 'segregation_type__category')
+    )
+
     if not completed_jobs.exists():
         return None
 
@@ -1256,6 +1262,133 @@ def get_recommended_subcategories(client_id, limit=10):
     )[:limit]
 
     category_instances = [stats['subcategory'] for _, stats in sorted_subcategories]
-    
+
     return {"data": category_instances}
 
+
+def get_charge_id(invoice_qs, invoice_type=None):
+    if invoice_type:
+        invoice_qs = invoice_qs.filter(invoice_type=invoice_type)
+    invoice = invoice_qs.first()
+    return (
+        invoice.payments.first().charge_id
+        if invoice and invoice.payments.exists()
+        else None
+    )
+
+
+def get_job_data_for_refund(job):
+    category_hierarchy = get_category_hierarchy(job)
+    used_inventory_items = get_used_inventory_of_job(job)
+    unused_inventory_items = get_unused_inventory_of_job(job)
+
+    additional_hours = {}
+    add_on_hour = job.add_on_services.filter(
+        adds_on_type=AddsOnType.HOURS.value,
+        status=AddsOnStatus.PAID.value,
+    ).first()
+
+    if add_on_hour:
+        invoice = add_on_hour.add_on_invoice.filter(
+            invoice_type=InvoiceType.ADDITIONAL_HOURS.value
+        ).first()
+
+        additional_hours = {
+            "job_adds_on_request": add_on_hour.id,
+            "hours": add_on_hour.no_of_hours,
+            "original_amount": round(invoice.service_price, 2) if invoice else 0.0,
+            "charge_id": (
+                invoice.payments.first().charge_id
+                if invoice and invoice.payments.exists()
+                else None
+            ),
+        }
+
+    additional_services = {}
+    add_on_service = job.add_on_services.filter(
+        adds_on_type=AddsOnType.SERVICES.value,
+        status=AddsOnStatus.PAID.value,
+    ).first()
+
+    if add_on_service:
+        invoice = add_on_service.add_on_invoice.filter(
+            invoice_type=InvoiceType.ADDITIONAL_SERVICE.value
+        ).first()
+
+        additional_services = {
+            "job_adds_on_request": add_on_service.id,
+            "category": (
+                add_on_service.segregation_type.category.parent_category.name
+                if add_on_service.segregation_type
+                and add_on_service.segregation_type.category
+                and add_on_service.segregation_type.category.parent_category
+                else None
+            ),
+            "subcategory": (
+                add_on_service.segregation_type.category.name
+                if add_on_service.segregation_type
+                and add_on_service.segregation_type.category
+                else None
+            ),
+            "segregation_type_name": (
+                add_on_service.segregation_type.name
+                if add_on_service.segregation_type
+                else None
+            ),
+            "original_amount": round(invoice.service_price, 2) if invoice else 0.0,
+            "charge_id": (
+                invoice.payments.first().charge_id
+                if invoice and invoice.payments.exists()
+                else None
+            ),
+        }
+
+    job_info = {
+        "job_id": job.id,
+        "category": category_hierarchy[1] if category_hierarchy else None,
+        "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
+        "job_category_type": job.job_category_type,
+        "segregation_type_name": (
+            job.segregation_type.name if job.segregation_type else None
+        ),
+        "original": round(job.price, 2) if job.price else 0.0,
+        "tax_percentage": 15.0,
+        "status": job.status,
+        "charge_id": get_charge_id(
+            job.invoices, invoice_type=InvoiceType.SERVICE.value
+        ),
+        "used_inventory_items": [
+            {
+                "item_assignment": item.id,
+                "item_name": item.item_instance.batch.item.name,
+                "item_barcode": item.item_instance.batch.item.barcode,
+                "barcode": item.item_instance.batch.batch_number,
+                "original_amount": item.item_instance.batch.item.get_price(),
+                "charge_id": get_charge_id(
+                    item.inventory_request.inventory_invoice,
+                    invoice_type=InvoiceType.INVENTORY.value,
+                ),
+                "inventory_request": item.inventory_request.id,
+            }
+            for item in used_inventory_items
+        ],
+        "unused_inventory_items": [
+            {
+                "item_assignment": item.id,
+                "item_name": item.item_instance.batch.item.name,
+                "item_barcode": item.item_instance.batch.item.barcode,
+                "barcode": item.item_instance.batch.batch_number,
+                "original_amount": item.item_instance.batch.item.get_price(),
+                "charge_id": get_charge_id(
+                    item.inventory_request.inventory_invoice,
+                    invoice_type=InvoiceType.INVENTORY.value,
+                ),
+                "inventory_request": item.inventory_request.id,
+            }
+            for item in unused_inventory_items
+        ],
+        "additional_hours": additional_hours,
+        "additional_services": additional_services,
+    }
+
+    return job_info

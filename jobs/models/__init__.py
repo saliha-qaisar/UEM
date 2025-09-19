@@ -21,4 +21,4 @@ from .media import Media
 from .invoice import Invoice
 from .payment import Payment
 from .dispute import Dispute  # new
-from .refund import Refund  # new
+from .refund import Refund, RefundItem, RefundItemInstance

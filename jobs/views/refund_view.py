@@ -1,293 +1,247 @@
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.viewsets import ModelViewSet
+from rest_framework import viewsets
+from jobs.models import Refund, RefundItem
+from inventories.models import InventoryRequest
+from jobs.serializers import (
+    RefundSerializer,
+    RefundItemSerializer,
+    RefundItemInstanceSerializer,
+)
+from jobs.utils import (
+    validate_request_keys,
+    get_job_or_404,
+    validate_refund_payload_structure,
+    parse_nested_querydict,
+)
+from jobs.enums import JobStatus, RefundReason, RefundItemType, RefundStatus
+from users.authentications import UserLoggedInAuthentication
+from django.db import transaction
+from users.utils import (
+    get_user_from_token,
+    format_serializer_errors,
+    clean_error_message,
+)
+from rest_framework.exceptions import ValidationError
+from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from django.shortcuts import get_object_or_404
-from django.db import transaction
-from django.db.models import Q
-from django.utils.dateparse import parse_date
-
-from jobs.enums import RefundType, RefundStatus
-from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from jobs.models import Refund, JobAddsOnRequest, Job
-from inventories.models.item_assignment import ItemAssignment, ItemAssignmentStatus
-from jobs.serializers.refund_serializer import (
-    RefundSerializer,
-    RefundableItemSerializer,
-    RefundableAddonHoursSerializer,
-    RefundableAddonServicesSerializer,
-    RefundListSerializer,
-)
-from jobs.enums import AddsOnStatus, AddsOnType
-
-from jobs.utils.refund_utility import (
-    get_refundable_unused_inventory,
-    get_refundable_used_inventory,
-)
 
 
-class RefundViewSet(ModelViewSet):
+class RefundViewSet(viewsets.ModelViewSet):
     queryset = Refund.objects.all()
+    serializer_class = RefundSerializer
     authentication_classes = [UserLoggedInAuthentication]
-    serializer_class = RefundSerializer  # Default serializer
     permission_classes = [IsAuthenticated]
 
-    def get_serializer_class(self):
-        """Override to use different serializers for different actions"""
-        action_serializers = {
-            'list_refunds': RefundListSerializer,
-            'refundable_addon_hours': RefundableAddonHoursSerializer,
-            'refundable_addon_services': RefundableAddonServicesSerializer,
-            'used_refundable_items': RefundableItemSerializer,
-        }
+    def create(self, request, *args, **kwargs):
+        try:
+            request_data = request.POST.copy()
+            data = parse_nested_querydict(request_data)
+            print(data)
+            validate_refund_payload_structure(data)
+            user = get_user_from_token(request)
+            print(user)
 
-        return action_serializers.get(self.action, RefundSerializer)
+            with transaction.atomic():
+                try:
+                    reason = data["reason"]
+                    description = data.get("description", None)
+                    job = get_job_or_404(data["job"])
 
-    @action(detail=True, methods=["get"], url_path="unused-refundable-items")
-    def unused_refundable_items(self, request, pk=None):
-        """Get unused inventory items that can be refunded for a job"""
+                    if job.status not in [
+                        JobStatus.COMPLETED.value,
+                        JobStatus.CANCELLED.value,
+                        JobStatus.DISPUTED.value,
+                    ]:
+                        raise Exception(
+                            "Refund can only be created against a Job that is Completed, Disputed, or Cancelled."
+                        )
+                    if reason == RefundReason.OTHER.value:
+                        if not description or not description.strip():
+                            raise Exception(
+                                "Refund Creation: You must provide description if the selected refund reason is Other."
+                            )
 
-        job = get_object_or_404(Job, pk=pk)
-        refundable_items = get_refundable_unused_inventory(job)
-        serializer = RefundableItemSerializer(refundable_items, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+                    refund_data = {
+                        "job": int(data["job"]),
+                        "reason": reason,
+                        "description": description,
+                        "type": data["type"],
+                        "initiated_by": user,
+                    }
+                    print("request", request.user)
+                    serializer = RefundSerializer(
+                        data=refund_data, context=self.get_serializer_context()
+                    )
 
-    @action(detail=True, methods=["get"], url_path="used-refundable-items")
-    def used_refundable_items(self, request, pk=None):
-        """Get used inventory items that can be refunded for a job"""
+                    if serializer.is_valid():
+                        print("valid")
+                        refund = serializer.save()
+                        print("saved")
+                    else:
+                        raise ValidationError(
+                            f"Refund Creation: {format_serializer_errors(serializer=serializer)}"
+                        )
 
-        job = get_object_or_404(Job, pk=pk)
-        used_items = get_refundable_used_inventory(job)
-        serializer = RefundableItemSerializer(used_items, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+                    print("yes")
+                    service_data = data.get("service", None)
+                    if service_data:
+                        if (
+                            service_data["refund_amount"]
+                            > service_data["original_amount"]
+                        ):
+                            raise Exception(
+                                "Service Refund Creation: Refund amount cannot exceed the original amount."
+                            )
 
-    @action(detail=True, methods=["post"], url_path="item-refund")
-    def refund_item(self, request, pk=None):
-        """Refund a specific inventory item"""
-        item_assignment = get_object_or_404(ItemAssignment, pk=pk)
+                        service_data["type"] = RefundItemType.SERVICE.value
+                        service_data["refund"] = refund.id
+                        serializer = RefundItemSerializer(data=service_data)
+                        if serializer.is_valid():
+                            serializer.save()
+                        else:
+                            raise ValidationError(
+                                f"Service Refund Creation: {format_serializer_errors(serializer=serializer)}"
+                            )
 
-        if Refund.objects.filter(item_assignment_id=pk).exists():
+                    additional_hours = data.get("additional_hours", None)
+                    print(additional_hours)
+                    if additional_hours:
+                        if (
+                            additional_hours["refund_amount"]
+                            > additional_hours["original_amount"]
+                        ):
+                            raise Exception(
+                                "Additional Hours Refund Creation: Refund amount cannot exceed the original amount."
+                            )
+
+                        additional_hours["type"] = RefundItemType.ADDITIONAL_HOURS.value
+                        additional_hours["refund"] = refund.id
+                        serializer = RefundItemSerializer(data=additional_hours)
+                        if serializer.is_valid():
+                            serializer.save()
+                        else:
+                            raise ValidationError(
+                                f"Additional Hours Refund Creation: {format_serializer_errors(serializer=serializer)}"
+                            )
+
+                    additional_services = data.get("additional_services", None)
+                    if additional_services:
+                        if (
+                            additional_services["refund_amount"]
+                            > additional_services["original_amount"]
+                        ):
+                            raise Exception(
+                                "Additional Services Refund Creation: Refund amount cannot exceed the original amount."
+                            )
+
+                        additional_services["type"] = (
+                            RefundItemType.ADDITIONAL_SERVICE.value
+                        )
+                        additional_services["refund"] = refund.id
+                        serializer = RefundItemSerializer(data=additional_services)
+                        if serializer.is_valid():
+                            serializer.save()
+                        else:
+                            raise ValidationError(
+                                f"Additional Services Refund Creation: {format_serializer_errors(serializer=serializer)}"
+                            )
+
+                    inventory_items = data.get("inventory_items", None)
+                    if inventory_items:
+                        for idx, item in enumerate(inventory_items, start=1):
+
+                            if item["refund_amount"] > item["original_amount"]:
+                                raise ValidationError(
+                                    f"Inventory Item {idx} Refund Creation: Refund amount cannot exceed the original amount."
+                                )
+
+                            ir = item.pop("inventory_request")
+                            try:
+                                inventory_request = InventoryRequest.objects.get(id=ir)
+                            except Exception as e:
+                                raise ValidationError(
+                                    f"Inventory Item {idx} Refund Creation: {str(e)}"
+                                )
+
+                            charge_id = item["charge_id"]
+                            ir_ri, created = RefundItem.objects.get_or_create(
+                                inventory_request=inventory_request,
+                                refund=refund,
+                                charge_id=charge_id,
+                                type=RefundItemType.INVENTORY.value,
+                            )
+                            item["refund_item"] = ir_ri.id
+                            serializer = RefundItemInstanceSerializer(data=item)
+                            if serializer.is_valid():
+                                serializer.save()
+                            else:
+                                raise ValidationError(
+                                    f"Inventory Item {idx} Refund Creation: {format_serializer_errors(serializer=serializer)}"
+                                )
+
+                    return Response(status=status.HTTP_200_OK)
+
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+
+                    return Response(
+                        {"errors": f"{e}"}, status=status.HTTP_400_BAD_REQUEST
+                    )
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, *args, **kwargs):
+        try:
+            refund = self.get_object()
+            if refund.status in [
+                RefundStatus.FAILED.value,
+                RefundStatus.PROCESSED.value,
+            ]:
+                raise Exception(
+                    f"This refund is already set to {refund.status} and can be changed by a Finance Manager."
+                )
+
+            validate_request_keys(
+                request_data=request.data,
+                required_keys=["status"],
+            )
+
+            refund_status = data["status"]
+            if refund_status in [
+                RefundStatus.FAILED.value,
+                RefundStatus.PROCESSED.value,
+            ]:
+                raise Exception(
+                    f"Refund can be set to {refund_status} by a Finance Manager only."
+                )
+
+            user = get_user_from_token(request)
+
+            with transaction.atomic():
+                try:
+                    serializer = RefundSerializer(
+                        refund, data=request.data, partial=True
+                    )
+
+                    if serializer.is_valid():
+                        serializer.save()
+                    else:
+                        raise ValidationError(
+                            format_serializer_errors(serializer=serializer)
+                        )
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+
+                    return Response(
+                        {"errors": f"{err_message}"}, status=status.HTTP_400_BAD_REQUEST
+                    )
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
             return Response(
-                {"error": "This item is already refunded."},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"error": f"{err_message}"}, status=status.HTTP_400_BAD_REQUEST
             )
-
-        if item_assignment.status not in [
-            ItemAssignmentStatus.USED.value,
-            ItemAssignmentStatus.UNUSED.value,
-        ]:
-            return Response(
-                {"error": "This item is not eligible for refund."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        refund = Refund.objects.create(
-            job=item_assignment.inventory_request.job,
-            item_assignment=item_assignment,
-            refund_type=RefundType.INVENTORY.value,
-            reason=request.data.get(
-                "reason",
-                (
-                    "Unused Inventory"
-                    if item_assignment.status == ItemAssignmentStatus.UNUSED.value
-                    else "Used Inventory"
-                ),
-            ),
-            amount=item_assignment.item_instance.batch.item.get_price(),  # Changed this line
-        )
-
-        return Response(
-            {"message": "Refund created successfully.", "refund_id": refund.id},
-            status=status.HTTP_201_CREATED,
-        )
-
-    @action(detail=True, methods=["get"], url_path="refundable-addon-hours")
-    def refundable_addon_hours(self, request, pk=None):
-        """Get refundable add-on hours for a job"""
-        job = get_object_or_404(Job, pk=pk)
-
-        refundable_hours = job.add_on_services.filter(
-            adds_on_type=AddsOnType.HOURS.value,
-            status=AddsOnStatus.PAID.value,
-            refund_additional_services__isnull=True,
-        ).select_related('requested_by')
-
-        serializer = RefundableAddonHoursSerializer(refundable_hours, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
-
-    @action(detail=True, methods=["post"], url_path="addon-hours-refund")
-    def refund_addon_hours(self, request, pk=None):
-        """Refund specific add-on hours"""
-        addon_hours = get_object_or_404(JobAddsOnRequest, pk=pk)
-
-        if addon_hours.adds_on_type != AddsOnType.HOURS.value:
-            return Response(
-                {"error": "This is not an add-on hours request."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if addon_hours.refund_additional_services.exists():
-            return Response(
-                {"error": "This add-on hours is already refunded."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if addon_hours.status != AddsOnStatus.PAID.value:
-            return Response(
-                {"error": "Only paid add-on hours can be refunded."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        refund = Refund.objects.create(
-            job=addon_hours.job,
-            adds_on_request=addon_hours,
-            refund_type=RefundType.SERVICE.value,  # New refund type for hours
-            reason=request.data.get("reason", "Add-on hours refund"),
-            amount=addon_hours.total_price,
-            status=RefundStatus.IN_PROGRESS.value,
-        )
-
-        return Response(
-            {
-                "message": "Add-on hours refund created successfully.",
-                "refund_id": refund.id,
-            },
-            status=status.HTTP_201_CREATED,
-        )
-
-    @action(detail=True, methods=["get"], url_path="refundable-addon-services")
-    def refundable_addon_services(self, request, pk=None):
-        """Get refundable add-on services for a job"""
-        job = get_object_or_404(Job, pk=pk)
-
-        refundable_services = job.add_on_services.filter(
-            adds_on_type=AddsOnType.SERVICES.value,
-            status=AddsOnStatus.PAID.value,
-            refund_additional_services__isnull=True,
-        ).select_related('segregation_type', 'requested_by')
-
-        serializer = RefundableAddonServicesSerializer(refundable_services, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
-
-    @action(detail=True, methods=["post"], url_path="addon-services-refund")
-    def refund_addon_services(self, request, pk=None):
-        """Refund specific add-on services"""
-        addon_service = get_object_or_404(JobAddsOnRequest, pk=pk)
-
-        if addon_service.adds_on_type != AddsOnType.SERVICES.value:
-            return Response(
-                {"error": "This is not an add-on services request."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if addon_service.refund_additional_services.exists():
-            return Response(
-                {"error": "This add-on service is already refunded."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if addon_service.status != AddsOnStatus.PAID.value:
-            return Response(
-                {"error": "Only paid add-on services can be refunded."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        refund = Refund.objects.create(
-            job=addon_service.job,
-            adds_on_request=addon_service,
-            refund_type=RefundType.SERVICE.value,
-            reason=request.data.get("reason", "Add-on service refund"),
-            amount=addon_service.total_price,
-            status=RefundStatus.IN_PROGRESS.value,
-        )
-
-        return Response(
-            {
-                "message": "Add-on service refund created successfully.",
-                "refund_id": refund.id,
-            },
-            status=status.HTTP_201_CREATED,
-        )
-
-    @action(detail=False, methods=["get"], url_path="list")
-    def list_refunds(self, request):
-        """
-        Get paginated list of refunds with filtering and search capabilities
-
-        Query Parameters:
-        - search: Search by Job ID, Client Name, Refund ID
-        - refund_type: Filter by refund type (INVENTORY, HOURS, SERVICE, FULL_JOB)
-        - refund_reason: Filter by refund reason
-        - status: Filter by status
-        - date_from: Filter refunds from this date (YYYY-MM-DD)
-        - date_to: Filter refunds to this date (YYYY-MM-DD)
-        - ordering: Order by field (created_at, -created_at, amount, -amount, etc.)
-        """
-
-        queryset = Refund.objects.select_related(
-            'job', 'job__client', 'processed_by_coordinator'
-        ).all()
-
-        search_query = request.query_params.get('search', None)
-        if search_query:
-            queryset = queryset.filter(
-                Q(id__icontains=search_query)
-                | Q(job__id__icontains=search_query)
-                | Q(job__client__first_name__icontains=search_query)
-                | Q(job__client__last_name__icontains=search_query)
-            )
-
-        refund_type = request.query_params.get('refund_type', None)
-        if refund_type:
-            queryset = queryset.filter(refund_type=refund_type)
-
-        refund_reason = request.query_params.get('refund_reason', None)
-        if refund_reason:
-            queryset = queryset.filter(refund_reason=refund_reason)
-
-        status_filter = request.query_params.get('status', None)
-        if status_filter:
-            queryset = queryset.filter(status=status_filter)
-
-        date_from = request.query_params.get('date_from', None)
-        date_to = request.query_params.get('date_to', None)
-
-        if date_from:
-            try:
-                date_from_parsed = parse_date(date_from)
-                if date_from_parsed:
-                    queryset = queryset.filter(created_at__date__gte=date_from_parsed)
-            except ValueError:
-                pass
-
-        if date_to:
-            try:
-                date_to_parsed = parse_date(date_to)
-                if date_to_parsed:
-                    queryset = queryset.filter(created_at__date__lte=date_to_parsed)
-            except ValueError:
-                pass
-
-        ordering = request.query_params.get('ordering', '-created_at')
-        if ordering:
-            valid_orderings = [
-                'created_at',
-                '-created_at',
-                'amount',
-                '-amount',
-                'status',
-                '-status',
-                'id',
-                '-id',
-            ]
-            if ordering in valid_orderings:
-                queryset = queryset.order_by(ordering)
-
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
-
-        serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)

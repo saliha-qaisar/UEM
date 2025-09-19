@@ -2,8 +2,6 @@ from django.db import models
 
 from users.models.timestamp import Timestamp
 
-from users.models import Coordinator
-
 
 from inventories.enums import InventoryReturnStatus, INVENTORY_RETURN_STATUS_CHOICES
 from inventories.models.status_history_mixin import StatusHistoryMixin
@@ -28,7 +26,7 @@ class InventoryReturnRequest(Timestamp, StatusHistoryMixin):
     )
 
     processed_by = models.ForeignKey(
-        Coordinator,
+        "users.Coordinator",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,

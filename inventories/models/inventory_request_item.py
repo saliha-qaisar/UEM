@@ -1,6 +1,5 @@
 from django.db import models
 
-from users.models.coordinator import Coordinator
 from users.models.timestamp import Timestamp
 
 
@@ -37,7 +36,7 @@ class InventoryRequestItem(Timestamp, StatusHistoryMixin):
     )
     sale_price = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
     approved_by = models.ForeignKey(
-        Coordinator,
+        "users.Coordinator",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,

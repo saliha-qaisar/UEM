@@ -2,9 +2,11 @@ from enum import StrEnum
 
 
 class RefundType(StrEnum):
-    INVENTORY = "INVENTORY"
-    SERVICE = "SERVICE"
-    FULL_JOB = "FULL_JOB"
+    INVENTORY = "Inventory"
+    SERVICE = "Service"
+    ADDITIONAL_HOURS = "Additional Hours"
+    ADDITIONAL_SERVICE = "Additional Service"
+    JOB_MULTISELECTION = "Job Multiselection"
 
 
 REFUND_TYPE_CHOICES = [
