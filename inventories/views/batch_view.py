@@ -6,7 +6,6 @@ from rest_framework.permissions import IsAuthenticated
 
 from inventories.models import Batch
 from inventories.serializers import BatchItemSerializer
-
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.decorators.module_access_decorators import require_module_access
 from users.permissions.user_permission import Modules

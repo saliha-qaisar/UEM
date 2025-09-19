@@ -19,6 +19,7 @@ from inventories.views import (
     InventoryRequestViewSet,
     InventoryDeliveryViewSet,
     InventoryReturnRequestViewSet,
+    ItemDamageReportViewSet,
 )
 
 router = DefaultRouter()
@@ -58,6 +59,11 @@ router.register(
     "inventory-return-request",
     InventoryReturnRequestViewSet,
     basename="inventory-return-request",
+)
+router.register(
+    "item-damage-report",
+    ItemDamageReportViewSet,
+    basename="item-damage-report",
 )
 
 urlpatterns = [

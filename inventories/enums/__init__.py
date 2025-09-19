@@ -26,3 +26,5 @@ from .inventory_return_status import (
     INVENTORY_RETURN_STATUS_CHOICES,
 )
 from .payment_status import PaymentStatus
+from .damage_source import DamageSource, DAMAGE_SOURCE_CHOICES
+from .damage_status import DamageStatus, DAMAGE_STATUS_CHOICES
