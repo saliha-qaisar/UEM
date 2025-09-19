@@ -7,7 +7,7 @@ class DamageStatus(StrEnum):
     """
 
     DAMAGED = "Damaged"
-    RESOLVED = "Resolved"
+    UNDAMAGED = "Undamaged"
 
 
 DAMAGE_STATUS_CHOICES = [(status.value, status.value) for status in DamageStatus]

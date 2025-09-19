@@ -1,46 +1,83 @@
 from rest_framework import serializers
 from inventories.models import ItemDamageReport
 from users.serializers import CoordinatorBasicSerializer
+from inventories.enums import DamageStatus
 
 
 class ItemDamageReportSerializer(serializers.ModelSerializer):
-    """
-    Serializer for ItemDamageReport model.
-    """
-    
-    reported_by_details = CoordinatorBasicSerializer(source="reported_by", read_only=True)
+
+    id = serializers.IntegerField(read_only=True)
+    item_name = serializers.SerializerMethodField(read_only=True)
+    batch_barcode = serializers.SerializerMethodField(read_only=True)
+    damage_source = serializers.CharField(read_only=True)
+    date_time = serializers.SerializerMethodField(read_only=True)
     media_urls = serializers.SerializerMethodField(read_only=True)
+
+    # Write-only fields (saved but not returned in response)
+    reported_by = serializers.HiddenField(default=serializers.CurrentUserDefault())
+    status = serializers.HiddenField(default=DamageStatus.DAMAGED.value)
+    notes = serializers.CharField(write_only=True, required=False, allow_blank=True)
 
     class Meta:
         model = ItemDamageReport
-        fields = "__all__"
-        read_only_fields = ["batch_number", "reported_by", "item_instance", "batch"]
+        fields = [
+            'id',
+            'item_name',
+            'batch_barcode',
+            'damage_source',
+            'date_time',
+            'media_urls',
+            'reported_by',
+            'status',
+            'notes',
+        ]
+
+    def get_item_name(self, obj):
+        """Get item name from batch."""
+        if (
+            obj.item_instance
+            and obj.item_instance.batch
+            and obj.item_instance.batch.item
+        ):
+            return obj.item_instance.batch.item.name
+        return None
+
+    def get_batch_barcode(self, obj):
+        """Get batch barcode/number."""
+        if obj.item_instance and obj.item_instance.batch:
+            return obj.item_instance.batch.batch_number
+        return None
+
+    def get_date_time(self, obj):
+        """Get creation date and time."""
+        return obj.created_at
 
     def get_media_urls(self, obj):
-        """
-        Returns list of media URLs.
-        """
-        return obj.get_media_urls()
+        """Get URLs of media attachments."""
+        media_attachments = obj.get_media_attachments()
+        urls = []
+        for media in media_attachments:
+            if media.oss_object_key and media.oss_object_key != "Null":
+                # For external URLs stored in oss_object_key
+                urls.append(media.oss_object_key)
+            elif media.media:
+                # For uploaded files
+                urls.append(media.media.url)
+        return urls
 
     def to_representation(self, instance):
         """
-        Customize the representation to include additional context.
+        Customize the representation for consistent format.
         """
         representation = super().to_representation(instance)
-        
-        if instance.batch:
-            representation["batch_info"] = {
-                "id": instance.batch.id,
-                "batch_number": instance.batch.batch_number,
-                "total_quantity": instance.batch.quantity,
-                "available_quantity": instance.batch.get_available_quantity(),
-            }
-        
-        if instance.item_instance:
-            representation["item_instance_info"] = {
-                "id": instance.item_instance.id,
-                "serial_number": str(instance.item_instance.serial_number),
-                "status": instance.item_instance.status,
-            }
-        
-        return representation
+
+        ordered_representation = {
+            'id': representation.get('id'),
+            'item_name': representation.get('item_name'),
+            'batch_barcode': representation.get('batch_barcode'),
+            'damage_source': representation.get('damage_source'),
+            'date_time': representation.get('date_time'),
+            'media_urls': representation.get('media_urls'),
+        }
+
+        return ordered_representation
