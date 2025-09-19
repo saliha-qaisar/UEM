@@ -1,9 +1,13 @@
 import os
+from dotenv import load_dotenv
 from datetime import datetime, timedelta, timezone
+
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from dotenv import load_dotenv
+from django_filters.rest_framework import DjangoFilterBackend
+
+from rest_framework.filters import SearchFilter
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -16,13 +20,8 @@ from users.constants import COORDINATOR_PUBLIC_ACTIONS
 from users.decorators.module_access_decorators import require_module_access
 from users.enums import UserStatus, CoordinatorResponse, UserResponse
 
-from users.models import Coordinator
-from users.models.user_token import UserToken
-from users.permissions import (
-    CustomUserPermission,
-    CanCreateOrViewAllCoordinator,
-    IsCoordinatorActive,
-)
+from users.models import Coordinator, UserToken
+
 from users.enums import GeneralActions
 from users.serializers import (
     CoordinatorRegistrationSerializer,
@@ -36,11 +35,20 @@ from users.utils import (
     send_password_reset_email,
     format_serializer_errors,
     clean_error_message,
+    send_password__email,
 )
-from users.utils.auth_utility import send_password__email
+from users.filter_sets import CoordinatorFilter
+
 from users.permissions.user_permission import Modules
+from users.permissions import (
+    CustomUserPermission,
+    CanCreateOrViewAllCoordinator,
+    IsCoordinatorActive,
+)
 from users.pagination import CustomPagination
+
 from jobs.utils.request_utility import validate_request_keys
+
 
 load_dotenv()
 
@@ -53,6 +61,15 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
     serializer_class = CoordinatorSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    search_fields = [
+        "first_name",
+        "last_name",
+        "phone_number",
+        "designation__name",
+        "email",
+    ]
+    filterset_class = CoordinatorFilter
     pagination_class = CustomPagination
 
     def get_permissions(self):
@@ -110,7 +127,13 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             coordinator = self.get_object()
             validate_request_keys(
                 request.data,
-                optional_keys=["first_name", "last_name", "designation", "email"],
+                optional_keys=[
+                    "first_name",
+                    "last_name",
+                    "designation",
+                    "email",
+                    "phone_number",
+                ],
             )
 
             serializer = self.get_serializer(
