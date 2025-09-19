@@ -10,13 +10,10 @@ class CustomUserPermission(BasePermission):
             return request.user.is_superuser or request.user._get_user_type() in [
                 UserTypes.ADMIN,
                 UserTypes.SUPER_ADMIN,
-            ]
-        if view.action == "list":
-            return request.user.is_superuser or request.user._get_user_type() in [
-                UserTypes.ADMIN,
-                UserTypes.SUPER_ADMIN,
                 UserTypes.SUPERVISOR,
             ]
+
+        return False
 
     def has_object_permission(self, request, view, obj):
         if request.user.is_superuser or request.user._get_user_type() in [
@@ -26,9 +23,12 @@ class CustomUserPermission(BasePermission):
         ]:
             return True
 
-        return (
-            hasattr(request.user, UserTypes.COORDINATOR) and obj.id == request.user.id
-        )
+        if request.user._get_user_type() in [
+            UserTypes.CLIENT,
+        ]:
+            return obj.id == request.user.id
+
+        return False
 
 
 class CanUpdateInfoOfClient(BasePermission):
@@ -38,14 +38,8 @@ class CanUpdateInfoOfClient(BasePermission):
             return request.user.is_superuser or request.user._get_user_type() in [
                 UserTypes.ADMIN,
                 UserTypes.SUPER_ADMIN,
+                UserTypes.SUPERVISOR,
             ]
-
-        if request.user.is_superuser or request.user._get_user_type() in [
-            UserTypes.ADMIN,
-            UserTypes.SUPER_ADMIN,
-            UserTypes.SUPERVISOR,
-        ]:
-            return True
 
         if request.user._get_user_type() in [
             UserTypes.CLIENT,
