@@ -95,6 +95,7 @@ DESIGNATION_PERMISSIONS = {
         Modules.SKILL,
         Modules.CATEGORY,
         Modules.LOCATION,
+        Modules.CONTACT_SUPPORT,
     ],
     AllowedDesignations.FINANCE_MANAGER: [Modules.PAYMENT, Modules.REFUND],
     AllowedDesignations.INVENTORY_MANAGER: [Modules.INVENTORY],
