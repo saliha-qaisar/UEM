@@ -10,7 +10,9 @@ from django_filters.rest_framework import DjangoFilterBackend
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.constants.user import SKILL_PRIVATE_ACTIONS
+from users.decorators.module_access_decorators import require_module_access
 from users.models import Skill
+from users.permissions.user_permission import Modules
 from users.serializers.skill_serializer import SkillSerializer
 from users.permissions import IsAdminOrSuperAdmin
 from users.utils import format_serializer_errors
@@ -20,6 +22,7 @@ from users.utils.serializers_utility import clean_error_message
 from users.pagination import CustomPagination
 
 
+@require_module_access(Modules.SKILL)
 class SkillViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
@@ -29,11 +32,11 @@ class SkillViewSet(ModelViewSet):
     search_fields = ["name", "description"]
     filterset_class = SkillFilter
     pagination_class = CustomPagination
+    skip_module_access_actions = ["list", "retrieve", "get-jobs-valid-skills"]
 
     def get_permissions(self):
         if self.action in SKILL_PRIVATE_ACTIONS:
             return [IsAdminOrSuperAdmin()]
-
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):

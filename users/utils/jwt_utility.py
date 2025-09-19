@@ -1,6 +1,6 @@
 import os
-from datetime import datetime, timedelta, timezone
-
+from datetime import datetime, timedelta
+from django.utils import timezone
 import jwt
 from dotenv import load_dotenv
 
@@ -33,7 +33,8 @@ def authenticate_and_generate_token(user):
     Returns:
         str: The generated access token.
     """
-    now = datetime.now(tz=timezone.utc)
+    tz = timezone.get_current_timezone()
+    now = datetime.now(tz=tz)
     payload = {"id": user.id, "exp": now + timedelta(hours=int(TOKEN_TIMEOUT))}
 
     if hasattr(user, "phone_number"):

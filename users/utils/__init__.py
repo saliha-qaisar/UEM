@@ -8,6 +8,8 @@ from .auth_utility import (
     send_email_otp,
     send_password_reset_email,
     send_phone_otp,
+    send_password__email,
+    reset_password,
 )
 from .employee_utility import (
     get_available_employees_for_slot,

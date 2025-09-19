@@ -7,7 +7,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
 from users.models import ContactSupport
+from users.permissions.user_permission import Modules
 from users.serializers import ContactSupportSerializer
 from users.permissions import IsAdminOrSuperAdmin
 from users.utils import (
@@ -18,12 +20,15 @@ from users.enums import GeneralActions
 from users.pagination import CustomPagination
 
 
+@require_module_access(Modules.CONTACT_SUPPORT)
 class ContactSupportViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = ContactSupport.objects.all()
     serializer_class = ContactSupportSerializer
     pagination_class = CustomPagination
+
+    skip_module_access_actions = ["get-contact-support"]
 
     def get_permissions(self):
         if self.action in [

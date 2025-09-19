@@ -5,7 +5,9 @@ from rest_framework.filters import SearchFilter
 
 from django_filters.rest_framework import DjangoFilterBackend
 
+from users.decorators.module_access_decorators import require_module_access
 from users.models import Vendor
+from users.permissions.user_permission import Modules
 from users.serializers import VendorSerializer, VendorRegistrationSerializer
 from users.utils import format_serializer_errors, clean_error_message
 from users.enums import VendorResponse
@@ -16,6 +18,7 @@ from users.pagination import CustomPagination
 from users.filter_sets import VendorFilter
 
 
+@require_module_access(Modules.INVENTORY)
 class VendorViewSet(viewsets.ModelViewSet):
     queryset = Vendor.objects.all()
     serializer_class = VendorSerializer

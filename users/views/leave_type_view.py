@@ -6,6 +6,8 @@ from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 
 from django.db import transaction
+from users.decorators.module_access_decorators import require_module_access
+from users.permissions.user_permission import Modules
 from users.utils import (
     clean_error_message,
     create_assigned_leaves,
@@ -21,6 +23,7 @@ from users.pagination import CustomPagination
 from users.enums import LeavesTypesResponse, LeavesTypesStatus
 
 
+@require_module_access(Modules.LEAVES)
 class LeaveTypeViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]

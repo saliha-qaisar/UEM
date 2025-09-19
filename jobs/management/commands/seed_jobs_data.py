@@ -31,6 +31,8 @@ from users.enums.user_status import UserStatus
 from users.models import Employee, Client
 from django.utils.timezone import now
 from jobs.constants import day_mapping, month_mapping
+from users.models.coordinator import Coordinator
+from users.models.designation import Designation
 
 
 def get_valid_days(year, month, week):
@@ -112,7 +114,8 @@ class Command(BaseCommand):
         elif seed == "create_calendars":
 
             self.seed_calendars()
-        self.seed_categories_types()
+        elif seed == "update_coordinators":
+            self.update_exisiting_coordinator()
 
         self.stdout.write(self.style.SUCCESS("Successfully seeded database!"))
 
@@ -317,3 +320,10 @@ class Command(BaseCommand):
         employee = Employee.objects.filter(status=UserStatus.ACTIVE.value)
         for emp in employee:
             create_calendar_for_employee(emp, datetime.now().month, datetime.now().year)
+
+    def update_exisiting_coordinator(self):
+        coord = Coordinator.objects.all()
+        desg = Designation.objects.get_or_create(name="Super Admin")
+        for c in coord:
+            c.designation = desg[0]
+            c.save()

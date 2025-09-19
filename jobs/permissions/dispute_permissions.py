@@ -1,13 +1,15 @@
 from rest_framework.permissions import BasePermission
 
+from users.decorators.module_access_decorators import ModuleAccessPermission
 from users.enums import UserTypes
 
 
 class CanFetchDispute(BasePermission):
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
-            if request.user.is_superuser or request.user._get_user_type() in [
-                UserTypes.COORDINATOR,
+            if hasattr(request.user, "coordinator"):
+                return ModuleAccessPermission().has_permission(request, view)
+            if request.user._get_user_type() in [
                 UserTypes.CLIENT,
             ]:
                 return True
@@ -16,11 +18,8 @@ class CanFetchDispute(BasePermission):
 
     def has_object_permission(self, request, view, obj):
         if request.user and request.user.is_authenticated:
-            if request.user.is_superuser or request.user._get_user_type() in [
-                UserTypes.COORDINATOR,
-            ]:
-                return True
-
+            if hasattr(request.user, "coordinator"):
+                return ModuleAccessPermission().has_permission(request, view)
             if request.user._get_user_type() in [
                 UserTypes.CLIENT,
             ]:
@@ -32,10 +31,8 @@ class CanFetchDispute(BasePermission):
 class CanCreateDispute(BasePermission):
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
-            if request.user.is_superuser or request.user._get_user_type() in [
-                UserTypes.COORDINATOR
-            ]:
-                return True
+            if hasattr(request.user, "coordinator"):
+                return ModuleAccessPermission().has_permission(request, view)
 
             if request.user._get_user_type() in [
                 UserTypes.CLIENT,

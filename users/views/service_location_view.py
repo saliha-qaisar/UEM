@@ -11,7 +11,9 @@ from django.db import transaction
 
 from jobs.utils.request_utility import validate_request_keys
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
 from users.models import ServiceLocation
+from users.permissions.user_permission import Modules
 from users.serializers import ServiceLocationSerializer, ServiceLocationUpdateSerializer
 from users.pagination import CustomPagination
 
@@ -28,6 +30,7 @@ load_dotenv(override=True)
 RADIUS = int(os.getenv("LOCATION_RADIUS_BOUNDARY", 25))
 
 
+@require_module_access(Modules.LOCATION)
 class ServiceLocationViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing serviceable locations with GeoDjango support.
@@ -39,6 +42,7 @@ class ServiceLocationViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     pagination_class = CustomPagination
+    skip_module_access_actions = ["list", "get-active-locations"]
 
     def get_serializer_class(self):
         if self.action == "update":

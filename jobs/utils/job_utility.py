@@ -1227,7 +1227,7 @@ def get_recommended_subcategories(client_id, limit=10):
             | Q(status=JobStatus.CANCELLED.value)
             | Q(status=JobStatus.PENDING_PAYMENT.value)
         )
-        .select_related('segregation_type', 'segregation_type__category')
+        .select_related("segregation_type", "segregation_type__category")
     )
 
     if not completed_jobs.exists():
@@ -1235,9 +1235,9 @@ def get_recommended_subcategories(client_id, limit=10):
 
     subcategory_stats = defaultdict(
         lambda: {
-            'count': 0,
-            'last_booked': None,
-            'subcategory': None,
+            "count": 0,
+            "last_booked": None,
+            "subcategory": None,
         }
     )
     print(subcategory_stats)
@@ -1246,22 +1246,22 @@ def get_recommended_subcategories(client_id, limit=10):
         subcategory = job.segregation_type.category
         key = subcategory.id
         stats = subcategory_stats[key]
-        stats['count'] += 1
-        stats['subcategory'] = subcategory
+        stats["count"] += 1
+        stats["subcategory"] = subcategory
 
         job_date = job.updated_at or job.created_at
-        if not stats['last_booked'] or job_date > stats['last_booked']:
-            stats['last_booked'] = job_date
+        if not stats["last_booked"] or job_date > stats["last_booked"]:
+            stats["last_booked"] = job_date
 
     sorted_subcategories = sorted(
         subcategory_stats.items(),
         key=lambda x: (
-            -x[1]['count'],
-            x[1]['last_booked'] or datetime.min.replace(tzinfo=get_current_timezone()),
+            -x[1]["count"],
+            x[1]["last_booked"] or datetime.min.replace(tzinfo=get_current_timezone()),
         ),
     )[:limit]
 
-    category_instances = [stats['subcategory'] for _, stats in sorted_subcategories]
+    category_instances = [stats["subcategory"] for _, stats in sorted_subcategories]
 
     return {"data": category_instances}
 

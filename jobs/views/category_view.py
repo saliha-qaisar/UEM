@@ -11,9 +11,13 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
 from rest_framework import status
-from users.permissions import IsAdminOrSuperAdmin, IsClient
+from users.decorators.module_access_decorators import require_module_access
+from users.permissions import (
+    IsAdminOrSuperAdmin,
+    IsClient,
+    IsAdminOrCoordinatorOrActiveClient,
+)
 from jobs.utils.job_utility import get_recommended_subcategories
-
 from jobs.utils import (
     create_slots,
     get_jobs_against_category,
@@ -37,12 +41,14 @@ from users.authentications.logged_in_authentication import UserLoggedInAuthentic
 from users.enums import DeliveryWorkerSkill, UserTypes
 from users.models import Skill
 from users.pagination import CustomPagination
+from users.permissions.user_permission import Modules
 from users.utils import format_serializer_errors, get_user_from_token
 from users.utils.serializers_utility import clean_error_message
 
 from users.permissions import IsEmployee
 
 
+@require_module_access(Modules.JOB)
 class CategoryViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
@@ -51,6 +57,12 @@ class CategoryViewSet(ModelViewSet):
     search_fields = ["name", "parent_category__name"]
     serializer_class = CategorySerializer
     pagination_class = CustomPagination
+    skip_module_access_actions = [
+        "list",
+        "job-categories",
+        "get-active-categories",
+        "valid-segregation-and-categories",
+    ]
 
     def get_queryset(self):
         queryset = Category.objects.all()
@@ -785,7 +797,7 @@ class CategoryViewSet(ModelViewSet):
         detail=False,
         methods=["get"],
         url_path="popular-services",
-        permission_classes=[IsClient,IsAdminOrSuperAdmin],
+        permission_classes=[IsAdminOrCoordinatorOrActiveClient],
     )
     def popular_services(self, request):
         try:
@@ -798,6 +810,7 @@ class CategoryViewSet(ModelViewSet):
                 )
                 .select_related("category_type", "parent_category")
                 .prefetch_related("SegregationType")
+                .order_by("name")
             )
 
             result = []
@@ -811,11 +824,7 @@ class CategoryViewSet(ModelViewSet):
 
                 result.append(subcategory_data)
 
-            result.sort(key=lambda x: x.name.lower())
-            serializer = CategorySerializer(
-                result, many=True, context={"request": request}
-            )
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            return Response(result, status=status.HTTP_200_OK)
 
         except Exception as e:
             err_message = clean_error_message(str(e))
@@ -825,7 +834,7 @@ class CategoryViewSet(ModelViewSet):
         detail=False,
         methods=["get"],
         url_path="reordered-services",
-        permission_classes=[IsAuthenticated,IsClient],
+        permission_classes=[IsAuthenticated, IsClient],
     )
     def recommended_subcategories(self, request):
         try:
@@ -841,16 +850,11 @@ class CategoryViewSet(ModelViewSet):
                 )
 
             serialized_data = CategorySerializer(
-                recommendations["data"],
-                many=True,
-                context={'request': request}
+                recommendations["data"], many=True, context={"request": request}
             ).data
 
-            return Response({
-                "data": serialized_data
-            }, status=status.HTTP_200_OK)
+            return Response({"data": serialized_data}, status=status.HTTP_200_OK)
 
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
-        

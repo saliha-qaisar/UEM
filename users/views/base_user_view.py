@@ -12,6 +12,7 @@ from users.authentications import UserLoggedInAuthentication
 from users.enums import UserTypes, DeliveryWorkerSkill
 from users.models.user import BaseUser
 from users.models.user_token import UserToken
+from users.permissions.user_permission import get_user_permissions
 from users.utils import get_user_from_token
 from users.enums import UserResponse
 from fcm_django.models import FCMDevice
@@ -29,8 +30,11 @@ class UserViewSet(viewsets.ViewSet):
     def logout(self, request):
         user = request.user
         device_id = request.query_params.get("device_id", None)
+        from django.utils import timezone
 
-        now = datetime.now(tz=timezone.utc)
+        tz = timezone.get_current_timezone()
+
+        now = datetime.now(tz=tz)
 
         auth_header = request.headers.get("Authorization", "")
         token_value = auth_header.replace("Bearer ", "").replace("Token ", "")
@@ -71,6 +75,7 @@ class UserViewSet(viewsets.ViewSet):
             id=user.id
         )
         user_type = user._get_user_type()
+
         address_obj = user.addresses.filter(active=True).first()
 
         user_data = {
@@ -84,6 +89,9 @@ class UserViewSet(viewsets.ViewSet):
             "profile_picture": user.profile_picture if user.profile_picture else None,
             "address": AddressSerializer(address_obj).data if address_obj else None,
         }
+        if request.user._is_coordinator():
+            perm = get_user_permissions(request.user)
+            user_data["modules"] = [p.value for p in perm]
 
         if user_type == UserTypes.EMPLOYEE or user_type == UserTypes.SERVICE_PROVIDER:
             from users.models import Employee

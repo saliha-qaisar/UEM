@@ -1,4 +1,3 @@
-from datetime import datetime
 from django import forms
 from django.contrib import admin
 from users.models import (
@@ -115,6 +114,13 @@ class CoordinatorAdmin(CustomUserAdmin):
             "Coordinator Info",
             {"fields": ("designation", "designation_history")},
         ),
+    )
+    list_display = (
+        "email",
+        "first_name",
+        "phone_number",
+        "status",
+        "designation__name",
     )
 
     def save_model(self, request, obj, form, change):

@@ -28,10 +28,12 @@ from notifications.utils.silent_notification_utils import (
     send_silent_notification_to_user,
 )
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
 from users.enums import LeavesTypesStatus, AvailedLeavesStatus
 from users.enums.user_actions import GeneralActions
 from users.models import AvailedLeave, AssignedLeave, LeaveType
 from users.models.employee import Employee
+from users.permissions.user_permission import Modules
 from users.serializers import AvailedLeaveSerializer
 from users.permissions import IsAdminOrWorkerHimself, IsAdminOrSuperAdmin
 from users.utils import (
@@ -54,6 +56,7 @@ from jobs.enums import EmployeeJobStatus, JobStatus, CancellationReason
 from users.utils.user_utility import get_user_from_token, save_media_for_employee
 
 
+@require_module_access(Modules.LEAVES)
 class AvailedLeaveViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
@@ -64,13 +67,9 @@ class AvailedLeaveViewSet(ModelViewSet):
     pagination_class = CustomPagination
 
     def get_permissions(self):
-        if self.action == "create":
+        if self.action in ["create", "get_availed_leaves_of_employee"]:
             self.permission_classes = [IsAdminOrWorkerHimself]
-        elif (
-            self.action == "get_pending_leaves_for_coordinator"
-            or self.action == GeneralActions.List
-        ):
-            self.permission_classes = [IsAdminOrSuperAdmin]
+
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
@@ -102,14 +101,22 @@ class AvailedLeaveViewSet(ModelViewSet):
                     is_overlap = check_date_overlap(start_date, end_date)
                     is_leave_overlap = check_leaves_overlap(start_date, end_date)
                     user = get_user_from_token(request)
+                    leave_type = LeaveType.objects.filter(
+                        id=int(request_data["leave_type"])
+                    ).first()
 
                     if is_overlap:
                         raise Exception("You cannot apply leave on Public Holiday")
 
                     if is_leave_overlap:
-                        raise Exception(
-                            "You have already applied a leave on this date/date-range."
-                        )
+                        if start_date == end_date:
+                            raise Exception(
+                                f"You already have an applied/approved {leave_type.type} leave on {start_date}."
+                            )
+                        else:
+                            raise Exception(
+                                f"You already have an applied/approved {leave_type.type} leave between {start_date} and {end_date}."
+                            )
 
                     leave_type = LeaveType.objects.filter(
                         id=int(request_data["leave_type"])

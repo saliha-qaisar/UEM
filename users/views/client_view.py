@@ -17,7 +17,9 @@ from rest_framework.filters import SearchFilter
 
 from jobs.utils import validate_request_keys
 
+from users.decorators.module_access_decorators import require_module_access
 from users.enums.user_actions import GeneralActions
+from users.permissions.user_permission import Modules
 from users.serializers import (
     ClientRegistrationSerializer,
     ClientSerializer,
@@ -51,6 +53,7 @@ RESET_PASSWORD_LIMIT = int(os.getenv("RESET_PASSWORD_LIMIT"))
 RESET_PASSWORD_TIMEOUT = int(os.getenv("RESET_PASSWORD_TIMEOUT"))
 
 
+@require_module_access(Modules.CLIENT)
 class ClientViewSet(viewsets.ModelViewSet):
     permission_classes = [AllowAny]
     queryset = Client.objects.all()

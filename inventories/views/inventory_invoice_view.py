@@ -7,18 +7,19 @@ from rest_framework.response import Response
 
 from inventories.models import InventoryInvoice
 from inventories.serializers import InventoryInvoiceSerializer
-from inventories.enums import InventoryRequestStatus, PaymentStatus
+from inventories.enums import PaymentStatus
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
-from users.enums.user_actions import GeneralActions
+
+from users.decorators.module_access_decorators import require_module_access
 from users.pagination import CustomPagination
+from users.permissions.user_permission import Modules
 from users.utils import clean_error_message
 
 from jobs.utils import get_job_or_404
 
-from notifications.utils import push_notification_to_coordinators
 
-
+@require_module_access(Modules.INVENTORY)
 class InventoryInvoiceViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
