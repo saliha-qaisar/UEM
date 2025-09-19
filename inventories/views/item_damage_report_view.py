@@ -6,7 +6,6 @@ from django.utils import timezone
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.db.models import Q
-import logging
 
 from inventories.models import ItemDamageReport, Batch, ItemInstance
 from inventories.serializers.item_damage_report_serializer import (
