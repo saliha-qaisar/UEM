@@ -4,3 +4,4 @@ from .service_provider_filterset import ServiceProviderFilter
 from .vendor_filterset import VendorFilter
 from .client_filterset import ClientFilter
 from .availed_leave_filterset import AvailedLeaveFilter
+from .coordinator_filterset import CoordinatorFilter

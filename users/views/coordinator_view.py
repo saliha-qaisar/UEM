@@ -1,9 +1,13 @@
 import os
+from dotenv import load_dotenv
 from datetime import datetime, timedelta, timezone
+
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from dotenv import load_dotenv
+from django_filters.rest_framework import DjangoFilterBackend
+
+from rest_framework.filters import SearchFilter
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -16,13 +20,8 @@ from users.constants import COORDINATOR_PUBLIC_ACTIONS
 from users.decorators.module_access_decorators import require_module_access
 from users.enums import UserStatus, CoordinatorResponse, UserResponse
 
-from users.models import Coordinator
-from users.permissions import (
-    CustomUserPermission,
-    CanCreateOrViewAllCoordinator,
-    CanUpdateOrDeleteCoordinator,
-    IsCoordinatorActive,
-)
+from users.models import Coordinator, UserToken
+
 from users.enums import GeneralActions
 from users.serializers import (
     CoordinatorRegistrationSerializer,
@@ -36,9 +35,20 @@ from users.utils import (
     send_password_reset_email,
     format_serializer_errors,
     clean_error_message,
+    send_password__email,
 )
-from users.utils.auth_utility import send_password__email
+from users.filter_sets import CoordinatorFilter
+
 from users.permissions.user_permission import Modules
+from users.permissions import (
+    CustomUserPermission,
+    CanCreateOrViewAllCoordinator,
+    IsCoordinatorActive,
+)
+from users.pagination import CustomPagination
+
+from jobs.utils.request_utility import validate_request_keys
+
 
 load_dotenv()
 
@@ -51,6 +61,16 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
     serializer_class = CoordinatorSerializer
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, CustomUserPermission]
+    filter_backends = [SearchFilter, DjangoFilterBackend]
+    search_fields = [
+        "first_name",
+        "last_name",
+        "phone_number",
+        "designation__name",
+        "email",
+    ]
+    filterset_class = CoordinatorFilter
+    pagination_class = CustomPagination
 
     def get_permissions(self):
         if self.action in COORDINATOR_PUBLIC_ACTIONS:
@@ -63,12 +83,6 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
             GeneralActions.CREATE,
         ]:
             return [CanCreateOrViewAllCoordinator()]
-        elif self.action in [
-            GeneralActions.PARTIAL_UPDATE,
-            GeneralActions.UPDATE,
-            GeneralActions.DESTROY,
-        ]:
-            return [CanUpdateOrDeleteCoordinator()]
 
         return super().get_permissions()
 
@@ -107,6 +121,35 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+
+    def partial_update(self, request, *args, **kwargs):
+        try:
+            coordinator = self.get_object()
+            validate_request_keys(
+                request.data,
+                optional_keys=[
+                    "first_name",
+                    "last_name",
+                    "designation",
+                    "email",
+                    "phone_number",
+                ],
+            )
+
+            serializer = self.get_serializer(
+                coordinator, data=request.data, partial=True
+            )
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data, status=status.HTTP_200_OK)
+            else:
+                raise Exception(format_serializer_errors(serializer=serializer))
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     @action(detail=False, methods=["post"], url_path="login", url_name="login")
     def login(self, request, *args, **kwargs):
@@ -237,5 +280,45 @@ class CoordinatorViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response(
                 {"error": f"Invalid Password Reset.{e}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(detail=True, methods=["patch"], url_path="toggle-status")
+    def toggle_status(self, request, pk=None):
+        try:
+            with transaction.atomic():
+                try:
+                    instance = self.get_object()
+                    new_status = (
+                        UserStatus.ACTIVE.value
+                        if instance.status == UserStatus.INACTIVE.value
+                        else UserStatus.INACTIVE.value
+                    )
+                    data = {"status": new_status}
+
+                    serializer = self.get_serializer(instance, data=data, partial=True)
+                    if serializer.is_valid():
+                        serializer.save()
+                        UserToken.objects.filter(user=serializer.instance).delete()
+                        return Response(
+                            {
+                                "details": f"Coordinator status has been successfully udated.",
+                                "data": serializer.data,
+                            },
+                            status=status.HTTP_200_OK,
+                        )
+                    else:
+                        raise Exception(format_serializer_errors(serializer=serializer))
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {"error": f"{err_message}"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
