@@ -9,14 +9,19 @@ class ItemDamageReportSerializer(serializers.ModelSerializer):
     id = serializers.IntegerField(read_only=True)
     item_name = serializers.SerializerMethodField(read_only=True)
     batch_barcode = serializers.SerializerMethodField(read_only=True)
-    damage_source = serializers.CharField(read_only=True)
+    damage_source = serializers.CharField(required=False)  # Made writable
     date_time = serializers.SerializerMethodField(read_only=True)
     media_urls = serializers.SerializerMethodField(read_only=True)
 
     # Write-only fields (saved but not returned in response)
+    item_instance = serializers.IntegerField(
+        write_only=True, required=False
+    )  # Added for creation - using IntegerField for simplicity
     reported_by = serializers.HiddenField(default=serializers.CurrentUserDefault())
-    status = serializers.HiddenField(default=DamageStatus.DAMAGED.value)
-    notes = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    status = serializers.CharField(required=False)  # Made writable for updates
+    notes = serializers.CharField(
+        required=False, allow_blank=True
+    )  # Made readable and writable
 
     class Meta:
         model = ItemDamageReport
@@ -27,6 +32,7 @@ class ItemDamageReportSerializer(serializers.ModelSerializer):
             'damage_source',
             'date_time',
             'media_urls',
+            'item_instance',
             'reported_by',
             'status',
             'notes',
@@ -81,3 +87,35 @@ class ItemDamageReportSerializer(serializers.ModelSerializer):
         }
 
         return ordered_representation
+
+    def create(self, validated_data):
+        """Custom create method to handle item_instance field."""
+        item_instance_id = validated_data.pop('item_instance', None)
+        if item_instance_id:
+            from inventories.models import ItemInstance
+
+            try:
+                item_instance = ItemInstance.objects.get(id=item_instance_id)
+                validated_data['item_instance'] = item_instance
+            except ItemInstance.DoesNotExist:
+                raise serializers.ValidationError(
+                    {'item_instance': 'Invalid item instance ID'}
+                )
+
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        """Custom update method to handle item_instance field."""
+        item_instance_id = validated_data.pop('item_instance', None)
+        if item_instance_id:
+            from inventories.models import ItemInstance
+
+            try:
+                item_instance = ItemInstance.objects.get(id=item_instance_id)
+                validated_data['item_instance'] = item_instance
+            except ItemInstance.DoesNotExist:
+                raise serializers.ValidationError(
+                    {'item_instance': 'Invalid item instance ID'}
+                )
+
+        return super().update(instance, validated_data)
