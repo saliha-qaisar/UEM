@@ -127,76 +127,63 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=["patch"],
-        url_path="unmark-by-barcode",
+        url_path="unmark-by-report-id",
     )
-    def unmark_damaged_by_barcode(self, request):
+    def unmark_damaged_by_report_id(self, request):
         try:
             validate_request_keys(
-                request.data, required_keys=["batch_barcode"], optional_keys=[]
+                request.data, required_keys=["report_id"], optional_keys=[]
             )
 
-            batch_barcode = request.data.get("batch_barcode")
+            report_id = request.data.get("report_id")
 
-            batch = Batch.objects.filter(batch_number=batch_barcode).first()
-            if not batch:
-                raise Exception(f"Batch with barcode {batch_barcode} not found")
+            damage_report = ItemDamageReport.objects.filter(
+                id=report_id,
+                status=DamageStatus.DAMAGED.value
+            ).first()
 
-            damaged_instances = ItemInstance.objects.filter(
-                batch=batch, status=ItemStatus.DAMAGED.value
-            )
+            if not damage_report:
+                raise Exception(f"Damage report with ID {report_id} not found or not in damaged status")
 
-            if damaged_instances.count() == 0:
-                raise Exception(f"No damaged items found in batch {batch_barcode}")
-
-            undamaged_instance = damaged_instances.first()
+            item_instance = damage_report.item_instance
+            batch = item_instance.batch
 
             unmark_data = {
                 'status': DamageStatus.UNDAMAGED.value,
             }
 
-            damage_report = (
-                ItemDamageReport.objects.filter(
-                    item_instance=undamaged_instance,
-                    status=DamageStatus.DAMAGED.value,
-                )
-                .order_by('-created_at')
-                .first()
+            serializer = ItemDamageReportSerializer(
+                damage_report,
+                data=unmark_data,
+                partial=True,
+                context=self.get_serializer_context(),
             )
 
-            if damage_report:
-                serializer = ItemDamageReportSerializer(
-                    damage_report,
-                    data=unmark_data,
-                    partial=True,
-                    context=self.get_serializer_context(),
-                )
-                if serializer.is_valid():
-                    with transaction.atomic():
-                        try:
-                            undamaged_instance.status = ItemStatus.UNASSIGNED.value
-                            undamaged_instance.save()
+            if serializer.is_valid():
+                with transaction.atomic():
+                    try:
+                        item_instance.status = ItemStatus.UNASSIGNED.value
+                        item_instance.save()
 
-                            batch.quantity += 1
-                            batch.save()
+                        batch.quantity += 1
+                        batch.save()
 
-                            updated_damage_report = serializer.save()
-                            updated_damage_report.save_with_user(user=request.user)
+                        updated_damage_report = serializer.save()
+                        updated_damage_report.save_with_user(user=request.user)
 
-                            response_serializer = ItemDamageReportSerializer(
-                                updated_damage_report,
-                                context=self.get_serializer_context(),
-                            )
-                            return Response(
-                                response_serializer.data, status=status.HTTP_200_OK
-                            )
+                        response_serializer = ItemDamageReportSerializer(
+                            updated_damage_report,
+                            context=self.get_serializer_context(),
+                        )
+                        return Response(
+                            response_serializer.data, status=status.HTTP_200_OK
+                        )
 
-                        except Exception as e:
-                            transaction.set_rollback(True)
-                            raise e
-                else:
-                    raise Exception(format_serializer_errors(serializer=serializer))
+                    except Exception as e:
+                        transaction.set_rollback(True)
+                        raise e
             else:
-                return Response({}, status=status.HTTP_200_OK)
+                raise Exception(format_serializer_errors(serializer=serializer))
 
         except Exception as e:
             err_message = clean_error_message(str(e))

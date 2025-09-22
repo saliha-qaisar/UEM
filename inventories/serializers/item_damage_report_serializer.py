@@ -84,6 +84,8 @@ class ItemDamageReportSerializer(serializers.ModelSerializer):
             'damage_source': representation.get('damage_source'),
             'date_time': representation.get('date_time'),
             'media_urls': representation.get('media_urls'),
+            'notes': representation.get('notes'),
+            'status': representation.get('status'),
         }
 
         return ordered_representation
