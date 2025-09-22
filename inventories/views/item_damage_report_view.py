@@ -125,9 +125,9 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(
-        detail=False,
-        methods=["patch"],
-        url_path="unmark-by-report-id",
+    detail=False,
+    methods=["patch"],
+    url_path="unmark-by-report-id",
     )
     def unmark_damaged_by_report_id(self, request):
         try:
@@ -148,13 +148,9 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
             item_instance = damage_report.item_instance
             batch = item_instance.batch
 
-            unmark_data = {
-                'status': DamageStatus.UNDAMAGED.value,
-            }
-
             serializer = ItemDamageReportSerializer(
                 damage_report,
-                data=unmark_data,
+                data={},
                 partial=True,
                 context=self.get_serializer_context(),
             )
@@ -163,12 +159,14 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
                 with transaction.atomic():
                     try:
                         item_instance.status = ItemStatus.UNASSIGNED.value
-                        item_instance.save()
+                        item_instance.save()  
 
                         batch.quantity += 1
                         batch.save()
 
-                        updated_damage_report = serializer.save()
+                        updated_damage_report = serializer.save(
+                            status=DamageStatus.UNDAMAGED.value
+                        )  
                         updated_damage_report.save_with_user(user=request.user)
 
                         response_serializer = ItemDamageReportSerializer(
