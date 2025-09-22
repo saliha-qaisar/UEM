@@ -18,6 +18,7 @@ from users.authentications.logged_in_authentication import UserLoggedInAuthentic
 from users.decorators.module_access_decorators import require_module_access
 from users.permissions.user_permission import Modules
 from users.utils import format_serializer_errors, clean_error_message
+from users.pagination import CustomPagination
 from jobs.utils.request_utility import validate_request_keys
 
 
@@ -27,6 +28,7 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     queryset = ItemDamageReport.objects.all()
     serializer_class = ItemDamageReportSerializer
+    pagination_class = CustomPagination
 
     @action(
         detail=False,
@@ -210,6 +212,7 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
     def get_damaged_inventory_list(self, request):
         try:
             search_query = request.query_params.get('search', '').strip()
+            damage_source_filter = request.query_params.get('damage_source', '').strip()
 
             damage_reports = (
                 ItemDamageReport.objects.filter(status=DamageStatus.DAMAGED.value)
@@ -223,7 +226,16 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
                     | Q(item_instance__batch__batch_number__icontains=search_query)
                 )
 
-            serializer = ItemDamageReportSerializer(damage_reports, many=True)
+            if damage_source_filter:
+                damage_reports = damage_reports.filter(damage_source=damage_source_filter)
+
+            # Apply pagination
+            page = self.paginate_queryset(damage_reports)
+            if page is not None:
+                serializer = ItemDamageReportSerializer(page, many=True, context=self.get_serializer_context())
+                return self.get_paginated_response(serializer.data)
+
+            serializer = ItemDamageReportSerializer(damage_reports, many=True, context=self.get_serializer_context())
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         except Exception as e:
