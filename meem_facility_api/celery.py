@@ -15,6 +15,8 @@ app.conf.task_queues = (
     Queue("nightly", routing_key="nightly.#"),
     Queue("post_expiry_job_checkup", routing_key="post.expiry.job.checkup.#"),
     Queue("pre_expiry_job_checkup", routing_key="pre.expiry.job.checkup.#"),
+    Queue("job_completion_refund", routing_key="job.completion.refund.#"),
+    Queue("job_cancellation_refund", routing_key="job.cancellation.refund.#"),
 )
 
 app.autodiscover_tasks(lambda: settings.INSTALLED_APPS)

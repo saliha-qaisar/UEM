@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0070_rename_refunded_amount_refunditem_refund_amount_and_more"),
+        ("jobs", "0071_rename_refunded_amount_refunditem_refund_amount_and_more"),
     ]
 
     operations = [

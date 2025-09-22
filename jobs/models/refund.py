@@ -1,10 +1,10 @@
 from django.db import models
+from django.db.models import Q
 from django.core.validators import MinValueValidator
 from django.core.exceptions import ValidationError
+from django.contrib.contenttypes.fields import GenericRelation
 
-from users.models.timestamp import Timestamp
 from jobs.models import Job
-
 from jobs.enums import (
     RefundReason,
     RefundType,
@@ -15,9 +15,14 @@ from jobs.enums import (
     JobStatus,
     RefundItemType,
     REFUND_ITEM_TYPE_CHOICES,
+    RefundPaymentStatus,
 )
-from jobs.enums import AddsOnType
+
+from .media import Media
+
 from inventories.models.status_history_mixin import StatusHistoryMixin
+
+from users.models.timestamp import Timestamp
 
 
 class Refund(Timestamp, StatusHistoryMixin):
@@ -26,13 +31,6 @@ class Refund(Timestamp, StatusHistoryMixin):
     """
 
     job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="refunds")
-    initiated_by = models.ForeignKey(
-        "users.Coordinator",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="initiated_refunds",
-    )
 
     reason = models.CharField(
         max_length=30,
@@ -49,7 +47,7 @@ class Refund(Timestamp, StatusHistoryMixin):
     )
 
     def __str__(self):
-        return f"Refund: {self.id} - Job: {self.job.id} - Type: {self.type}"
+        return f"Refund: {self.id} - Job: {self.job.id} - Type: {self.type} - Status: {self.status}"
 
     def clean(self):
         super().clean()
@@ -86,6 +84,7 @@ class RefundItem(Timestamp):
         on_delete=models.CASCADE,
         related_name="refund_items",
     )
+
     job_adds_on_request = models.ForeignKey(
         "JobAddsOnRequest",
         null=True,
@@ -105,17 +104,18 @@ class RefundItem(Timestamp):
     type = models.CharField(
         max_length=30,
         choices=REFUND_ITEM_TYPE_CHOICES,
-        default=RefundType.SERVICE.value,
+        default=RefundItemType.SERVICE.value,
     )
 
     original_amount = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
     refund_amount = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
+    media = GenericRelation(Media, related_query_name="refund_items")
 
     def clean(self):
         super().clean()
 
         if self.refund_amount > self.original_amount:
-            raise ValidationError("Refund amount cannot exceed the original amount.")
+            raise ValidationError("Refund amount cannot exceed the original amunt.")
 
         set_fields = [
             bool(self.job),
@@ -133,9 +133,32 @@ class RefundItem(Timestamp):
                 "A refund item must be tied to one of service, adds on, or inventory request."
             )
 
+        if self.type == RefundItemType.SERVICE.value and not self.job:
+            raise Exception("Job field is required when refund item type is 'Service'.")
+
+        if (
+            self.type
+            in [
+                RefundItemType.ADDITIONAL_HOURS.value,
+                RefundItemType.ADDITIONAL_SERVICE.value,
+            ]
+            and not self.job_adds_on_request
+        ):
+            raise Exception(
+                "Job adds-on request is required when refund item type is 'Additional Hours' or 'Additional Service'."
+            )
+
+        if self.type == RefundItemType.INVENTORY.value and not self.inventory_request:
+            raise Exception(
+                "Inventory request is required when refund item type is 'Inventory'."
+            )
+
     def save(self, *args, **kwargs):
         self.full_clean()
         return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Refund Item: {self.id} - Refund: {self.refund.id} - Type: {self.type}"
 
 
 class RefundItemInstance(Timestamp):
@@ -149,11 +172,13 @@ class RefundItemInstance(Timestamp):
     item_assignment = models.ForeignKey(
         "inventories.ItemAssignment",
         on_delete=models.CASCADE,
-        related_name="refund_item_instances",
+        related_name="refund_item_instance",
     )
 
-    original_amount = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
-    refund_amount = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
+    original_amount = models.FloatField(
+        default=0.0, validators=[MinValueValidator(0.0)]
+    )
+    refund_amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
 
     barcode = models.CharField(max_length=50)
 
@@ -165,9 +190,12 @@ class RefundItemInstance(Timestamp):
                 "RefundItemInstance can only be created for RefundItems tied to an InventoryRequest."
             )
 
-        if self.refunded_amount > self.original_amount:
+        if self.refund_amount > self.original_amount:
             raise ValidationError("Refund amount cannot exceed the original amount.")
 
     def save(self, *args, **kwargs):
         self.full_clean()
         return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"RefundItemInstance: {self.id} - RefundItem: {self.refund_item.id} - Item Assignment: {self.item_assignment.id}"

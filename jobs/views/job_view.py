@@ -1748,8 +1748,20 @@ class JobViewSet(ModelViewSet):
         url_path="initiate-refund",
     )
     def initiate_refund(self, request, *args, **kwargs):
+        """
+        Initiates a refund by validating job status and returning refund-related job data.
+        """
         try:
             job = self.get_object()
+            if job.status not in [
+                JobStatus.COMPLETED.value,
+                JobStatus.CANCELLED.value,
+                JobStatus.DISPUTED.value,
+            ]:
+                raise Exception(
+                    "Refund can only be initiated against a Job that is Completed, Disputed, or Cancelled."
+                )
+
             job_data = get_job_data_for_refund(
                 job,
             )

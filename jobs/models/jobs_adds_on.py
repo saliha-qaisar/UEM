@@ -7,6 +7,8 @@ from jobs.enums import (
     AddsOnStatus,
     ADDS_ON_STATUS_CHOICES,
     JobType,
+    RefundPaymentStatus,
+    REFUND_PAYMENT_STATUS_CHOICES,
 )
 from users.models.timestamp import Timestamp
 from jobs.models import SegregationType
@@ -27,6 +29,11 @@ class JobAddsOnRequest(
         max_length=30,
         choices=ADDS_ON_STATUS_CHOICES,
         default=AddsOnStatus.PENDING_PAYMENT.value,
+    )
+    refund_status = models.CharField(
+        max_length=40,
+        choices=REFUND_PAYMENT_STATUS_CHOICES,
+        default=RefundPaymentStatus.NOT_REQUESTED.value,
     )
     segregation_type = models.ForeignKey(
         SegregationType,

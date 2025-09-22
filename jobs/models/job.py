@@ -13,6 +13,8 @@ from jobs.enums import (
     MediaType,
     JobCategoryType,
     JOB_CATEGORY_TYPE_CHOICES,
+    REFUND_PAYMENT_STATUS_CHOICES,
+    RefundPaymentStatus,
 )
 from users.models.timestamp import Timestamp
 from .media import Media
@@ -79,6 +81,11 @@ class Job(Timestamp):
     status = models.CharField(
         max_length=30, choices=JOB_STATUS_CHOICES, default="Pending Scheduling"
     )
+    refund_status = models.CharField(
+        max_length=40,
+        choices=REFUND_PAYMENT_STATUS_CHOICES,
+        default=RefundPaymentStatus.NOT_REQUESTED.value,
+    )
     status_updated_at = models.DateTimeField(null=True, blank=True)
 
     segregation_type = models.ForeignKey(
@@ -92,7 +99,6 @@ class Job(Timestamp):
     no_of_employees = models.IntegerField(
         default=0, null=True, blank=True, validators=[MinValueValidator(0)]
     )
-
     address = models.CharField(max_length=256)
     latitude = models.FloatField(default=0.0)
     longitude = models.FloatField(default=0.0)

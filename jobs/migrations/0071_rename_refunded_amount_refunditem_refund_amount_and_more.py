@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0069_refunditem_refunditeminstance"),
+        ("jobs", "0070_refunditem_refunditeminstance"),
     ]
 
     operations = [

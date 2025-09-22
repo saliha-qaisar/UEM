@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("inventories", "0026_remove_inventoryinvoice_inventory_request"),
-        ("jobs", "0066_category_is_popular"),
+        ("jobs", "0067_jobemployee_rejection_reason"),
         ("users", "0042_alter_leavetype_type"),
     ]
 

@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("inventories", "0026_remove_inventoryinvoice_inventory_request"),
-        ("jobs", "0068_remove_refund_adds_on_request_remove_refund_amount_and_more"),
+        ("jobs", "0069_remove_refund_adds_on_request_remove_refund_amount_and_more"),
     ]
 
     operations = [

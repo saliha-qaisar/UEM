@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0067_refund"),
+        ("jobs", "0068_refund"),
         ("users", "0042_alter_leavetype_type"),
     ]
 
