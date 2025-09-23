@@ -34,4 +34,5 @@ from .refund_serializer import (
     RefundSerializer,
     RefundItemSerializer,
     RefundItemInstanceSerializer,
+    RefundForProofSerializer,
 )

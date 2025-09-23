@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "3ce254c9-ff5d-4252-8223-b75217adcb68",
+		"_postman_id": "137d8a80-499e-4e29-af6e-5781e3db0837",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
 		"_exporter_id": "38245990"
@@ -1767,7 +1767,8 @@
 							"name": "Get Worker Data",
 							"request": {
 								"method": "GET",
-								"header": []
+								"header": [],
+								"url": ""
 							},
 							"response": []
 						},
@@ -1792,7 +1793,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\":\"+923014398713\",\n    \"otp\":\"574320\"\n}",
+									"raw": "{\n    \"phone_number\":\"+923094147428\",\n    \"otp\":\"408346\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -2159,6 +2160,14 @@
 									]
 								},
 								"url": "{{base_user}}/api/users/address/8/"
+							},
+							"response": []
+						},
+						{
+							"name": "Partial Update Address",
+							"request": {
+								"method": "GET",
+								"header": []
 							},
 							"response": []
 						}
@@ -2705,7 +2714,7 @@
 								},
 								{
 									"key": "client",
-									"value": "4",
+									"value": "3",
 									"type": "text"
 								},
 								{
@@ -2716,12 +2725,12 @@
 								},
 								{
 									"key": "segregation_type",
-									"value": "7",
+									"value": "1",
 									"type": "text"
 								},
 								{
 									"key": "scheduled_time",
-									"value": "1749237300000",
+									"value": "1758126600000",
 									"type": "text"
 								},
 								{
@@ -3578,6 +3587,15 @@
 						"method": "POST",
 						"header": [],
 						"url": "{{base_user}}/api/jobs/1/accept/"
+					},
+					"response": []
+				},
+				{
+					"name": "Initiate Job Refund",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/21/initiate-refund/"
 					},
 					"response": []
 				}
@@ -4553,15 +4571,6 @@
 						"method": "PATCH",
 						"header": [],
 						"url": "{{base_user}}/api/jobs/category/26/disable-or-enable-sub-category/"
-					},
-					"response": []
-				},
-				{
-					"name": "Disable  Or Enable Popular on Subcategory",
-					"request": {
-						"method": "PATCH",
-						"header": [],
-						"url": "{{base_user}}/api/jobs/category/1/disable-or-enable-popular/"
 					},
 					"response": []
 				},
@@ -7223,14 +7232,13 @@
 							"formdata": [
 								{
 									"key": "invoice_ids",
-									"value": "[11]",
-									"type": "text",
-									"disabled": true
+									"value": "[276]",
+									"type": "text"
 								}
 							]
 						},
 						"url": {
-							"raw": "{{base_user}}/api/jobs/invoice/42/pay-invoice/",
+							"raw": "{{base_user}}/api/jobs/invoice/276/pay-invoice/",
 							"host": [
 								"{{base_user}}"
 							],
@@ -7238,14 +7246,14 @@
 								"api",
 								"jobs",
 								"invoice",
-								"42",
+								"276",
 								"pay-invoice",
 								""
 							],
 							"query": [
 								{
 									"key": "invoice_ids",
-									"value": "[11]",
+									"value": "[9]",
 									"disabled": true
 								}
 							]
@@ -7659,6 +7667,373 @@
 			]
 		},
 		{
+			"name": "Refunds",
+			"item": [
+				{
+					"name": "Create Refund",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "job",
+									"value": "21",
+									"type": "text"
+								},
+								{
+									"key": "reason",
+									"value": "Completed & Disputed",
+									"type": "text"
+								},
+								{
+									"key": "type",
+									"value": "Additional Hours",
+									"type": "text"
+								},
+								{
+									"key": "additional_hours[job_adds_on_request]",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "additional_hours[charge_id]",
+									"value": "chg_TS02A3120251118g7MP1909278",
+									"type": "text"
+								},
+								{
+									"key": "additional_hours[original_amount]",
+									"value": "200.0",
+									"type": "text"
+								},
+								{
+									"key": "additional_hours[refund_amount]",
+									"value": "100",
+									"type": "text"
+								},
+								{
+									"key": "additional_services[job_adds_on_request]",
+									"value": "3",
+									"type": "text"
+								},
+								{
+									"key": "additional_services[charge_id]",
+									"value": "chg_TS07A1620251125Xn671909954",
+									"type": "text"
+								},
+								{
+									"key": "additional_services[original_amount]",
+									"value": "198.0",
+									"type": "text"
+								},
+								{
+									"key": "additional_services[refund_amount]",
+									"value": "50.0",
+									"type": "text"
+								},
+								{
+									"key": "service[charge_id]",
+									"value": "chg_TS06A3020251617i6XP1609773",
+									"type": "text"
+								},
+								{
+									"key": "service[original_amount]",
+									"value": "100.0",
+									"type": "text"
+								},
+								{
+									"key": "service[refund_amount]",
+									"value": "10.0",
+									"type": "text"
+								},
+								{
+									"key": "inventories[0][inventory_request]",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "inventories[0][item_assignment]",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "inventories[0][charge_id]",
+									"value": "chg_TS06A3020251617i6XP1609773",
+									"type": "text"
+								},
+								{
+									"key": "inventories[0][original_amount]",
+									"value": "12.1",
+									"type": "text"
+								},
+								{
+									"key": "inventories[0][refund_amount]",
+									"value": "2.4",
+									"type": "text"
+								},
+								{
+									"key": "inventories[0][barcode]",
+									"value": "0001",
+									"type": "text"
+								},
+								{
+									"key": "inventories[1][inventory_request]",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "inventories[1][item_assignment]",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "inventories[1][charge_id]",
+									"value": "chg_TS06A3020251617i6XP1609773",
+									"type": "text"
+								},
+								{
+									"key": "inventories[1][original_amount]",
+									"value": "14.2",
+									"type": "text"
+								},
+								{
+									"key": "inventories[1][refund_amount]",
+									"value": "10.0",
+									"type": "text"
+								},
+								{
+									"key": "inventories[1][barcode]",
+									"value": "0002",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/refunds/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Refund Status",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "Pending",
+									"type": "text"
+								},
+								{
+									"key": "status",
+									"value": "In Progress",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "status ",
+									"value": "Not Applicable",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "status",
+									"value": "Failed",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "status",
+									"value": "Processed",
+									"type": "text",
+									"disabled": true
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/refunds/145/update-status/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Refund (Pay & Proof)",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": "{{base_user}}/api/jobs/refunds/145/get-refund/"
+					},
+					"response": []
+				},
+				{
+					"name": "Process Refund",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "items[0][id]",
+									"value": "170",
+									"type": "text"
+								},
+								{
+									"key": "items[0][media_urls[0]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "items[0][media_urls[1]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "items[0][media_urls][2]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "items[1][id]",
+									"value": "171",
+									"type": "text"
+								},
+								{
+									"key": "items[1][media_urls[0]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "items[1][media_urls[1]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "items[1][media_urls][2]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "items[2][id]",
+									"value": "172",
+									"type": "text"
+								},
+								{
+									"key": "items[2][media_urls[0]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "items[2][media_urls[1]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "items[2][media_urls][2]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "items[3][id]",
+									"value": "173",
+									"type": "text"
+								},
+								{
+									"key": "items[3][media_urls[0]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "items[3][media_urls[1]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								},
+								{
+									"key": "items[3][media_urls[2]",
+									"value": "https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/1c51cdf7-be3c-4333-a831-72a462ae173e.jpg",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/jobs/refunds/145/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get all Refunds",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": "{{base_user}}/api/jobs/refunds/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Refund By Id",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": "{{base_user}}/api/jobs/refunds/73/"
+					},
+					"response": []
+				},
+				{
+					"name": "Filter Refunds",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/refunds/?reason=Completed %26 Disputed",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"refunds",
+								""
+							],
+							"query": [
+								{
+									"key": "reason",
+									"value": "Completed %26 Disputed"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
 			"name": "Add FMC Token against the User",
 			"request": {
 				"method": "POST",
@@ -7738,6 +8113,7 @@
 			"script": {
 				"type": "text/javascript",
 				"packages": {},
+				"requests": {},
 				"exec": [
 					""
 				]
@@ -7748,6 +8124,7 @@
 			"script": {
 				"type": "text/javascript",
 				"packages": {},
+				"requests": {},
 				"exec": [
 					""
 				]
