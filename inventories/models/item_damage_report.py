@@ -1,6 +1,7 @@
 from django.db import models
 from users.models.timestamp import Timestamp
-from users.models.coordinator import Coordinator
+
+# from users.models.coordinator import Coordinator
 from inventories.models import ItemInstance
 from django.contrib.contenttypes.fields import GenericRelation
 from inventories.models.status_history_mixin import StatusHistoryMixin
@@ -30,7 +31,7 @@ class ItemDamageReport(StatusHistoryMixin, Timestamp):
     )
 
     reported_by = models.ForeignKey(
-        Coordinator,
+        "users.Coordinator",
         on_delete=models.SET_NULL,
         null=True,
         related_name="reported_damages",

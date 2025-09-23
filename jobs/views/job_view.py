@@ -55,6 +55,9 @@ from jobs.utils import (
     validate_status_update_payload,
     send_notification_to_client_on_job_status_update,
     get_job_or_404,
+    get_job_data_for_refund,
+    job_completion_refund_task,
+    job_cancellation_refund_task,
 )
 from jobs.tasks.worker_assignment_task import (
     update_or_remove_employee,
@@ -1149,6 +1152,11 @@ class JobViewSet(ModelViewSet):
 
                             serializer.save()
 
+                        if serializer.data.get("status") == JobStatus.COMPLETED.value:
+                            job_completion_refund_task.delay(job.id)
+                        elif serializer.data.get("status") == JobStatus.CANCELLED.value:
+                            job_cancellation_refund_task.delay(job.id)
+
                         if serializer.data.get("status") in [
                             JobStatus.COMPLETED.value,
                             JobStatus.CANCELLED.value,
@@ -1738,5 +1746,36 @@ class JobViewSet(ModelViewSet):
             err_message = clean_error_message(str(e))
             return Response(
                 {"error": f"{JobResponse.JOB_400_REJECTION_ERROR.value} {err_message}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="initiate-refund",
+    )
+    def initiate_refund(self, request, *args, **kwargs):
+        """
+        Initiates a refund by validating job status and returning refund-related job data.
+        """
+        try:
+            job = self.get_object()
+            if job.status not in [
+                JobStatus.COMPLETED.value,
+                JobStatus.CANCELLED.value,
+                JobStatus.DISPUTED.value,
+            ]:
+                raise Exception(
+                    "Refund can only be initiated against a Job that is Completed, Disputed, or Cancelled."
+                )
+
+            job_data = get_job_data_for_refund(
+                job,
+            )
+            return Response({"data": job_data}, status=status.HTTP_200_OK)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": err_message},
                 status=status.HTTP_400_BAD_REQUEST,
             )

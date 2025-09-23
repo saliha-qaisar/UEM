@@ -24,6 +24,9 @@ from .models import (
     Payment,
     JobAddsOnRequest,
     Dispute,
+    Refund,
+    RefundItem,
+    RefundItemInstance,
 )
 
 
@@ -134,6 +137,16 @@ class CalendarAdmin(admin.ModelAdmin):
 
     employee_first_name.admin_order_field = "employee__first_name"
     employee_first_name.short_description = "Employee First Name"
+
+
+@admin.register(Refund)
+class RefundAdmin(admin.ModelAdmin):
+    def save_model(self, request, obj, form, change):
+        obj.save_with_user(user=request.user)
+
+
+admin.site.register(RefundItem)
+admin.site.register(RefundItemInstance)
 
 
 # admin.site.register(Shift)

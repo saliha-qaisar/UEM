@@ -4,9 +4,9 @@ from rest_framework.exceptions import ValidationError
 from inventories.models.item_instance import ItemInstance
 from inventories.models.inventory_request import InventoryRequest
 from inventories.models.manager import ItemAssignmentManager
-
 from inventories.enums import ItemAssignmentStatus, ITEM_ASSIGNMENT_STATUS_CHOICES
 from inventories.models.status_history_mixin import StatusHistoryMixin
+from jobs.enums import RefundPaymentStatus, REFUND_PAYMENT_STATUS_CHOICES
 
 
 class ItemAssignment(Timestamp, StatusHistoryMixin):
@@ -31,6 +31,11 @@ class ItemAssignment(Timestamp, StatusHistoryMixin):
         default=ItemAssignmentStatus.ASSIGNED.value,
     )
 
+    refund_status = models.CharField(
+        max_length=40,
+        choices=REFUND_PAYMENT_STATUS_CHOICES,
+        default=RefundPaymentStatus.NOT_REQUESTED.value,
+    )
     objects = ItemAssignmentManager()
 
     class Meta:

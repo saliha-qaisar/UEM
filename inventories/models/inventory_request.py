@@ -5,7 +5,7 @@ from django.forms import ValidationError
 from jobs.enums.job_status import JobStatus
 from users.models.timestamp import Timestamp
 from jobs.models import Job
-from users.models import Employee, Coordinator
+
 
 from inventories.enums import (
     InventoryRequestStatus,
@@ -25,7 +25,7 @@ class InventoryRequest(Timestamp, StatusHistoryMixin):
         Job, on_delete=models.CASCADE, related_name="inventory_requests"
     )
     employee = models.ForeignKey(
-        Employee, on_delete=models.CASCADE, related_name="inventory_requests"
+        "users.Employee", on_delete=models.CASCADE, related_name="inventory_requests"
     )
     status = models.CharField(
         max_length=20,

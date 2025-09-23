@@ -75,3 +75,20 @@ EMPLOYEE_POST_JOB_STATUSES = [
     EmployeeJobStatus.CANCELLED.value,
 ]
 TAX_PERCENTAGE = 15
+
+REFUND_REQUIRED_KEYS = ["job", "reason", "type"]
+
+REFUND_OPTIONAL_KEYS = [
+    "description",
+    "service",
+    "additional_services",
+    "additional_hours",
+    "inventories",
+]
+
+REFUND_ITEM_KEYS = [
+    "service",
+    "additional_hours",
+    "additional_services",
+    "inventories",
+]

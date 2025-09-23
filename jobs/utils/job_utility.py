@@ -13,6 +13,7 @@ from jobs.enums import (
     EmployeeJobStatus,
     CancellationReason,
     MediaType,
+    InvoiceType,
 )
 from jobs.constants import (
     CLIENT_VALID_STATUSES,
@@ -40,6 +41,7 @@ from inventories.enums.inventory_request_status import InventoryRequestStatus
 from inventories.utils import (
     check_item_instance_assigned_to_worker_and_job,
     get_used_inventory_of_job,
+    get_unused_inventory_of_job,
     get_item_instance_assigned_to_worker_and_job,
     get_assigned_inventory_of_job,
     get_pending_assignment_inventory_of_job,
