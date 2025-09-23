@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("inventories", "0026_remove_inventoryinvoice_inventory_request"),
+        ("inventories", "0029_remove_itemdamagereport_batch_and_more"),
     ]
 
     operations = [
