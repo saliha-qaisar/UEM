@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("inventories", "0027_itemassignment_refund_status"),
+        ("inventories", "0030_itemassignment_refund_status"),
         ("jobs", "0073_remove_refund_initiated_by"),
     ]
 
