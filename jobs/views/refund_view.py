@@ -80,11 +80,9 @@ class RefundViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         try:
-            # import pdb; pdb.set_trace()
             request_data = request.POST.copy()
 
             data = parse_nested_querydict(request_data)
-            # validate_refund_payload_structure(data)
             validate_request_keys(
                 request_data=data,
                 required_keys=REFUND_REQUIRED_KEYS,
@@ -117,7 +115,6 @@ class RefundViewSet(viewsets.ModelViewSet):
 
             with transaction.atomic():
                 try:
-                    # import pdb; pdb.set_trace()
 
                     refund_data = {
                         "job": int(data["job"]),
@@ -145,7 +142,6 @@ class RefundViewSet(viewsets.ModelViewSet):
                         },
                         status=status.HTTP_400_BAD_REQUEST,
                     )
-                # import pdb; pdb.set_trace()
                 try:
                     service = data.get("service", None)
                     if service:
@@ -371,7 +367,6 @@ class RefundViewSet(viewsets.ModelViewSet):
                 request_data=data,
                 required_keys=["items"],
             )
-            # import pdb; pdb.set_trace()
             try:
                 items = data.get("items")
                 id_media_map = {}
