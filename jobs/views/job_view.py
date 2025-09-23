@@ -56,6 +56,8 @@ from jobs.utils import (
     send_notification_to_client_on_job_status_update,
     get_job_or_404,
     get_job_data_for_refund,
+    job_completion_refund_task,
+    job_cancellation_refund_task,
 )
 from jobs.tasks.worker_assignment_task import (
     update_or_remove_employee,
@@ -1149,6 +1151,11 @@ class JobViewSet(ModelViewSet):
                         ):
 
                             serializer.save()
+
+                        if serializer.data.get("status") == JobStatus.COMPLETED.value:
+                            job_completion_refund_task.delay(job.id)
+                        elif serializer.data.get("status") == JobStatus.CANCELLED.value:
+                            job_cancellation_refund_task.delay(job.id)
 
                         if serializer.data.get("status") in [
                             JobStatus.COMPLETED.value,

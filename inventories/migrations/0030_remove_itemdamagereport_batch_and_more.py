@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("inventories", "0028_alter_itemdamagereport_options_and_more"),
+        ("inventories", "0029_alter_itemdamagereport_options_and_more"),
     ]
 
     operations = [

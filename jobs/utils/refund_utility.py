@@ -218,8 +218,8 @@ def get_media_urls_for_refund_item(refund_item):
 
 @shared_task(
     bind=True,
-    queue="job_completion_refund",
-    routing_key="job.completion.refund.task",
+    queue="job_refund",
+    routing_key="job.refund.completion",
     name="job_completion_refund_task",
 )
 def job_completion_refund_task(self, job_id):
@@ -285,8 +285,8 @@ def job_completion_refund_task(self, job_id):
 
 @shared_task(
     bind=True,
-    queue="job_cancellation_refund",
-    routing_key="job.cancellation.refund.task",
+    queue="job_refund",
+    routing_key="job.refund.cancellation",
     name="job_cancellation_refund_task",
 )
 def job_cancellation_refund_task(self, job_id):

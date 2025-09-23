@@ -16,7 +16,7 @@ from rest_framework.serializers import ModelSerializer, SerializerMethodField
 from jobs.utils.job_utility import get_category_hierarchy
 from jobs.enums import MediaType
 from users.serializers import ClientSerializer, EmployeeSerializer
-
+from jobs.utils import get_job_total_refund_amount
 
 from inventories.utils import get_inventory_price_against_a_job
 
@@ -553,6 +553,7 @@ class JobForInvoiceSerializer(ModelSerializer):
     end_time = SerializerMethodField()
     estimated_complete_time = SerializerMethodField()
     no_of_employees = SerializerMethodField()
+    refund_amount = SerializerMethodField()
 
     class Meta:
         model = Job
@@ -570,6 +571,7 @@ class JobForInvoiceSerializer(ModelSerializer):
             "invoice_id",
             "employees",
             "no_of_employees",
+            "refund_amount",
         ]
 
     def to_representation(self, instance):
@@ -630,6 +632,9 @@ class JobForInvoiceSerializer(ModelSerializer):
         from jobs.utils.job_utility import get_job_employees
 
         return int(get_job_employees(obj))
+
+    def get_refund_amount(self, obj):
+        return get_job_total_refund_amount(obj)
 
 
 class JobEmployeeForDisputeSerializer(ModelSerializer):
