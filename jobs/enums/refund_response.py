@@ -25,7 +25,7 @@ class RefundResponse(StrEnum):
     )
     REFUND_400_PROCESSING_ERROR = "An error occured while processing the refund."
     REFUND_400_LIST_ERROR = "An error occurred while fetching the refunds."
-    REFUND_400_RETRIEVE_ERROR = "An error occurred while retrieving the refund."
+
     REFUND_400_INVALID_PROOF_PAYLOAD = "Invalid request payload format. Please upload at most three proofs for each refund item."
 
     REFUND_201_CREATION = "Refund created successfully."

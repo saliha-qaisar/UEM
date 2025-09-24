@@ -125,17 +125,21 @@ def get_job_data_for_refund(job):
         "category": category_hierarchy[1] if category_hierarchy else None,
         "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
         "job_category_type": job.job_category_type,
-        "segregation_type_name": (
-            job.segregation_type.name if job.segregation_type else None
-        ),
-        "original_amount": round(job.price, 2) if job.price else 0.0,
-        "refund_amount": round(refund_item.refund_amount, 2) if refund_item else 0.0,
-        "refund_status": job.refund_status,
+        "service": {
+            "segregation_type_name": (
+                job.segregation_type.name if job.segregation_type else None
+            ),
+            "original_amount": round(job.price, 2) if job.price else 0.0,
+            "refund_amount": (
+                round(refund_item.refund_amount, 2) if refund_item else 0.0
+            ),
+            "refund_status": job.refund_status,
+            "charge_id": get_charge_id(
+                job.invoices, invoice_type=InvoiceType.SERVICE.value
+            ),
+        },
         "tax_percentage": 15.0,
         "status": job.status,
-        "charge_id": get_charge_id(
-            job.invoices, invoice_type=InvoiceType.SERVICE.value
-        ),
         "used_inventory_items": [
             {
                 "item_assignment": item.id,
@@ -148,6 +152,12 @@ def get_job_data_for_refund(job):
                     invoice_type=InvoiceType.INVENTORY.value,
                 ),
                 "inventory_request": item.inventory_request.id,
+                "refund_amount": (
+                    refund_item_instance.refund_amount
+                    if (refund_item_instance := item.refund_item_instance.first())
+                    else None
+                ),
+                "refund_status": item.refund_status,
             }
             for item in used_inventory_items
         ],
@@ -163,6 +173,12 @@ def get_job_data_for_refund(job):
                     invoice_type=InvoiceType.INVENTORY.value,
                 ),
                 "inventory_request": item.inventory_request.id,
+                "refund_amount": (
+                    refund_item_instance.refund_amount
+                    if (refund_item_instance := item.refund_item_instance.first())
+                    else None
+                ),
+                "refund_status": item.refund_status,
             }
             for item in unused_inventory_items
         ],
@@ -235,42 +251,46 @@ def job_completion_refund_task(self, job_id):
         logger.info(
             f"Job ID: {job_id} - Found {unused_inventory_items.count()} unused inventory items."
         )
-        with transaction.atomic():
-            refund = Refund.objects.create(
-                job=job,
-                reason=RefundReason.UNUSED_INVENTORY.value,
-                description="Automatic refund for unused inventory after job completion.",
-                type=RefundType.INVENTORY.value,
-            )
-            for item in unused_inventory_items:
-                logger.info(
-                    f"Job ID: {job_id} - Initiating refund for unused inventory item id: {item.id}."
+        if unused_inventory_items.count() == 0:
+            return f"Task Finished. Found no unused inventory items for job {job_id}"
+
+        else:
+            with transaction.atomic():
+                refund = Refund.objects.create(
+                    job=job,
+                    reason=RefundReason.UNUSED_INVENTORY.value,
+                    description="Automatic refund for unused inventory after job completion.",
+                    type=RefundType.INVENTORY.value,
                 )
-                inventory_request = item.inventory_request
-                charge_id = get_charge_id(
-                    inventory_request.inventory_invoice,
-                    invoice_type=InvoiceType.INVENTORY.value,
-                )
-                refund_item, created = RefundItem.objects.get_or_create(
-                    inventory_request=inventory_request,
-                    refund=refund,
-                    charge_id=charge_id,
-                    type=RefundItemType.INVENTORY.value,
-                    defaults={
-                        "original_amount": 0.0,
-                        "refund_amount": 0.0,
-                    },
-                )
-                original_amount = item.item_instance.batch.item.get_price()
-                refund_amount = original_amount
-                barcode = item.item_instance.batch.batch_number
-                RefundItemInstance.objects.create(
-                    refund_item=refund_item,
-                    item_assignment=item,
-                    original_amount=original_amount,
-                    refund_amount=refund_amount,
-                    barcode=barcode,
-                )
+                for item in unused_inventory_items:
+                    logger.info(
+                        f"Job ID: {job_id} - Initiating refund for unused inventory item id: {item.id}."
+                    )
+                    inventory_request = item.inventory_request
+                    charge_id = get_charge_id(
+                        inventory_request.inventory_invoice,
+                        invoice_type=InvoiceType.INVENTORY.value,
+                    )
+                    refund_item, created = RefundItem.objects.get_or_create(
+                        inventory_request=inventory_request,
+                        refund=refund,
+                        charge_id=charge_id,
+                        type=RefundItemType.INVENTORY.value,
+                        defaults={
+                            "original_amount": 0.0,
+                            "refund_amount": 0.0,
+                        },
+                    )
+                    original_amount = item.item_instance.batch.item.get_price()
+                    refund_amount = original_amount
+                    barcode = item.item_instance.batch.batch_number
+                    RefundItemInstance.objects.create(
+                        refund_item=refund_item,
+                        item_assignment=item,
+                        original_amount=original_amount,
+                        refund_amount=refund_amount,
+                        barcode=barcode,
+                    )
 
             return "Task Finished"
 

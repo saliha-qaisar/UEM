@@ -6,7 +6,12 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 
-from jobs.permissions import IsFinanceManager, IsSuperAdmin
+from jobs.permissions import (
+    IsFinanceManager,
+    CanCreateOrRetrieveRefund,
+    CanPayAndProcessRefund,
+    CanUpdateRefundStatus,
+)
 from jobs.constants import REFUND_REQUIRED_KEYS, REFUND_OPTIONAL_KEYS, REFUND_ITEM_KEYS
 from jobs.filter_sets import RefundFilter
 from jobs.utils import upload_media
@@ -28,6 +33,7 @@ from jobs.serializers import (
     RefundSerializer,
     RefundItemSerializer,
     RefundItemInstanceSerializer,
+    RefundForProofSerializer,
 )
 from jobs.models import Refund, RefundItem, RefundItemInstance, JobAddsOnRequest
 
@@ -44,6 +50,11 @@ from users.pagination import CustomPagination
 from users.authentications import UserLoggedInAuthentication
 
 from inventories.models import InventoryRequest, ItemAssignment
+
+from notifications.utils import (
+    push_notification_to_user,
+    push_real_time_notification_to_user,
+)
 
 
 @require_module_access(Modules.REFUND)
@@ -70,11 +81,15 @@ class RefundViewSet(viewsets.ModelViewSet):
 
         if action in [
             GeneralActions.CREATE,
+            GeneralActions.Retrieve,
         ]:
-            return [IsAuthenticated(), IsSuperAdmin()]
+            return [IsAuthenticated(), CanCreateOrRetrieveRefund()]
 
-        elif action in [GeneralActions.PARTIAL_UPDATE, GeneralActions.UPDATE]:
-            return [IsAuthenticated(), IsFinanceManager()]
+        elif action in [GeneralActions.PARTIAL_UPDATE, "get_refund"]:
+            return [IsAuthenticated(), CanPayAndProcessRefund()]
+
+        elif action in ["update_status"]:
+            return [IsAuthenticated(), CanUpdateRefundStatus()]
 
         return super().get_permissions()
 
@@ -121,6 +136,7 @@ class RefundViewSet(viewsets.ModelViewSet):
                         "reason": reason,
                         "description": description,
                         "type": data["type"],
+                        "status": RefundStatus.IN_PROGRESS.value,
                     }
 
                     serializer = self.get_serializer(
@@ -326,6 +342,30 @@ class RefundViewSet(viewsets.ModelViewSet):
                     )
 
                 refund_serializer = self.get_serializer(refund)
+                service_type = (
+                    refund.job.segregation_type.name
+                    if refund.job.segregation_type
+                    else ""
+                )
+
+                transaction.on_commit(
+                    lambda: (
+                        push_notification_to_user(
+                            user=job.client,
+                            title="Refund Processed",
+                            message=f"Refund of {refund_serializer.data.get("refund_amount")} has been processed for your {service_type} job",
+                            type="REFUND_PROCESSED",
+                            data_id=refund.id,
+                        ),
+                        push_real_time_notification_to_user(
+                            user=job.client,
+                            title="Refund Processed",
+                            body=f"Refund of {refund_serializer.data.get("refund_amount")} has been processed for your {service_type} job",
+                            type="REFUND_PROCESSED",
+                            data_id=refund.id,
+                        ),
+                    )
+                )
                 return Response(
                     {
                         "details": RefundResponse.REFUND_201_CREATION.value,
@@ -350,14 +390,6 @@ class RefundViewSet(viewsets.ModelViewSet):
 
         try:
             refund = self.get_object()
-
-            if refund.status not in [
-                RefundStatus.IN_PROGRESS.value,
-                RefundStatus.FAILED.value,
-            ]:
-                raise Exception(
-                    "You can only process the refunds that are in progress or failed."
-                )
 
             user = get_user_from_token(request)
             request_data = request.POST.copy()
@@ -501,41 +533,24 @@ class RefundViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    def retrieve(self, request, *args, **kwargs):
-        """
-        Method to retrieve a single refund by ID with role-based permission validation.
-
-        Finance Managers can only access refunds with IN_PROGRESS, FAILED, or PROCESSED status.
-        Super Admins can access any refund without status restrictions.
-
-        """
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="get-refund",
+    )
+    def get_refund(self, request, *args, **kwargs):
+        """Get refund data for payment and proof purpose."""
         try:
-
             instance = self.get_object()
-            user = get_user_from_token(request)
-
-            if user._get_user_type() == UserTypes.FINANCE_MANAGER.value:
-                if instance.status not in [
-                    RefundStatus.IN_PROGRESS.value,
-                    RefundStatus.FAILED.value,
-                    RefundStatus.PROCESSED.value,
-                ]:
-                    raise Exception(
-                        "You do not have the permission to retrieve this refund"
-                    )
-
-            serializer = self.get_serializer(instance)
+            serializer = RefundForProofSerializer(instance)
             return Response(
                 {"data": serializer.data},
                 status=status.HTTP_200_OK,
             )
-
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response(
-                {
-                    "error": f"{RefundResponse.REFUND_400_RETRIEVE_ERROR.value} {err_message}."
-                },
+                {"error": f"{err_message}."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -547,69 +562,14 @@ class RefundViewSet(viewsets.ModelViewSet):
     def update_status(self, request, *args, **kwargs):
         """
         Custom action method to update refund status with role-based permission validation.
-
-        Permission rules:
-        - Finance Managers: Cannot set to PENDING, IN_PROGRESS, NOT_APPLICABLE, or PROCESSED
-                            Can only set to FAILED if current status is IN_PROGRESS
-
-        - Super Admins:     Cannot modify PROCESSED/FAILED refunds
-                            Cannot set status to PROCESSED/FAILED
-
         """
         try:
-            user = get_user_from_token(request)
             refund = self.get_object()
 
             validate_request_keys(
                 request_data=request.data,
                 required_keys=["status"],
             )
-
-            user_type = user._get_user_type()
-            refund_status = request.data["status"]
-
-            if user_type == UserTypes.FINANCE_MANAGER.value:
-                if refund_status in [
-                    RefundStatus.PENDING.value,
-                    RefundStatus.IN_PROGRESS.value,
-                    RefundStatus.NOT_APPLICABLE.value,
-                ]:
-                    raise Exception(
-                        "You do not have the permission to change the refund status to pending, in progress, or not applicable."
-                    )
-
-                if refund_status == RefundStatus.PROCESSED.value:
-                    raise Exception(
-                        "You cannot change the refund status to processed without providing proofs."
-                    )
-
-                if (
-                    refund_status == RefundStatus.FAILED.value
-                    and refund.status
-                    not in [
-                        RefundStatus.IN_PROGRESS.value,
-                    ]
-                ):
-                    raise Exception(
-                        "You cannot change the refund status to failed if its not in progress."
-                    )
-
-            else:
-                if refund.status in [
-                    RefundStatus.PROCESSED.value,
-                    RefundStatus.FAILED.value,
-                ]:
-                    raise Exception(
-                        "You do not have the permission to change the refund status if its being processed or failed."
-                    )
-
-                if refund_status in [
-                    RefundStatus.PROCESSED.value,
-                    RefundStatus.FAILED.value,
-                ]:
-                    raise Exception(
-                        "You do not have the permission to change the refund status to processed or failed."
-                    )
 
             with transaction.atomic():
                 try:
