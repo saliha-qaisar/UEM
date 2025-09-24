@@ -342,30 +342,7 @@ class RefundViewSet(viewsets.ModelViewSet):
                     )
 
                 refund_serializer = self.get_serializer(refund)
-                service_type = (
-                    refund.job.segregation_type.name
-                    if refund.job.segregation_type
-                    else ""
-                )
 
-                transaction.on_commit(
-                    lambda: (
-                        push_notification_to_user(
-                            user=job.client,
-                            title="Refund Processed",
-                            message=f"Refund of {refund_serializer.data.get("refund_amount")} has been processed for your {service_type} job",
-                            type="REFUND_PROCESSED",
-                            data_id=refund.id,
-                        ),
-                        push_real_time_notification_to_user(
-                            user=job.client,
-                            title="Refund Processed",
-                            body=f"Refund of {refund_serializer.data.get("refund_amount")} has been processed for your {service_type} job",
-                            type="REFUND_PROCESSED",
-                            data_id=refund.id,
-                        ),
-                    )
-                )
                 return Response(
                     {
                         "details": RefundResponse.REFUND_201_CREATION.value,
@@ -468,6 +445,30 @@ class RefundViewSet(viewsets.ModelViewSet):
 
                     refund.status = RefundStatus.PROCESSED.value
                     refund.save_with_user(user)
+                    service_type = (
+                        refund.job.segregation_type.name
+                        if refund.job.segregation_type
+                        else ""
+                    )
+                    refund_serializer = self.get_serializer(refund)
+                    transaction.on_commit(
+                        lambda: (
+                            push_notification_to_user(
+                                user=refund.job.client,
+                                title="Refund Processed",
+                                message=f"Refund of {refund_serializer.data.get("refund_amount")} has been processed for your {service_type} job",
+                                type="REFUND_PROCESSED",
+                                data_id=refund.id,
+                            ),
+                            push_real_time_notification_to_user(
+                                user=refund.job.client,
+                                title="Refund Processed",
+                                body=f"Refund of {refund_serializer.data.get("refund_amount")} has been processed for your {service_type} job",
+                                type="REFUND_PROCESSED",
+                                data_id=refund.id,
+                            ),
+                        )
+                    )
                     return Response(
                         {
                             "details": RefundResponse.REFUND_200_PROCESSING.value,

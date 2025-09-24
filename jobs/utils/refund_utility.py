@@ -248,11 +248,26 @@ def job_completion_refund_task(self, job_id):
         )
         job = Job.objects.get(id=job_id)
         unused_inventory_items = get_unused_inventory_of_job(job)
-        logger.info(
-            f"Job ID: {job_id} - Found {unused_inventory_items.count()} unused inventory items."
-        )
-        if unused_inventory_items.count() == 0:
-            return f"Task Finished. Found no unused inventory items for job {job_id}"
+
+        if not unused_inventory_items.exists():
+            logger.info(
+                f"Job ID: {job_id} - No unused inventory items found. Refund not required."
+            )
+            return f"Job ID: {job_id} - No unused inventory items found. Refund not required."
+
+        already_refunded = RefundItemInstance.objects.filter(
+            item_assignment__in=unused_inventory_items
+        ).values_list("item_assignment_id", flat=True)
+
+        items_to_refund = [
+            item for item in unused_inventory_items if item.id not in already_refunded
+        ]
+
+        if not items_to_refund:
+            logger.info(
+                f"Job ID: {job_id} - Refund for all unused inventory items has already been initiated."
+            )
+            return f"Job ID: {job_id} - Refund for all unused inventory items has already been initiated."
 
         else:
             with transaction.atomic():
@@ -262,10 +277,12 @@ def job_completion_refund_task(self, job_id):
                     description="Automatic refund for unused inventory after job completion.",
                     type=RefundType.INVENTORY.value,
                 )
-                for item in unused_inventory_items:
+
+                for item in items_to_refund:
                     logger.info(
                         f"Job ID: {job_id} - Initiating refund for unused inventory item id: {item.id}."
                     )
+
                     inventory_request = item.inventory_request
                     charge_id = get_charge_id(
                         inventory_request.inventory_invoice,
@@ -316,6 +333,13 @@ def job_cancellation_refund_task(self, job_id):
     try:
         logger.info(f"Job ID: {job_id} - Initiating job cancellation refund.")
         job = Job.objects.get(id=job_id)
+
+        if RefundItem.objects.filter(job=job).exists():
+            logger.info(
+                f"Job ID: {job_id} - Refund for service has already been initiated."
+            )
+            return f"Job ID: {job_id} - Refund for service has already been initiated."
+
         with transaction.atomic():
             refund = Refund.objects.create(
                 job=job,

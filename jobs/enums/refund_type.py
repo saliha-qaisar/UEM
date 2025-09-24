@@ -6,7 +6,7 @@ class RefundType(StrEnum):
     SERVICE = "Service"
     ADDITIONAL_HOURS = "Additional Hours"
     ADDITIONAL_SERVICE = "Additional Service"
-    JOB_MULTISELECTION = "Job Multiselection"
+    JOB_MULTISELECTION = "Job Refund - Multiselection"
 
 
 REFUND_TYPE_CHOICES = [

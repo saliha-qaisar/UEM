@@ -198,4 +198,4 @@ class RefundItemInstance(Timestamp):
         return super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"RefundItemInstance: {self.id} - RefundItem: {self.refund_item.id} - Item Assignment: {self.item_assignment.id}"
+        return f"RefundItemInstance: {self.id} - RefundItem: {self.refund_item.id} - Refund: {self.refund_item.refund.id} - Item Assignment: {self.item_assignment.id}"
