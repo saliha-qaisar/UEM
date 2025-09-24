@@ -47,7 +47,9 @@ class ItemSerializer(serializers.ModelSerializer):
         """
         skill_set = validated_data.pop("skill_set", None)
         item = Item.objects.create(**validated_data)
+        print(f"Skills in staging: {skill_set}")
         skill_set = parse_skill_set(skill_set) if skill_set else []
+        print(f"Skills after parsing in staging:{skill_set}")
         if skill_set:
             skills = Skill.objects.filter(id__in=skill_set)
             item.skill_set.set(skills)

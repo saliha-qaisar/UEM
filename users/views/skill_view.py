@@ -41,6 +41,7 @@ class SkillViewSet(ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         try:
+
             serializer = self.get_serializer(data=request.data)
             if serializer.is_valid():
                 skill = serializer.save()

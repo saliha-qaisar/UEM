@@ -73,9 +73,9 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
             damaged_instance = unassigned_instances.first()
 
             damage_report_data = {
-                'item_instance': damaged_instance.id,
-                'damage_source': damage_source,
-                'notes': notes,
+                "item_instance": damaged_instance.id,
+                "damage_source": damage_source,
+                "notes": notes,
             }
 
             serializer = ItemDamageReportSerializer(
@@ -91,7 +91,7 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
                         batch.save()
 
                         damage_report = serializer.save(
-                            reported_by=getattr(request.user, 'coordinator', None),
+                            reported_by=getattr(request.user, "coordinator", None),
                             status=DamageStatus.DAMAGED.value,
                         )
 
@@ -127,9 +127,9 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(
-    detail=False,
-    methods=["patch"],
-    url_path="unmark-by-report-id",
+        detail=False,
+        methods=["patch"],
+        url_path="unmark-by-report-id",
     )
     def unmark_damaged_by_report_id(self, request):
         try:
@@ -140,12 +140,13 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
             report_id = request.data.get("report_id")
 
             damage_report = ItemDamageReport.objects.filter(
-                id=report_id,
-                status=DamageStatus.DAMAGED.value
+                id=report_id, status=DamageStatus.DAMAGED.value
             ).first()
 
             if not damage_report:
-                raise Exception(f"Damage report with ID {report_id} not found or not in damaged status")
+                raise Exception(
+                    f"Damage report with ID {report_id} not found or not in damaged status"
+                )
 
             item_instance = damage_report.item_instance
             batch = item_instance.batch
@@ -161,14 +162,14 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
                 with transaction.atomic():
                     try:
                         item_instance.status = ItemStatus.UNASSIGNED.value
-                        item_instance.save()  
+                        item_instance.save()
 
                         batch.quantity += 1
                         batch.save()
 
                         updated_damage_report = serializer.save(
                             status=DamageStatus.UNDAMAGED.value
-                        )  
+                        )
                         updated_damage_report.save_with_user(user=request.user)
 
                         response_serializer = ItemDamageReportSerializer(
@@ -196,13 +197,13 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
     )
     def get_damaged_inventory_list(self, request):
         try:
-            search_query = request.query_params.get('search', '').strip()
-            damage_source_filter = request.query_params.get('damage_source', '').strip()
+            search_query = request.query_params.get("search", "").strip()
+            damage_source_filter = request.query_params.get("damage_source", "").strip()
 
             damage_reports = (
                 ItemDamageReport.objects.filter(status=DamageStatus.DAMAGED.value)
-                .select_related('item_instance__batch__item', 'reported_by')
-                .prefetch_related('media_attachments')
+                .select_related("item_instance__batch__item", "reported_by")
+                .prefetch_related("media_attachments")
             )
 
             if search_query:
@@ -212,15 +213,21 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
                 )
 
             if damage_source_filter:
-                damage_reports = damage_reports.filter(damage_source=damage_source_filter)
+                damage_reports = damage_reports.filter(
+                    damage_source=damage_source_filter
+                )
 
             # Apply pagination
             page = self.paginate_queryset(damage_reports)
             if page is not None:
-                serializer = ItemDamageReportSerializer(page, many=True, context=self.get_serializer_context())
+                serializer = ItemDamageReportSerializer(
+                    page, many=True, context=self.get_serializer_context()
+                )
                 return self.get_paginated_response(serializer.data)
 
-            serializer = ItemDamageReportSerializer(damage_reports, many=True, context=self.get_serializer_context())
+            serializer = ItemDamageReportSerializer(
+                damage_reports, many=True, context=self.get_serializer_context()
+            )
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         except Exception as e:
@@ -266,9 +273,9 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
 
             update_data = {}
             if damage_source:
-                update_data['damage_source'] = damage_source
+                update_data["damage_source"] = damage_source
             if notes is not None:
-                update_data['notes'] = notes
+                update_data["notes"] = notes
 
             serializer = ItemDamageReportSerializer(
                 damage_report,
