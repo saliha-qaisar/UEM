@@ -30,6 +30,11 @@ class CanCreateOrRetrieveRefund(BasePermission):
 
     def has_permission(self, request, view):
         if request.user and request.user.is_authenticated:
+            if request.user._get_user_type() == UserTypes.CLIENT.value:
+                return view.action in [
+                    "retrieve",
+                ]
+
             if hasattr(request.user, "coordinator"):
                 permission = ModuleAccessPermission().has_permission(request, view)
                 if (
@@ -39,6 +44,12 @@ class CanCreateOrRetrieveRefund(BasePermission):
                     return True
 
         return False
+
+    def has_object_permission(self, request, view, obj):
+        if request.user and request.user.is_authenticated:
+            if request.user._get_user_type() == UserTypes.CLIENT.value:
+                return obj.job.client == request.user
+        return True
 
 
 class CanPayAndProcessRefund(BasePermission):
