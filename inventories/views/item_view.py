@@ -57,6 +57,7 @@ class ItemViewSet(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         try:
             request_data = request.POST.copy()
+            print("Incoming skill_set:", request.data.get("skill_set"))
 
             if request_data.get("image", None) == "":
                 request_data["image"] = None

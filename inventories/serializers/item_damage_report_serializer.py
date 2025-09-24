@@ -26,16 +26,16 @@ class ItemDamageReportSerializer(serializers.ModelSerializer):
     class Meta:
         model = ItemDamageReport
         fields = [
-            'id',
-            'item_name',
-            'batch_barcode',
-            'damage_source',
-            'date_time',
-            'media_urls',
-            'item_instance',
-            'reported_by',
-            'status',
-            'notes',
+            "id",
+            "item_name",
+            "batch_barcode",
+            "damage_source",
+            "date_time",
+            "media_urls",
+            "item_instance",
+            "reported_by",
+            "status",
+            "notes",
         ]
 
     def get_item_name(self, obj):
@@ -78,46 +78,46 @@ class ItemDamageReportSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
 
         ordered_representation = {
-            'id': representation.get('id'),
-            'item_name': representation.get('item_name'),
-            'batch_barcode': representation.get('batch_barcode'),
-            'damage_source': representation.get('damage_source'),
-            'date_time': representation.get('date_time'),
-            'media_urls': representation.get('media_urls'),
-            'notes': representation.get('notes'),
-            'status': representation.get('status'),
+            "id": representation.get("id"),
+            "item_name": representation.get("item_name"),
+            "batch_barcode": representation.get("batch_barcode"),
+            "damage_source": representation.get("damage_source"),
+            "date_time": representation.get("date_time"),
+            "media_urls": representation.get("media_urls"),
+            "notes": representation.get("notes"),
+            "status": representation.get("status"),
         }
 
         return ordered_representation
 
     def create(self, validated_data):
         """Custom create method to handle item_instance field."""
-        item_instance_id = validated_data.pop('item_instance', None)
+        item_instance_id = validated_data.pop("item_instance", None)
         if item_instance_id:
             from inventories.models import ItemInstance
 
             try:
                 item_instance = ItemInstance.objects.get(id=item_instance_id)
-                validated_data['item_instance'] = item_instance
+                validated_data["item_instance"] = item_instance
             except ItemInstance.DoesNotExist:
                 raise serializers.ValidationError(
-                    {'item_instance': 'Invalid item instance ID'}
+                    {"item_instance": "Invalid item instance ID"}
                 )
 
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
         """Custom update method to handle item_instance field."""
-        item_instance_id = validated_data.pop('item_instance', None)
+        item_instance_id = validated_data.pop("item_instance", None)
         if item_instance_id:
             from inventories.models import ItemInstance
 
             try:
                 item_instance = ItemInstance.objects.get(id=item_instance_id)
-                validated_data['item_instance'] = item_instance
+                validated_data["item_instance"] = item_instance
             except ItemInstance.DoesNotExist:
                 raise serializers.ValidationError(
-                    {'item_instance': 'Invalid item instance ID'}
+                    {"item_instance": "Invalid item instance ID"}
                 )
 
         return super().update(instance, validated_data)
