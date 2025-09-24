@@ -365,6 +365,7 @@ class JobSerializer(ModelSerializer):
     adds_on_hours_request = SerializerMethodField()
     adds_on_services_request = SerializerMethodField()
     payment_url = SerializerMethodField()
+    refund_amount = SerializerMethodField()
 
     class Meta:
         model = Job
@@ -538,6 +539,9 @@ class JobSerializer(ModelSerializer):
                 "service_price": round(invoice.service_price, 2) if invoice else 0.0,
             }
         return {}
+
+    def get_refund_amount(self, obj):
+        return get_job_total_refund_amount(obj)
 
 
 class JobForInvoiceSerializer(ModelSerializer):

@@ -261,6 +261,9 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     from jobs.models.media import Media
     from django.contrib.contenttypes.models import ContentType
     from jobs.enums import MediaType
+    from jobs.utils import get_job_total_refund_amount
+
+    refund_amount = get_job_total_refund_amount(job)
 
     inventory_prices = get_inventory_price_against_a_job(job)
 
@@ -324,6 +327,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
         "job_category_type": job.job_category_type,
         "price": round(job.price, 2) if job.price else 0.0,
+        "refund_amount": refund_amount,
         "tax_percentage": 15.0,
         "inventory_price": round(inventory_prices, 2) if inventory_prices else 0.0,
         "job_type": seegregation_object,
