@@ -55,6 +55,7 @@ class Item(Timestamp):
             new_number = last_number + 1
             self.barcode = str(new_number).zfill(6)
 
+        print(f"Item skills {self.skill_set.all()} saved with barcode {self.barcode}")
         super().save(*args, **kwargs)
 
     def get_quantity(self):
