@@ -1,6 +1,6 @@
 import json
 import os
-
+from django.utils import timezone
 from django.db.models.signals import post_migrate
 from django.dispatch import receiver
 from django_celery_beat.models import CrontabSchedule, PeriodicTask
@@ -13,6 +13,8 @@ load_dotenv(override=True)
 def setup_periodic_tasks(sender, **kwargs):
     if os.environ.get("ENVIRONMENT") != "development":
         if sender.name == "jobs":
+
+            tz = timezone.get_current_timezone()
             yearly_schedule, _ = CrontabSchedule.objects.get_or_create(
                 minute="10",
                 hour="19",
@@ -74,6 +76,18 @@ def setup_periodic_tasks(sender, **kwargs):
                 defaults={
                     "crontab": five_minute_schedule,
                     "task": "jobs.utils.invoice_utility.expire_old_invoices",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )
+            monthly_schedule_deletion, _ = CrontabSchedule.objects.update_or_create(
+                minute="15", hour="1", day_of_month="1", timezone=tz
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Delete Employee Previous calendars and Shifts",
+                defaults={
+                    "crontab": monthly_schedule_deletion,
+                    "task": "jobs.utils.calendar_utility.cleanup_old_calendars",
                     "kwargs": json.dumps({}),
                     "enabled": True,
                 },

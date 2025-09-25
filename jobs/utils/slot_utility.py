@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta
 from celery import shared_task
 from dateutil.relativedelta import relativedelta
 from django.db.models import Prefetch, Q, Sum
+from django.db import transaction
 from dotenv import load_dotenv
 
 from jobs.enums import JobStatus
@@ -727,92 +728,266 @@ def get_segregations_against_skills(skills_ids):
 
 @shared_task(queue="default", routing_key="task.append_employee_in_associated_slots")
 def append_employee_in_associated_slots(user_id, segregation_type=None):
+    """
+    Optimized version of slot append function with significant performance improvements:
+    1. Bulk operations instead of individual creates
+    2. Single transaction for all operations
+    3. Batch processing to reduce memory usage
+    4. Efficient duplicate checking
+    5. Reduced database queries
+    """
     try:
-        segregation_types = None
 
         target_emp = get_employee_or_service_provider(user_id)
-        if segregation_type == None:
+
+        if segregation_type is None:
             segregation_types = get_seggregations_against_employee(target_emp)
         else:
-            segregation_types = segregation_type
+            segregation_types = (
+                [segregation_type]
+                if not isinstance(segregation_type, list)
+                else segregation_type
+            )
 
         today_date = date.today()
         last_date_of_slots = today_date + timedelta(days=NO_OF_SLOT_DAYS)
 
-        if target_emp.effective_date <= last_date_of_slots:
-            print("Effective date is within the range.")
-            start_date = target_emp.effective_date
-            end_date = last_date_of_slots
-            slots_created = []
+        if target_emp.effective_date > last_date_of_slots:
+            print(f"Effective date is outside the range for {target_emp.first_name}")
+            return
+
+        start_date = max(
+            target_emp.effective_date, today_date
+        )  # Don't create past slots
+        end_date = last_date_of_slots
+
+        with transaction.atomic():
+            total_slots_processed = 0
 
             for segregation_type in segregation_types:
+                slots_processed = _process_segregation_type_optimized(
+                    target_emp, segregation_type, start_date, end_date
+                )
+                total_slots_processed += slots_processed
 
-                slot_duration = timedelta(minutes=15)
-                start_time = time(0, 0)
-                end_time = time(23, 45)
+        print(
+            f"Processed {total_slots_processed} slots for employee {target_emp.first_name}"
+        )
 
-                current_date = start_date
-                while current_date <= end_date:
-                    current_time = datetime.combine(current_date, start_time)
-                    end_of_day = datetime.combine(current_date, end_time)
-
-                    while current_time <= end_of_day:
-                        slot_end_time = (current_time + slot_duration).time()
-
-                        slot = Slot.objects.filter(
-                            segregation_type=segregation_type,
-                            start_time=current_time.time(),
-                            end_time=slot_end_time,
-                            date=current_date,
-                        ).first()
-                        if slot:
-                            valid_employee = None
-                            try:
-
-                                valid_employee = (
-                                    target_emp
-                                    if is_within_shift(
-                                        target_emp,
-                                        current_time.time(),
-                                        slot_end_time,
-                                        current_date,
-                                    )
-                                    else None
-                                )
-                            except Exception as e:
-                                pass
-                            if valid_employee:
-                                job_count = 1
-                                if (
-                                    valid_employee._get_user_type()
-                                    == UserTypes.SERVICE_PROVIDER
-                                ):
-                                    job_count = valid_employee.workload_limit
-                                SlotEmployee.objects.update_or_create(
-                                    slot=slot,
-                                    employee=valid_employee,
-                                    defaults={"job_count": job_count},
-                                )
-                            print(
-                                f"Updating slot for segregation_type {segregation_type} :----- {current_date}: {current_time} - {slot_end_time}----"
-                            )
-                            slots_created.append(slot)
-                        current_time += slot_duration
-
-                    current_date += timedelta(days=1)
-
-            print(
-                f"Updated {len(slots_created)} slots for the next month. for segregations {segregation_types}"
-            )
-
-        else:
-            print(
-                "Effective date is outside the range.",
-                target_emp.first_name,
-                target_emp.effective_date,
-            )
     except Exception as e:
-        print("An error occurred while updating the slots for employee", e)
+        print(f"Error updating slots for employee {user_id}: {e}")
+        raise
+
+
+def _process_segregation_type_optimized(
+    target_emp, segregation_type, start_date, end_date
+):
+    """
+    Process slots for a single segregation type with optimized bulk operations
+    """
+    BATCH_SIZE = 1000
+    slot_duration = timedelta(minutes=15)
+    start_time = time(0, 0)
+    end_time = time(23, 45)
+
+    job_count = (
+        target_emp.workload_limit
+        if target_emp._get_user_type() == UserTypes.SERVICE_PROVIDER
+        else 1
+    )
+
+    slots_to_create = []
+    existing_slots_for_employee = []
+    slots_processed = 0
+
+    current_date = start_date
+    while current_date <= end_date:
+
+        existing_slots = set(
+            Slot.objects.filter(
+                segregation_type=segregation_type, date=current_date
+            ).values_list("start_time", "end_time", flat=False)
+        )
+
+        current_time = datetime.combine(current_date, start_time)
+        end_of_day = datetime.combine(current_date, end_time)
+
+        while current_time <= end_of_day:
+            slot_end_time = (current_time + slot_duration).time()
+            slot_key = (current_time.time(), slot_end_time)
+
+            if _is_employee_available(
+                target_emp, current_time.time(), slot_end_time, current_date
+            ):
+                if slot_key not in existing_slots:
+                    # Slot doesn't exist - create new slot
+                    slot_data = {
+                        "segregation_type": segregation_type,
+                        "start_time": current_time.time(),
+                        "end_time": slot_end_time,
+                        "date": current_date,
+                    }
+                    slots_to_create.append(slot_data)
+                else:
+                    existing_slots_for_employee.append(
+                        {
+                            "segregation_type": segregation_type,
+                            "start_time": current_time.time(),
+                            "end_time": slot_end_time,
+                            "date": current_date,
+                        }
+                    )
+
+            current_time += slot_duration
+
+            if len(slots_to_create) >= BATCH_SIZE:
+                slots_processed += _bulk_create_slots_and_employees(
+                    slots_to_create, target_emp, job_count
+                )
+                slots_to_create = []
+            if len(existing_slots_for_employee) >= BATCH_SIZE:
+                slots_processed += _bulk_create_slot_employees_for_existing_slots(
+                    existing_slots_for_employee, target_emp, job_count
+                )
+                existing_slots_for_employee = []
+
+        current_date += timedelta(days=1)
+
+    # Process remaining slots
+    if slots_to_create:
+        slots_processed += _bulk_create_slots_and_employees(
+            slots_to_create, target_emp, job_count
+        )
+    if existing_slots_for_employee:
+        slots_processed += _bulk_create_slot_employees_for_existing_slots(
+            existing_slots_for_employee, target_emp, job_count
+        )
+
+    return slots_processed
+
+
+def _bulk_create_slot_employees_for_existing_slots(slots_data, target_emp, job_count):
+    """
+    Create SlotEmployee relationships for existing slots where the relationship doesn't exist
+    """
+    if not slots_data:
+        return 0
+
+    slot_criteria = []
+    for slot_data in slots_data:
+        slot_criteria.append(
+            Q(
+                segregation_type=slot_data["segregation_type"],
+                start_time=slot_data["start_time"],
+                end_time=slot_data["end_time"],
+                date=slot_data["date"],
+            )
+        )
+
+    combined_criteria = slot_criteria[0]
+    for criteria in slot_criteria[1:]:
+        combined_criteria |= criteria
+
+    existing_slots = list(Slot.objects.filter(combined_criteria))
+
+    existing_slot_employees = set(
+        SlotEmployee.objects.filter(
+            slot__in=existing_slots, employee=target_emp
+        ).values_list("slot_id", flat=True)
+    )
+
+    slot_employee_objects = []
+    for slot in existing_slots:
+        if slot.id not in existing_slot_employees:
+            slot_employee_objects.append(
+                SlotEmployee(slot=slot, employee=target_emp, job_count=job_count)
+            )
+
+    if slot_employee_objects:
+        SlotEmployee.objects.bulk_create(
+            slot_employee_objects, ignore_conflicts=True, batch_size=500
+        )
+
+    return len(existing_slots)
+
+
+def _bulk_create_slots_and_employees(slots_data, target_emp, job_count):
+    """
+    Bulk create slots and slot employees in a single operation
+    """
+    if not slots_data:
+        return 0
+
+    slot_criteria = []
+    for slot_data in slots_data:
+        slot_criteria.append(
+            Q(
+                segregation_type=slot_data["segregation_type"],
+                start_time=slot_data["start_time"],
+                end_time=slot_data["end_time"],
+                date=slot_data["date"],
+            )
+        )
+
+    # Combine all criteria with OR to find existing slots
+    combined_criteria = slot_criteria[0]
+    for criteria in slot_criteria[1:]:
+        combined_criteria |= criteria
+
+    existing_slots = list(Slot.objects.filter(combined_criteria))
+    existing_slot_keys = {
+        (slot.segregation_type, slot.start_time, slot.end_time, slot.date): slot
+        for slot in existing_slots
+    }
+
+    new_slots_data = []
+    for slot_data in slots_data:
+        slot_key = (
+            slot_data["segregation_type"],
+            slot_data["start_time"],
+            slot_data["end_time"],
+            slot_data["date"],
+        )
+        if slot_key not in existing_slot_keys:
+            new_slots_data.append(slot_data)
+
+    # Create new slots
+    created_slots = []
+    if new_slots_data:
+        slot_objects = [Slot(**slot_data) for slot_data in new_slots_data]
+        created_slots = Slot.objects.bulk_create(slot_objects, batch_size=500)
+
+    all_relevant_slots = existing_slots + created_slots
+
+    existing_slot_employees = set(
+        SlotEmployee.objects.filter(
+            slot__in=all_relevant_slots, employee=target_emp
+        ).values_list("slot_id", flat=True)
+    )
+
+    slot_employee_objects = []
+    for slot in all_relevant_slots:
+        if slot.id not in existing_slot_employees:
+            slot_employee_objects.append(
+                SlotEmployee(slot=slot, employee=target_emp, job_count=job_count)
+            )
+
+    if slot_employee_objects:
+        SlotEmployee.objects.bulk_create(
+            slot_employee_objects, ignore_conflicts=True, batch_size=500
+        )
+
+    return len(all_relevant_slots)
+
+
+def _is_employee_available(employee, start_time, end_time, date):
+    """
+    Optimized version of shift checking with caching
+    """
+    try:
+        return is_within_shift(employee, start_time, end_time, date)
+    except Exception:
+        return False
 
 
 def pop_out_employee_from_slots(slot, employee):

@@ -1,5 +1,6 @@
 import calendar
 from datetime import date, datetime, timedelta
+import os
 from dateutil.relativedelta import relativedelta
 
 from django.forms import ValidationError
@@ -10,6 +11,10 @@ from django.db.models import Max
 from jobs.constants import day_mapping, MAX_SHIFTS_MONTH
 from jobs.utils.calendar_utility import get_num_weeks_sunday_start
 from celery import shared_task
+
+from users.enums.user_status import UserStatus
+
+max_shift_month = int(os.getenv("MAX_SHIFTS_MONTH", 1))
 
 
 def check_overlap_shifts(shifts):
@@ -270,7 +275,8 @@ def get_end_date(effective_date, max_month):
     month += max_month
 
     if month > 12:
-        month = 12
+        month = 1
+        year += 1
 
     # If the original effective date is in November or December, the end date should be December 31
 
@@ -297,7 +303,7 @@ def add_shifts_for_effective_date(employee, effective_date, shifts_dict):
     try:
 
         effective_date = effective_date
-        last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
+        last_date = get_end_date(effective_date, max_shift_month)
 
         for given_date in daterange(effective_date, last_date):
 
@@ -331,7 +337,7 @@ def update_shifts_for_effective_date(employee, effective_date, shifts_dict):
     """
     try:
         effective_date = effective_date.date()
-        last_date = get_end_date(effective_date, MAX_SHIFTS_MONTH)
+        last_date = get_end_date(effective_date, max_shift_month)
 
         for given_date in daterange(effective_date, last_date):
 
@@ -387,6 +393,45 @@ def create_employee_shifts():
     next_month_first_day = current_date.replace(day=1) + relativedelta(months=1)
 
     for record in result:
+        if record["year"] <= current_year and record["month"] <= current_month:
+            try:
+                employee = Employee.objects.get(id=record["employee"])
+
+                if not employee.is_active:
+                    continue
+
+                if not hasattr(employee, "shifts") or not employee.shifts:
+                    continue
+
+                shifts_con = convert_shifts_to_24_hour_format(
+                    shifts_dict=employee.shifts
+                )
+                add_shifts_for_effective_date(
+                    employee, next_month_first_day, shifts_con
+                )
+            except Employee.DoesNotExist:
+                continue
+
+    return f"Employee shifts added successfully!"
+
+
+@shared_task
+def create_employee_shifts_manually():
+    """
+    Fetch all employees and create their shifts.
+    """
+    from users.models import Employee
+
+    emp = Employee.objects.filter(status=UserStatus.ACTIVE.value)
+
+    shift_calendar_ids = Shift.objects.values_list("calendar_id", flat=True).distinct()
+
+    current_year = datetime.now().year
+    current_month = datetime.now().month
+    current_date = datetime.now().date()
+    next_month_first_day = current_date.replace(day=1) + relativedelta(months=1)
+
+    for emp in employee:
         if record["year"] <= current_year and record["month"] <= current_month:
             try:
                 employee = Employee.objects.get(id=record["employee"])
