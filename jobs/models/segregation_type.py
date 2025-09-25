@@ -8,7 +8,7 @@ from django.forms import ValidationError
 
 
 class SegregationType(Timestamp):
-    """
+    """-
     Model to represent a Segregation Type.
     Title: To represent like this segregation is  By type (Apartment or Villa) By Package
     This Model represents type of category like Kitchen clog removal of type fixed.
@@ -70,6 +70,7 @@ class SegregationType(Timestamp):
 
     def save(self, *args, **kwargs):
         self.full_clean()
+        print(f"Skills in Segregations: {self.skills.all()}")
 
         super().save(*args, **kwargs)
 
