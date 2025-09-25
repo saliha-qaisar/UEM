@@ -1449,31 +1449,47 @@ class JobViewSet(ModelViewSet):
     )
     def reschedule_job(self, request, pk=None):
         try:
-            job = self.get_object()
             job = self._get_prefetched_job(pk)
-            push_notification_to_user(
-                user=job.client,
-                title="No Worker Available",
-                message="No worker available, please reschedule the job.",
-                type="WORKER_NOT_AVAILABLE",
-                data_id=job.id,
-            )
 
-            job_data = get_job_data(
-                job,
-                get_category_hierarchy(job),
-                request=request,
-            )
+            with transaction.atomic():
+                job.status = JobStatus.PENDING_RESCHEDULING.value
+                job.save(update_fields=["status"])
 
-            return Response({"results": job_data}, status=status.HTTP_200_OK)
+                job_data = get_job_data(
+                    job,
+                    get_category_hierarchy(job),
+                    request=request,
+                )
+
+                transaction.on_commit(
+                    lambda: push_notification_to_user(
+                        user=job.client,
+                        title="No Worker Available",
+                        message="No worker is currently available. Please reschedule the job.",
+                        type="WORKER_NOT_AVAILABLE",
+                        data_id=job.id,
+                    )
+                )
+
+                return Response(
+                    {
+                        "details": JobResponse.JOB_200_RESCHEDULE_NOTIFICATION.value,
+                        "results": job_data,
+                    },
+                    status=status.HTTP_200_OK,
+                )
+
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response(
                 {
-                    "error": f"{err_message}",
+                    "error": f"{JobResponse.JOB_400_RESCHEDULE_NOTIFICATION_ERROR.value} {err_message}",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    def update_job_schedule(self, request, *args, **kwargs):
+        pass
 
     @action(
         detail=True,

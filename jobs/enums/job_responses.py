@@ -67,3 +67,8 @@ class JobResponse(StrEnum):
     )
     JOB_200_REJECTION = "Job rejected successfully."
     JOB_400_REJECTION_ERROR = "An error occurred while rejecting the job."
+
+    JOB_200_RESCHEDULE_NOTIFICATION = "Client has been notified to reschedule the job."
+    JOB_400_RESCHEDULE_NOTIFICATION_ERROR = (
+        "Failed to notify client for job reschedule."
+    )
