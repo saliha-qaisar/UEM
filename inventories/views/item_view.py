@@ -10,6 +10,8 @@ from django.db.models import (
     OuterRef,
     ExpressionWrapper,
 )
+from django.db import transaction
+
 from django.db.models.functions import Coalesce, Cast
 from django_filters.rest_framework import DjangoFilterBackend
 
@@ -29,8 +31,10 @@ from inventories.models import Item
 from inventories.serializers import ItemSerializer
 from inventories.filter_sets import ItemFilter
 
+from inventories.utils.item_utils import parse_skill_set
 from jobs.models.job import Job
 
+from users.models.skill import Skill
 from users.permissions import IsAdminOrWorkerHimself
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.decorators.module_access_decorators import require_module_access
@@ -57,7 +61,14 @@ class ItemViewSet(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         try:
             request_data = request.POST.copy()
-            print("Incoming skill_set:", request.data.get("skill_set"))
+            # --- Parse and validate skill_set IDs ---
+            skill_set = request_data.pop("skill_set", None)
+            skill_set = parse_skill_set(skill_set) if skill_set else []
+            valid_skills = []
+            if skill_set:
+                valid_skills = list(Skill.objects.filter(id__in=skill_set))
+                if len(valid_skills) != len(skill_set):
+                    raise Exception("One or more skill IDs are invalid")
 
             if request_data.get("image", None) == "":
                 request_data["image"] = None
@@ -69,12 +80,35 @@ class ItemViewSet(viewsets.ModelViewSet):
             else:
                 raise Exception("Category is required")
 
-            serializer = self.get_serializer(data=request_data)
-            if serializer.is_valid():
-                serializer.save()
-                return Response(serializer.data, status=status.HTTP_201_CREATED)
-            else:
-                raise Exception(format_serializer_errors(serializer=serializer))
+            with transaction.atomic():
+                serializer = self.get_serializer(data=request_data)
+
+                if serializer.is_valid():
+                    item = serializer.save()
+
+                    if valid_skills:
+
+                        def create_through_relationships(item_id, skills):
+                            def _create():
+                                ThroughModel = Item.skill_set.through
+                                through_objects = [
+                                    ThroughModel(item_id=item_id, skill_id=skill.id)
+                                    for skill in skills
+                                ]
+                                ThroughModel.objects.bulk_create(through_objects)
+
+                            return _create
+
+                        transaction.on_commit(
+                            create_through_relationships(item.id, valid_skills)
+                        )
+
+                    return Response(
+                        self.get_serializer(item).data, status=status.HTTP_201_CREATED
+                    )
+                else:
+                    raise Exception(format_serializer_errors(serializer=serializer))
+
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response(
@@ -87,12 +121,43 @@ class ItemViewSet(viewsets.ModelViewSet):
             request_data = request.POST.copy()
             if request_data.get("image", None) == "":
                 request_data["image"] = None
-            serializer = self.get_serializer(item, data=request_data, partial=True)
-            if serializer.is_valid():
-                serializer.save()
-                return Response(serializer.data, status=status.HTTP_200_OK)
-            else:
-                raise Exception(format_serializer_errors(serializer=serializer))
+            # --- Parse and validate skill_set IDs ---
+            skill_set = request_data.pop("skill_set", None)
+            skills_to_update = None
+            valid_skills = []
+
+            if skill_set is not None:  # Check for None to allow empty list []
+                skill_set = parse_skill_set(skill_set) if skill_set else []
+                skills_to_update = True
+                if skill_set:
+                    valid_skills = list(Skill.objects.filter(id__in=skill_set))
+                    if len(valid_skills) != len(skill_set):
+                        raise Exception("One or more skill IDs are invalid")
+            with transaction.atomic():
+                serializer = self.get_serializer(item, data=request_data, partial=True)
+                if serializer.is_valid():
+                    item = serializer.save()
+
+                    # Schedule M2M update after transaction commits
+                    if skills_to_update:
+
+                        def update_skills():
+                            ThroughModel = Item.skill_set.through
+                            # Clear existing relationships
+                            ThroughModel.objects.filter(item=item).delete()
+                            # Create new relationships
+                            if valid_skills:
+                                through_objects = [
+                                    ThroughModel(item=item, skill=skill)
+                                    for skill in valid_skills
+                                ]
+                                ThroughModel.objects.bulk_create(through_objects)
+
+                        transaction.on_commit(update_skills)
+                    return Response(serializer.data, status=status.HTTP_200_OK)
+                else:
+                    raise Exception(format_serializer_errors(serializer=serializer))
+
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response(
