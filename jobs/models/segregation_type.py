@@ -70,7 +70,6 @@ class SegregationType(Timestamp):
 
     def save(self, *args, **kwargs):
         self.full_clean()
-        print(f"Skills in Segregations: {self.skills.all()}")
 
         super().save(*args, **kwargs)
 
