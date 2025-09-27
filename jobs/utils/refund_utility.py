@@ -44,7 +44,9 @@ def get_job_data_for_refund(job):
     used_inventory_items = get_used_inventory_of_job(job)
     unused_inventory_items = get_unused_inventory_of_job(job)
 
-    refund_item = job.refund_items.filter(type=RefundItemType.SERVICE.value).first()
+    service_refund_item = job.refund_items.filter(
+        type=RefundItemType.SERVICE.value
+    ).first()
     additional_hours = {}
     add_on_hour = job.add_on_services.filter(
         adds_on_type=AddsOnType.HOURS.value,
@@ -131,7 +133,7 @@ def get_job_data_for_refund(job):
             ),
             "original_amount": round(job.price, 2) if job.price else 0.0,
             "refund_amount": (
-                round(refund_item.refund_amount, 2) if refund_item else 0.0
+                round(service_refund_item.refund_amount, 2) if refund_item else 0.0
             ),
             "refund_status": job.refund_status,
             "charge_id": get_charge_id(

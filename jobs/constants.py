@@ -30,6 +30,7 @@ MAX_SHIFTS_MONTH = 3
 CLIENT_JOB_PRIVATE_ACTION = [
     "client_jobs",
     "client_job",
+    "update_job_schedule",
 ]
 
 EMPLOYEE_JOB_PRIVATE_ACTION = [
@@ -41,6 +42,8 @@ COORDINATOR_JOB_PRIVATE_ACTION = [
     "get_jobs_against_type",
     "get_jobs_against_sub_category",
     "get_jobs_against_category",
+    "reschedule_job",
+    "initiate_refund",
 ]
 
 CLIENT_VALID_STATUSES = [

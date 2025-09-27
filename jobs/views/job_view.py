@@ -63,6 +63,7 @@ from jobs.tasks.worker_assignment_task import (
     update_or_remove_employee,
     get_combined_slots_with_buffer,
     pre_expiry_job_checkup_task,
+    worker_assignment_task,
 )
 
 from jobs.enums import (
@@ -1451,6 +1452,12 @@ class JobViewSet(ModelViewSet):
         try:
             job = self._get_prefetched_job(pk)
 
+            if job.status not in [
+                JobStatus.ESCALATED_TO_COORDINATOR.value,
+                JobStatus.PENDING_RESCHEDULING.value,
+            ]:
+                raise Exception("Rescheduling not allowed.")
+
             with transaction.atomic():
                 job.status = JobStatus.PENDING_RESCHEDULING.value
                 job.save(update_fields=["status"])
@@ -1488,8 +1495,91 @@ class JobViewSet(ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    def update_job_schedule(self, request, *args, **kwargs):
-        pass
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="update-job-schedule",
+    )
+    def update_job_schedule(self, request, pk=None):
+        try:
+            job = self._get_prefetched_job(pk)
+
+            if job.status != JobStatus.PENDING_RESCHEDULING.value:
+                raise Exception(
+                    "This job cannot be rescheduled. Only jobs with pending rescheduling status can be updated."
+                )
+
+            data = request.data.copy()
+            validate_request_keys(request_data=data, required_keys=["scheduled_time"])
+
+            timestamp_ms = data.get("scheduled_time")
+            scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
+
+            job_start_date_time = datetime.combine(
+                job.booking.date, job.booking.start_time
+            )
+            if scheduled_time == job_start_date_time:
+                raise Exception(
+                    "The selected time slot is the same as the current schedule. Please choose a different time slot."
+                )
+
+            number_of_hours = (
+                job.no_of_hours
+                if job.segregation_type.job_type == JobType.HOURLY.value
+                else job.segregation_type.no_of_hours
+            )
+            number_of_employees = (
+                job.no_of_employees
+                if job.segregation_type.job_type == JobType.HOURLY.value
+                else job.segregation_type.no_of_employees
+            )
+
+            check_slots = check_slots_availability(
+                job.segregation_type_id,
+                scheduled_time,
+                number_of_hours,
+                number_of_employees,
+            )
+
+            if not check_slots:
+                raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
+
+            with transaction.atomic():
+                job.booking.scheduled_time = scheduled_time.time()
+                job.booking.start_time = scheduled_time.time()
+                job.booking.date = scheduled_time.date()
+                job.booking.save(update_fields=["scheduled_time", "start_time", "date"])
+
+                job.status = JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value
+                job.save(update_fields=["status"])
+
+                job_data = get_job_data(
+                    job,
+                    get_category_hierarchy(job),
+                    request=request,
+                )
+
+                booking = BookingSerializer(job.booking).data
+                job = JobSerializer(job).data
+
+                def post_commit_actions():
+                    worker_assignment_task.delay(job=job, booking=booking)
+
+                transaction.on_commit(post_commit_actions)
+                return Response(
+                    {
+                        "details": JobResponse.JOB_200_UPDATION.value,
+                        "data": job_data,
+                    },
+                    status=status.HTTP_200_OK,
+                )
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{JobResponse.JOB_400_UPDATION_ERROR.value} {err_message}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     @action(
         detail=True,
