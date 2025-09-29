@@ -14,6 +14,7 @@ class JobStatus(StrEnum):
     CANCELLED = "Cancelled"
     PAID = "Payment Successfully Processed"
     ESCALATED_TO_COORDINATOR = "Manual Reassignment"
+    PENDING_RESCHEDULING = "Pending Rescheduling"
     FAILED = "Failed"
     DISPUTED = "Disputed"
 
