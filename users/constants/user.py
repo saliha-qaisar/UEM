@@ -38,6 +38,7 @@ def get_time_table():
 
 
 EMPLOYEE_REQUIRED_KEYS = {
+    "employee_code",
     "nationality",
     "joining_date",
     "iqama_number",
