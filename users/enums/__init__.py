@@ -26,3 +26,4 @@ from .delivery_worker_skill import DeliveryWorkerSkill
 from .allowed_designations import AllowedDesignations, ALLOWED_DESIGNATIONS
 from .payment_status import PaymentStatus, PAYMENT_STATUS_CHOICES
 from .payment_terms import PaymentTerms, PAYMENT_TERMS_CHOICES
+from .contract_status import ContractStatus, CONTRACT_STATUS_CHOICES

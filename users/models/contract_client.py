@@ -1,91 +1,183 @@
+from datetime import date
 from django.db import models
+from django.db.models import Q
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from phonenumber_field.modelfields import PhoneNumberField
+from django.contrib.contenttypes.fields import GenericRelation
 
-from users.models.timestamp import Timestamp
 from inventories.models.status_history_mixin import StatusHistoryMixin
 from jobs.models import SegregationType, Media
+from jobs.enums import MediaType
+
+from users.models.timestamp import Timestamp
 from users.enums import (
     PAYMENT_STATUS_CHOICES,
     PAYMENT_TERMS_CHOICES,
+    PaymentTerms,
     PaymentStatus,
+    ContractStatus,
+    CONTRACT_STATUS_CHOICES,
 )
-from django.contrib.contenttypes.fields import GenericRelation
 
 
 class ContractClient(Timestamp):
-    email = models.EmailField(max_length=255, blank=True, null=True)
+
     first_name = models.CharField(max_length=150)
-    last_name = models.CharField(max_length=150, blank=True, null=True)
-    phone_number = PhoneNumberField(max_length=250, unique=True)
-    company_name = models.CharField(max_length=255, unique=True)
-    vat_number = models.CharField(max_length=50)
-    crn = models.CharField(max_length=50, unique=True)
-    resident_id = models.CharField(max_length=50)
-    pin_code = models.CharField(max_length=20)
-    address = models.TextField(null=True, blank=True)
+    last_name = models.CharField(max_length=150)
+
+    phone_number = PhoneNumberField(max_length=255, unique=True)
+    email = models.EmailField(max_length=255, blank=True, null=True)
+    company_name = models.CharField(max_length=255, null=True, blank=True)
+
+    vat_number = models.CharField(max_length=50, null=True, blank=True)
+    crn = models.CharField(max_length=50, null=True, blank=True)
+    resident_id = models.CharField(max_length=50, null=True, blank=True)
+    pin_code = models.CharField(max_length=50, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["email"],
+                condition=~Q(email__in=[None, ""]),
+                name="unique_contract_client_email",
+            ),
+            models.UniqueConstraint(
+                fields=["vat_number"],
+                condition=~Q(vat_number__in=[None, ""]),
+                name="unique_contract_client_vat_number",
+            ),
+            models.UniqueConstraint(
+                fields=["crn"],
+                condition=~Q(crn__in=[None, ""]),
+                name="unique_contract_client_crn",
+            ),
+            models.UniqueConstraint(
+                fields=["resident_id"],
+                condition=~Q(resident_id__in=[None, ""]),
+                name="unique_contract_client_resident_id",
+            ),
+            models.UniqueConstraint(
+                fields=["pin_code"],
+                condition=~Q(pin_code__in=[None, ""]),
+                name="unique_contract_client_pin_code",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"ID: {self.id} - {self.phone_number} - {self.first_name} {self.last_name}"
+        )
 
 
-class Contract(models.Model):
+class Contract(Timestamp):
     contract_client = models.ForeignKey(
         "ContractClient", on_delete=models.CASCADE, related_name="contracts"
     )
-    start_date = models.DateField()
-    end_date = models.DateField(null=True, blank=True)
 
-    contract_duration = models.CharField(max_length=20, blank=True)
+    start_date = models.DateField(
+        validators=[MinValueValidator(limit_value=date.today())]
+    )
+    end_date = models.DateField()
+    duration = models.IntegerField(default=0, validators=[MinValueValidator(0)])
+
     service_days = models.JSONField(default=list)
 
+    status = models.CharField(
+        max_length=50,
+        choices=CONTRACT_STATUS_CHOICES,
+        default=ContractStatus.ACTIVE.value,
+    )
+    payment_term = models.CharField(
+        max_length=50,
+        choices=PAYMENT_TERMS_CHOICES,
+        default=PaymentTerms.UPFRONT_ONE_TIME_PAYMENT.value,
+    )
+
+    amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
+
+    contract_proposal = GenericRelation(
+        Media,
+        related_query_name="contract_proposals",
+        limit_choices_to={"media_type": MediaType.CONTRACT_PROPOSAL},
+    )
+    service_proposal = GenericRelation(
+        Media,
+        related_query_name="service_proposals",
+        limit_choices_to={"media_type": MediaType.SERVICE_PROPOSAL},
+    )
+
+    def clean(self):
+        super().clean()
+        if self.start_date and self.end_date and (self.start_date >= self.end_date):
+            raise ValidationError("End date must be after the start date.")
+
     def save(self, *args, **kwargs):
+        self.full_clean()
         if self.start_date and self.end_date:
-            delta = self.end_date - self.start_date
-            self.contract_duration = f"{delta.days} days"
-        else:
-            self.contract_duration = ""
-        super().save(*args, **kwargs)
+            from dateutil.relativedelta import relativedelta
+
+            delta = relativedelta(self.end_date, self.start_date)
+            self.duration = delta.years * 12 + delta.months
+
+        return super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"Contract {self.pk} for {self.contract_client}"
+        client_name = (
+            f"{self.contract_client.first_name} {self.contract_client.last_name}"
+        )
+        return f"ID: {self.id} - Status: {self.status} - Client: {self.contract_client.id} {client_name}"
 
 
-class ContractServices(models.Model):
-    """
-    Contract-specific categorization of services.
-    """
+class ContractServices(Timestamp):
     contract = models.ForeignKey(
-        Contract, on_delete=models.CASCADE, related_name="categories"
+        Contract, on_delete=models.CASCADE, related_name="services"
     )
-    start_date = models.DateField()
-    end_date = models.DateField(null=True, blank=True)
-
     segregation_type = models.ForeignKey(
         SegregationType,
         on_delete=models.CASCADE,
-        related_name="contract_categories",
+        related_name="contract_services",
     )
-    no_of_hours = models.PositiveIntegerField(validators=[MinValueValidator(1)])
-    no_of_employees = models.PositiveIntegerField(validators=[MinValueValidator(1)])
-    estimated_time = models.DurationField()
-    price = models.FloatField(validators=[MinValueValidator(0.0)])
+
+    start_date = models.DateField(
+        validators=[MinValueValidator(limit_value=date.today())]
+    )
+    end_date = models.DateField()
+
+    no_of_hours = models.IntegerField(validators=[MinValueValidator(0)])
+    no_of_employees = models.IntegerField(validators=[MinValueValidator(0)])
+    price = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
+
+    def clean(self):
+        super().clean()
+        if self.start_date and self.end_date and (self.start_date >= self.end_date):
+            raise ValidationError("End date must be after the start date.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.segregation_type.name} for {self.contract}"
+        return f"ID: {self.id} - Contract: {self.contract.id} - Service: {self.segregation_type.id} {self.segregation_type.name}"
 
 
-
-class ContractPayment(Timestamp):
+class ContractPayment(Timestamp, StatusHistoryMixin):
     contract = models.ForeignKey(
         "Contract", on_delete=models.CASCADE, related_name="payments"
     )
-    start_date = models.DateField()
+
+    start_date = models.DateField(
+        validators=[MinValueValidator(limit_value=date.today())]
+    )
     due_date = models.DateField()
-    amount = models.DecimalField(max_digits=12, decimal_places=2)
+
+    amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
+
     status = models.CharField(
         max_length=50,
         choices=PAYMENT_STATUS_CHOICES,
         default=PaymentStatus.INITIAL.value,
     )
-    media_attachments = GenericRelation(Media)
 
     def __str__(self):
-        return f"Payment ({self.status}) for {self.contract}"
+        return f"ID: {self.id} - Status: {self.status} - Contract: {self.contract.id}"

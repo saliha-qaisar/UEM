@@ -1,12 +1,10 @@
 from enum import StrEnum
 
+
 class PaymentTerms(StrEnum):
-    UPFRONT = "Upfront"
+    UPFRONT_ONE_TIME_PAYMENT = "Upfront (One-Time Payment)"
     MONTHLY = "Monthly"
     QUARTERLY = "Quarterly"
-    HALF_YEARLY = "Half-yearly"
-    YEARLY = "Yearly"
-    CUSTOM = "Custom"
 
 
-PAYMENT_TERMS_CHOICES = [(tag.value, tag.value) for tag in PaymentTerms]
+PAYMENT_TERMS_CHOICES = [(term.value, term.value) for term in PaymentTerms]
