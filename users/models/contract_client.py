@@ -26,7 +26,7 @@ class ContractClient(Timestamp):
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
 
-    phone_number = PhoneNumberField(max_length=255, unique=True)
+    contact_number = PhoneNumberField(max_length=255, unique=True)
     email = models.EmailField(max_length=255, blank=True, null=True)
     company_name = models.CharField(max_length=255, null=True, blank=True)
 
@@ -65,9 +65,7 @@ class ContractClient(Timestamp):
         ]
 
     def __str__(self):
-        return (
-            f"ID: {self.id} - {self.phone_number} - {self.first_name} {self.last_name}"
-        )
+        return f"ID: {self.id} - {self.contact_number} - {self.first_name} {self.last_name}"
 
 
 class Contract(Timestamp):
@@ -88,12 +86,13 @@ class Contract(Timestamp):
         choices=CONTRACT_STATUS_CHOICES,
         default=ContractStatus.ACTIVE.value,
     )
+
     payment_term = models.CharField(
         max_length=50,
         choices=PAYMENT_TERMS_CHOICES,
         default=PaymentTerms.UPFRONT_ONE_TIME_PAYMENT.value,
     )
-
+    payment_start_date = models.DateField()
     amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
 
     contract_proposal = GenericRelation(
@@ -109,8 +108,22 @@ class Contract(Timestamp):
 
     def clean(self):
         super().clean()
-        if self.start_date and self.end_date and (self.start_date >= self.end_date):
-            raise ValidationError("End date must be after the start date.")
+
+        if self.start_date and self.end_date and (self.start_date > self.end_date):
+            raise ValidationError("The contract end date must be after the start date.")
+
+        if self.payment_start_date and self.start_date:
+            if self.payment_start_date < self.start_date:
+                raise ValidationError(
+                    "The payment start date cannot be earlier than the contract start date."
+                )
+            if (
+                self.payment_start_date.month != self.start_date.month
+                or self.payment_start_date.year != self.start_date.year
+            ):
+                raise ValidationError(
+                    "The payment start date must be within the same month and year as the contract start date."
+                )
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -119,6 +132,8 @@ class Contract(Timestamp):
 
             delta = relativedelta(self.end_date, self.start_date)
             self.duration = delta.years * 12 + delta.months
+            if delta.days > 0:
+                self.duration += 1
 
         return super().save(*args, **kwargs)
 
@@ -144,14 +159,36 @@ class ContractServices(Timestamp):
     )
     end_date = models.DateField()
 
-    no_of_hours = models.IntegerField(validators=[MinValueValidator(0)])
-    no_of_employees = models.IntegerField(validators=[MinValueValidator(0)])
-    price = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
+    no_of_hours = models.IntegerField(validators=[MinValueValidator(1)])
+    no_of_employees = models.IntegerField(validators=[MinValueValidator(1)])
+    price = models.FloatField(validators=[MinValueValidator(0.0)])
 
     def clean(self):
         super().clean()
-        if self.start_date and self.end_date and (self.start_date >= self.end_date):
-            raise ValidationError("End date must be after the start date.")
+
+        if self.start_date and self.end_date and (self.start_date > self.end_date):
+            raise ValidationError(
+                "The service end date must be after the service start date."
+            )
+
+        if self.contract:
+            if (
+                self.start_date
+                and self.contract.start_date
+                and self.start_date < self.contract.start_date
+            ):
+                raise ValidationError(
+                    "The service start date cannot be earlier than the contract start date."
+                )
+
+            if (
+                self.end_date
+                and self.contract.end_date
+                and self.end_date > self.contract.end_date
+            ):
+                raise ValidationError(
+                    "The service end date cannot be later than the contract end date."
+                )
 
     def save(self, *args, **kwargs):
         self.full_clean()
