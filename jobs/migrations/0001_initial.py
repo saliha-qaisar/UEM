@@ -4,7 +4,6 @@ import datetime
 import django.contrib.postgres.fields
 import django.core.validators
 import django.db.models.deletion
-import jobs.models.job_sub_category
 from django.conf import settings
 from django.db import migrations, models
 
@@ -440,7 +439,6 @@ class Migration(migrations.Migration):
                     models.FloatField(
                         blank=True,
                         null=True,
-                        validators=[jobs.models.job_sub_category.validate_duration],
                     ),
                 ),
                 (

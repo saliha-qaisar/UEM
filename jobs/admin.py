@@ -12,7 +12,6 @@ from .models import (
     Plan,
     Subscription,
     Discount,
-    Attachment,
     CategoryType,
     AllowedParentType,
     CategoryUnitPrice,
@@ -161,7 +160,6 @@ admin.site.register(Plan)
 admin.site.register(PackageJobHistory)
 admin.site.register(Subscription)
 admin.site.register(Discount)
-admin.site.register(Attachment)
 admin.site.register(AllowedParentType)
 admin.site.register(CategoryType)
 admin.site.register(CategoryUnitPrice)
@@ -170,4 +168,4 @@ admin.site.register(Media)
 admin.site.register(Invoice)
 admin.site.register(Payment)
 admin.site.register(JobAddsOnRequest)
-admin.site.register(Dispute)  # new
+admin.site.register(Dispute)
