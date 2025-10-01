@@ -15,4 +15,4 @@ from .availed_leave import AvailedLeave
 from .user_token import UserToken
 from .contact_support import ContactSupport
 from .service_location import ServiceLocation
-from .contract_client import ContractClient, Contract, ContractServices, ContractPayment
+from .contract import ContractClient, Contract, ContractServices, ContractPayment

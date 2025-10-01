@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, date
+from calendar import monthrange
 from dateutil.relativedelta import relativedelta
 import json
 
@@ -160,8 +161,12 @@ class ContractViewSet(viewsets.ModelViewSet):
 
                     start_date = data["start_date"]
                     end_date = data["end_date"]
+                    payment_start_date = data["payment_start_date"]
                     start_date = datetime.strptime(start_date, "%Y-%m-%d").date()
                     end_date = datetime.strptime(end_date, "%Y-%m-%d").date()
+                    payment_start_date = datetime.strptime(
+                        payment_start_date, "%Y-%m-%d"
+                    ).date()
 
                     delta = relativedelta(start_date, end_date)
                     duration = delta.years * 12 * delta.months
@@ -170,12 +175,12 @@ class ContractViewSet(viewsets.ModelViewSet):
 
                     contract_data = {
                         "contract_client": contract_client.id,
-                        "start_date": data["start_date"],
-                        "end_date": data["end_date"],
+                        "start_date": start_date,
+                        "end_date": end_date,
                         "duration": duration,
                         "service_days": data["service_days"],
                         "payment_term": data["payment_term"],
-                        "payment_start_date": data["payment_start_date"],
+                        "payment_start_date": payment_start_date,
                     }
 
                     contract_serializer = ContractSerializer(data=contract_data)
@@ -212,12 +217,20 @@ class ContractViewSet(viewsets.ModelViewSet):
 
                     payment_term = data["payment_term"]
                     if payment_term == PaymentTerms.UPFRONT_ONE_TIME_PAYMENT.value:
+                        last_day = monthrange(
+                            payment_start_date.year, start_date.month
+                        )[1]
+                        due_date = date(
+                            payment_start_date.year, start_date.month, last_day
+                        )
+
                         contract_payment_data = {
                             "contract": contract.id,
-                            "start_date": data["payment_start_date"],
-                            "due_date": 1,
+                            "start_date": payment_start_date,
+                            "due_date": due_date,
                             "amount": total_amount,
                         }
+
                         contract_payment_serializer = ContractPaymentSerializer(
                             data=contract_payment_data
                         )
@@ -230,82 +243,87 @@ class ContractViewSet(viewsets.ModelViewSet):
 
                     elif payment_term == PaymentTerms.MONTHLY.value:
                         monthly_amount = round(total_amount / duration, 2)
+
                         for i in range(duration):
+                            if i == 0:
+                                start_date = payment_start_date
+                            else:
+                                next_month = payment_start_date.month + i
+                                next_year = (
+                                    payment_start_date.year + (next_month - 1) // 12
+                                )
+                                next_month = ((next_month - 1) % 12) + 1
+                                start_date = date(next_year, next_year, 1)
+
+                            last_day = monthrange(start_date.year, start_date.month)[1]
+                            due_date = date(start_date.year, start_date.month, last_day)
+
                             contract_payment_data = {
                                 "contract": contract.id,
-                                "start_date": 1,
-                                "due_date": 1,
+                                "start_date": start_date,
+                                "due_date": due_date,
                                 "amount": monthly_amount,
                             }
-                    elif payment_term == PaymentTerms.QUARTERLY.value:
-                        pass
 
+                            contract_payment_serializer = ContractPaymentSerializer(
+                                data=contract_payment_data
+                            )
+                            if contract_payment_serializer.is_valid():
+                                contract_payment_serializer.save()
+                            else:
+                                raise ValidationError(
+                                    format_serializer_errors(
+                                        contract_payment_serializer
+                                    )
+                                )
+
+                    elif payment_term == PaymentTerms.QUARTERLY.value:
+                        quarters = (duration + 2) // 3
+                        quarterly_amount = round(total_amount / quarters, 2)
+
+                        for i in range(quarters):
+                            if i == 0:
+                                start_date = payment_start_date
+                            else:
+                                next_month = payment_start_date.month + (i * 3)
+                                next_year = (
+                                    payment_start_date.year + (next_month - 1) // 12
+                                )
+                                next_month = ((next_month - 1) % 12) + 1
+                                start_date = date(next_year, next_year, 1)
+
+                            last_day = monthrange(start_date.year, start_date.month)[1]
+                            due_date = date(start_date.year, start_date.month, last_day)
+
+                            contract_payment_data = {
+                                "contract": contract.id,
+                                "start_date": start_date,
+                                "due_date": due_date,
+                                "amount": quarterly_amount,
+                            }
+
+                            contract_payment_serializer = ContractPaymentSerializer(
+                                data=contract_payment_data
+                            )
+                            if contract_payment_serializer.is_valid():
+                                contract_payment_serializer.save()
+                            else:
+                                raise ValidationError(
+                                    format_serializer_errors(
+                                        contract_payment_serializer
+                                    )
+                                )
+                    return Response(status=status.HTTP_200_OK)
                 except Exception as e:
                     transaction.set_rollback(True)
                     err_message = clean_error_message(str(e))
-
-            delta = relativedelta(start_date, end_date)
-            duration = delta.years * 12 * delta.months
-            if delta.days > 0:
-                duration += 1
-
-            service_proposal = data.get("service_proposal", None)
-            if service_proposal and len(service_proposal) > 3:
-                raise Exception()
-
-            contract_data = {
-                "contract_client": contract_client.id,
-                "start_date": start_date,
-                "end_date": end_date,
-                "duration": duration,
-                "service_days": service_days,
-                "payment_term": payment_term,
-            }
-
-            contract_serializer = ContractSerializer(data=contract_data)
-            if contract_serializer.is_valid():
-                contract = contract_serializer.save()
-            else:
-                raise Exception()
-
-            services = data["services"]
-
-            if not services:
-                raise Exception()
-
-            total_amount = 0
-
-            for service in services:
-                service_start_date = service["start_date"]
-                service_end_date = service["end_date"]
-                segregation_type = service["segregation_type"]
-                no_of_hours = int(service["no_of_hours"])
-                no_of_employees = int(service["no_of_employees"])
-                price = float(service["price"])
-
-                total_amount += price
-
-                service_start_date = datetime.strptime(
-                    service_start_date, "%Y-%m-%d"
-                ).date()
-                service_end_date = datetime.strptime(
-                    service_end_date, "%Y-%m-%d"
-                ).date()
-
-                if service_end_date < start_date:
-                    raise Exception()
-
-                if service_end_date > end_date:
-                    raise Exception()
-
-                if service_start_date > service_end_date:
-                    raise Exception()
-
-            if payment_term == PaymentTerms.UPFRONT_ONE_TIME_PAYMENT.value:
-                pass
-
-            elif payment_term == PaymentTerms.MONTHLY.value:
-                monthly_amount = round(total_amount / duration, 2)
+                    return Response(
+                        {"error": f"{err_message}"}, status=status.HTTP_400_BAD_REQUEST
+                    )
 
         except Exception as e:
-            return False
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
