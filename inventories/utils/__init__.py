@@ -12,3 +12,4 @@ from .inventory_request_util import (
     get_active_inventory_requests_of_job,
     get_paid_inventory_request_of_job,
 )
+from inventories.utils.low_stock_utils import notify_low_stock_on_change

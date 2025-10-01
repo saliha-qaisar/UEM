@@ -11,6 +11,7 @@ from inventories.models import ItemDamageReport, Batch, ItemInstance
 from inventories.serializers.item_damage_report_serializer import (
     ItemDamageReportSerializer,
 )
+from inventories.utils.low_stock_utils import notify_low_stock_on_change
 from inventories.enums import ItemStatus, DamageSource, DamageStatus
 from jobs.models.media import Media
 
@@ -86,6 +87,8 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
                     try:
                         damaged_instance.status = ItemStatus.DAMAGED.value
                         damaged_instance.save()
+                        print(damaged_instance)
+                        notify_low_stock_on_change(damaged_instance.batch.item, change_amount=-1)
 
                         batch.quantity -= 1
                         batch.save()

@@ -48,6 +48,7 @@ from inventories.utils import (
     get_pending_payment_inventory_of_job,
     get_inventory_price_against_a_job,
     get_paid_inventory_request_of_job,
+    notify_low_stock_on_change,
 )
 
 
@@ -906,6 +907,7 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
             # Update item instance status to 'USED'
             item_instance.status = ItemStatus.USED.value
             item_instance.save()
+            notify_low_stock_on_change(item_instance.batch.item, change_amount=-1)
 
             # Update item assignment status to 'USED'
             assignment = ItemAssignment.objects.get(item_instance=item_instance)
