@@ -998,7 +998,7 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
             data_id=job.id,
         )
         if user._get_user_type() in [
-            UserTypes.WORKER.value,
+            UserTypes.EMPLOYEE.value,
             UserTypes.SERVICE_PROVIDER.value,
         ]:
             push_real_time_notification_to_user(
