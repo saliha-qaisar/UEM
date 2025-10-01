@@ -236,6 +236,10 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     pending_assignment_items = get_pending_assignment_inventory_of_job(job)
     used_inventory_item = get_used_inventory_of_job(job)
 
+    seegregation_object["id"] = (
+        job.segregation_type.id if job.segregation_type else None
+    )
+
     seegregation_object["name"] = (
         job.segregation_type.name if job.segregation_type else None
     )
