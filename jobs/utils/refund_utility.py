@@ -133,7 +133,9 @@ def get_job_data_for_refund(job):
             ),
             "original_amount": round(job.price, 2) if job.price else 0.0,
             "refund_amount": (
-                round(service_refund_item.refund_amount, 2) if refund_item else 0.0
+                round(service_refund_item.refund_amount, 2)
+                if service_refund_item
+                else 0.0
             ),
             "refund_status": job.refund_status,
             "charge_id": get_charge_id(
