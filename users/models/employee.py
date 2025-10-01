@@ -122,6 +122,12 @@ class Employee(BaseUser):
     effective_date_history = models.JSONField(
         default=History.default_history, null=True, blank=True
     )
+    employee_code = models.CharField(
+        max_length=20,
+        unique=True,
+        null=True,
+        blank=True,
+    )
     iqama_number = models.CharField(
         max_length=50,
         unique=True,
@@ -249,6 +255,8 @@ class Employee(BaseUser):
         """
 
         if self.__class__.__name__ != "ServiceProvider":
+            if self.employee_code is None or self.employee_code == "":
+                raise ValidationError("Please add employee code")
             if self.iqama_number == None or self.iqama_number == "":
                 raise ValidationError("Please Add iqama number")
             if self.iqama_issue_date == None or self.iqama_issue_date == "":

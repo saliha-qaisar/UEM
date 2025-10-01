@@ -36,6 +36,7 @@ class EmployeeSerializer(serializers.Serializer):
     first_name = serializers.CharField(required=True)
     last_name = serializers.CharField(required=True)
     phone_number = serializers.CharField(required=True)
+    employee_code = serializers.CharField(required=True)
     profile_picture = serializers.CharField(required=False, allow_null=True)
     date_of_birth = serializers.DateField(required=False)
     gender = serializers.CharField(required=False)
@@ -263,6 +264,7 @@ class EmployeeRegistrationSerializer(serializers.ModelSerializer):
             "emergency_phone_number",
             "iqama_documents",
             "passport_documents",
+            "employee_code",
         ] + CommonUserFieldsMixin.common_fields
 
     def create(self, validated_data):
