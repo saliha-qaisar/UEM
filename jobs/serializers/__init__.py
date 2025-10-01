@@ -2,9 +2,6 @@ from .booking_serializer import BookingSerializer
 from .calendar_serializer import CalendarSerializer
 from .shift_serializer import ShiftSerializer
 from .slot_serializer import SlotSerializer
-from .job_sub_category_serializer import JobSubCategorySerializer
-from .attachment_serializer import AttachmentSerializer
-from .job_category_serializer import JobCategorySerializer
 from .job_serializer import (
     JobSerializer,
     JobBasicSerializer,
