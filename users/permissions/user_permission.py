@@ -70,6 +70,7 @@ class Modules(Enum):
     CONTRACT_CLIENT = "Contract Client"
     JOB = "Job"
     LOCATION = "Location"
+    SUBSCRIPTION = "Subscription"
 
 
 DESIGNATION_PERMISSIONS = {
@@ -90,6 +91,7 @@ DESIGNATION_PERMISSIONS = {
         Modules.CATEGORY,
         Modules.LOCATION,
         Modules.CONTACT_SUPPORT,
+        Modules.SUBSCRIPTION,
     ],
     AllowedDesignations.FINANCE_MANAGER: [Modules.PAYMENT, Modules.REFUND],
     AllowedDesignations.INVENTORY_MANAGER: [Modules.INVENTORY],
@@ -104,6 +106,7 @@ DESIGNATION_PERMISSIONS = {
         Modules.CLIENT,
         Modules.WORKER,
         Modules.LOCATION,
+        Modules.SUBSCRIPTION,
     ],
 }
 
