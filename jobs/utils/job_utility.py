@@ -48,6 +48,7 @@ from inventories.utils import (
     get_pending_payment_inventory_of_job,
     get_inventory_price_against_a_job,
     get_paid_inventory_request_of_job,
+    notify_low_stock_on_change,
 )
 
 
@@ -890,6 +891,8 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
     from inventories.models import ItemAssignment, ItemInstance
     from inventories.enums import ItemStatus, ItemAssignmentStatus
 
+    used_items = set()
+
     if used_inventory:
 
         used_inventory_list = json.loads(used_inventory)
@@ -911,6 +914,7 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
             assignment = ItemAssignment.objects.get(item_instance=item_instance)
             assignment.status = ItemAssignmentStatus.USED.value
             assignment.save()
+            used_items.add(item_instance.batch.item)
 
     # Check job completion or cancellation status
 
@@ -1008,6 +1012,7 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
                 type="JOB_CANCELLATION",
                 data_id=job.id,
             )
+    return used_items
 
 
 def validate_status_update_payload(status, data):
