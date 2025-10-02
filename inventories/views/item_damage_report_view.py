@@ -87,8 +87,6 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
                     try:
                         damaged_instance.status = ItemStatus.DAMAGED.value
                         damaged_instance.save()
-                        print(damaged_instance)
-                        notify_low_stock_on_change(damaged_instance.batch.item, change_amount=-1)
 
                         batch.quantity -= 1
                         batch.save()
@@ -111,6 +109,8 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
                                 upload_by=request.user,
                                 metadata={"url": media_url, "type": "external_url"},
                             )
+
+                        notify_low_stock_on_change(damaged_instance.batch.item)
 
                         response_serializer = ItemDamageReportSerializer(
                             damage_report, context=self.get_serializer_context()
