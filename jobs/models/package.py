@@ -15,7 +15,7 @@ from jobs.enums import (
 )
 
 
-class Plan(Timestamp):
+class Package(Timestamp):
     """
     Flat-rate subscription plan configured by a Coordinator.
     Visibility is controlled via publish_state + is_enabled.
@@ -29,7 +29,7 @@ class Plan(Timestamp):
         on_delete=models.SET_NULL,
         related_name="subscription_plans",
     )
-    name = models.CharField(max_length=180)
+    name = models.CharField(max_length=180, unique=True)
     description = models.TextField(blank=True, null=True)
 
     plan_type = models.CharField(

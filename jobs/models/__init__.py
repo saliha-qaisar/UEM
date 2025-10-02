@@ -3,7 +3,7 @@ from .shift import Shift
 from .slot import Slot, SlotEmployee
 from .job import Job, JobEmployee
 from .booking import Booking
-from .plan import Plan
+from .package import Package
 from .subscription import Subscription
 from .discount import Discount
 from .category_type import CategoryType, AllowedParentType

@@ -12,6 +12,7 @@ from jobs.views import (
     JobAddsOnViewSet,
     DisputeViewSet,
     RefundViewSet,
+    PackageViewSet,
 )
 from jobs.views.media_view import MediaViewSet
 
@@ -28,6 +29,7 @@ router.register(r"invoice", InvoiceViewSet, basename="invoice")
 router.register(r"job_adds_on", JobAddsOnViewSet, basename="job_adds_on")
 router.register(r"dispute", DisputeViewSet, basename="dispute")
 router.register(r"refunds", RefundViewSet, basename="refunds")
+router.register(r"packages", PackageViewSet, basename="package")
 router.register(r"", JobViewSet, basename="job")
 
 urlpatterns = router.urls

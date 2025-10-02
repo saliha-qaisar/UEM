@@ -5,7 +5,7 @@ from datetime import date
 from django.forms import ValidationError
 from users.models.timestamp import Timestamp
 from users.models.client import Client
-from .plan import Plan
+from .package import Package
 
 
 class Subscription(Timestamp):
@@ -14,8 +14,8 @@ class Subscription(Timestamp):
 
     """
 
-    plan = models.ForeignKey(
-        Plan, on_delete=models.CASCADE, related_name="subscription"
+    package = models.ForeignKey(
+        Package, on_delete=models.CASCADE, related_name="subscription"
     )
     client = models.ForeignKey(
         Client, on_delete=models.CASCADE, related_name="subscription"
@@ -31,7 +31,7 @@ class Subscription(Timestamp):
     )
 
     class Meta:
-        unique_together = ("plan", "client")
+        unique_together = ("package", "client")
 
     def __str__(self):
         return (

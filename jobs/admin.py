@@ -6,7 +6,7 @@ from .models import (
     SlotEmployee,
     Job,
     Booking,
-    Plan,
+    Package,
     Subscription,
     Discount,
     CategoryType,
@@ -148,7 +148,7 @@ admin.site.register(RefundItemInstance)
 admin.site.register(Job)
 admin.site.register(JobEmployee)
 admin.site.register(Booking)
-admin.site.register(Plan)
+admin.site.register(Package)
 
 admin.site.register(Subscription)
 admin.site.register(Discount)
