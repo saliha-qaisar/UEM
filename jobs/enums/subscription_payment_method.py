@@ -2,8 +2,7 @@ from enum import StrEnum
 
 
 class SubscriptionPaymentMethod(StrEnum):
-    POST_PAID = "postpaid"
-    PRE_PAID = "prepaid"
+    ONE_TIME = "One Time"
 
 
 SUBSCRIPTION_PAYMENT_METHOD_CHOICES = [

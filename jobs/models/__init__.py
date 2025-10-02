@@ -3,9 +3,6 @@ from .shift import Shift
 from .slot import Slot, SlotEmployee
 from .job import Job, JobEmployee
 from .booking import Booking
-from .package_job import PackageJob
-from .package import Package
-from .package_job_history import PackageJobHistory
 from .plan import Plan
 from .subscription import Subscription
 from .discount import Discount

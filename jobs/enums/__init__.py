@@ -6,8 +6,7 @@ from .subscription_payment_method import (
     SubscriptionPaymentMethod,
     SUBSCRIPTION_PAYMENT_METHOD_CHOICES,
 )
-from .recurrence_pattern import RecurrencePattern, RECURRENCE_PATTERN_CHOICES
-from .fix_package_type import FixPackageType, FIX_PACKAGE_TYPE_CHOICES
+from .frequency_pattern import FrequencyPattern, FREQUENCY_PATTERN_CHOICES
 from .jobs_actions import JobActions
 from .categories_type import CategoryTypes
 from .category_type_response import CategoryTypeResponse
@@ -34,3 +33,4 @@ from .refund_reason import RefundReason, REFUND_REASON_CHOICES
 from .refund_item_type import RefundItemType, REFUND_ITEM_TYPE_CHOICES
 from .refund_response import RefundResponse
 from .refund_payment_status import RefundPaymentStatus, REFUND_PAYMENT_STATUS_CHOICES
+from .subscription_status import SubscriptionStatus, SUBSCRIPTION_STATUS_CHOICES

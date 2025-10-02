@@ -20,13 +20,13 @@ class Subscription(Timestamp):
     client = models.ForeignKey(
         Client, on_delete=models.CASCADE, related_name="subscription"
     )
-    # TODO: Add API Partners and Partners
-    subscribing_date = models.DateField(auto_now_add=True)
+
+    start_date = models.DateField(auto_now_add=True)
     ending_date = models.DateField(
         validators=[MinValueValidator(limit_value=date.today)]
     )
     is_active = models.BooleanField(default=True)
-    execution_date = models.DateField(
+    next_execution_date = models.DateField(
         validators=[MinValueValidator(limit_value=date.today)]
     )
 
@@ -37,6 +37,18 @@ class Subscription(Timestamp):
         return (
             f"Subscription  Plan {self.plan.name} of client {self.client.first_name}."
         )
+
+    @property
+    def next_visit_date(self):
+        """Get the next scheduled visit date"""
+        from jobs.models import Job
+
+        next_job = (
+            Job.objects.filter(subscription=self, status="Pending Scheduling")
+            .order_by("created_at")
+            .first()
+        )
+        return next_job.created_at.date() if next_job else None
 
     def clean(self):
         if self.ending_date < (self.subscribing_date or date.today()):
@@ -49,3 +61,17 @@ class Subscription(Timestamp):
             )
 
         return super().clean()
+
+    def get_all_jobs(self):
+        """Get all jobs created for this subscription"""
+        from jobs.models import Job
+
+        return Job.objects.filter(subscription=self).order_by("created_at")
+
+    def get_job_chain(self):
+        """
+        Get all jobs in chronological order following the prev_subscribed_job chain.
+        Returns jobs from oldest to newest.
+        """
+        jobs = list(self.get_all_jobs())
+        return jobs

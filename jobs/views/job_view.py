@@ -1176,6 +1176,7 @@ class JobViewSet(ModelViewSet):
                                 request=request,
                                 proof_of_completion=proof_of_completion,
                             )
+
                         send_notification_to_client_on_job_status_update(
                             job,
                             user,
