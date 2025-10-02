@@ -4,7 +4,7 @@ from enum import StrEnum
 class FrequencyPattern(StrEnum):
     ONE_TIME = "One Time"
     WEEKLY = "Weekly"
-    Bi_WEEKLY = "Bi-Weekly"
+    BI_WEEKLY = "Bi-Weekly"
     TWICE_WEEK = "Twice a Week"
     MONTHLY = "Monthly"
 

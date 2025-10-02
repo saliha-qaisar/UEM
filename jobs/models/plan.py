@@ -25,7 +25,7 @@ class Plan(Timestamp):
     coordinator = models.ForeignKey(
         "users.Coordinator",
         null=True,
-        blank=True,  # optional if you also want this field to be optional in forms/admin
+        blank=True,
         on_delete=models.SET_NULL,
         related_name="subscription_plans",
     )
