@@ -338,6 +338,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "latitude": job.latitude,
         "longitude": job.longitude,
         "status": status,
+        "cancellation_reason": job.cancellation_reason,
         "status_update_time": (
             job.status_updated_at if job.status_updated_at else None
         ),
