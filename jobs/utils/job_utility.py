@@ -891,7 +891,7 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
     from inventories.models import ItemAssignment, ItemInstance
     from inventories.enums import ItemStatus, ItemAssignmentStatus
 
-    used_items = []
+    used_items = set()
 
     if used_inventory:
 
@@ -914,7 +914,7 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
             assignment = ItemAssignment.objects.get(item_instance=item_instance)
             assignment.status = ItemAssignmentStatus.USED.value
             assignment.save()
-            used_items.append(item_instance.batch.item)
+            used_items.add(item_instance.batch.item)
 
     # Check job completion or cancellation status
 
