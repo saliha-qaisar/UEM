@@ -1,5 +1,6 @@
-LOW_STOCK_THRESHOLDS = [30, 20, 10]
+from inventories.constants import LOW_STOCK_THRESHOLDS
 
+# Keep track of the last notified threshold for each item
 last_threshold_notified: dict[int, int] = {}
 
 
