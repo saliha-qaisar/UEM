@@ -10,8 +10,8 @@ from jobs.enums import (
     SubscriptionPaymentMethod,
     FREQUENCY_PATTERN_CHOICES,
     FrequencyPattern,
-    SubscriptionStatus,
-    SUBSCRIPTION_STATUS_CHOICES,
+    PackageStatus,
+    PACKAGE_STATUS_CHOICES,
 )
 
 
@@ -85,8 +85,8 @@ class Package(Timestamp):
     )
     status = models.CharField(
         max_length=30,
-        choices=SUBSCRIPTION_STATUS_CHOICES,
-        default=SubscriptionStatus.DRAFT.value,
+        choices=PACKAGE_STATUS_CHOICES,
+        default=PackageStatus.DRAFT.value,
     )
 
     def __str__(self) -> str:

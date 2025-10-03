@@ -34,3 +34,4 @@ from .refund_item_type import RefundItemType, REFUND_ITEM_TYPE_CHOICES
 from .refund_response import RefundResponse
 from .refund_payment_status import RefundPaymentStatus, REFUND_PAYMENT_STATUS_CHOICES
 from .subscription_status import SubscriptionStatus, SUBSCRIPTION_STATUS_CHOICES
+from .package_status import PackageStatus, PACKAGE_STATUS_CHOICES

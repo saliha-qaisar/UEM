@@ -1,11 +1,14 @@
+from datetime import date
 from django.db import models
 from django.core.validators import MinValueValidator
-from datetime import date
-
 from django.forms import ValidationError
+
+
 from users.models.timestamp import Timestamp
 from users.models.client import Client
-from .package import Package
+
+from jobs.models import Package
+from jobs.enums import SubscriptionStatus, SUBSCRIPTION_STATUS_CHOICES
 
 
 class Subscription(Timestamp):
@@ -25,7 +28,11 @@ class Subscription(Timestamp):
     ending_date = models.DateField(
         validators=[MinValueValidator(limit_value=date.today)]
     )
-    is_active = models.BooleanField(default=True)
+    status = models.CharField(
+        max_length=100,
+        choices=SUBSCRIPTION_STATUS_CHOICES,
+        default=SubscriptionStatus.ACTIVE,
+    )
     next_execution_date = models.DateField(
         validators=[MinValueValidator(limit_value=date.today)]
     )

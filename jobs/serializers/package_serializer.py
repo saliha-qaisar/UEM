@@ -2,7 +2,7 @@ from rest_framework.serializers import ModelSerializer, SerializerMethodField
 from django.contrib.contenttypes.models import ContentType
 
 from jobs.models import Package
-from jobs.serializers import SegregationTypeSerializer
+from jobs.serializers import SegregationTypeBasicSerializer
 from users.serializers import CoordinatorBasicSerializer
 
 
@@ -33,7 +33,7 @@ class PackageSerializer(ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation["services"] = SegregationTypeSerializer(
+        representation["services"] = SegregationTypeBasicSerializer(
             instance.services, many=True
         ).data
         representation["coordinator"] = CoordinatorBasicSerializer(
