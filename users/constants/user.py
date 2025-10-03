@@ -90,15 +90,6 @@ CONTRACT_OPTIONAL_KEYS = [
     "service_proposal",
 ]
 
-CONTRACT_SERVICE_KEYS = [
-    "segregation_type",
-    "start_date",
-    "end_date",
-    "no_of_hours",
-    "no_of_employees",
-    "price",
-]
-
 CONTRACT_SERVICE_DAYS = {
     "monday",
     "tuesday",

@@ -36,5 +36,5 @@ from .contract_serializer import (
     ContractClientSerializer,
     ContractSerializer,
     ContractServicesSerializer,
-    ContractPaymentSerializer,
+    ContractInstallmentSerializer,
 )

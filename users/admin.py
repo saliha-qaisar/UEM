@@ -16,6 +16,10 @@ from users.models import (
     UserToken,
     ContactSupport,
     ServiceLocation,
+    ContractClient,
+    Contract,
+    ContractServices,
+    ContractInstallment,
 )
 from django.contrib.auth.password_validation import validate_password
 
@@ -247,3 +251,12 @@ admin.site.register(LeaveType)
 admin.site.register(AvailedLeave)
 admin.site.register(UserToken)
 admin.site.register(ContactSupport)
+admin.site.register(ContractClient)
+admin.site.register(Contract)
+admin.site.register(ContractServices)
+
+
+@admin.register(ContractInstallment)
+class ContractPaymentAdmin(admin.ModelAdmin):
+    def save_model(self, request, obj, form, change):
+        obj.save_with_user(user=request.user)

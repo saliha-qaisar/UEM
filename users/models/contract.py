@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from phonenumber_field.modelfields import PhoneNumberField
 from django.contrib.contenttypes.fields import GenericRelation
+from django.utils.timezone import now
 
 from inventories.models.status_history_mixin import StatusHistoryMixin
 from jobs.models import SegregationType, Media
@@ -12,13 +13,17 @@ from jobs.enums import MediaType
 
 from users.models.timestamp import Timestamp
 from users.enums import (
-    PAYMENT_STATUS_CHOICES,
-    PAYMENT_TERMS_CHOICES,
-    PaymentTerms,
-    PaymentStatus,
     ContractStatus,
+    ContractPaymentTerms,
+    ContractInstallmentStatus,
     CONTRACT_STATUS_CHOICES,
+    CONTRACT_PAYMENT_TERMS_CHOICES,
+    CONTRACT_INSTALLMENT_STATUS_CHOICES,
 )
+
+
+def today():
+    return date.today()
 
 
 class ContractClient(Timestamp):
@@ -73,9 +78,7 @@ class Contract(Timestamp):
         "ContractClient", on_delete=models.CASCADE, related_name="contracts"
     )
 
-    start_date = models.DateField(
-        validators=[MinValueValidator(limit_value=date.today())]
-    )
+    start_date = models.DateField(validators=[MinValueValidator(limit_value=today)])
     end_date = models.DateField()
     duration = models.IntegerField(default=0, validators=[MinValueValidator(0)])
 
@@ -89,8 +92,8 @@ class Contract(Timestamp):
 
     payment_term = models.CharField(
         max_length=50,
-        choices=PAYMENT_TERMS_CHOICES,
-        default=PaymentTerms.UPFRONT_ONE_TIME_PAYMENT.value,
+        choices=CONTRACT_PAYMENT_TERMS_CHOICES,
+        default=ContractPaymentTerms.UPFRONT_ONE_TIME_PAYMENT.value,
     )
     payment_start_date = models.DateField()
     amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
@@ -154,9 +157,7 @@ class ContractServices(Timestamp):
         related_name="contract_services",
     )
 
-    start_date = models.DateField(
-        validators=[MinValueValidator(limit_value=date.today())]
-    )
+    start_date = models.DateField(validators=[MinValueValidator(limit_value=today)])
     end_date = models.DateField()
 
     no_of_hours = models.IntegerField(validators=[MinValueValidator(1)])
@@ -198,22 +199,20 @@ class ContractServices(Timestamp):
         return f"ID: {self.id} - Contract: {self.contract.id} - Service: {self.segregation_type.id} {self.segregation_type.name}"
 
 
-class ContractPayment(Timestamp, StatusHistoryMixin):
+class ContractInstallment(Timestamp, StatusHistoryMixin):
     contract = models.ForeignKey(
-        "Contract", on_delete=models.CASCADE, related_name="payments"
+        "Contract", on_delete=models.CASCADE, related_name="installments"
     )
 
-    start_date = models.DateField(
-        validators=[MinValueValidator(limit_value=date.today())]
-    )
+    start_date = models.DateField(validators=[MinValueValidator(limit_value=today)])
     due_date = models.DateField()
 
     amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
 
     status = models.CharField(
         max_length=50,
-        choices=PAYMENT_STATUS_CHOICES,
-        default=PaymentStatus.INITIAL.value,
+        choices=CONTRACT_INSTALLMENT_STATUS_CHOICES,
+        default=ContractInstallmentStatus.INITIAL.value,
     )
 
     def __str__(self):

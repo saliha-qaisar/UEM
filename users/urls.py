@@ -18,6 +18,7 @@ from users.views import (
     TapWebhookView,
     ServiceLocationViewSet,
     DesignationViewSet,
+    ContractViewSet,
 )
 
 
@@ -39,6 +40,7 @@ router.register("contact-support", ContactSupportViewSet, basename="contactsuppo
 router.register("tap", TapWebhookView, basename="tapwebhook")
 router.register("service-location", ServiceLocationViewSet, basename="servicelocation")
 router.register("designation", DesignationViewSet, basename="designation")
+router.register("contract", ContractViewSet, basename="contract")
 
 urlpatterns = [
     path("", include(router.urls)),
