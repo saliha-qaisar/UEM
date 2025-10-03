@@ -2,7 +2,6 @@ from .inventory import Inventory
 from .item import Item
 from .item_assignment import ItemAssignment
 from .purchase_order import PurchaseOrder
-from .procurement import Procurement
 from .inventory_dispute import InventoryDispute
 from .inventory_invoice import InventoryInvoice
 from .order_line_item import OrderLineItem

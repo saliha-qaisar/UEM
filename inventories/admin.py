@@ -5,7 +5,6 @@ from inventories.models import (
     InventoryInvoice,
     ItemAssignment,
     PurchaseOrder,
-    Procurement,
     InventoryDispute,
     InventoryInvoice,
     OrderLineItem,
@@ -60,7 +59,6 @@ admin.site.register(Item)
 admin.site.register(InventoryInvoice)
 admin.site.register(ItemAssignment)
 admin.site.register(PurchaseOrder)
-admin.site.register(Procurement)
 admin.site.register(InventoryDispute)
 admin.site.register(OrderLineItem)
 admin.site.register(InventoryPayment)

@@ -15,6 +15,8 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status, filters
 
+from inventories.models import item
+from inventories.utils.low_stock_utils import notify_low_stock_on_change
 from jobs.models import Job, JobEmployee, Invoice
 from jobs.tasks.worker_assignment_task import (
     get_combined_slots_with_buffer,
@@ -1169,13 +1171,17 @@ class JobViewSet(ModelViewSet):
                                     "status"
                                 )
                                 job.add_on_service_job.save()
-                            handle_job_completion(
+
+                            used_items = handle_job_completion(
                                 job,
                                 user,
                                 new_status=new_status,
                                 request=request,
                                 proof_of_completion=proof_of_completion,
                             )
+                            for item in used_items:
+                                notify_low_stock_on_change(item)
+
                         send_notification_to_client_on_job_status_update(
                             job,
                             user,

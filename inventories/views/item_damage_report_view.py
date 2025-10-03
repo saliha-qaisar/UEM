@@ -11,6 +11,7 @@ from inventories.models import ItemDamageReport, Batch, ItemInstance
 from inventories.serializers.item_damage_report_serializer import (
     ItemDamageReportSerializer,
 )
+from inventories.utils.low_stock_utils import notify_low_stock_on_change
 from inventories.enums import ItemStatus, DamageSource, DamageStatus
 from jobs.models.media import Media
 
@@ -108,6 +109,8 @@ class ItemDamageReportViewSet(viewsets.ModelViewSet):
                                 upload_by=request.user,
                                 metadata={"url": media_url, "type": "external_url"},
                             )
+
+                        notify_low_stock_on_change(damaged_instance.batch.item)
 
                         response_serializer = ItemDamageReportSerializer(
                             damage_report, context=self.get_serializer_context()

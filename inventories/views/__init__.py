@@ -6,7 +6,6 @@ from .item_assignment_view import ItemAssignmentViewSet
 from .item_view import ItemViewSet
 from .order_line_item_view import OrderLineItemViewSet
 from .purchase_order_view import PurchaseOrderViewSet
-from .procurement_view import ProcurementViewSet
 from .item_category_view import ItemCategoryViewSet
 from .return_order_view import ReturnOrderViewSet
 from .return_line_item_view import ReturnLineItemViewSet

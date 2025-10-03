@@ -48,6 +48,7 @@ from inventories.utils import (
     get_pending_payment_inventory_of_job,
     get_inventory_price_against_a_job,
     get_paid_inventory_request_of_job,
+    notify_low_stock_on_change,
 )
 
 
@@ -196,7 +197,7 @@ def get_employee_earning_against_job(job, employee_id):
 
 
 def get_job_data(job, category_hierarchy, earning=None, request=None):
-    seegregation_object = {}
+    segregation_object = {}
     status = job.status
     user_type = None
 
@@ -236,24 +237,26 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     pending_assignment_items = get_pending_assignment_inventory_of_job(job)
     used_inventory_item = get_used_inventory_of_job(job)
 
-    seegregation_object["name"] = (
+    segregation_object["id"] = job.segregation_type.id if job.segregation_type else None
+
+    segregation_object["name"] = (
         job.segregation_type.name if job.segregation_type else None
     )
-    seegregation_object["type"] = (
+    segregation_object["type"] = (
         job.segregation_type.job_type if job.segregation_type else None
     )
-    seegregation_object["no_of_employees"] = (
+    segregation_object["no_of_employees"] = (
         job.segregation_type.no_of_employees if job.segregation_type else None
     )
-    seegregation_object["no_of_hours"] = (
+    segregation_object["no_of_hours"] = (
         job.segregation_type.no_of_hours if job.segregation_type else None
     )
-    seegregation_object["skills"] = (
+    segregation_object["skills"] = (
         job.segregation_type.skills.values_list("id", flat=True)
         if job.segregation_type
         else None
     )
-    seegregation_object["is_active"] = (
+    segregation_object["is_active"] = (
         job.segregation_type.is_active if job.segregation_type else False
     )
 
@@ -330,11 +333,12 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "refund_amount": refund_amount,
         "tax_percentage": 15.0,
         "inventory_price": round(inventory_prices, 2) if inventory_prices else 0.0,
-        "job_type": seegregation_object,
+        "job_type": segregation_object,
         "address": job.address,
         "latitude": job.latitude,
         "longitude": job.longitude,
         "status": status,
+        "cancellation_reason": job.cancellation_reason,
         "status_update_time": (
             job.status_updated_at if job.status_updated_at else None
         ),
@@ -380,15 +384,13 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "client_phone_number": str(job.client.phone_number) if job.client else None,
         "no_of_employees": (
             job.no_of_employees
-            if seegregation_object
-            and seegregation_object["type"] == JobType.HOURLY.value
-            else (seegregation_object["no_of_employees"])
+            if segregation_object and segregation_object["type"] == JobType.HOURLY.value
+            else (segregation_object["no_of_employees"])
         ),
         "no_of_hours": (
             job.no_of_hours
-            if seegregation_object
-            and seegregation_object["type"] == JobType.HOURLY.value
-            else (seegregation_object["no_of_hours"])
+            if segregation_object and segregation_object["type"] == JobType.HOURLY.value
+            else (segregation_object["no_of_hours"])
         ),
         "additional_notes": job.additional_notes,
         "detailed_address": job.detailed_address,
@@ -890,6 +892,8 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
     from inventories.models import ItemAssignment, ItemInstance
     from inventories.enums import ItemStatus, ItemAssignmentStatus
 
+    used_items = set()
+
     if used_inventory:
 
         used_inventory_list = json.loads(used_inventory)
@@ -911,6 +915,7 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
             assignment = ItemAssignment.objects.get(item_instance=item_instance)
             assignment.status = ItemAssignmentStatus.USED.value
             assignment.save()
+            used_items.add(item_instance.batch.item)
 
     # Check job completion or cancellation status
 
@@ -998,7 +1003,7 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
             data_id=job.id,
         )
         if user._get_user_type() in [
-            UserTypes.WORKER.value,
+            UserTypes.EMPLOYEE.value,
             UserTypes.SERVICE_PROVIDER.value,
         ]:
             push_real_time_notification_to_user(
@@ -1008,6 +1013,7 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
                 type="JOB_CANCELLATION",
                 data_id=job.id,
             )
+    return used_items
 
 
 def validate_status_update_payload(status, data):

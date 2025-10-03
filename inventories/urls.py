@@ -4,7 +4,6 @@ from inventories.views import (
     ItemViewSet,
     PurchaseOrderViewSet,
     OrderLineItemViewSet,
-    ProcurementViewSet,
     InventoryViewSet,
     ItemAssignmentViewSet,
     InventoryInvoiceViewSet,
@@ -27,7 +26,6 @@ router = DefaultRouter()
 router.register("item", ItemViewSet, basename="item")
 router.register("purchase-order", PurchaseOrderViewSet, basename="purchase-order")
 router.register("order-line-item", OrderLineItemViewSet, basename="order-line-item")
-router.register("procurement", ProcurementViewSet, basename="procurement")
 router.register("inventory", InventoryViewSet, basename="inventory")
 router.register("item-assignment", ItemAssignmentViewSet, basename="item-assignment")
 router.register(

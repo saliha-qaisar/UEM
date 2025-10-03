@@ -1,5 +1,4 @@
 from .inventory_serializer import InventorySerializer
-from .procurement_serializer import ProcurementSerializer
 from .inventory_dispute_serializer import InventoryDisputeSerializer
 from .inventory_invoice_serializer import InventoryInvoiceSerializer
 from .inventory_payment_serializer import InventoryPaymentSerializer
