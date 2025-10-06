@@ -65,3 +65,37 @@ SERVICE_PROVIDER_REQUIRED_KEYS = {
     "address",
 }
 SERVICE_PROVIDER_OPTIONAL_KEYS = {"media_urls", "status"}
+
+
+CONTRACT_REQUIRED_KEYS = [
+    "first_name",
+    "last_name",
+    "contact_number",
+    "start_date",
+    "end_date",
+    "service_days",
+    "payment_term",
+    "payment_start_date",
+    "services",
+]
+
+CONTRACT_OPTIONAL_KEYS = [
+    "email",
+    "company_name",
+    "vat",
+    "crn",
+    "resident_id",
+    "pin_code",
+    "contract_proposal",
+    "service_proposal",
+]
+
+CONTRACT_SERVICE_DAYS = {
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+}

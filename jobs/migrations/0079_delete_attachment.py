@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0077_alter_job_status"),
+        ("jobs", "0078_alter_media_media_type"),
     ]
 
     operations = [
