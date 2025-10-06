@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0079_delete_attachment"),
+        ("jobs", "0078_delete_attachment"),
     ]
 
     operations = [

@@ -612,3 +612,31 @@ class ContractViewSet(viewsets.ModelViewSet):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="get-company-names",
+    )
+    def get_company_names(self, request, *args, **kwargs):
+        try:
+            """
+            Returns all unique, non-empty company names from ContractClient.
+            """
+            company_names = (
+                ContractClient.objects.exclude(company_name__isnull=True)
+                .exclude(company_name__exact="")
+                .values_list("company_name", flat=True)
+                .distinct()
+            )
+
+            return Response(
+                {"data": list(company_names)},
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{err_message}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
