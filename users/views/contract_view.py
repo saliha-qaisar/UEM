@@ -35,8 +35,11 @@ from users.constants import (
     CONTRACT_OPTIONAL_KEYS,
     CONTRACT_SERVICE_DAYS,
 )
+from users.decorators.module_access_decorators import require_module_access
+from users.permissions.user_permission import Modules
 
 
+@require_module_access(Modules.CONTRACT_CLIENT)
 class ContractViewSet(viewsets.ModelViewSet):
     queryset = Contract.objects.all()
     serializer_class = ContractSerializer
