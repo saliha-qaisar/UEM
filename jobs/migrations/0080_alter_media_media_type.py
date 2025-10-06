@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0077_alter_job_status"),
+        ("jobs", "0079_remove_jobsubcategory_parent_categories_and_more"),
     ]
 
     operations = [

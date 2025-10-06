@@ -10,7 +10,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0078_alter_media_media_type"),
+        ("jobs", "0080_alter_media_media_type"),
         ("users", "0043_add_employee_code"),
     ]
 
