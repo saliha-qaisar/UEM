@@ -11,7 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.core.serializers.json import DjangoJSONEncoder
 
-from jobs.models import SlotEmployee
+from jobs.models import SlotEmployee, SegregationType
 from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
     get_slots_within_range,
@@ -28,6 +28,8 @@ from notifications.models import Notification
 from users.models import Employee
 from users.models.address import Address
 from users.enums import DeliveryWorkerSkill
+from users.utils import clean_error_message
+
 from celery.utils.log import get_task_logger
 from notifications.utils import (
     send_silent_notification_to_user,
@@ -166,22 +168,53 @@ def remove_worker_across_slots(job, worker, count):
     from jobs.utils import get_job_hours
 
     try:
+        segregations = SegregationType.objects.filter(
+            skills__in=worker.skills.all(), is_active=True
+        ).distinct()
+
         number_of_hours = int(get_job_hours(job))
-        combined_slots = get_combined_slots_with_buffer(
-            segregation_type_id=job.segregation_type.id,
-            start_time=job.booking.start_time,
-            date=job.booking.date,
-            number_of_hours=number_of_hours,
-        )
+        start_time = job.booking.start_time
+        date = job.booking.date
 
-        if not combined_slots or isinstance(combined_slots, Exception):
-            return False
+        for segregation in segregations:
+            try:
+                combined_slots = get_combined_slots_with_buffer(
+                    segregation_type_id=segregation.id,
+                    start_time=start_time,
+                    date=date,
+                    number_of_hours=number_of_hours,
+                )
 
-        for slot in combined_slots:
-            update_or_remove_employee(slot, worker, count)
+                if not combined_slots:
+                    print(
+                        f"remove_worker_across_slots: No slots found for segregation type id {segregation.id}."
+                    )
+                    continue
+
+                if isinstance(combined_slots, Exception):
+                    err_message = clean_error_message(str(combined_slots))
+                    print(
+                        f"remove_worker_across_slots: An error occurred while removing worker slots {err_message}"
+                    )
+                    continue
+
+                for slot in combined_slots:
+                    update_or_remove_employee(slot, worker, count)
+
+            except Exception as e:
+                err_message = clean_error_message(str(e))
+                print(
+                    f"remove_worker_across_slots: An error occurred while removing worker slots {err_message}."
+                )
+                continue
 
         return True
-    except Exception:
+
+    except Exception as e:
+        err_message = clean_error_message(str(e))
+        print(
+            f"remove_worker_across_slots: An error occurred while removing worker slots {err_message}."
+        )
         return False
 
 
