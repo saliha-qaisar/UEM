@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import datetime
 
 from celery import chain
@@ -10,6 +11,7 @@ from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.parsers import MultiPartParser
 
 from jobs.utils import (
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
@@ -55,6 +57,7 @@ from users.utils import (
     save_media_for_employee,
     validate_employee_request,
 )
+from users.utils.celery_utils import process_service_provider_csv_worker
 from users.utils.assigned_leave_utils import create_assigned_leaves
 from users.utils.serializers_utility import (
     clean_error_message,
@@ -508,3 +511,51 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="bulk-create-serviceproviders",
+        url_name="bulk-create-serviceproviders",
+        parser_classes=[MultiPartParser],
+    )
+    def bulk_create_serviceproviders(self, request, *args, **kwargs):
+        """
+        Handles bulk service provider creation via CSV/XLS/XLSX upload.
+        """
+        try:
+            sheet_file = request.FILES.get("sheet")
+            if not sheet_file:
+                return Response(
+                    {"detail": "Sheet file is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            allowed_extensions = [".csv", ".xls", ".xlsx"]
+            file_extension = os.path.splitext(sheet_file.name)[1].lower()
+
+            if file_extension not in allowed_extensions:
+                return Response(
+                    {
+                        "detail": f"Invalid file format. Allowed types: {', '.join(allowed_extensions)}"
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            file_path = f"/tmp/{sheet_file.name}"
+            with open(file_path, "wb") as temp_file:
+                for chunk in sheet_file.chunks():
+                    temp_file.write(chunk)
+
+            task = process_service_provider_csv_worker.delay(file_path)
+
+            return Response(
+                {
+                    "details": "Bulk service provider creation initiated",
+                    "data": {"task_id": task.id},
+                },
+                status=status.HTTP_202_ACCEPTED,
+            )
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

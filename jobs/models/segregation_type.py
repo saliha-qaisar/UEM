@@ -14,7 +14,7 @@ class SegregationType(Timestamp):
     This Model represents type of category like Kitchen clog removal of type fixed.
     """
 
-    title = models.CharField(max_length=250, null=True, blank=True)
+    title = models.CharField(max_length=500, null=True, blank=True)
     name = models.CharField(max_length=250)
     no_of_hours = models.IntegerField(
         null=True, blank=True, validators=[MinValueValidator(0)], default=0

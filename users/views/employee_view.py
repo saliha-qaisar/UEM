@@ -725,8 +725,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=["post"],
-        url_path="bulk-create",
-        url_name="bulk-create",
+        url_path="bulk-create-workers",
+        url_name="bulk-create-workers",
         parser_classes=[MultiPartParser],
     )
     def bulk_create(self, request, *args, **kwargs):
@@ -740,13 +740,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     {"detail": EmployeeResponse.EMPLOYEE_400_SHEET_REQUIRED},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            allowed_extension = ".csv"
+            allowed_extensions = [".csv", ".xls", ".xlsx"]
             file_extension = os.path.splitext(sheet_file.name)[1].lower()
 
-            if file_extension != allowed_extension:
+            if file_extension not in allowed_extensions:
                 return Response(
                     {
-                        "detail": f"{EmployeeResponse.EMPLOYEE_400_INVALID_FORMAT} Allowed type: {allowed_extension}"
+                        "detail": f"Invalid file format. Allowed types: {', '.join(allowed_extensions)}"
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
