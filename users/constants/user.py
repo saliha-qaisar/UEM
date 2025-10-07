@@ -82,7 +82,7 @@ CONTRACT_REQUIRED_KEYS = [
 CONTRACT_OPTIONAL_KEYS = [
     "email",
     "company_name",
-    "vat",
+    "vat_number",
     "crn",
     "resident_id",
     "pin_code",
