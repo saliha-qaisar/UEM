@@ -45,3 +45,4 @@ from .csv_utility import (
     validate_contact_person_name,
     _validate_media_value,
 )
+from .contract_utility import update_contract_installment_statuses

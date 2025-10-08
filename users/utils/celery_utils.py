@@ -109,10 +109,10 @@ def process_csv_worker(file_path):
                 )
                 # can be png and pdf
                 iqama_documents = _validate_media_value(
-                    row.get("IQAMA"), ['.png', '.jpg', '.pdf']
+                    row.get("IQAMA (PNG, PDF)"), ['.png', '.jpg', '.pdf']
                 )
                 passport_documents = _validate_media_value(
-                    row.get("Passport"), ['.png', '.jpg', '.pdf']
+                    row.get("Passport (PNG, PDF)"), ['.png', '.jpg', '.pdf']
                 )
 
                 # Validate Iqama
@@ -352,7 +352,7 @@ def process_service_provider_csv_worker(file_path: str) -> Dict:
                     continue
 
                 profile_picture = _validate_media_value(
-                    row.get("Profile Picture"), ['.png', '.jpg']
+                    row.get("Images"), ['.png', '.jpg']
                 )
 
                 # Validate CRN

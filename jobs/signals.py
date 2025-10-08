@@ -92,3 +92,20 @@ def setup_periodic_tasks(sender, **kwargs):
                     "enabled": True,
                 },
             )
+
+        if sender.name == "users":
+            tz = timezone.get_current_timezone()
+            daily_schedule, _ = CrontabSchedule.objects.get_or_create(
+                minute="0",
+                hour="8",
+                timezone=tz,
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Update Contract Installments Statuses",
+                defaults={
+                    "crontab": daily_schedule,
+                    "task": "users.utils.contract_utility.update_contract_installment_statuses",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )
