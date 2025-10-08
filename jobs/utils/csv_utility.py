@@ -1,5 +1,6 @@
 import math
 from jobs.models import Category, CategoryType, SegregationType, CategoryUnitPrice
+from jobs.utils import create_slots
 
 
 def _parse_execution_time(value: str) -> tuple[int, str]:
@@ -32,3 +33,19 @@ def _pick_child_category_type(parent_ct: CategoryType) -> CategoryType:
     except Exception:
         pass
     return CategoryType.objects.first()
+
+
+def batch_slot(segregation_list: list, batch_size: int) -> None:
+    from celery import group
+
+    tasks = []
+    for i in range(0, len(segregation_list), batch_size):
+        batch = segregation_list[i : i + batch_size]
+        tasks.append(create_slots.s(batch))
+
+    job = group(tasks)
+    result = job.apply_async()
+
+    print(f"Dispatched {len(tasks)} batches to Celery.")
+
+    return result

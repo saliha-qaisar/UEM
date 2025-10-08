@@ -3,16 +3,21 @@ import pandas as pd
 
 from celery import shared_task
 from django.core.exceptions import ValidationError
-
+from jobs.constants import BATCH_SIZE
 from jobs.models import Category, CategoryType, SegregationType, CategoryUnitPrice
 from jobs.enums import JobType
 from users.utils.csv_utility import get_or_create_skills
-from jobs.utils.csv_utility import _parse_execution_time, _pick_child_category_type
+from jobs.utils.csv_utility import (
+    _parse_execution_time,
+    _pick_child_category_type,
+    batch_slot,
+)
 
 
 @shared_task(queue="default", routing_key="task.process_category_csv")
 def process_category_csv(file_path: str):
     try:
+        created_segregations: list[int] = []
         file_extension = os.path.splitext(file_path)[1].lower()
         try:
             if file_extension in [".xlsx", ".xls"]:
@@ -170,10 +175,6 @@ def process_category_csv(file_path: str):
 
                 # Determine title based on segregation type name
                 title = segregation_type_name
-                if "villa" not in segregation_type_name.lower():
-                    title = f"{title} - Apartment" if title else "Apartment"
-                else:
-                    title = f"{title}" if title else "Villa"
 
                 # Create or get SegregationType
                 try:
@@ -217,6 +218,8 @@ def process_category_csv(file_path: str):
                         if skills:
                             seg.skills.set(skills)
 
+                    # Track segregation type id for batched slot creation later
+                    created_segregations.append(seg.id)
                     successful_count += 1
 
                 except Exception as e:
@@ -248,6 +251,11 @@ def process_category_csv(file_path: str):
     except Exception as e:
         return {"error": f"File processing error: {str(e)}"}
     finally:
+        try:
+            if created_segregations:
+                batch_slot(created_segregations, BATCH_SIZE)
+        except Exception:
+            errors.append(f"No segregations found to create slots")
         if os.path.exists(file_path):
             try:
                 os.remove(file_path)

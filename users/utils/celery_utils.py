@@ -249,7 +249,7 @@ def process_csv_worker(file_path):
                     nationality=nationality,
                     employee_code=employee_code,
                     profile_picture=profile_picture,
-                    status="Active",
+                    status="Onboarded",
                 )
                 employee.set_unusable_password()
                 employee.save()
@@ -437,7 +437,7 @@ def process_service_provider_csv_worker(file_path: str) -> Dict:
                     shifts=shifts,
                     effective_date=effective_date,
                     profile_picture=profile_picture,
-                    status="Active",
+                    status="Onboarded",
                 )
                 service_provider.set_unusable_password()
                 service_provider.save()
