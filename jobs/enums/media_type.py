@@ -10,6 +10,8 @@ class MediaType(StrEnum):
     PASSPORT = "Worker Passport"
     IQAMA = "Worker Iqama"
     DISPUTE = "Dispute"
+    CONTRACT_PROPOSAL = "Contract Proposal"
+    SERVICE_PROPOSAL = "Service Proposal"
 
 
 MEDIA_TYPE_CHOICES = [(type.value, type.value) for type in MediaType]

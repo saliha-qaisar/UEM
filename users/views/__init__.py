@@ -19,3 +19,4 @@ from .contact_support_view import ContactSupportViewSet
 from .tap_webhook_view import TapWebhookView
 from .service_location_view import ServiceLocationViewSet
 from .designation_view import DesignationViewSet
+from .contract_view import ContractViewSet

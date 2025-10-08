@@ -57,6 +57,7 @@ CLIENT_VALID_STATUSES = [
     JobStatus.COMPLETED.value,
     JobStatus.CANCELLED.value,
     JobStatus.ESCALATED_TO_COORDINATOR.value,
+    JobStatus.PENDING_RESCHEDULING.value,
 ]
 
 EMPLOYEE_VALID_STATUSES = [

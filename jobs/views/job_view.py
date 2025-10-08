@@ -1464,6 +1464,13 @@ class JobViewSet(ModelViewSet):
             ]:
                 raise Exception("Rescheduling not allowed.")
 
+            if JobEmployee.objects.filter(
+                job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+            ).exists():
+                raise Exception(
+                    "Cannot reschedule this job because one or more employees have already accepted it."
+                )
+
             with transaction.atomic():
                 job.status = JobStatus.PENDING_RESCHEDULING.value
                 job.save(update_fields=["status"])

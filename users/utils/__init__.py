@@ -38,3 +38,4 @@ from .user_utility import (
     save_media_for_employee,
 )
 from .address_utility import validate_address_boundry
+from .contract_utility import update_contract_installment_statuses

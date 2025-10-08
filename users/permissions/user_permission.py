@@ -106,6 +106,7 @@ DESIGNATION_PERMISSIONS = {
         Modules.CLIENT,
         Modules.WORKER,
         Modules.LOCATION,
+        Modules.CONTRACT_CLIENT,
         Modules.SUBSCRIPTION,
     ],
 }
