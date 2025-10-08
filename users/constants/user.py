@@ -77,6 +77,7 @@ CONTRACT_REQUIRED_KEYS = [
     "payment_term",
     "payment_start_date",
     "services",
+    "address",
 ]
 
 CONTRACT_OPTIONAL_KEYS = [
