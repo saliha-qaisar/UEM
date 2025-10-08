@@ -35,6 +35,9 @@ class AddressSerializer(serializers.ModelSerializer):
             if contract_client:
                 qs = qs.filter(contract_client=contract_client)
 
+            if instance:
+                qs = qs.exclude(pk=instance.pk)
+
             if qs.exists():
                 raise serializers.ValidationError(
                     {"error": "This user already has a location at these coordinates."}
