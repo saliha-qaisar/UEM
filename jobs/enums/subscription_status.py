@@ -2,6 +2,7 @@ from enum import StrEnum
 
 
 class SubscriptionStatus(StrEnum):
+    PENDING = "Pending Payment"
     ACTIVE = "Active"
     INACTIVE = "Expired"
 

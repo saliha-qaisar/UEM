@@ -110,7 +110,7 @@ SUBSCRIPTION_REQUIRED_KEYS = [
     "frequency_type",
     "visits_count",
     "payment_term",
-    "validity_days",
+    "validity",
     "status",
 ]
 

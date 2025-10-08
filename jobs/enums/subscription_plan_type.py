@@ -2,7 +2,7 @@ from enum import StrEnum
 
 
 class SubscriptionPlanType(StrEnum):
-    Seasonal = "Seasonoal"
+    Seasonal = "Seasonal"
     Exclusive = "Exclusive"
     Premium = "Premium"
 

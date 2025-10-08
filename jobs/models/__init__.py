@@ -3,7 +3,7 @@ from .shift import Shift
 from .slot import Slot, SlotEmployee
 from .job import Job, JobEmployee
 from .booking import Booking
-from .package import Package
+from .package import Package, PackageService
 from .subscription import Subscription
 from .discount import Discount
 from .category_type import CategoryType, AllowedParentType
@@ -16,3 +16,4 @@ from .invoice import Invoice
 from .payment import Payment
 from .dispute import Dispute
 from .refund import Refund, RefundItem, RefundItemInstance
+from .subscription import Subscription

@@ -1,6 +1,8 @@
 import requests
 import os
 
+from jobs.enums.invoice_type import InvoiceType
+
 
 tap_pay_url = os.getenv("TAP_PAY_API_URL")
 tap_pay_api_key = os.getenv("TAP_PAY_API_KEY")
@@ -10,20 +12,39 @@ backend_url = os.getenv("BACKEND_URL")
 
 def initiate_payment(invoice):
     job = invoice.job
-    phone_number = job.client.phone_number
+    phone_number = (
+        job.client.phone_number if job else invoice.subscription.client.phone_number
+    )
     expiry_time = (
         40
         if hasattr(invoice, "invoice_type") and invoice.invoice_type == "Service"
         else 10
+    )
+    if job:
+
+        first_name = job.client.first_name
+        last_name = job.subscription.client.last_name
+        email = job.subscription.client.email
+        client_id = job.client.id
+    elif invoice.invoice_type == InvoiceType.SUBSCRIPTION.value:
+        first_name = invoice.subscription.client.first_name
+        last_name = invoice.subscription.client.last_name
+        email = invoice.subscription.client.email
+        phone_number = invoice.subscription.client.phone_number
+        client_id = invoice.subscription.client.id
+    order_id = (
+        str(invoice.job.id)
+        if invoice.invoice_type != InvoiceType.SUBSCRIPTION.value
+        else str(invoice.subscription.id)
     )
 
     data = {
         "amount": invoice.total_amount,
         "currency": "SAR",
         "customer": {
-            "first_name": job.client.first_name,
-            "last_name": job.client.last_name,
-            "email": job.client.last_name,
+            "first_name": first_name,
+            "last_name": last_name,
+            "email": email,
             "phone": {
                 "country_code": phone_number.country_code,
                 "number": phone_number.national_number,
@@ -37,8 +58,8 @@ def initiate_payment(invoice):
         },
         "post": {"url": f"{backend_url}/api/users/tap/webhook/"},
         "metadata": {
-            "order_id": str(invoice.job.id),
-            "user_id": str(invoice.job.client.id),
+            "order_id": str(order_id),
+            "user_id": str(client_id),
             "invoice_id": str(invoice.id),
         },
     }

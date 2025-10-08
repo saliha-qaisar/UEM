@@ -15,6 +15,28 @@ from jobs.enums import (
 )
 
 
+class PackageService(models.Model):
+    package = models.ForeignKey("Package", on_delete=models.CASCADE)
+    segregation = models.ForeignKey("SegregationType", on_delete=models.CASCADE)
+
+    duration_hours = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)],
+        default=1,
+        help_text="Duration (in hours) per visit for this service.",
+    )
+    workers_count = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)],
+        default=1,
+        help_text="Number of workers required for this service.",
+    )
+
+    class Meta:
+        unique_together = ("package", "segregation")
+
+    def __str__(self):
+        return f"{self.package.name} → {self.segregation.name}"
+
+
 class Package(Timestamp):
     """
     Flat-rate subscription plan configured by a Coordinator.
@@ -39,7 +61,7 @@ class Package(Timestamp):
     )
 
     services = models.ManyToManyField(
-        "SegregationType", related_name="plans", blank=True
+        "SegregationType", related_name="package", blank=True, through="PackageService"
     )
     total_price = models.DecimalField(
         max_digits=12, decimal_places=2, validators=[MinValueValidator(0)], default=0.0
@@ -78,7 +100,7 @@ class Package(Timestamp):
         default=SubscriptionPaymentMethod.ONE_TIME,
     )
 
-    validity_days = models.PositiveIntegerField(
+    validity = models.PositiveIntegerField(
         validators=[MinValueValidator(1)],
         help_text="How long the subscription remains valid from start date in terms of weeks.",
         default=1,

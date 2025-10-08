@@ -1,13 +1,38 @@
-from rest_framework.serializers import ModelSerializer, SerializerMethodField
+from rest_framework.serializers import (
+    ModelSerializer,
+    SerializerMethodField,
+    PrimaryKeyRelatedField,
+)
 from django.contrib.contenttypes.models import ContentType
 
-from jobs.models import Package
+from jobs.models import Package, PackageService, SegregationType
 from jobs.serializers import SegregationTypeBasicSerializer
+from jobs.serializers.seggregationn_type_serializer import SegregationTypeSerializer
 from users.serializers import CoordinatorBasicSerializer
+
+
+class PackageServiceSerializer(ModelSerializer):
+    segregation = SegregationTypeBasicSerializer(read_only=True)
+    segregation_id = PrimaryKeyRelatedField(
+        queryset=SegregationType.objects.all(), source="segregation", write_only=True
+    )
+
+    class Meta:
+        model = PackageService
+        fields = [
+            "id",
+            "segregation",
+            "segregation_id",
+            "duration_hours",
+            "workers_count",
+        ]
 
 
 class PackageSerializer(ModelSerializer):
     banner = SerializerMethodField()
+    services = PackageServiceSerializer(
+        source="packageservice_set", many=True, read_only=True
+    )
 
     class Meta:
         model = Package
@@ -25,7 +50,7 @@ class PackageSerializer(ModelSerializer):
             "frequency_type",
             "visits_count",
             "payment_term",
-            "validity_days",
+            "validity",
             "status",
             "banner",
             "coordinator",
@@ -33,9 +58,9 @@ class PackageSerializer(ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation["services"] = SegregationTypeBasicSerializer(
-            instance.services, many=True
-        ).data
+        # representation["services"] = SegregationTypeBasicSerializer(
+        #     instance.services, many=True
+        # ).data
         representation["coordinator"] = CoordinatorBasicSerializer(
             instance.coordinator
         ).data
@@ -59,3 +84,34 @@ class PackageSerializer(ModelSerializer):
             }
             for media in media_qs
         ]
+
+
+class PackageCreateSerializer(ModelSerializer):
+    services = PackageServiceSerializer(many=True, write_only=True)
+
+    class Meta:
+        model = Package
+        fields = [
+            "name",
+            "description",
+            "plan_type",
+            "services",
+            "total_price",
+            "discount",
+            "flat_price",
+            "per_visit_duration",
+            "workers_count",
+            "frequency_type",
+            "visits_count",
+            "payment_term",
+            "validity",
+            "status",
+            "coordinator",
+        ]
+
+    def create(self, validated_data):
+        services_data = validated_data.pop("services", [])
+        package = Package.objects.create(**validated_data)
+        for service in services_data:
+            PackageService.objects.create(package=package, **service)
+        return package
