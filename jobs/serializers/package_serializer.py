@@ -33,6 +33,7 @@ class PackageSerializer(ModelSerializer):
     services = PackageServiceSerializer(
         source="packageservice_set", many=True, read_only=True
     )
+    subscriber_count = SerializerMethodField()
 
     class Meta:
         model = Package
@@ -54,6 +55,7 @@ class PackageSerializer(ModelSerializer):
             "status",
             "banner",
             "coordinator",
+            "subscriber_count",
         ]
 
     def to_representation(self, instance):
@@ -85,9 +87,14 @@ class PackageSerializer(ModelSerializer):
             for media in media_qs
         ]
 
+    def get_subscriber_count(self, obj):
+        return obj.subscription.count()
+
 
 class PackageCreateSerializer(ModelSerializer):
     services = PackageServiceSerializer(many=True, write_only=True)
+    subscriber_count = SerializerMethodField()
+    banner = SerializerMethodField()
 
     class Meta:
         model = Package
@@ -107,6 +114,7 @@ class PackageCreateSerializer(ModelSerializer):
             "validity",
             "status",
             "coordinator",
+            "subscriber_count" "banner",
         ]
 
     def create(self, validated_data):
@@ -115,3 +123,25 @@ class PackageCreateSerializer(ModelSerializer):
         for service in services_data:
             PackageService.objects.create(package=package, **service)
         return package
+
+    def get_subscriber_count(self, obj):
+        return obj.subscription.count()
+
+    def get_banner(self, obj):
+        from jobs.models.media import Media
+
+        """
+        This function is related to  { banner = ( serializers.SerializerMethodField() ) }
+        It fetches all media for a subscription and append it to that subscription in banner field.
+        attachments don't exist on Model Level.
+
+        """
+
+        content_type = ContentType.objects.get_for_model(Package)
+        media_qs = Media.objects.filter(content_type=content_type, object_id=obj.id)
+        return [
+            {
+                "media_url": media.oss_object_key,
+            }
+            for media in media_qs
+        ]

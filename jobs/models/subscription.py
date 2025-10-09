@@ -52,6 +52,15 @@ class Subscription(Timestamp):
         null=True, blank=True, validators=[validate_not_past]
     )
     visit_dates = models.JSONField(null=True, blank=True)
+    parent_subscription = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="renewed_subscriptions",
+        help_text="The previous subscription this one was renewed from.",
+    )
+    renewed = models.BooleanField(default=False)
 
     class Meta:
         constraints = [

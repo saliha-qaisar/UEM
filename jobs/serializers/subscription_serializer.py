@@ -14,6 +14,7 @@ from users.serializers.client_serializer import ClientBasicSerializer
 
 class SubscriptionSerializer(ModelSerializer):
     invoice_id = SerializerMethodField()
+    completed_visits = SerializerMethodField()
 
     class Meta:
         model = Subscription
@@ -30,6 +31,9 @@ class SubscriptionSerializer(ModelSerializer):
             "detailed_address",
             "next_visit_schedule",
             "invoice_id",
+            "renewed",
+            "parent_subscription",
+            "completed_visits",
         ]
 
     def to_representation(self, instance):
@@ -37,6 +41,16 @@ class SubscriptionSerializer(ModelSerializer):
         representative["client"] = ClientBasicSerializer(instance.client).data
         representative["package"] = PackageSerializer(instance.package).data
         representative["address"] = AddressSerializer(instance.address).data
+        representative["parent_subscription"] = (
+            {
+                "id": instance.parent_subscription.id,
+                "package": instance.parent_subscription.package.name,
+                "ending_date": instance.parent_subscription.ending_date,
+                "status": instance.parent_subscription.status,
+            }
+            if instance.parent_subscription
+            else None
+        )
         return representative
 
     def validate(self, attrs):
@@ -63,3 +77,6 @@ class SubscriptionSerializer(ModelSerializer):
             if obj.subscription_invoice.all().first()
             else None
         )
+
+    def get_completed_visits(self, obj):
+        return 0

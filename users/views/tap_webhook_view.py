@@ -353,9 +353,9 @@ class TapWebhookView(viewsets.ViewSet):
 
                     send_silent_notification_to_user(
                         (
-                            invoice.subscription.client.id
+                            invoice.job.client
                             if invoice.job
-                            else invoice.job.client
+                            else invoice.subscription.client
                         ),
                         payload,
                     )

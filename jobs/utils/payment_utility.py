@@ -11,20 +11,23 @@ backend_url = os.getenv("BACKEND_URL")
 
 
 def initiate_payment(invoice):
+
     job = invoice.job
     phone_number = (
         job.client.phone_number if job else invoice.subscription.client.phone_number
     )
     expiry_time = (
         40
-        if hasattr(invoice, "invoice_type") and invoice.invoice_type == "Service"
+        if hasattr(invoice, "invoice_type")
+        and invoice.invoice_type
+        in [InvoiceType.SERVICE.value, InvoiceType.SUBSCRIPTION.value]
         else 10
     )
     if job:
 
         first_name = job.client.first_name
-        last_name = job.subscription.client.last_name
-        email = job.subscription.client.email
+        last_name = job.client.last_name
+        email = job.client.email
         client_id = job.client.id
     elif invoice.invoice_type == InvoiceType.SUBSCRIPTION.value:
         first_name = invoice.subscription.client.first_name

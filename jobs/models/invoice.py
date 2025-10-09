@@ -60,7 +60,7 @@ class Invoice(Timestamp):
 
     def __str__(self):
 
-        return f"Invoice {self.id} for Job {self.job.id} (Add-on) - {self.invoice_type} - Status: {self.status}"
+        return f"Invoice {self.id} for Job {self.job.id if self.job else self.subscription.id} (Add-on) - {self.invoice_type} - Status: {self.status}"
 
     def update_total_amount(self):
         """

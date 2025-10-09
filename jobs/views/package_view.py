@@ -121,7 +121,10 @@ class PackageViewSet(ModelViewSet):
                             )
 
                         return Response(
-                            PackageSerializer(package).data,
+                            {
+                                "details": "Package created successfully",
+                                "data": PackageSerializer(package).data,
+                            },
                             status=status.HTTP_201_CREATED,
                         )
                     else:
@@ -162,7 +165,7 @@ class PackageViewSet(ModelViewSet):
                         {"error": "Only draft packages can be published."},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
-                package.status = PackageStatus.ACTIVE
+                requested_status = PackageStatus.ACTIVE
 
             elif requested_status == PackageStatus.ACTIVE:
                 if current_status == PackageStatus.DRAFT:
@@ -170,7 +173,8 @@ class PackageViewSet(ModelViewSet):
                         {"error": "Draft packages cannot be activated."},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
-                package.status = PackageStatus.ACTIVE
+
+                requested_status = PackageStatus.ACTIVE
 
             elif requested_status == PackageStatus.INACTIVE:
                 if current_status != PackageStatus.ACTIVE:
@@ -178,7 +182,7 @@ class PackageViewSet(ModelViewSet):
                         {"error": "Only active packages can be marked inactive."},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
-                package.status = PackageStatus.INACTIVE
+                requested_status = PackageStatus.INACTIVE
 
             else:
                 return Response(
@@ -186,14 +190,17 @@ class PackageViewSet(ModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            serializer = self.get_serializer(package, data=request.data, partial=True)
+            serializer = self.get_serializer(
+                package, data={"status": requested_status}, partial=True
+            )
             if serializer.is_valid():
-                serializer.save()
+                instance = serializer.save()
+                instance.refresh_from_db()
             else:
                 raise Exception(format_serializer_errors(serializer=serializer))
 
             return Response(
-                PackageSerializer(package).data,
+                PackageSerializer(instance).data,
                 status=status.HTTP_201_CREATED,
             )
         except Exception as e:
