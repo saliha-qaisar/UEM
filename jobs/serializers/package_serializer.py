@@ -60,9 +60,6 @@ class PackageSerializer(ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        # representation["services"] = SegregationTypeBasicSerializer(
-        #     instance.services, many=True
-        # ).data
         representation["coordinator"] = CoordinatorBasicSerializer(
             instance.coordinator
         ).data
@@ -113,7 +110,7 @@ class PackageCreateSerializer(ModelSerializer):
             "validity",
             "status",
             "coordinator",
-            "subscriber_count" "banner",
+            "subscriber_count",
         ]
 
     def create(self, validated_data):
