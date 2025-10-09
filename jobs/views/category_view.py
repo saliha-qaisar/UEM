@@ -2,15 +2,16 @@ from django.forms import ValidationError
 from django.db import transaction
 from django.db.models import Q
 import copy
+import os
 from django.contrib.auth.models import AnonymousUser
 from django_filters.rest_framework import DjangoFilterBackend
-
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
 from rest_framework import status
+from rest_framework.parsers import MultiPartParser
 from users.decorators.module_access_decorators import require_module_access
 from users.permissions import (
     IsAdminOrSuperAdmin,
@@ -36,7 +37,7 @@ from jobs.utils import (
 from jobs.enums import JobType, CategoryTypes, CategoryResponse
 from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
 from jobs.serializers import CategorySerializer, SegregationTypeSerializer
-
+from jobs.tasks.category_initalization_task import process_category_csv
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums import DeliveryWorkerSkill, UserTypes
 from users.models import Skill
@@ -858,3 +859,51 @@ class CategoryViewSet(ModelViewSet):
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="bulk-create-categories",
+        url_name="bulk-create-categories",
+        parser_classes=[MultiPartParser],
+    )
+    def bulk_create_serviceproviders(self, request, *args, **kwargs):
+        """
+        Handles bulk service provider creation via CSV/XLS/XLSX upload.
+        """
+        try:
+            sheet_file = request.FILES.get("sheet")
+            if not sheet_file:
+                return Response(
+                    {"detail": "Sheet file is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            allowed_extensions = [".csv", ".xls", ".xlsx"]
+            file_extension = os.path.splitext(sheet_file.name)[1].lower()
+
+            if file_extension not in allowed_extensions:
+                return Response(
+                    {
+                        "detail": f"Invalid file format. Allowed types: {', '.join(allowed_extensions)}"
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            file_path = f"/tmp/{sheet_file.name}"
+            with open(file_path, "wb") as temp_file:
+                for chunk in sheet_file.chunks():
+                    temp_file.write(chunk)
+
+            task = process_category_csv.delay(file_path)
+
+            return Response(
+                {
+                    "details": "Bulk service provider creation initiated",
+                    "data": {"task_id": task.id},
+                },
+                status=status.HTTP_202_ACCEPTED,
+            )
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

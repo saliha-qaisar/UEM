@@ -1,5 +1,7 @@
 from jobs.enums import JobStatus, EmployeeJobStatus
 
+BATCH_SIZE = 5
+
 day_mapping = {
     0: "monday",
     1: "tuesday",

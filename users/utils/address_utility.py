@@ -1,11 +1,14 @@
 from users.enums.user_types import UserTypes
 
 
-def validate_address_boundry(user, latitude, longitude):
+def validate_address_boundry(user, latitude, longitude, is_contract_client=False):
 
     from users.models import ServiceLocation
 
-    if user._get_user_type() in [UserTypes.SERVICE_PROVIDER, UserTypes.EMPLOYEE]:
+    if is_contract_client or user._get_user_type() in [
+        UserTypes.SERVICE_PROVIDER,
+        UserTypes.EMPLOYEE,
+    ]:
         is_within_ksa_check = ServiceLocation.is_within_ksa(
             float(latitude), float(longitude)
         )

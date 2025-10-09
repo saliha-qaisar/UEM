@@ -16,7 +16,19 @@ class Address(Timestamp):
     longitude = models.FloatField()
     active = models.BooleanField(default=True)
     user = models.ForeignKey(
-        BaseUser, on_delete=models.CASCADE, related_name="addresses"
+        BaseUser,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="addresses",
+    )
+
+    contract_client = models.ForeignKey(
+        "users.ContractClient",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="addresses",
     )
 
     class Meta:
@@ -36,7 +48,14 @@ class Address(Timestamp):
             ValidationError: If any validation check fails.
         """
         if self.active:
-            Address.objects.filter(user=self.user, active=True).update(active=False)
+            qs = Address.objects.filter(active=True)
+
+            if self.user:
+                qs = qs.filter(user=self.user)
+            elif self.contract_client:
+                qs = qs.filter(contract_client=self.contract_client)
+
+            qs.exclude(id=self.id).update(active=False)
 
         self.full_clean()
         super().save(*args, **kwargs)
@@ -47,9 +66,17 @@ class Address(Timestamp):
 
         The string representation is a concatenation of the street name, city and country.
         """
-        return f"{self.address}, {self.latitude}, {self.longitude} {self.user}"
+
+        owner = self.user or self.contract_client
+        return f"{self.address}, {self.latitude}, {self.longitude} {owner}"
 
     def clean(self):
+
+        if bool(self.user) == bool(self.contract_client):
+            raise ValidationError(
+                "Each address must be associated with exactly one entity — either a user or a contract client."
+            )
+
         if self.user is not None and self.user._get_user_type() == UserTypes.CLIENT:
             if self.title is None:
                 raise ValidationError("Title is required to save the address.")
