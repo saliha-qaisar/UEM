@@ -141,8 +141,8 @@ def validate_phone_number(
     if not phone:
         return f"Row {row_number}: Phone is required."
 
-    phone_clean = re.sub(r'[\s\-\(\)]', '', phone)
-    if phone_clean.startswith('+'):
+    phone_clean = re.sub(r"[\s\-\(\)]", "", phone)
+    if phone_clean.startswith("+"):
         phone_clean = phone_clean[1:]
 
     if not phone_clean.isnumeric():
@@ -167,7 +167,7 @@ def validate_contact_person_name(
         return None, None, f"Row {row_number}: Contact Person Name is required."
 
     name_without_prefix = re.sub(
-        r'^(Mr\.|Mrs\.|Ms\.|Dr\.)\s*', '', contact_person_name, flags=re.IGNORECASE
+        r"^(Mr\.|Mrs\.|Ms\.|Dr\.)\s*", "", contact_person_name, flags=re.IGNORECASE
     ).strip()
     name_parts = name_without_prefix.split(maxsplit=1)
     if not name_parts:
