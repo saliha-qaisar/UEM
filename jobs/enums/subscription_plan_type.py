@@ -2,8 +2,9 @@ from enum import StrEnum
 
 
 class SubscriptionPlanType(StrEnum):
-    ON_DEMAND = "On-Demand"
-    FIXED = "Fixed"
+    Seasonal = "Seasonal"
+    Exclusive = "Exclusive"
+    Premium = "Premium"
 
 
 SUBSCRIPTION_PLAN_TYPE_CHOICES = [

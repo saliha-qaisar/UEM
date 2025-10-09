@@ -16,7 +16,9 @@ from django.core.validators import MinValueValidator
 
 
 class Invoice(Timestamp):
-    job = models.ForeignKey("Job", on_delete=models.CASCADE, related_name="invoices")
+    job = models.ForeignKey(
+        "Job", on_delete=models.CASCADE, related_name="invoices", null=True, blank=True
+    )
     add_on_request = models.ForeignKey(
         JobAddsOnRequest,
         null=True,
@@ -32,6 +34,13 @@ class Invoice(Timestamp):
         related_name="inventory_invoice",
     )
     invoice_date = models.DateField(default=now)
+    subscription = models.ForeignKey(
+        "jobs.Subscription",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="subscription_invoice",
+    )
 
     status = models.CharField(
         max_length=30,
@@ -51,7 +60,7 @@ class Invoice(Timestamp):
 
     def __str__(self):
 
-        return f"Invoice {self.id} for Job {self.job.id} (Add-on) - {self.invoice_type} - Status: {self.status}"
+        return f"Invoice {self.id} for Job {self.job.id if self.job else self.subscription.id} (Add-on) - {self.invoice_type} - Status: {self.status}"
 
     def update_total_amount(self):
         """
@@ -111,6 +120,8 @@ class Invoice(Timestamp):
 
     def save(self, *args, **kwargs):
         """Override save to handle expiry calculation"""
+        if self.job == None and self.subscription == None:
+            raise ValidationError("Job or Subscription is required")
 
         if not self.expiry_at:
             self.set_expiry()

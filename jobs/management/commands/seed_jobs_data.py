@@ -5,8 +5,6 @@ from django.core.management.base import BaseCommand
 from django.forms import ValidationError
 from jobs.enums import CategoryTypes
 from jobs.models import (
-    JobCategory,
-    JobSubcategory,
     Calendar,
     Shift,
     Slot,
