@@ -1,9 +1,10 @@
 {
 	"info": {
-		"_postman_id": "137d8a80-499e-4e29-af6e-5781e3db0837",
+		"_postman_id": "0fb3d71b-3658-4303-9e08-71892192de75",
 		"name": "meem-facility-api",
 		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
-		"_exporter_id": "38245990"
+		"_exporter_id": "49118790",
+		"_collection_link": "https://isqqaisar-4371003.postman.co/workspace/Saliha-Qaisar's-Workspace~5215462d-bb40-46cd-8548-cc25e9b1602c/collection/49118790-0fb3d71b-3658-4303-9e08-71892192de75?action=share&source=collection_link&creator=49118790"
 	},
 	"item": [
 		{
@@ -1793,7 +1794,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n    \"phone_number\":\"+923094147428\",\n    \"otp\":\"408346\"\n}",
+									"raw": "{\n    \"phone_number\":\"+923094147706\",\n    \"otp\":\"165652\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -2167,7 +2168,8 @@
 							"name": "Partial Update Address",
 							"request": {
 								"method": "GET",
-								"header": []
+								"header": [],
+								"url": ""
 							},
 							"response": []
 						}
@@ -2603,7 +2605,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{base_user}}/api/jobs/slots/get_available_slots_next_seven_days/?number_of_hours=1&number_of_workers=1&segregation_type_id=15&page=1",
+							"raw": "{{base_user}}/api/jobs/slots/get_available_slots_next_seven_days/?number_of_hours=1&number_of_workers=1&segregation_type_id=4&page=1",
 							"host": [
 								"{{base_user}}"
 							],
@@ -2625,7 +2627,7 @@
 								},
 								{
 									"key": "segregation_type_id",
-									"value": "15"
+									"value": "4"
 								},
 								{
 									"key": "page",
@@ -3596,6 +3598,68 @@
 						"method": "GET",
 						"header": [],
 						"url": "{{base_user}}/api/jobs/21/initiate-refund/"
+					},
+					"response": []
+				},
+				{
+					"name": "Reschedule Job",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "multipart/form-data",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwiZXhwIjoxNzcyMjY3MjYwLCJwaG9uZV9udW1iZXIiOiIrOTIzMDE0Mzk4NzEyIn0.Snci7XMyLx8UuZ9AFZAwI7PAL74-077NKW5SXtRcD2M",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": "{{base_user}}/api/jobs/1/reschedule-job/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Job Schedule",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "scheduled_time",
+									"value": "1759068000000",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/1/update-job-schedule/?client_id=4",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"1",
+								"update-job-schedule",
+								""
+							],
+							"query": [
+								{
+									"key": "client_id",
+									"value": "4"
+								}
+							]
+						}
 					},
 					"response": []
 				}
@@ -8034,6 +8098,1204 @@
 			]
 		},
 		{
+			"name": "Contract",
+			"item": [
+				{
+					"name": "Create Conract",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "first_name",
+									"value": "haris",
+									"type": "text"
+								},
+								{
+									"key": "last_name",
+									"value": "humayon",
+									"type": "text"
+								},
+								{
+									"key": "contact_number",
+									"value": "+923074417526",
+									"type": "text"
+								},
+								{
+									"key": "email",
+									"value": "harishumayon@meem.com",
+									"type": "text"
+								},
+								{
+									"key": "resident_id",
+									"value": "\"2345678901\"",
+									"type": "text"
+								},
+								{
+									"key": "start_date",
+									"value": "2025-10-03",
+									"type": "text"
+								},
+								{
+									"key": "end_date",
+									"value": "2026-10-03",
+									"type": "text"
+								},
+								{
+									"key": "service_days",
+									"value": "[\"Monday\", \"Tuesday\", \"Friday\"]",
+									"type": "text"
+								},
+								{
+									"key": "payment_term",
+									"value": "Monthly",
+									"type": "text"
+								},
+								{
+									"key": "payment_start_date",
+									"value": "2025-10-03",
+									"type": "text"
+								},
+								{
+									"key": "services[0][segregation_type]",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "services[0][start_date]",
+									"value": "2025-10-04",
+									"type": "text"
+								},
+								{
+									"key": "services[0][end_date]",
+									"value": "2026-04-01",
+									"type": "text"
+								},
+								{
+									"key": "services[0][no_of_hours]",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "services[0][no_of_employees]",
+									"value": "10",
+									"type": "text"
+								},
+								{
+									"key": "services[0][price]",
+									"value": "120000.0",
+									"type": "text"
+								},
+								{
+									"key": "services[1][segregation_type]",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "services[1][start_date]",
+									"value": "2025-10-03",
+									"type": "text"
+								},
+								{
+									"key": "services[1][end_date]",
+									"value": "2026-10-03",
+									"type": "text"
+								},
+								{
+									"key": "services[1][no_of_hours]",
+									"value": "20",
+									"type": "text"
+								},
+								{
+									"key": "services[1][no_of_employees]",
+									"value": "100",
+									"type": "text"
+								},
+								{
+									"key": "services[1][price]",
+									"value": "150000.9",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/users/contract/"
+					},
+					"response": [
+						{
+							"name": "Create Conract",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "first_name",
+											"value": "haris",
+											"type": "text"
+										},
+										{
+											"key": "last_name",
+											"value": "humayon",
+											"type": "text"
+										},
+										{
+											"key": "contact_number",
+											"value": "+923074417526",
+											"type": "text"
+										},
+										{
+											"key": "email",
+											"value": "harishumayon@meem.com",
+											"type": "text"
+										},
+										{
+											"key": "resident_id",
+											"value": "\"2345678901\"",
+											"type": "text"
+										},
+										{
+											"key": "start_date",
+											"value": "2025-10-03",
+											"type": "text"
+										},
+										{
+											"key": "end_date",
+											"value": "2026-10-03",
+											"type": "text"
+										},
+										{
+											"key": "service_days",
+											"value": "[\"Monday\", \"Tuesday\", \"Friday\"]",
+											"type": "text"
+										},
+										{
+											"key": "payment_term",
+											"value": "Monthly",
+											"type": "text"
+										},
+										{
+											"key": "payment_start_date",
+											"value": "2025-10-03",
+											"type": "text"
+										},
+										{
+											"key": "services[0][segregation_type]",
+											"value": "1",
+											"type": "text"
+										},
+										{
+											"key": "services[0][start_date]",
+											"value": "2025-10-04",
+											"type": "text"
+										},
+										{
+											"key": "services[0][end_date]",
+											"value": "2026-04-01",
+											"type": "text"
+										},
+										{
+											"key": "services[0][no_of_hours]",
+											"value": "2",
+											"type": "text"
+										},
+										{
+											"key": "services[0][no_of_employees]",
+											"value": "10",
+											"type": "text"
+										},
+										{
+											"key": "services[0][price]",
+											"value": "120000.0",
+											"type": "text"
+										},
+										{
+											"key": "services[1][segregation_type]",
+											"value": "2",
+											"type": "text"
+										},
+										{
+											"key": "services[1][start_date]",
+											"value": "2025-10-03",
+											"type": "text"
+										},
+										{
+											"key": "services[1][end_date]",
+											"value": "2026-10-03",
+											"type": "text"
+										},
+										{
+											"key": "services[1][no_of_hours]",
+											"value": "20",
+											"type": "text"
+										},
+										{
+											"key": "services[1][no_of_employees]",
+											"value": "100",
+											"type": "text"
+										},
+										{
+											"key": "services[1][price]",
+											"value": "150000.9",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/contract/"
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "Text",
+							"header": [
+								{
+									"key": "Date",
+									"value": "Fri, 03 Oct 2025 14:09:12 GMT"
+								},
+								{
+									"key": "Server",
+									"value": "WSGIServer/0.2 CPython/3.12.0"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Vary",
+									"value": "Accept, origin"
+								},
+								{
+									"key": "Allow",
+									"value": "GET, POST, HEAD, OPTIONS"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Content-Length",
+									"value": "3548"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "Referrer-Policy",
+									"value": "same-origin"
+								},
+								{
+									"key": "Cross-Origin-Opener-Policy",
+									"value": "same-origin"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"details\": \"Contract created successfully.\",\n    \"data\": {\n        \"id\": 4,\n        \"start_date\": \"2025-10-03\",\n        \"end_date\": \"2026-10-03\",\n        \"duration\": 12,\n        \"service_days\": [\n            \"Monday\",\n            \"Tuesday\",\n            \"Friday\"\n        ],\n        \"status\": \"Active\",\n        \"payment_term\": \"Monthly\",\n        \"payment_start_date\": \"2025-10-03\",\n        \"amount\": 270000.9,\n        \"no_of_hours\": 22,\n        \"no_of_employees\": 110,\n        \"contract_client\": {\n            \"id\": 5,\n            \"created_at\": \"2025-10-03T17:09:12.247382+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.247394+03:00\",\n            \"first_name\": \"haris\",\n            \"last_name\": \"humayon\",\n            \"contact_number\": \"+923074417526\",\n            \"email\": \"harishumayon@meem.com\",\n            \"company_name\": null,\n            \"vat_number\": null,\n            \"crn\": null,\n            \"resident_id\": \"2345678901\",\n            \"pin_code\": null\n        },\n        \"services\": [\n            {\n                \"id\": 4,\n                \"created_at\": \"2025-10-03T17:09:12.281909+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.281917+03:00\",\n                \"start_date\": \"2025-10-03\",\n                \"end_date\": \"2026-10-03\",\n                \"no_of_hours\": 20,\n                \"no_of_employees\": 100,\n                \"price\": 150000.9,\n                \"contract\": 4,\n                \"segregation_type\": 2\n            },\n            {\n                \"id\": 3,\n                \"created_at\": \"2025-10-03T17:09:12.277448+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.277460+03:00\",\n                \"start_date\": \"2025-10-04\",\n                \"end_date\": \"2026-04-01\",\n                \"no_of_hours\": 2,\n                \"no_of_employees\": 10,\n                \"price\": 120000,\n                \"contract\": 4,\n                \"segregation_type\": 1\n            }\n        ],\n        \"installments\": [\n            {\n                \"id\": 13,\n                \"created_at\": \"2025-10-03T17:09:12.320377+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.320384+03:00\",\n                \"start_date\": \"2026-09-01\",\n                \"due_date\": \"2026-09-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 12,\n                \"created_at\": \"2025-10-03T17:09:12.318096+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.318102+03:00\",\n                \"start_date\": \"2026-08-01\",\n                \"due_date\": \"2026-08-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 11,\n                \"created_at\": \"2025-10-03T17:09:12.315848+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.315855+03:00\",\n                \"start_date\": \"2026-07-01\",\n                \"due_date\": \"2026-07-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 10,\n                \"created_at\": \"2025-10-03T17:09:12.308276+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.308282+03:00\",\n                \"start_date\": \"2026-06-01\",\n                \"due_date\": \"2026-06-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 9,\n                \"created_at\": \"2025-10-03T17:09:12.305167+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.305173+03:00\",\n                \"start_date\": \"2026-05-01\",\n                \"due_date\": \"2026-05-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 8,\n                \"created_at\": \"2025-10-03T17:09:12.303069+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.303075+03:00\",\n                \"start_date\": \"2026-04-01\",\n                \"due_date\": \"2026-04-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 7,\n                \"created_at\": \"2025-10-03T17:09:12.300979+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.300984+03:00\",\n                \"start_date\": \"2026-03-01\",\n                \"due_date\": \"2026-03-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 6,\n                \"created_at\": \"2025-10-03T17:09:12.298539+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.298546+03:00\",\n                \"start_date\": \"2026-02-01\",\n                \"due_date\": \"2026-02-28\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 5,\n                \"created_at\": \"2025-10-03T17:09:12.295672+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.295680+03:00\",\n                \"start_date\": \"2026-01-01\",\n                \"due_date\": \"2026-01-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 4,\n                \"created_at\": \"2025-10-03T17:09:12.293164+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.293170+03:00\",\n                \"start_date\": \"2025-12-01\",\n                \"due_date\": \"2025-12-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 3,\n                \"created_at\": \"2025-10-03T17:09:12.290577+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.290584+03:00\",\n                \"start_date\": \"2025-11-01\",\n                \"due_date\": \"2025-11-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 2,\n                \"created_at\": \"2025-10-03T17:09:12.285320+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.285328+03:00\",\n                \"start_date\": \"2025-10-03\",\n                \"due_date\": \"2025-10-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            }\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Update Contract Status",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "status",
+									"value": "InActive",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/users/contract/4/"
+					},
+					"response": [
+						{
+							"name": "Update Contract Status",
+							"originalRequest": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "status",
+											"value": "InActive",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/contract/4/"
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "Text",
+							"header": [
+								{
+									"key": "Date",
+									"value": "Fri, 03 Oct 2025 14:11:50 GMT"
+								},
+								{
+									"key": "Server",
+									"value": "WSGIServer/0.2 CPython/3.12.0"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Vary",
+									"value": "Accept, origin"
+								},
+								{
+									"key": "Allow",
+									"value": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Content-Length",
+									"value": "3557"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "Referrer-Policy",
+									"value": "same-origin"
+								},
+								{
+									"key": "Cross-Origin-Opener-Policy",
+									"value": "same-origin"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"details\": \"Contract status updated successfully.\",\n    \"data\": {\n        \"id\": 4,\n        \"start_date\": \"2025-10-03\",\n        \"end_date\": \"2026-10-03\",\n        \"duration\": 12,\n        \"service_days\": [\n            \"Monday\",\n            \"Tuesday\",\n            \"Friday\"\n        ],\n        \"status\": \"InActive\",\n        \"payment_term\": \"Monthly\",\n        \"payment_start_date\": \"2025-10-03\",\n        \"amount\": 270000.9,\n        \"no_of_hours\": 22,\n        \"no_of_employees\": 110,\n        \"contract_client\": {\n            \"id\": 5,\n            \"created_at\": \"2025-10-03T17:09:12.247382+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.247394+03:00\",\n            \"first_name\": \"haris\",\n            \"last_name\": \"humayon\",\n            \"contact_number\": \"+923074417526\",\n            \"email\": \"harishumayon@meem.com\",\n            \"company_name\": null,\n            \"vat_number\": null,\n            \"crn\": null,\n            \"resident_id\": \"2345678901\",\n            \"pin_code\": null\n        },\n        \"services\": [\n            {\n                \"id\": 4,\n                \"created_at\": \"2025-10-03T17:09:12.281909+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.281917+03:00\",\n                \"start_date\": \"2025-10-03\",\n                \"end_date\": \"2026-10-03\",\n                \"no_of_hours\": 20,\n                \"no_of_employees\": 100,\n                \"price\": 150000.9,\n                \"contract\": 4,\n                \"segregation_type\": 2\n            },\n            {\n                \"id\": 3,\n                \"created_at\": \"2025-10-03T17:09:12.277448+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.277460+03:00\",\n                \"start_date\": \"2025-10-04\",\n                \"end_date\": \"2026-04-01\",\n                \"no_of_hours\": 2,\n                \"no_of_employees\": 10,\n                \"price\": 120000,\n                \"contract\": 4,\n                \"segregation_type\": 1\n            }\n        ],\n        \"installments\": [\n            {\n                \"id\": 13,\n                \"created_at\": \"2025-10-03T17:09:12.320377+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.320384+03:00\",\n                \"start_date\": \"2026-09-01\",\n                \"due_date\": \"2026-09-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 12,\n                \"created_at\": \"2025-10-03T17:09:12.318096+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.318102+03:00\",\n                \"start_date\": \"2026-08-01\",\n                \"due_date\": \"2026-08-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 11,\n                \"created_at\": \"2025-10-03T17:09:12.315848+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.315855+03:00\",\n                \"start_date\": \"2026-07-01\",\n                \"due_date\": \"2026-07-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 10,\n                \"created_at\": \"2025-10-03T17:09:12.308276+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.308282+03:00\",\n                \"start_date\": \"2026-06-01\",\n                \"due_date\": \"2026-06-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 9,\n                \"created_at\": \"2025-10-03T17:09:12.305167+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.305173+03:00\",\n                \"start_date\": \"2026-05-01\",\n                \"due_date\": \"2026-05-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 8,\n                \"created_at\": \"2025-10-03T17:09:12.303069+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.303075+03:00\",\n                \"start_date\": \"2026-04-01\",\n                \"due_date\": \"2026-04-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 7,\n                \"created_at\": \"2025-10-03T17:09:12.300979+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.300984+03:00\",\n                \"start_date\": \"2026-03-01\",\n                \"due_date\": \"2026-03-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 6,\n                \"created_at\": \"2025-10-03T17:09:12.298539+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.298546+03:00\",\n                \"start_date\": \"2026-02-01\",\n                \"due_date\": \"2026-02-28\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 5,\n                \"created_at\": \"2025-10-03T17:09:12.295672+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.295680+03:00\",\n                \"start_date\": \"2026-01-01\",\n                \"due_date\": \"2026-01-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 4,\n                \"created_at\": \"2025-10-03T17:09:12.293164+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.293170+03:00\",\n                \"start_date\": \"2025-12-01\",\n                \"due_date\": \"2025-12-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 3,\n                \"created_at\": \"2025-10-03T17:09:12.290577+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.290584+03:00\",\n                \"start_date\": \"2025-11-01\",\n                \"due_date\": \"2025-11-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 2,\n                \"created_at\": \"2025-10-03T17:09:12.285320+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.285328+03:00\",\n                \"start_date\": \"2025-10-03\",\n                \"due_date\": \"2025-10-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            }\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Get All Contracts",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/users/contract/?company=Devsinc",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"contract",
+								""
+							],
+							"query": [
+								{
+									"key": "company",
+									"value": "Devsinc"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Get Contract",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/users/contract/"
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "Text",
+							"header": [
+								{
+									"key": "Date",
+									"value": "Fri, 03 Oct 2025 17:50:17 GMT"
+								},
+								{
+									"key": "Server",
+									"value": "WSGIServer/0.2 CPython/3.12.0"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Vary",
+									"value": "Accept, origin"
+								},
+								{
+									"key": "Allow",
+									"value": "GET, POST, HEAD, OPTIONS"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Content-Length",
+									"value": "4296"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "Referrer-Policy",
+									"value": "same-origin"
+								},
+								{
+									"key": "Cross-Origin-Opener-Policy",
+									"value": "same-origin"
+								}
+							],
+							"cookie": [],
+							"body": "[\n    {\n        \"id\": 4,\n        \"services\": [\n            {\n                \"id\": 4,\n                \"created_at\": \"2025-10-03T17:09:12.281909+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.281917+03:00\",\n                \"start_date\": \"2025-10-03\",\n                \"end_date\": \"2026-10-03\",\n                \"no_of_hours\": 20,\n                \"no_of_employees\": 100,\n                \"price\": 150000.9,\n                \"contract\": 4,\n                \"segregation_type\": 2\n            },\n            {\n                \"id\": 3,\n                \"created_at\": \"2025-10-03T17:09:12.277448+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.277460+03:00\",\n                \"start_date\": \"2025-10-04\",\n                \"end_date\": \"2026-04-01\",\n                \"no_of_hours\": 2,\n                \"no_of_employees\": 10,\n                \"price\": 120000,\n                \"contract\": 4,\n                \"segregation_type\": 1\n            }\n        ],\n        \"installments\": [\n            {\n                \"id\": 13,\n                \"verified_by\": \"Checker bravo Doe\",\n                \"created_at\": \"2025-10-03T17:09:12.320377+03:00\",\n                \"updated_at\": \"2025-10-03T19:30:18.918011+03:00\",\n                \"start_date\": \"2026-09-01\",\n                \"due_date\": \"2026-09-30\",\n                \"amount\": 22500.08,\n                \"status\": \"Paid\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 12,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.318096+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.318102+03:00\",\n                \"start_date\": \"2026-08-01\",\n                \"due_date\": \"2026-08-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 11,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.315848+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.315855+03:00\",\n                \"start_date\": \"2026-07-01\",\n                \"due_date\": \"2026-07-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 10,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.308276+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.308282+03:00\",\n                \"start_date\": \"2026-06-01\",\n                \"due_date\": \"2026-06-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 9,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.305167+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.305173+03:00\",\n                \"start_date\": \"2026-05-01\",\n                \"due_date\": \"2026-05-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 8,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.303069+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.303075+03:00\",\n                \"start_date\": \"2026-04-01\",\n                \"due_date\": \"2026-04-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 7,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.300979+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.300984+03:00\",\n                \"start_date\": \"2026-03-01\",\n                \"due_date\": \"2026-03-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 6,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.298539+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.298546+03:00\",\n                \"start_date\": \"2026-02-01\",\n                \"due_date\": \"2026-02-28\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 5,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.295672+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.295680+03:00\",\n                \"start_date\": \"2026-01-01\",\n                \"due_date\": \"2026-01-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 4,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.293164+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.293170+03:00\",\n                \"start_date\": \"2025-12-01\",\n                \"due_date\": \"2025-12-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 3,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.290577+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.290584+03:00\",\n                \"start_date\": \"2025-11-01\",\n                \"due_date\": \"2025-11-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 2,\n                \"verified_by\": \"abu huraira\",\n                \"created_at\": \"2025-10-03T17:09:12.285320+03:00\",\n                \"updated_at\": \"2025-10-03T20:50:11.487290+03:00\",\n                \"start_date\": \"2025-10-03\",\n                \"due_date\": \"2025-10-31\",\n                \"amount\": 22500.08,\n                \"status\": \"Paid\",\n                \"contract\": 4\n            }\n        ],\n        \"no_of_hours\": 22,\n        \"no_of_employees\": 110,\n        \"payment_activity_log\": [\n            {\n                \"from\": \"--\",\n                \"to\": \"Active\",\n                \"changed_by\": \"abu huraira\",\n                \"changed_at\": \"2025-10-03T17:49:33.559684Z\"\n            },\n            {\n                \"from\": \"Active\",\n                \"to\": \"Pending Payment\",\n                \"changed_by\": \"abu huraira\",\n                \"changed_at\": \"2025-10-03T17:49:41.531583Z\"\n            },\n            {\n                \"from\": \"Pending Payment\",\n                \"to\": \"Unpaid\",\n                \"changed_by\": \"abu huraira\",\n                \"changed_at\": \"2025-10-03T17:49:48.648404Z\"\n            },\n            {\n                \"from\": \"Unpaid\",\n                \"to\": \"Paid\",\n                \"changed_by\": \"abu huraira\",\n                \"changed_at\": \"2025-10-03T17:50:11.488295Z\"\n            }\n        ],\n        \"created_at\": \"2025-10-03T17:09:12.254146+03:00\",\n        \"updated_at\": \"2025-10-03T17:11:50.247497+03:00\",\n        \"start_date\": \"2025-10-03\",\n        \"end_date\": \"2026-10-03\",\n        \"duration\": 12,\n        \"service_days\": [\n            \"Monday\",\n            \"Tuesday\",\n            \"Friday\"\n        ],\n        \"status\": \"InActive\",\n        \"payment_term\": \"Monthly\",\n        \"payment_start_date\": \"2025-10-03\",\n        \"amount\": 270000.9,\n        \"contract_client\": {\n            \"id\": 5,\n            \"created_at\": \"2025-10-03T17:09:12.247382+03:00\",\n            \"updated_at\": \"2025-10-03T17:18:03.099009+03:00\",\n            \"first_name\": \"abu\",\n            \"last_name\": \"huraira\",\n            \"contact_number\": \"+923074417526\",\n            \"email\": \"abuhuraira@gmail.com\",\n            \"company_name\": null,\n            \"vat_number\": null,\n            \"crn\": null,\n            \"resident_id\": \"2345678901\",\n            \"pin_code\": \"1234\"\n        }\n    }\n]"
+						}
+					]
+				},
+				{
+					"name": "Get Contract By Id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/contract/4/"
+					},
+					"response": [
+						{
+							"name": "New Request",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/users/contract/4/"
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "Text",
+							"header": [
+								{
+									"key": "Date",
+									"value": "Fri, 03 Oct 2025 17:51:11 GMT"
+								},
+								{
+									"key": "Server",
+									"value": "WSGIServer/0.2 CPython/3.12.0"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Vary",
+									"value": "Accept, origin"
+								},
+								{
+									"key": "Allow",
+									"value": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Content-Length",
+									"value": "4294"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "Referrer-Policy",
+									"value": "same-origin"
+								},
+								{
+									"key": "Cross-Origin-Opener-Policy",
+									"value": "same-origin"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"id\": 4,\n    \"services\": [\n        {\n            \"id\": 4,\n            \"created_at\": \"2025-10-03T17:09:12.281909+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.281917+03:00\",\n            \"start_date\": \"2025-10-03\",\n            \"end_date\": \"2026-10-03\",\n            \"no_of_hours\": 20,\n            \"no_of_employees\": 100,\n            \"price\": 150000.9,\n            \"contract\": 4,\n            \"segregation_type\": 2\n        },\n        {\n            \"id\": 3,\n            \"created_at\": \"2025-10-03T17:09:12.277448+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.277460+03:00\",\n            \"start_date\": \"2025-10-04\",\n            \"end_date\": \"2026-04-01\",\n            \"no_of_hours\": 2,\n            \"no_of_employees\": 10,\n            \"price\": 120000,\n            \"contract\": 4,\n            \"segregation_type\": 1\n        }\n    ],\n    \"installments\": [\n        {\n            \"id\": 13,\n            \"verified_by\": \"Checker bravo Doe\",\n            \"created_at\": \"2025-10-03T17:09:12.320377+03:00\",\n            \"updated_at\": \"2025-10-03T19:30:18.918011+03:00\",\n            \"start_date\": \"2026-09-01\",\n            \"due_date\": \"2026-09-30\",\n            \"amount\": 22500.08,\n            \"status\": \"Paid\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 12,\n            \"verified_by\": null,\n            \"created_at\": \"2025-10-03T17:09:12.318096+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.318102+03:00\",\n            \"start_date\": \"2026-08-01\",\n            \"due_date\": \"2026-08-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 11,\n            \"verified_by\": null,\n            \"created_at\": \"2025-10-03T17:09:12.315848+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.315855+03:00\",\n            \"start_date\": \"2026-07-01\",\n            \"due_date\": \"2026-07-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 10,\n            \"verified_by\": null,\n            \"created_at\": \"2025-10-03T17:09:12.308276+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.308282+03:00\",\n            \"start_date\": \"2026-06-01\",\n            \"due_date\": \"2026-06-30\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 9,\n            \"verified_by\": null,\n            \"created_at\": \"2025-10-03T17:09:12.305167+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.305173+03:00\",\n            \"start_date\": \"2026-05-01\",\n            \"due_date\": \"2026-05-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 8,\n            \"verified_by\": null,\n            \"created_at\": \"2025-10-03T17:09:12.303069+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.303075+03:00\",\n            \"start_date\": \"2026-04-01\",\n            \"due_date\": \"2026-04-30\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 7,\n            \"verified_by\": null,\n            \"created_at\": \"2025-10-03T17:09:12.300979+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.300984+03:00\",\n            \"start_date\": \"2026-03-01\",\n            \"due_date\": \"2026-03-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 6,\n            \"verified_by\": null,\n            \"created_at\": \"2025-10-03T17:09:12.298539+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.298546+03:00\",\n            \"start_date\": \"2026-02-01\",\n            \"due_date\": \"2026-02-28\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 5,\n            \"verified_by\": null,\n            \"created_at\": \"2025-10-03T17:09:12.295672+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.295680+03:00\",\n            \"start_date\": \"2026-01-01\",\n            \"due_date\": \"2026-01-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 4,\n            \"verified_by\": null,\n            \"created_at\": \"2025-10-03T17:09:12.293164+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.293170+03:00\",\n            \"start_date\": \"2025-12-01\",\n            \"due_date\": \"2025-12-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 3,\n            \"verified_by\": null,\n            \"created_at\": \"2025-10-03T17:09:12.290577+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.290584+03:00\",\n            \"start_date\": \"2025-11-01\",\n            \"due_date\": \"2025-11-30\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 2,\n            \"verified_by\": \"abu huraira\",\n            \"created_at\": \"2025-10-03T17:09:12.285320+03:00\",\n            \"updated_at\": \"2025-10-03T20:50:11.487290+03:00\",\n            \"start_date\": \"2025-10-03\",\n            \"due_date\": \"2025-10-31\",\n            \"amount\": 22500.08,\n            \"status\": \"Paid\",\n            \"contract\": 4\n        }\n    ],\n    \"no_of_hours\": 22,\n    \"no_of_employees\": 110,\n    \"payment_activity_log\": [\n        {\n            \"from\": \"--\",\n            \"to\": \"Active\",\n            \"changed_by\": \"abu huraira\",\n            \"changed_at\": \"2025-10-03T17:49:33.559684Z\"\n        },\n        {\n            \"from\": \"Active\",\n            \"to\": \"Pending Payment\",\n            \"changed_by\": \"abu huraira\",\n            \"changed_at\": \"2025-10-03T17:49:41.531583Z\"\n        },\n        {\n            \"from\": \"Pending Payment\",\n            \"to\": \"Unpaid\",\n            \"changed_by\": \"abu huraira\",\n            \"changed_at\": \"2025-10-03T17:49:48.648404Z\"\n        },\n        {\n            \"from\": \"Unpaid\",\n            \"to\": \"Paid\",\n            \"changed_by\": \"abu huraira\",\n            \"changed_at\": \"2025-10-03T17:50:11.488295Z\"\n        }\n    ],\n    \"created_at\": \"2025-10-03T17:09:12.254146+03:00\",\n    \"updated_at\": \"2025-10-03T17:11:50.247497+03:00\",\n    \"start_date\": \"2025-10-03\",\n    \"end_date\": \"2026-10-03\",\n    \"duration\": 12,\n    \"service_days\": [\n        \"Monday\",\n        \"Tuesday\",\n        \"Friday\"\n    ],\n    \"status\": \"InActive\",\n    \"payment_term\": \"Monthly\",\n    \"payment_start_date\": \"2025-10-03\",\n    \"amount\": 270000.9,\n    \"contract_client\": {\n        \"id\": 5,\n        \"created_at\": \"2025-10-03T17:09:12.247382+03:00\",\n        \"updated_at\": \"2025-10-03T17:18:03.099009+03:00\",\n        \"first_name\": \"abu\",\n        \"last_name\": \"huraira\",\n        \"contact_number\": \"+923074417526\",\n        \"email\": \"abuhuraira@gmail.com\",\n        \"company_name\": null,\n        \"vat_number\": null,\n        \"crn\": null,\n        \"resident_id\": \"2345678901\",\n        \"pin_code\": \"1234\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Update Client Info",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "first_name",
+									"value": "abu",
+									"type": "text"
+								},
+								{
+									"key": "last_name",
+									"value": "huraira",
+									"type": "text"
+								},
+								{
+									"key": "email",
+									"value": "abuhuraira@gmail.com",
+									"type": "text"
+								},
+								{
+									"key": "pin_code",
+									"value": "1234",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/users/contract/4/update-client-info/"
+					},
+					"response": [
+						{
+							"name": "Update Client Info",
+							"originalRequest": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "first_name",
+											"value": "abu",
+											"type": "text"
+										},
+										{
+											"key": "last_name",
+											"value": "huraira",
+											"type": "text"
+										},
+										{
+											"key": "email",
+											"value": "abuhuraira@gmail.com",
+											"type": "text"
+										},
+										{
+											"key": "pin_code",
+											"value": "1234",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/contract/4/update-client-info/"
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "Text",
+							"header": [
+								{
+									"key": "Date",
+									"value": "Fri, 03 Oct 2025 17:51:31 GMT"
+								},
+								{
+									"key": "Server",
+									"value": "WSGIServer/0.2 CPython/3.12.0"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Vary",
+									"value": "Accept, origin"
+								},
+								{
+									"key": "Allow",
+									"value": "PATCH, OPTIONS"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Content-Length",
+									"value": "4365"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "Referrer-Policy",
+									"value": "same-origin"
+								},
+								{
+									"key": "Cross-Origin-Opener-Policy",
+									"value": "same-origin"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"details\": \"Contract client information updated successfully.\",\n    \"data\": {\n        \"id\": 4,\n        \"services\": [\n            {\n                \"id\": 4,\n                \"created_at\": \"2025-10-03T17:09:12.281909+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.281917+03:00\",\n                \"start_date\": \"2025-10-03\",\n                \"end_date\": \"2026-10-03\",\n                \"no_of_hours\": 20,\n                \"no_of_employees\": 100,\n                \"price\": 150000.9,\n                \"contract\": 4,\n                \"segregation_type\": 2\n            },\n            {\n                \"id\": 3,\n                \"created_at\": \"2025-10-03T17:09:12.277448+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.277460+03:00\",\n                \"start_date\": \"2025-10-04\",\n                \"end_date\": \"2026-04-01\",\n                \"no_of_hours\": 2,\n                \"no_of_employees\": 10,\n                \"price\": 120000,\n                \"contract\": 4,\n                \"segregation_type\": 1\n            }\n        ],\n        \"installments\": [\n            {\n                \"id\": 13,\n                \"verified_by\": \"Checker bravo Doe\",\n                \"created_at\": \"2025-10-03T17:09:12.320377+03:00\",\n                \"updated_at\": \"2025-10-03T19:30:18.918011+03:00\",\n                \"start_date\": \"2026-09-01\",\n                \"due_date\": \"2026-09-30\",\n                \"amount\": 22500.08,\n                \"status\": \"Paid\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 12,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.318096+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.318102+03:00\",\n                \"start_date\": \"2026-08-01\",\n                \"due_date\": \"2026-08-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 11,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.315848+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.315855+03:00\",\n                \"start_date\": \"2026-07-01\",\n                \"due_date\": \"2026-07-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 10,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.308276+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.308282+03:00\",\n                \"start_date\": \"2026-06-01\",\n                \"due_date\": \"2026-06-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 9,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.305167+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.305173+03:00\",\n                \"start_date\": \"2026-05-01\",\n                \"due_date\": \"2026-05-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 8,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.303069+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.303075+03:00\",\n                \"start_date\": \"2026-04-01\",\n                \"due_date\": \"2026-04-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 7,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.300979+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.300984+03:00\",\n                \"start_date\": \"2026-03-01\",\n                \"due_date\": \"2026-03-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 6,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.298539+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.298546+03:00\",\n                \"start_date\": \"2026-02-01\",\n                \"due_date\": \"2026-02-28\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 5,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.295672+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.295680+03:00\",\n                \"start_date\": \"2026-01-01\",\n                \"due_date\": \"2026-01-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 4,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.293164+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.293170+03:00\",\n                \"start_date\": \"2025-12-01\",\n                \"due_date\": \"2025-12-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 3,\n                \"verified_by\": null,\n                \"created_at\": \"2025-10-03T17:09:12.290577+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.290584+03:00\",\n                \"start_date\": \"2025-11-01\",\n                \"due_date\": \"2025-11-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 2,\n                \"verified_by\": \"abu huraira\",\n                \"created_at\": \"2025-10-03T17:09:12.285320+03:00\",\n                \"updated_at\": \"2025-10-03T20:50:11.487290+03:00\",\n                \"start_date\": \"2025-10-03\",\n                \"due_date\": \"2025-10-31\",\n                \"amount\": 22500.08,\n                \"status\": \"Paid\",\n                \"contract\": 4\n            }\n        ],\n        \"no_of_hours\": 22,\n        \"no_of_employees\": 110,\n        \"payment_activity_log\": [\n            {\n                \"from\": \"--\",\n                \"to\": \"Active\",\n                \"changed_by\": \"abu huraira\",\n                \"changed_at\": \"2025-10-03T17:49:33.559684Z\"\n            },\n            {\n                \"from\": \"Active\",\n                \"to\": \"Pending Payment\",\n                \"changed_by\": \"abu huraira\",\n                \"changed_at\": \"2025-10-03T17:49:41.531583Z\"\n            },\n            {\n                \"from\": \"Pending Payment\",\n                \"to\": \"Unpaid\",\n                \"changed_by\": \"abu huraira\",\n                \"changed_at\": \"2025-10-03T17:49:48.648404Z\"\n            },\n            {\n                \"from\": \"Unpaid\",\n                \"to\": \"Paid\",\n                \"changed_by\": \"abu huraira\",\n                \"changed_at\": \"2025-10-03T17:50:11.488295Z\"\n            }\n        ],\n        \"created_at\": \"2025-10-03T17:09:12.254146+03:00\",\n        \"updated_at\": \"2025-10-03T17:11:50.247497+03:00\",\n        \"start_date\": \"2025-10-03\",\n        \"end_date\": \"2026-10-03\",\n        \"duration\": 12,\n        \"service_days\": [\n            \"Monday\",\n            \"Tuesday\",\n            \"Friday\"\n        ],\n        \"status\": \"InActive\",\n        \"payment_term\": \"Monthly\",\n        \"payment_start_date\": \"2025-10-03\",\n        \"amount\": 270000.9,\n        \"contract_client\": {\n            \"id\": 5,\n            \"created_at\": \"2025-10-03T17:09:12.247382+03:00\",\n            \"updated_at\": \"2025-10-03T20:51:31.432799+03:00\",\n            \"first_name\": \"abu\",\n            \"last_name\": \"huraira\",\n            \"contact_number\": \"+923074417526\",\n            \"email\": \"abuhuraira@gmail.com\",\n            \"company_name\": null,\n            \"vat_number\": null,\n            \"crn\": null,\n            \"resident_id\": \"2345678901\",\n            \"pin_code\": \"1234\"\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Get Services of Contract",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/contract/4/get-services/"
+					},
+					"response": [
+						{
+							"name": "New Request",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/users/contract/4/get-services/"
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "Text",
+							"header": [
+								{
+									"key": "Date",
+									"value": "Fri, 03 Oct 2025 15:52:15 GMT"
+								},
+								{
+									"key": "Server",
+									"value": "WSGIServer/0.2 CPython/3.12.0"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Vary",
+									"value": "Accept, origin"
+								},
+								{
+									"key": "Allow",
+									"value": "GET, HEAD, OPTIONS"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Content-Length",
+									"value": "550"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "Referrer-Policy",
+									"value": "same-origin"
+								},
+								{
+									"key": "Cross-Origin-Opener-Policy",
+									"value": "same-origin"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"details\": \"Contract services fetched successfully.\",\n    \"data\": [\n        {\n            \"id\": 4,\n            \"created_at\": \"2025-10-03T17:09:12.281909+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.281917+03:00\",\n            \"start_date\": \"2025-10-03\",\n            \"end_date\": \"2026-10-03\",\n            \"no_of_hours\": 20,\n            \"no_of_employees\": 100,\n            \"price\": 150000.9,\n            \"contract\": 4,\n            \"segregation_type\": 2\n        },\n        {\n            \"id\": 3,\n            \"created_at\": \"2025-10-03T17:09:12.277448+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.277460+03:00\",\n            \"start_date\": \"2025-10-04\",\n            \"end_date\": \"2026-04-01\",\n            \"no_of_hours\": 2,\n            \"no_of_employees\": 10,\n            \"price\": 120000,\n            \"contract\": 4,\n            \"segregation_type\": 1\n        }\n    ]\n}"
+						}
+					]
+				},
+				{
+					"name": "Get Installments of Contract",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{base_user}}/api/users/contract/4/get-installments/"
+					},
+					"response": [
+						{
+							"name": "New Request",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": "{{base_user}}/api/users/contract/4/get-installments/"
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "Text",
+							"header": [
+								{
+									"key": "Date",
+									"value": "Fri, 03 Oct 2025 15:53:16 GMT"
+								},
+								{
+									"key": "Server",
+									"value": "WSGIServer/0.2 CPython/3.12.0"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Vary",
+									"value": "Accept, origin"
+								},
+								{
+									"key": "Allow",
+									"value": "GET, HEAD, OPTIONS"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Content-Length",
+									"value": "2470"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "Referrer-Policy",
+									"value": "same-origin"
+								},
+								{
+									"key": "Cross-Origin-Opener-Policy",
+									"value": "same-origin"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"details\": \"Contract installments fetched successfully.\",\n    \"data\": [\n        {\n            \"id\": 13,\n            \"created_at\": \"2025-10-03T17:09:12.320377+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.320384+03:00\",\n            \"start_date\": \"2026-09-01\",\n            \"due_date\": \"2026-09-30\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 12,\n            \"created_at\": \"2025-10-03T17:09:12.318096+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.318102+03:00\",\n            \"start_date\": \"2026-08-01\",\n            \"due_date\": \"2026-08-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 11,\n            \"created_at\": \"2025-10-03T17:09:12.315848+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.315855+03:00\",\n            \"start_date\": \"2026-07-01\",\n            \"due_date\": \"2026-07-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 10,\n            \"created_at\": \"2025-10-03T17:09:12.308276+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.308282+03:00\",\n            \"start_date\": \"2026-06-01\",\n            \"due_date\": \"2026-06-30\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 9,\n            \"created_at\": \"2025-10-03T17:09:12.305167+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.305173+03:00\",\n            \"start_date\": \"2026-05-01\",\n            \"due_date\": \"2026-05-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 8,\n            \"created_at\": \"2025-10-03T17:09:12.303069+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.303075+03:00\",\n            \"start_date\": \"2026-04-01\",\n            \"due_date\": \"2026-04-30\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 7,\n            \"created_at\": \"2025-10-03T17:09:12.300979+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.300984+03:00\",\n            \"start_date\": \"2026-03-01\",\n            \"due_date\": \"2026-03-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 6,\n            \"created_at\": \"2025-10-03T17:09:12.298539+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.298546+03:00\",\n            \"start_date\": \"2026-02-01\",\n            \"due_date\": \"2026-02-28\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 5,\n            \"created_at\": \"2025-10-03T17:09:12.295672+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.295680+03:00\",\n            \"start_date\": \"2026-01-01\",\n            \"due_date\": \"2026-01-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 4,\n            \"created_at\": \"2025-10-03T17:09:12.293164+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.293170+03:00\",\n            \"start_date\": \"2025-12-01\",\n            \"due_date\": \"2025-12-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 3,\n            \"created_at\": \"2025-10-03T17:09:12.290577+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.290584+03:00\",\n            \"start_date\": \"2025-11-01\",\n            \"due_date\": \"2025-11-30\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        },\n        {\n            \"id\": 2,\n            \"created_at\": \"2025-10-03T17:09:12.285320+03:00\",\n            \"updated_at\": \"2025-10-03T17:09:12.285328+03:00\",\n            \"start_date\": \"2025-10-03\",\n            \"due_date\": \"2025-10-31\",\n            \"amount\": 22500.08,\n            \"status\": \"--\",\n            \"contract\": 4\n        }\n    ]\n}"
+						}
+					]
+				},
+				{
+					"name": "Update Installment Status",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "installment_id",
+									"value": "13",
+									"type": "text"
+								},
+								{
+									"key": "status",
+									"value": "Paid",
+									"type": "text"
+								}
+							]
+						},
+						"url": "{{base_user}}/api/users/contract/4/update-installment-status/"
+					},
+					"response": [
+						{
+							"name": "New Request",
+							"originalRequest": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "installment_id",
+											"value": "13",
+											"type": "text"
+										},
+										{
+											"key": "status",
+											"value": "Paid",
+											"type": "text"
+										}
+									]
+								},
+								"url": "{{base_user}}/api/users/contract/4/update-installment-status/"
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "Text",
+							"header": [
+								{
+									"key": "Date",
+									"value": "Fri, 03 Oct 2025 16:30:18 GMT"
+								},
+								{
+									"key": "Server",
+									"value": "WSGIServer/0.2 CPython/3.12.0"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Vary",
+									"value": "Accept, origin"
+								},
+								{
+									"key": "Allow",
+									"value": "PATCH, OPTIONS"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Content-Length",
+									"value": "3570"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "Referrer-Policy",
+									"value": "same-origin"
+								},
+								{
+									"key": "Cross-Origin-Opener-Policy",
+									"value": "same-origin"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"details\": \"Contract installment status updated successfully.\",\n    \"data\": {\n        \"id\": 4,\n        \"start_date\": \"2025-10-03\",\n        \"end_date\": \"2026-10-03\",\n        \"duration\": 12,\n        \"service_days\": [\n            \"Monday\",\n            \"Tuesday\",\n            \"Friday\"\n        ],\n        \"status\": \"InActive\",\n        \"payment_term\": \"Monthly\",\n        \"payment_start_date\": \"2025-10-03\",\n        \"amount\": 270000.9,\n        \"no_of_hours\": 22,\n        \"no_of_employees\": 110,\n        \"contract_client\": {\n            \"id\": 5,\n            \"created_at\": \"2025-10-03T17:09:12.247382+03:00\",\n            \"updated_at\": \"2025-10-03T17:18:03.099009+03:00\",\n            \"first_name\": \"abu\",\n            \"last_name\": \"huraira\",\n            \"contact_number\": \"+923074417526\",\n            \"email\": \"abuhuraira@gmail.com\",\n            \"company_name\": null,\n            \"vat_number\": null,\n            \"crn\": null,\n            \"resident_id\": \"2345678901\",\n            \"pin_code\": \"1234\"\n        },\n        \"services\": [\n            {\n                \"id\": 4,\n                \"created_at\": \"2025-10-03T17:09:12.281909+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.281917+03:00\",\n                \"start_date\": \"2025-10-03\",\n                \"end_date\": \"2026-10-03\",\n                \"no_of_hours\": 20,\n                \"no_of_employees\": 100,\n                \"price\": 150000.9,\n                \"contract\": 4,\n                \"segregation_type\": 2\n            },\n            {\n                \"id\": 3,\n                \"created_at\": \"2025-10-03T17:09:12.277448+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.277460+03:00\",\n                \"start_date\": \"2025-10-04\",\n                \"end_date\": \"2026-04-01\",\n                \"no_of_hours\": 2,\n                \"no_of_employees\": 10,\n                \"price\": 120000,\n                \"contract\": 4,\n                \"segregation_type\": 1\n            }\n        ],\n        \"installments\": [\n            {\n                \"id\": 13,\n                \"created_at\": \"2025-10-03T17:09:12.320377+03:00\",\n                \"updated_at\": \"2025-10-03T19:30:18.918011+03:00\",\n                \"start_date\": \"2026-09-01\",\n                \"due_date\": \"2026-09-30\",\n                \"amount\": 22500.08,\n                \"status\": \"Paid\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 12,\n                \"created_at\": \"2025-10-03T17:09:12.318096+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.318102+03:00\",\n                \"start_date\": \"2026-08-01\",\n                \"due_date\": \"2026-08-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 11,\n                \"created_at\": \"2025-10-03T17:09:12.315848+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.315855+03:00\",\n                \"start_date\": \"2026-07-01\",\n                \"due_date\": \"2026-07-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 10,\n                \"created_at\": \"2025-10-03T17:09:12.308276+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.308282+03:00\",\n                \"start_date\": \"2026-06-01\",\n                \"due_date\": \"2026-06-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 9,\n                \"created_at\": \"2025-10-03T17:09:12.305167+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.305173+03:00\",\n                \"start_date\": \"2026-05-01\",\n                \"due_date\": \"2026-05-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 8,\n                \"created_at\": \"2025-10-03T17:09:12.303069+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.303075+03:00\",\n                \"start_date\": \"2026-04-01\",\n                \"due_date\": \"2026-04-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 7,\n                \"created_at\": \"2025-10-03T17:09:12.300979+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.300984+03:00\",\n                \"start_date\": \"2026-03-01\",\n                \"due_date\": \"2026-03-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 6,\n                \"created_at\": \"2025-10-03T17:09:12.298539+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.298546+03:00\",\n                \"start_date\": \"2026-02-01\",\n                \"due_date\": \"2026-02-28\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 5,\n                \"created_at\": \"2025-10-03T17:09:12.295672+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.295680+03:00\",\n                \"start_date\": \"2026-01-01\",\n                \"due_date\": \"2026-01-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 4,\n                \"created_at\": \"2025-10-03T17:09:12.293164+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.293170+03:00\",\n                \"start_date\": \"2025-12-01\",\n                \"due_date\": \"2025-12-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 3,\n                \"created_at\": \"2025-10-03T17:09:12.290577+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.290584+03:00\",\n                \"start_date\": \"2025-11-01\",\n                \"due_date\": \"2025-11-30\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            },\n            {\n                \"id\": 2,\n                \"created_at\": \"2025-10-03T17:09:12.285320+03:00\",\n                \"updated_at\": \"2025-10-03T17:09:12.285328+03:00\",\n                \"start_date\": \"2025-10-03\",\n                \"due_date\": \"2025-10-31\",\n                \"amount\": 22500.08,\n                \"status\": \"--\",\n                \"contract\": 4\n            }\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Get Unique Company Names",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": ""
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "PACKAGES",
+			"item": [
+				{
+					"name": "Get all packages",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"Partially Recieved\",\n  \"complete_purchase_order\":\"True\",\n  \"line_items\": [\n    {\n      \"id\": 10,\n      \"item\": 4,\n      \"ordered_quantity\": 10,\n      \"received_quantity\": 7,\n      \"buying_price\": 200,\n      \"markup\": 13,\n      \"barcode\": \"SN90000000096\",\n      \"warranty\": \"2026-09-29\"\n    },\n    {\n      \"id\": 9,\n      \"item\": 3,\n      \"ordered_quantity\": 10,\n      \"received_quantity\": 8,\n      \"buying_price\": 200,\n      \"markup\": 13,\n      \"barcode\": \"SN90000000097\",\n      \"warranty\": \"2026-09-29\"\n    }\n  ]\n}"
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/packages?page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"packages"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create a Package",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Azaadi Sale\",\n  \"description\": \"Full package for home maintenance\",\n  \"plan_type\": \"Exclusive\",\n  \"total_price\": 1800,\n  \"discount\": 20,\n  \"flat_price\": 1440,\n  \"per_visit_duration\": 3,\n  \"workers_count\": 2,\n  \"frequency_type\": \"Weekly\",\n  \"visits_count\": 3,\n  \"payment_term\": \"One Time\",\n  \"validity\": 3,\n  \"status\": \"Published\",\n  \"banner\":[\"https://meem-facility.oss-me-central-1.aliyuncs.com/meem-facility/attachments/d80c8098-860f-4f11-b36b-33a2257c691b.png\"],\n  \"services\": [\n    {\"segregation_id\": 1, \"duration_hours\": 2, \"workers_count\": 2},\n    {\"segregation_id\": 3, \"duration_hours\": 4, \"workers_count\": 3}\n  ]\n}\n"
+						},
+						"url": "{{base_user}}/api/jobs/packages/"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Status of Packaged",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"Active\"\n}\n"
+						},
+						"url": "{{base_user}}/api/jobs/packages/25/change-status/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get ACtive packages",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_user}}/api/jobs/packages/get-active-packages?page=1",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"packages",
+								"get-active-packages"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Packages valid dates",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"Published\"\n}\n"
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/packages/25/get-package-valid-dates/?first_date=2025-10-12",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"packages",
+								"25",
+								"get-package-valid-dates",
+								""
+							],
+							"query": [
+								{
+									"key": "first_date",
+									"value": "2025-10-12"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Subscription",
+			"item": [
+				{
+					"name": "get All subscriptions",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"Published\"\n}\n"
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/subscriptions/10/?page=1&package__id=24",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"subscriptions",
+								"10",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "status",
+									"value": "Pending Payment",
+									"disabled": true
+								},
+								{
+									"key": "package__id",
+									"value": "24"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Subscription",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"package_id\":25,\n  \"first_visit_date\":\"2025-10-12\",\n  \"preferred_timing\":\"13:15\",\n  \"address\":20,\n  \"detailed_address\":\"Any detailed address\",\n  \"second_visit_date\":\"2025-10-19\"\n}\n"
+						},
+						"url": "{{base_user}}/api/jobs/subscriptions/"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Client Subscriptions",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZXhwIjoyNTMzOTYxMzUxLCJwaG9uZV9udW1iZXIiOiIrOTIzMDI5ODQwNTY3In0.DHplz8Al9UlQK3dfJv2sLJ1JAeuIrbFFYe622Db_aX4"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"package_id\":25,\n  \"first_visit_date\":\"2025-08-09\",\n  \"preferred_timing\":,\n  \"address\":,\n  \"detailed_address\":\n  \"second_visit_date\":\n}\n"
+						},
+						"url": {
+							"raw": "{{base_user}}/api/jobs/subscriptions/get-client-subscriptions/?client_id=43&page=1&status=Active",
+							"host": [
+								"{{base_user}}"
+							],
+							"path": [
+								"api",
+								"jobs",
+								"subscriptions",
+								"get-client-subscriptions",
+								""
+							],
+							"query": [
+								{
+									"key": "client_id",
+									"value": "43"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "status",
+									"value": "Active"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "CANCEL the subscription",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": "{{base_user}}/api/jobs/subscriptions/14/cancel-subscriptions/"
+					},
+					"response": []
+				},
+				{
+					"name": "Renew Subscriptions",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"first_visit_date\":\"2025-10-12\",\n  \"second_visit_date\":\"2025-10-19\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{base_user}}/api/jobs/subscriptions/15/renew/"
+					},
+					"response": []
+				}
+			]
+		},
+		{
 			"name": "Add FMC Token against the User",
 			"request": {
 				"method": "POST",
@@ -8088,15 +9350,6 @@
 						}
 					]
 				}
-			},
-			"response": []
-		},
-		{
-			"name": "New Request",
-			"request": {
-				"method": "GET",
-				"header": [],
-				"url": ""
 			},
 			"response": []
 		}
