@@ -33,8 +33,8 @@ def process_category_csv(file_path: str):
             return {"error": "File is empty"}
 
         # Forward-fill Category and SubCategory to handle merged cells
-        df['Category'] = df['Category'].ffill()
-        df['SubCategory'] = df['SubCategory'].ffill()
+        df["Category"] = df["Category"].ffill()
+        df["SubCategory"] = df["SubCategory"].ffill()
 
         # Case-insensitive mapping
         col_map = {c.lower(): c for c in df.columns}
@@ -229,7 +229,7 @@ def process_category_csv(file_path: str):
                     continue
 
             except ValidationError as ve:
-                error_msg = str(ve.message_dict if hasattr(ve, 'message_dict') else ve)
+                error_msg = str(ve.message_dict if hasattr(ve, "message_dict") else ve)
                 errors.append(
                     f"Row {row_number}: Validation error "
                     f"(Category: '{top_level_category_name}', SubCategory: '{subcategory_name}') - {error_msg}"
