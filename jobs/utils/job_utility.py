@@ -1180,7 +1180,6 @@ def get_recommended_subcategories(client_id, limit=10):
             "subcategory": None,
         }
     )
-    print(subcategory_stats)
 
     for job in completed_jobs:
         subcategory = job.segregation_type.category

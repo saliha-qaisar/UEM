@@ -309,6 +309,7 @@ class TapWebhookView(viewsets.ViewSet):
                     else:
                         invoice.subscription.status = SubscriptionStatus.ACTIVE.value
                         invoice.subscription.save()
+
                         push_notification_to_coordinators(
                             title="Payment Successful",
                             message=f" Payment successful for Subscription {invoice.subscription.id} -{invoice.subscription.package.name}.",
