@@ -9,7 +9,7 @@ class IsAdminOrCoordinatorOrActiveClient(BasePermission):
         if request.user and request.user.is_authenticated:
             user_type = request.user._get_user_type()
 
-            if user_type == UserTypes.COORDINATOR:
+            if hasattr(request.user, "coordinator"):
                 return ModuleAccessPermission().has_permission(request, view)
 
             return (

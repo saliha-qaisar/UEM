@@ -51,7 +51,7 @@ class Subscription(Timestamp):
     second_execution_date = models.DateField(
         null=True, blank=True, validators=[validate_not_past]
     )
-    visit_dates = models.JSONField(null=True, blank=True)
+    visit_dates = models.JSONField(null=True, blank=True, default=list)
     parent_subscription = models.ForeignKey(
         "self",
         on_delete=models.SET_NULL,
@@ -77,18 +77,6 @@ class Subscription(Timestamp):
         return (
             f"Subscription Plan {self.package.name} of client {self.client.first_name}."
         )
-
-    @property
-    def next_visit_date(self):
-        """Get the next scheduled visit date from jobs"""
-        from jobs.models import Job
-
-        next_job = (
-            Job.objects.filter(subscription=self, status="Pending Scheduling")
-            .order_by("created_at")
-            .first()
-        )
-        return next_job.created_at.date() if next_job else None
 
     def clean(self):
         today = date.today()
