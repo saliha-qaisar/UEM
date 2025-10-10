@@ -17,13 +17,12 @@ from jobs.utils import (
     get_slots_within_range,
     get_selected_slots_with_employees,
     get_slots_within_range_for_buffer,
-    get_segregation_type_or_404,
     get_job_employees,
+    get_slots_in_range,
 )
 from jobs.enums import JobType, JobStatus, EmployeeJobStatus
 from jobs.serializers import JobEmployeeBasicSerializer
 
-from notifications.models import Notification
 
 from users.models import Employee
 from users.models.address import Address
@@ -33,9 +32,7 @@ from users.utils import clean_error_message
 from celery.utils.log import get_task_logger
 from notifications.utils import (
     send_silent_notification_to_user,
-    push_notification_to_user,
     push_notification_to_coordinators,
-    push_real_time_notification_to_user,
 )
 
 from dotenv import load_dotenv
@@ -47,40 +44,6 @@ channel_layer = get_channel_layer()
 load_dotenv(override=True)
 RADIUS = int(os.getenv("LOCATION_RADIUS_BOUNDARY", 25))
 logger = get_task_logger(__name__)
-
-
-def get_combined_slots_with_buffer(
-    segregation_type_id, start_time, date, number_of_hours
-):
-    try:
-
-        start_datetime = datetime.combine(date, start_time)
-        slots = get_slots_within_range(
-            segregation_type_id=segregation_type_id,
-            start_time=start_datetime,
-            no_of_hours=number_of_hours,
-        )
-        #### Creating Buffer of 30 Minutes
-        start_buffer_datetime = datetime.combine(date, start_time) + timedelta(
-            hours=number_of_hours
-        )
-        end_buffer_datetime = start_buffer_datetime + timedelta(minutes=30)
-
-        buffer_slots = get_slots_within_range_for_buffer(
-            segregation_type_id=segregation_type_id,
-            start_time=start_buffer_datetime,
-            end_time=end_buffer_datetime,
-        )
-
-        combined_slots = slots | buffer_slots
-        return combined_slots
-
-    except Exception as e:
-        logger.error(f"append_or_add_employee: {e}")
-        return Exception(
-            "get_combined_slots_with_buffer: An error occured while getting the combined buffer slots",
-            e,
-        )
 
 
 def update_or_remove_employee(slot, employee, decrement=1):
@@ -109,6 +72,86 @@ def update_or_remove_employee(slot, employee, decrement=1):
         print("Employee not found in the slot.")
 
 
+def update_or_remove_employee_slots(
+    job, employee, count, start_time=None, number_of_hours=None
+):
+    """Updates or removes an employee's slot assignments for relevant segregation types based on job duration."""
+
+    try:
+        from jobs.utils import get_job_hours
+        from jobs.models import SegregationType, SlotEmployee
+
+        segregations = list(
+            SegregationType.objects.filter(
+                skills__in=employee.skills.all(), is_active=True
+            )
+            .distinct()
+            .values_list("id", flat=True)
+        )
+
+        print(f"{len(segregations)} segregation types found for {employee}")
+        if not segregations:
+            return None
+
+        if not start_time or not number_of_hours:
+            number_of_hours = int(get_job_hours(job))
+            start_time = job.booking.start_time
+
+        date = job.booking.date
+        start_datetime = datetime.combine(date, start_time)
+        end_datetime = start_datetime + timedelta(hours=number_of_hours)
+
+        buffer_start_datetime = end_datetime
+        buffer_end_datetime = buffer_start_datetime + timedelta(minutes=30)
+
+        base_filter = Q(segregation_type_id__in=segregations)
+        slot_ids = []
+
+        slot_ids = list(
+            get_slots_in_range(start_datetime, end_datetime, base_filter)
+        ) + list(
+            get_slots_in_range(buffer_start_datetime, buffer_end_datetime, base_filter)
+        )
+
+        print(f"{len(slot_ids)} slots found for {len(segregations)} segregation types")
+        if not slot_ids:
+            return None
+
+        with transaction.atomic():
+            slot_employees = list(
+                SlotEmployee.objects.select_related("slot", "employee").filter(
+                    slot_id__in=slot_ids, employee=employee
+                )
+            )
+            to_update, to_delete = [], []
+
+            print(f"Employee found in {len(slot_employees)}/{len(slot_ids)} slots.")
+            if not slot_employees:
+                return None
+
+            for se in slot_employees:
+                new_count = se.job_count - count
+                if new_count > 0:
+                    se.job_count = new_count
+                    to_update.append(se)
+                    print(f"Updated job count: {new_count} for employee {employee}")
+                else:
+                    to_delete.append(se.id)
+                    print(f"Removed employee from {se.slot}")
+
+            if to_update:
+                SlotEmployee.objects.bulk_update(to_update, ["job_count"])
+            if to_delete:
+                SlotEmployee.objects.filter(id__in=to_delete).delete()
+
+    except Exception as e:
+        err_message = clean_error_message(str(e))
+        print(
+            f"update_or_remove_employee_slots: An error occurred while removing employee {err_message}."
+        )
+        return None
+
+
 def append_or_add_employee(job, employee, assign_count=1):
     """
     Add the employee to  the job
@@ -126,96 +169,6 @@ def append_or_add_employee(job, employee, assign_count=1):
         return Exception(
             "append_or_add_employee: An error occured while adding the employees", e
         )
-
-
-def is_worker_available_across_slots(job, worker):
-    from users.enums import UserTypes
-    from jobs.utils import get_job_hours
-
-    try:
-        start_datetime = datetime.combine(job.booking.date, job.booking.start_time)
-        number_of_hours = int(get_job_hours(job))
-
-        slots = get_selected_slots_with_employees(
-            segregation_type_id=job.segregation_type.id,
-            start_time=start_datetime,
-            no_of_hours=number_of_hours,
-        )
-
-        if not slots:
-            return False
-
-        slot_key = (
-            "employees"
-            if worker._get_user_type() == UserTypes.EMPLOYEE.value
-            else (
-                "serviceproviders"
-                if worker._get_user_type() == UserTypes.SERVICE_PROVIDER.value
-                else None
-            )
-        )
-
-        if not slot_key:
-            return False
-
-        return slots[slot_key].get(worker.id, 0) > 0
-
-    except Exception:
-        return False
-
-
-def remove_worker_across_slots(job, worker, count):
-    from jobs.utils import get_job_hours
-
-    try:
-        segregations = SegregationType.objects.filter(
-            skills__in=worker.skills.all(), is_active=True
-        ).distinct()
-
-        number_of_hours = int(get_job_hours(job))
-        start_time = job.booking.start_time
-        date = job.booking.date
-
-        for segregation in segregations:
-            try:
-                combined_slots = get_combined_slots_with_buffer(
-                    segregation_type_id=segregation.id,
-                    start_time=start_time,
-                    date=date,
-                    number_of_hours=number_of_hours,
-                )
-
-                if not combined_slots:
-                    print(
-                        f"remove_worker_across_slots: No slots found for segregation type id {segregation.id}."
-                    )
-                    continue
-
-                if isinstance(combined_slots, Exception):
-                    err_message = clean_error_message(str(combined_slots))
-                    print(
-                        f"remove_worker_across_slots: An error occurred while removing worker slots {err_message}"
-                    )
-                    continue
-
-                for slot in combined_slots:
-                    update_or_remove_employee(slot, worker, count)
-
-            except Exception as e:
-                err_message = clean_error_message(str(e))
-                print(
-                    f"remove_worker_across_slots: An error occurred while removing worker slots {err_message}."
-                )
-                continue
-
-        return True
-
-    except Exception as e:
-        err_message = clean_error_message(str(e))
-        print(
-            f"remove_worker_across_slots: An error occurred while removing worker slots {err_message}."
-        )
-        return False
 
 
 @shared_task(
