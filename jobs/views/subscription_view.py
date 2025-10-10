@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta
+import json
 from dateutil.relativedelta import relativedelta
 
 from django.db import transaction
@@ -16,7 +17,11 @@ from jobs.constants import TAX_PERCENTAGE
 from jobs.enums import SubscriptionStatus, FrequencyPattern, InvoiceType, PackageStatus
 from jobs.models import Subscription, Package
 from jobs.serializers import SubscriptionSerializer, SubscriptionInvoiceSerializer
-from jobs.utils import validate_request_keys, get_valid_dates_excluding_holidays
+from jobs.utils import (
+    validate_request_keys,
+    get_valid_dates_excluding_holidays,
+    generate_visit_schedule,
+)
 
 from jobs.permissions import IsClientSubscription, IsSubscriptionOwner
 
@@ -194,10 +199,16 @@ class SubscriptionViewSet(ModelViewSet):
                         invoice_serializer = SubscriptionInvoiceSerializer(data=invoice)
                         if invoice_serializer.is_valid():
                             invoice_serializer.save()
+
                         else:
                             raise Exception(
                                 format_serializer_errors(serializer=invoice_serializer)
                             )
+                        visit_dates = generate_visit_schedule(instance)
+                        instance.visit_dates = visit_dates
+                        instance.next_visit_schedule = visit_dates[0]["date"]
+                        instance.save()
+
                         instance.refresh_from_db()
 
                         return Response(

@@ -34,6 +34,7 @@ class SubscriptionSerializer(ModelSerializer):
             "renewed",
             "parent_subscription",
             "completed_visits",
+            "second_execution_date",
         ]
 
     def to_representation(self, instance):

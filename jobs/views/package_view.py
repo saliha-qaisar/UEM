@@ -21,7 +21,7 @@ from jobs.utils import (
     get_valid_dates_excluding_holidays,
 )
 from jobs.constants import SUBSCRIPTION_OPTIONAL_KEYS, SUBSCRIPTION_REQUIRED_KEYS
-from jobs.enums import MediaType, PackageStatus, FrequencyPattern
+from jobs.enums import MediaType, PackageStatus
 from jobs.filter_sets import PackageFilter
 
 
