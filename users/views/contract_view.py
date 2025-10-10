@@ -12,8 +12,8 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 
-from jobs.utils import validate_request_keys, parse_nested_querydict
-
+from jobs.utils import validate_request_keys, parse_nested_querydict, upload_media
+from jobs.enums import MediaType
 from users.models import ContractClient, Contract, ContractServices, ContractInstallment
 from users.filter_sets import ContractFilter
 from users.enums import (
@@ -21,7 +21,12 @@ from users.enums import (
     ContractResponse,
     ContractInstallmentStatus,
 )
-from users.utils import format_serializer_errors, clean_error_message
+from users.utils import (
+    format_serializer_errors,
+    clean_error_message,
+    get_user_from_token,
+    validate_address_boundry,
+)
 from users.authentications import UserLoggedInAuthentication
 from users.pagination import CustomPagination
 from users.serializers import (
@@ -29,6 +34,7 @@ from users.serializers import (
     ContractSerializer,
     ContractServicesSerializer,
     ContractInstallmentSerializer,
+    AddressSerializer,
 )
 from users.constants import (
     CONTRACT_REQUIRED_KEYS,
@@ -70,6 +76,13 @@ class ContractViewSet(viewsets.ModelViewSet):
             resident_id = data.get("resident_id", "").strip()
             if not resident_id:
                 raise Exception("Please provide the Resident ID for the client.")
+
+        address = data["address"]
+        latitude = address["latitude"]
+        longitude = address["longitude"]
+        validate_address_boundry(
+            user=None, latitude=latitude, longitude=longitude, is_contract_client=True
+        )
 
         start_date = data["start_date"]
         end_date = data["end_date"]
@@ -153,7 +166,7 @@ class ContractViewSet(viewsets.ModelViewSet):
         try:
             request_data = request.POST.copy()
             data = parse_nested_querydict(request_data)
-            print(data)
+            user = get_user_from_token(request=request)
 
             self.validate(data)
 
@@ -170,6 +183,13 @@ class ContractViewSet(viewsets.ModelViewSet):
                         "resident_id": data.get("resident_id", None),
                         "pin_code": data.get("pin_code", None),
                     }
+                    address = data["address"]
+                    address_data = {
+                        "address": address["address"],
+                        "latitude": address["latitude"],
+                        "longitude": address["longitude"],
+                        "title": address.get("title", None),
+                    }
 
                     contract_client_serializer = ContractClientSerializer(
                         data=contract_client_data
@@ -177,10 +197,23 @@ class ContractViewSet(viewsets.ModelViewSet):
 
                     if contract_client_serializer.is_valid():
                         contract_client = contract_client_serializer.save()
+
+                        address_data["contract_client"] = contract_client.id
+                        address_serializer = AddressSerializer(data=address_data)
+                        if address_serializer.is_valid():
+                            address_serializer.save()
+                        else:
+                            raise ValidationError(
+                                format_serializer_errors(serializer=address_serializer)
+                            )
+
                     else:
                         raise ValidationError(
                             format_serializer_errors(contract_client_serializer)
                         )
+
+                    contract_proposal = data.get("contract_proposal", None)
+                    service_proposal = data.get("service_proposal", None)
 
                     start_date = data["start_date"]
                     end_date = data["end_date"]
@@ -210,6 +243,23 @@ class ContractViewSet(viewsets.ModelViewSet):
 
                     if contract_serializer.is_valid():
                         contract = contract_serializer.save()
+
+                        if contract_proposal:
+                            upload_media(
+                                media_urls=contract_proposal,
+                                object=contract,
+                                user=user,
+                                media_type=MediaType.CONTRACT_PROPOSAL.value,
+                            )
+
+                        if service_proposal:
+                            upload_media(
+                                media_urls=service_proposal,
+                                object=contract,
+                                user=user,
+                                media_type=MediaType.SERVICE_PROPOSAL.value,
+                            )
+
                     else:
                         raise ValidationError(
                             format_serializer_errors(contract_serializer)
@@ -388,8 +438,10 @@ class ContractViewSet(viewsets.ModelViewSet):
         try:
             contract = self.get_object()
             contract_client = contract.contract_client
+            data = parse_nested_querydict(request.data)
+
             validate_request_keys(
-                request.data,
+                data,
                 optional_keys=[
                     "first_name",
                     "last_name",
@@ -400,12 +452,9 @@ class ContractViewSet(viewsets.ModelViewSet):
                     "crn",
                     "resident_id",
                     "pin_code",
+                    "address",
                 ],
             )
-
-            data = request.data
-            if not data:
-                raise Exception("Request body cannot be empty.")
 
             with transaction.atomic():
                 try:
@@ -414,7 +463,44 @@ class ContractViewSet(viewsets.ModelViewSet):
                     )
 
                     if serializer.is_valid():
-                        serializer.save()
+                        contract_client = serializer.save()
+
+                        address = data.get("address", None)
+                        if address:
+                            latitude = address["latitude"]
+                            longitude = address["longitude"]
+                            validate_address_boundry(
+                                user=None,
+                                latitude=latitude,
+                                longitude=longitude,
+                                is_contract_client=True,
+                            )
+                            address_data = {
+                                "address": address["address"],
+                                "latitude": latitude,
+                                "longitude": longitude,
+                                "title": address.get("title", None),
+                                "contract_client": contract_client.id,
+                            }
+
+                            address_instance = contract_client.addresses.first()
+                            if address_instance:
+                                address_serializer = AddressSerializer(
+                                    address_instance, data=address_data
+                                )
+                            else:
+                                address_serializer = AddressSerializer(
+                                    data=address_data
+                                )
+
+                            if address_serializer.is_valid():
+                                address_serializer.save()
+                            else:
+                                raise ValidationError(
+                                    format_serializer_errors(
+                                        serializer=address_serializer
+                                    )
+                                )
 
                         return Response(
                             {

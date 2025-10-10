@@ -26,6 +26,18 @@ class ClientSerializer(serializers.ModelSerializer):
         return AddressSerializer(obj.addresses, many=True).data
 
 
+class ClientBasicSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Client
+        fields = [
+            "id",
+        ] + CommonUserFieldsMixin.common_fields
+
+    def get_addresses(self, obj):
+        return AddressSerializer(obj.addresses, many=True).data
+
+
 class ClientRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client

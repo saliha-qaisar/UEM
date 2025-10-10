@@ -11,6 +11,7 @@ from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_exempt
 import logging
 
+from jobs.enums.subscription_status import SubscriptionStatus
 from notifications.utils.push_real_time_notifications_utils import (
     push_real_time_notification_to_user,
 )
@@ -210,8 +211,10 @@ class TapWebhookView(viewsets.ViewSet):
                     gateway_response=data,
                     paid_at=now(),
                 )
-                job = JobSerializer(invoice.job).data
-                booking = BookingSerializer(invoice.job.booking).data
+                job = JobSerializer(invoice.job).data if invoice.job else None
+                booking = (
+                    BookingSerializer(invoice.job.booking).data if invoice.job else None
+                )
 
                 if tap_status == "CAPTURED":
                     if invoice.invoice_type == InvoiceType.SERVICE.value:
@@ -279,6 +282,7 @@ class TapWebhookView(viewsets.ViewSet):
                         real_time_body = f"Additional Hours payment confirmed for Job  {job['id']} - {invoice.job.segregation_type.category.name}."
 
                     elif invoice.invoice_type == InvoiceType.ADDITIONAL_SERVICE.value:
+
                         add_on_request = invoice.add_on_request
                         add_on_request.status = AddsOnStatus.PAID.value
                         add_on_request.save()
@@ -302,23 +306,51 @@ class TapWebhookView(viewsets.ViewSet):
                         )
                         real_time_title = "Additional Service Payment Confirmed"
                         real_time_body = f"Additional service payment confirmed for Job {job['id']} - {invoice.job.segregation_type.category.name}."
-                    payload = {
-                        "data_id": str(invoice.job.id),
-                        "type": "job_update",
-                    }
-                    for emp in invoice.job.employees.all():
-                        payload["worker_id"] = str(emp.id)
-                        send_silent_notification_to_user(emp, payload)
-                        push_real_time_notification_to_user(
-                            user=emp,
-                            title=real_time_title,
-                            body=real_time_body,
-                            type="JOB_PAID",
-                            data_id=job["id"],
+                    else:
+                        invoice.subscription.status = SubscriptionStatus.ACTIVE.value
+                        invoice.subscription.save()
+                        push_notification_to_coordinators(
+                            title="Payment Successful",
+                            message=f" Payment successful for Subscription {invoice.subscription.id} -{invoice.subscription.package.name}.",
+                            type="SUBSCRIPTION_PAID",
+                            data_id=invoice.subscription.id,
                         )
-                    payload["client_id"] = str(invoice.job.client.id)
+                        real_time_title = "Payment Successful"
+                        real_time_body = f" Payment successful for Subscription {invoice.subscription.id} -{invoice.subscription.package.name}."
+                    payload = {
+                        "data_id": (
+                            str(invoice.job.id)
+                            if invoice.job
+                            else str(invoice.subscription.id)
+                        ),
+                        "type": "job_update" if invoice.job else "subscription_update",
+                    }
+                    if invoice.job:
 
-                    send_silent_notification_to_user(invoice.job.client, payload)
+                        for emp in invoice.job.employees.all():
+                            payload["worker_id"] = str(emp.id)
+                            send_silent_notification_to_user(emp, payload)
+                            push_real_time_notification_to_user(
+                                user=emp,
+                                title=real_time_title,
+                                body=real_time_body,
+                                type="JOB_PAID",
+                                data_id=job["id"],
+                            )
+                    payload["client_id"] = (
+                        str(invoice.job.client.id)
+                        if invoice.job
+                        else str(invoice.subscription.client.id)
+                    )
+
+                    send_silent_notification_to_user(
+                        (
+                            invoice.job.client
+                            if invoice.job
+                            else invoice.subscription.client
+                        ),
+                        payload,
+                    )
 
                     invoice.mark_as_paid()
                 else:
