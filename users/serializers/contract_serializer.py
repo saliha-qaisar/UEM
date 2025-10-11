@@ -176,4 +176,4 @@ class ContractSerializer(serializers.ModelSerializer):
             object_id=obj.id,
             media_type=MediaType.SERVICE_PROPOSAL.value,
         )
-        return ([media.oss_object_key for media in media_qs],)
+        return [media.oss_object_key for media in media_qs]
