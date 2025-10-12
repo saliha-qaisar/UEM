@@ -11,3 +11,4 @@ from .user import (
     CONTRACT_OPTIONAL_KEYS,
     CONTRACT_SERVICE_DAYS,
 )
+from .payroll import PAYROLL_EXECUTION_DATE

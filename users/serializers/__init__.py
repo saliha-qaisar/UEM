@@ -38,3 +38,4 @@ from .contract_serializer import (
     ContractServicesSerializer,
     ContractInstallmentSerializer,
 )
+from .payroll_serializer import PayrollSerializer
