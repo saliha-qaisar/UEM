@@ -1,15 +1,18 @@
-import jwt
 from urllib.parse import parse_qs
 from django.contrib.auth.models import AnonymousUser
-from django.conf import settings
-from django.contrib.auth import get_user_model
 from channels.middleware import BaseMiddleware
-from asgiref.sync import sync_to_async
-from users.utils import decode_token
-from users.models import BaseUser
-from users.enums import UserTypes
+from channels.db import database_sync_to_async
 
-User = get_user_model()
+from users.models import (
+    BaseUser,
+    Client,
+    Employee,
+    Coordinator,
+    ServiceProvider,
+    UserToken,
+)
+from users.enums import UserTypes
+from users.utils import decode_token
 
 
 class WebSocketJWTAuthMiddleware(BaseMiddleware):
@@ -29,17 +32,9 @@ class WebSocketJWTAuthMiddleware(BaseMiddleware):
 
         return await super().__call__(scope, receive, send)
 
-    @sync_to_async
+    @database_sync_to_async
     def get_user_from_token(self, token):
         """Decode JWT token and retrieve the user."""
-        from users.models import (
-            Client,
-            Employee,
-            Coordinator,
-            ServiceProvider,
-            UserToken,
-        )
-
         try:
             payload = decode_token(token)
             user_id = payload.get("id")
@@ -48,7 +43,14 @@ class WebSocketJWTAuthMiddleware(BaseMiddleware):
                 user = Client.objects.get(id=user_id)
             elif user._get_user_type() == UserTypes.EMPLOYEE:
                 user = Employee.objects.get(id=user_id)
-            elif user._get_user_type() == UserTypes.COORDINATOR:
+            elif user._get_user_type() in [
+                UserTypes.COORDINATOR,
+                UserTypes.FINANCE_MANAGER,
+                UserTypes.INVENTORY_MANAGER,
+                UserTypes.HR,
+                UserTypes.SUPERVISOR,
+                UserTypes.SUPER_ADMIN,
+            ]:
                 user = Coordinator.objects.get(id=user_id)
             elif user._get_user_type() == UserTypes.SERVICE_PROVIDER:
                 user = ServiceProvider.objects.get(id=user_id)
