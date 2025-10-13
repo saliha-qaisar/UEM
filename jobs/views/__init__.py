@@ -10,3 +10,5 @@ from .invoice_view import InvoiceViewSet
 from .job_adds_on_views import JobAddsOnViewSet
 from .dispute_view import DisputeViewSet  # new
 from .refund_view import RefundViewSet
+from .package_view import PackageViewSet
+from .subscription_view import SubscriptionViewSet

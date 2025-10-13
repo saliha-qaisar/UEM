@@ -67,7 +67,7 @@ def update_contract_installment_statuses(self):
                                     title="Payment Pending",
                                     message=f"Installment {installment.id} is pending payment for contract {installment.contract.id}.",
                                     type="PAYMENT_PENDING",
-                                    data_id=installment.id,
+                                    data_id=installment.contract.id,
                                 )
 
                             elif new_status == ContractInstallmentStatus.UNPAID.value:
@@ -75,7 +75,7 @@ def update_contract_installment_statuses(self):
                                     title="Payment Overdue",
                                     message=f"Installment {installment.id} is overdue for contract {installment.contract.id}.",
                                     type="PAYMENT_OVERDUE",
-                                    data_id=installment.id,
+                                    data_id=installment.contract.id,
                                 )
 
                         transaction.on_commit(notify)

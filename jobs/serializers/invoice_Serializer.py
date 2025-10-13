@@ -10,6 +10,7 @@ from jobs.enums.job_type import JobType
 from jobs.models import Invoice
 from jobs.serializers import JobBasicSerializer, JobForInvoiceSerializer
 from inventories.enums import InventoryRequestStatus
+from jobs.serializers.subscription_serializer import SubscriptionSerializer
 
 
 class BaseInvoiceSerializer(ModelSerializer):
@@ -206,5 +207,21 @@ class InventoryRequestInvoiceSerializer(BaseInvoiceSerializer):
         representation = super().to_representation(instance)
         representation["inventory_request"] = InventoryRequestSerializer(
             instance.inventory_request
+        ).data
+        return representation
+
+
+class SubscriptionInvoiceSerializer(BaseInvoiceSerializer):
+    class Meta(BaseInvoiceSerializer.Meta):
+
+        fields = BaseInvoiceSerializer.Meta.fields + ["subscription"]
+        extra_kwargs = {
+            "job": {"write_only": True},
+        }
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation["subscription"] = SubscriptionSerializer(
+            instance.subscription
         ).data
         return representation

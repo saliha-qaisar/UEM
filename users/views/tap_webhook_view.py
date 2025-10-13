@@ -11,6 +11,7 @@ from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_exempt
 import logging
 
+from jobs.enums.subscription_status import SubscriptionStatus
 from notifications.utils.push_real_time_notifications_utils import (
     push_real_time_notification_to_user,
 )
@@ -33,9 +34,8 @@ from jobs.enums import (
 from jobs.utils import get_job_hours
 from jobs.serializers import JobSerializer, BookingSerializer
 from jobs.tasks.worker_assignment_task import (
-    get_combined_slots_with_buffer,
-    update_or_remove_employee,
     worker_assignment_task,
+    update_or_remove_employee_slots,
 )
 
 from notifications.utils.push_notification_utils import (
@@ -126,17 +126,10 @@ def pop_out_slots_of_employees(job, segregation, employees, no_of_hours):
     )
     logger.info("Pop out slot job window, time from: %s ", time_from)
 
-    slots = get_combined_slots_with_buffer(
-        segregation_type_id=segregation.id,
-        date=job.booking.date,
-        start_time=time_from.time(),
-        number_of_hours=no_of_hours,
-    )
-    logger.info("slots : %s", slots)
-
-    for slot in slots:
-        for emp in employees:
-            update_or_remove_employee(slot, emp, 1)
+    for emp in employees:
+        update_or_remove_employee_slots(
+            job, emp, 1, start_time=time_from.time(), number_of_hours=no_of_hours
+        )
 
 
 def append_adds_on_Services(job, add_on_request):
@@ -218,8 +211,10 @@ class TapWebhookView(viewsets.ViewSet):
                     gateway_response=data,
                     paid_at=now(),
                 )
-                job = JobSerializer(invoice.job).data
-                booking = BookingSerializer(invoice.job.booking).data
+                job = JobSerializer(invoice.job).data if invoice.job else None
+                booking = (
+                    BookingSerializer(invoice.job.booking).data if invoice.job else None
+                )
 
                 if tap_status == "CAPTURED":
                     if invoice.invoice_type == InvoiceType.SERVICE.value:
@@ -287,6 +282,7 @@ class TapWebhookView(viewsets.ViewSet):
                         real_time_body = f"Additional Hours payment confirmed for Job  {job['id']} - {invoice.job.segregation_type.category.name}."
 
                     elif invoice.invoice_type == InvoiceType.ADDITIONAL_SERVICE.value:
+
                         add_on_request = invoice.add_on_request
                         add_on_request.status = AddsOnStatus.PAID.value
                         add_on_request.save()
@@ -310,23 +306,60 @@ class TapWebhookView(viewsets.ViewSet):
                         )
                         real_time_title = "Additional Service Payment Confirmed"
                         real_time_body = f"Additional service payment confirmed for Job {job['id']} - {invoice.job.segregation_type.category.name}."
-                    payload = {
-                        "data_id": str(invoice.job.id),
-                        "type": "job_update",
-                    }
-                    for emp in invoice.job.employees.all():
-                        payload["worker_id"] = str(emp.id)
-                        send_silent_notification_to_user(emp, payload)
-                        push_real_time_notification_to_user(
-                            user=emp,
-                            title=real_time_title,
-                            body=real_time_body,
-                            type="JOB_PAID",
-                            data_id=job["id"],
-                        )
-                    payload["client_id"] = str(invoice.job.client.id)
+                    else:
+                        invoice.subscription.status = SubscriptionStatus.ACTIVE.value
+                        invoice.subscription.save()
 
-                    send_silent_notification_to_user(invoice.job.client, payload)
+                        from jobs.utils.subscription_utility import (
+                            schedule_visit_for_subscription,
+                        )
+
+                        schedule_visit_for_subscription(
+                            invoice.subscription,
+                            invoice.subscription.next_visit_schedule,
+                        )
+                        push_notification_to_coordinators(
+                            title="Payment Successful",
+                            message=f" Payment successful for Subscription {invoice.subscription.id} -{invoice.subscription.package.name}.",
+                            type="SUBSCRIPTION_PAID",
+                            data_id=invoice.subscription.id,
+                        )
+                        real_time_title = "Payment Successful"
+                        real_time_body = f" Payment successful for Subscription {invoice.subscription.id} -{invoice.subscription.package.name}."
+                    payload = {
+                        "data_id": (
+                            str(invoice.job.id)
+                            if invoice.job
+                            else str(invoice.subscription.id)
+                        ),
+                        "type": "job_update" if invoice.job else "subscription_update",
+                    }
+                    if invoice.job:
+
+                        for emp in invoice.job.employees.all():
+                            payload["worker_id"] = str(emp.id)
+                            send_silent_notification_to_user(emp, payload)
+                            push_real_time_notification_to_user(
+                                user=emp,
+                                title=real_time_title,
+                                body=real_time_body,
+                                type="JOB_PAID",
+                                data_id=job["id"],
+                            )
+                    payload["client_id"] = (
+                        str(invoice.job.client.id)
+                        if invoice.job
+                        else str(invoice.subscription.client.id)
+                    )
+
+                    send_silent_notification_to_user(
+                        (
+                            invoice.job.client
+                            if invoice.job
+                            else invoice.subscription.client
+                        ),
+                        payload,
+                    )
 
                     invoice.mark_as_paid()
                 else:

@@ -442,7 +442,7 @@ def check_slots_availability(
 
         for key, required_count in employees.items():
 
-            if (key in min_emp_counts and min_sp_counts[key] >= required_count) or (
+            if (key in min_emp_counts and min_emp_counts[key] >= required_count) or (
                 key in min_sp_counts and min_sp_counts[key] >= required_count
             ):
                 continue
@@ -1557,3 +1557,34 @@ def delete_previous_slots(target_date=None):
 
     except Exception as e:
         print(f"Failed to delete previous slots: {str(e)}")
+
+
+def get_slots_in_range(start_datetime, end_datetime, base_filter):
+    """Returns slot IDs falling within a specified datetime range, used independently for both main and buffer datetime ranges."""
+
+    start_date, start_time_only = start_datetime.date(), start_datetime.time()
+    end_date, end_time_only = end_datetime.date(), end_datetime.time()
+
+    qs = Slot.objects.filter(base_filter)
+
+    if end_time_only == datetime.min.time():
+        end_date = start_date
+
+    if start_date == end_date and end_time_only == datetime.min.time():
+        qs = qs.filter(date=start_date, start_time__gte=start_time_only)
+
+    elif start_date == end_date:
+        qs = qs.filter(
+            date=start_date,
+            start_time__gte=start_time_only,
+            end_time__lte=end_time_only,
+        ).exclude(end_time=datetime.min.time())
+
+    else:
+        qs = qs.filter(
+            Q(date=start_date, start_time__gte=start_time_only)
+            | Q(date__gt=start_date, date__lt=end_date)
+            | Q(date=end_date, end_time__lte=end_time_only)
+        ).exclude(Q(date=end_date, end_time=datetime.min.time()))
+
+    return qs.values_list("id", flat=True)

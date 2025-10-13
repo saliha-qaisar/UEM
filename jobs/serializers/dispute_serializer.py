@@ -1,9 +1,7 @@
 from rest_framework import serializers
 from jobs.models import Dispute
 from jobs.serializers import (
-    JobForInvoiceSerializer,
     JobAddsOnForDisputeSerializer,
-    JobSerializer,
     JobForDisputeSerializer,
 )
 

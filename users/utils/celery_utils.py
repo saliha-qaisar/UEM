@@ -28,7 +28,7 @@ def process_csv_worker(file_path):
     try:
         file_extension = os.path.splitext(file_path)[1].lower()
         try:
-            if file_extension in ['.xlsx', '.xls']:
+            if file_extension in [".xlsx", ".xls"]:
                 df = pd.read_excel(file_path, sheet_name="Workers Data", dtype=str)
             else:
                 df = pd.read_csv(file_path, dtype=str)
@@ -78,7 +78,7 @@ def process_csv_worker(file_path):
                 nationality = row.get("Nationality")
                 if pd.notna(nationality) and str(nationality).strip():
                     nationality = str(nationality).strip()
-                    if not re.match(r'^[A-Za-z ]+$', nationality):
+                    if not re.match(r"^[A-Za-z ]+$", nationality):
                         errors.append(
                             f"Row {row_number}: Nationality must contain only alphabets."
                         )
@@ -105,14 +105,14 @@ def process_csv_worker(file_path):
 
                 # only png
                 profile_picture = _validate_media_value(
-                    row.get("Profile Picture"), ['.png', '.jpg']
+                    row.get("Profile Picture"), [".png", ".jpg"]
                 )
                 # can be png and pdf
                 iqama_documents = _validate_media_value(
-                    row.get("IQAMA (PNG, PDF)"), ['.png', '.jpg', '.pdf']
+                    row.get("IQAMA (PNG, PDF)"), [".png", ".jpg", ".pdf"]
                 )
                 passport_documents = _validate_media_value(
-                    row.get("Passport (PNG, PDF)"), ['.png', '.jpg', '.pdf']
+                    row.get("Passport (PNG, PDF)"), [".png", ".jpg", ".pdf"]
                 )
 
                 # Validate Iqama
@@ -306,7 +306,7 @@ def process_service_provider_csv_worker(file_path: str) -> Dict:
     try:
         file_extension = os.path.splitext(file_path)[1].lower()
         try:
-            if file_extension in ['.xlsx', '.xls']:
+            if file_extension in [".xlsx", ".xls"]:
                 df = pd.read_excel(
                     file_path, sheet_name="Service Providers Data", dtype=str
                 )
@@ -352,7 +352,7 @@ def process_service_provider_csv_worker(file_path: str) -> Dict:
                     continue
 
                 profile_picture = _validate_media_value(
-                    row.get("Images"), ['.png', '.jpg']
+                    row.get("Images"), [".png", ".jpg"]
                 )
 
                 # Validate CRN
@@ -370,7 +370,7 @@ def process_service_provider_csv_worker(file_path: str) -> Dict:
                 # Validate IBAN Number
                 iban_number = str(row.get("IBAN Number", "")).strip()
                 if not iban_number or not re.match(
-                    r'^[A-Z]{2}[0-9A-Z]+$', iban_number.replace(' ', '')
+                    r"^[A-Z]{2}[0-9A-Z]+$", iban_number.replace(" ", "")
                 ):
                     errors.append(f"Row {row_number}: IBAN Number format is invalid.")
                     continue

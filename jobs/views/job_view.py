@@ -19,9 +19,9 @@ from inventories.models import item
 from inventories.utils.low_stock_utils import notify_low_stock_on_change
 from jobs.models import Job, JobEmployee, Invoice
 from jobs.tasks.worker_assignment_task import (
-    get_combined_slots_with_buffer,
-    is_worker_available_across_slots,
-    remove_worker_across_slots,
+    update_or_remove_employee_slots,
+    pre_expiry_job_checkup_task,
+    worker_assignment_task,
 )
 from jobs.serializers import (
     JobSerializer,
@@ -44,7 +44,6 @@ from jobs.utils import (
     get_job_data,
     get_job_employees_from_employee_id,
     get_job_with_job_employees_by_id,
-    assign_employees_to_job,
     get_all_available_slots_with_spillage_against_date,
     get_employee_jobs_in_date_range,
     handle_client_status_update,
@@ -60,12 +59,6 @@ from jobs.utils import (
     get_job_data_for_refund,
     job_completion_refund_task,
     job_cancellation_refund_task,
-)
-from jobs.tasks.worker_assignment_task import (
-    update_or_remove_employee,
-    get_combined_slots_with_buffer,
-    pre_expiry_job_checkup_task,
-    worker_assignment_task,
 )
 
 from jobs.enums import (
@@ -875,19 +868,17 @@ class JobViewSet(ModelViewSet):
     def repeat_jobs(self, request, *args, **kwargs):
 
         try:
-
             job_id = request.data.get("job_id")
             original_job = get_job_with_job_employees_by_id(int(job_id))
 
             if not original_job:
-
                 raise ValidationError("Job doesn't exist.")
 
             if original_job.status != JobStatus.COMPLETED.value:
-
                 raise ValidationError(
                     "You cannot repeat previous job which is not completed."
                 )
+
             filtered_slots_by_employees = {}
             employees = original_job.job_employees
             for emp in employees:
@@ -902,11 +893,14 @@ class JobViewSet(ModelViewSet):
             if scheduled_time < datetime.now():
                 raise Exception(JobResponse.JOB_400_INVALID_SCHEDULE_TIME)
 
+            number_of_hours = get_job_hours(original_job)
+            number_of_employees = get_job_employees(original_job)
+
             check_slots = check_slots_availability(
                 original_job.segregation_type.id,
                 scheduled_time,
-                original_job.no_of_hours,
-                original_job.no_of_employees,
+                number_of_hours,
+                number_of_employees,
                 with_employees=True,
                 employees=filtered_slots_by_employees,
             )
@@ -954,19 +948,6 @@ class JobViewSet(ModelViewSet):
                                     format_serializer_errors(serializer=serializer)
                                 )
 
-                            number_of_hours = (
-                                job.no_of_hours
-                                if job.segregation_type.job_type == JobType.HOURLY.value
-                                else job.segregation_type.no_of_hours
-                            )
-
-                            slots = get_combined_slots_with_buffer(
-                                segregation_type_id=job.segregation_type.id,
-                                date=scheduled_time.date(),
-                                start_time=scheduled_time.time(),
-                                number_of_hours=number_of_hours,
-                            )
-
                             notifications = []
 
                             for job_employee in original_job.job_employees:
@@ -981,9 +962,8 @@ class JobViewSet(ModelViewSet):
                                 employee = get_employee_or_service_provider(
                                     job_employee.employee.id
                                 )
-                                decrement = job_employee.count
-                                for slot in slots:
-                                    update_or_remove_employee(slot, employee, decrement)
+                                count = job_employee.count
+                                update_or_remove_employee_slots(job, employee, count)
 
                                 message = f"Job with id {job.id} assign to you"
 
@@ -1365,12 +1345,6 @@ class JobViewSet(ModelViewSet):
                     raise Exception(
                         f"The following employee IDs are not available for this job: {invalid_ids}"
                     )
-                slots = get_combined_slots_with_buffer(
-                    segregation_type_id=job.segregation_type.id,
-                    date=job.booking.date,
-                    start_time=job.booking.start_time,
-                    number_of_hours=get_job_hours(job),
-                )
 
                 for id in employee_ids:
                     employee = get_employee_or_service_provider(id)
@@ -1384,8 +1358,8 @@ class JobViewSet(ModelViewSet):
                             employee=employee,
                             status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
                         )
-                    for slot in slots:
-                        update_or_remove_employee(slot, employee, 1)
+
+                    update_or_remove_employee_slots(job, employee, 1)
 
                 total_count = (
                     JobEmployee.objects.filter(
@@ -1447,152 +1421,6 @@ class JobViewSet(ModelViewSet):
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-
-    @action(
-        detail=True,
-        methods=["patch"],
-        url_path="reschedule-job",
-        permission_classes=[IsAdminOrSuperAdmin],
-    )
-    def reschedule_job(self, request, pk=None):
-        try:
-            job = self._get_prefetched_job(pk)
-
-            if job.status not in [
-                JobStatus.ESCALATED_TO_COORDINATOR.value,
-                JobStatus.PENDING_RESCHEDULING.value,
-            ]:
-                raise Exception("Rescheduling not allowed.")
-
-            if JobEmployee.objects.filter(
-                job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
-            ).exists():
-                raise Exception(
-                    "Cannot reschedule this job because one or more employees have already accepted it."
-                )
-
-            with transaction.atomic():
-                job.status = JobStatus.PENDING_RESCHEDULING.value
-                job.save(update_fields=["status"])
-
-                job_data = get_job_data(
-                    job,
-                    get_category_hierarchy(job),
-                    request=request,
-                )
-
-                transaction.on_commit(
-                    lambda: push_notification_to_user(
-                        user=job.client,
-                        title="No Worker Available",
-                        message="No worker is currently available. Please reschedule the job.",
-                        type="WORKER_NOT_AVAILABLE",
-                        data_id=job.id,
-                    )
-                )
-
-                return Response(
-                    {
-                        "details": JobResponse.JOB_200_RESCHEDULE_NOTIFICATION.value,
-                        "results": job_data,
-                    },
-                    status=status.HTTP_200_OK,
-                )
-
-        except Exception as e:
-            err_message = clean_error_message(str(e))
-            return Response(
-                {
-                    "error": f"{JobResponse.JOB_400_RESCHEDULE_NOTIFICATION_ERROR.value} {err_message}",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-    @action(
-        detail=True,
-        methods=["patch"],
-        url_path="update-job-schedule",
-    )
-    def update_job_schedule(self, request, pk=None):
-        try:
-            job = self._get_prefetched_job(pk)
-
-            if job.status != JobStatus.PENDING_RESCHEDULING.value:
-                raise Exception(
-                    "This job cannot be rescheduled. Only jobs with pending rescheduling status can be updated."
-                )
-
-            data = request.data.copy()
-            validate_request_keys(request_data=data, required_keys=["scheduled_time"])
-
-            timestamp_ms = data.get("scheduled_time")
-            scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
-
-            job_start_date_time = datetime.combine(
-                job.booking.date, job.booking.start_time
-            )
-            if scheduled_time == job_start_date_time:
-                raise Exception(
-                    "The selected time slot is the same as the current schedule. Please choose a different time slot."
-                )
-
-            number_of_hours = (
-                job.no_of_hours
-                if job.segregation_type.job_type == JobType.HOURLY.value
-                else job.segregation_type.no_of_hours
-            )
-            number_of_employees = (
-                job.no_of_employees
-                if job.segregation_type.job_type == JobType.HOURLY.value
-                else job.segregation_type.no_of_employees
-            )
-
-            check_slots = check_slots_availability(
-                job.segregation_type_id,
-                scheduled_time,
-                number_of_hours,
-                number_of_employees,
-            )
-
-            if not check_slots:
-                raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
-
-            with transaction.atomic():
-                job.booking.scheduled_time = scheduled_time.time()
-                job.booking.start_time = scheduled_time.time()
-                job.booking.date = scheduled_time.date()
-                job.booking.save(update_fields=["scheduled_time", "start_time", "date"])
-
-                job.status = JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value
-                job.save(update_fields=["status"])
-
-                job_data = get_job_data(
-                    job,
-                    get_category_hierarchy(job),
-                    request=request,
-                )
-
-                booking = BookingSerializer(job.booking).data
-                job = JobSerializer(job).data
-
-                def post_commit_actions():
-                    worker_assignment_task.delay(job=job, booking=booking)
-
-                transaction.on_commit(post_commit_actions)
-                return Response(
-                    {
-                        "details": JobResponse.JOB_200_UPDATION.value,
-                        "data": job_data,
-                    },
-                    status=status.HTTP_200_OK,
-                )
-
-        except Exception as e:
-            err_message = clean_error_message(str(e))
-            return Response(
-                {"error": f"{JobResponse.JOB_400_UPDATION_ERROR.value} {err_message}"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
 
     @action(
         detail=True,
@@ -1712,6 +1540,8 @@ class JobViewSet(ModelViewSet):
         url_path="accept",
     )
     def accept(self, request, *args, **kwargs):
+        """Allows an employee to accept a pending job assignment."""
+
         try:
             worker = get_user_from_token(request)
 
@@ -1719,22 +1549,36 @@ class JobViewSet(ModelViewSet):
                 job = Job.objects.select_for_update().get(id=kwargs["pk"])
                 employee = Employee.objects.select_for_update().get(id=worker.id)
 
-                available = is_worker_available_across_slots(job, employee)
+                number_of_hours = get_job_hours(job)
+                number_of_employees = get_job_employees(job)
 
-                if not available:
-                    return Response(
-                        {
-                            "error": f"{JobResponse.JOB_400_WORKER_ALREADY_ASSIGNED.value}"
-                        },
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-
-                number_of_employees = int(get_job_employees(job))
                 job_emp = JobEmployee.objects.get(
                     job=job,
                     employee=employee,
                     status=EmployeeJobStatus.PENDING_REQUEST.value,
                 )
+                scheduled_time = datetime.combine(
+                    job.booking.date, job.booking.start_time
+                )
+
+                check_slots = check_slots_availability(
+                    job.segregation_type.id,
+                    scheduled_time,
+                    number_of_hours,
+                    number_of_employees,
+                    with_employees=True,
+                    employees={employee.id: job_emp.count},
+                )
+
+                if not check_slots:
+                    job_emp.status = EmployeeJobStatus.INVALID.value
+                    job_emp.save(update_fields=["status"])
+                    return Response(
+                        {"error": f"{JobResponse.JOB_400_WORKER_UNAVAILABLE.value}"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                number_of_employees = int(number_of_employees)
 
                 accepted_count = (
                     JobEmployee.objects.filter(
@@ -1745,12 +1589,7 @@ class JobViewSet(ModelViewSet):
                 )
 
                 if accepted_count + job_emp.count <= number_of_employees:
-                    success = remove_worker_across_slots(job, employee, job_emp.count)
-                    if not success:
-                        return Response(
-                            {"error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value}"},
-                            status=status.HTTP_400_BAD_REQUEST,
-                        )
+                    update_or_remove_employee_slots(job, employee, job_emp.count)
                     job_emp.status = EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
                     job_emp.save(update_fields=["status"])
 
@@ -1821,6 +1660,8 @@ class JobViewSet(ModelViewSet):
         url_path="reject",
     )
     def reject(self, request, *args, **kwargs):
+        """Allows an employee to reject a pending job assignment."""
+
         try:
             employee = get_user_from_token(request)
 
@@ -1896,5 +1737,147 @@ class JobViewSet(ModelViewSet):
             err_message = clean_error_message(str(e))
             return Response(
                 {"error": err_message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="reschedule-job",
+        permission_classes=[IsAuthenticated, IsAdminOrSuperAdmin],
+    )
+    def reschedule_job(self, request, pk=None):
+        """Marks a job for rescheduling and notifies the client when no workers are available."""
+
+        try:
+            job = self._get_prefetched_job(pk)
+
+            if job.status not in [
+                JobStatus.ESCALATED_TO_COORDINATOR.value,
+                JobStatus.PENDING_RESCHEDULING.value,
+            ]:
+                raise Exception("Rescheduling not allowed.")
+
+            if JobEmployee.objects.filter(
+                job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+            ).exists():
+                raise Exception(
+                    "Cannot reschedule this job because one or more employees have already accepted it."
+                )
+
+            with transaction.atomic():
+                job.status = JobStatus.PENDING_RESCHEDULING.value
+                job.save(update_fields=["status"])
+
+                job_data = get_job_data(
+                    job,
+                    get_category_hierarchy(job),
+                    request=request,
+                )
+
+                transaction.on_commit(
+                    lambda: push_notification_to_user(
+                        user=job.client,
+                        title="No Worker Available",
+                        message="No worker is currently available. Please reschedule the job.",
+                        type="WORKER_NOT_AVAILABLE",
+                        data_id=job.id,
+                    )
+                )
+
+                return Response(
+                    {
+                        "details": JobResponse.JOB_200_RESCHEDULE_NOTIFICATION.value,
+                        "results": job_data,
+                    },
+                    status=status.HTTP_200_OK,
+                )
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {
+                    "error": f"{JobResponse.JOB_400_RESCHEDULE_NOTIFICATION_ERROR.value} {err_message}",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="update-job-schedule",
+    )
+    def update_job_schedule(self, request, pk=None):
+        """Updates the job's schedule after rescheduling and reassigns workers accordingly."""
+
+        try:
+            job = self._get_prefetched_job(pk)
+
+            if job.status != JobStatus.PENDING_RESCHEDULING.value:
+                raise Exception(
+                    "This job cannot be rescheduled. Only jobs with pending rescheduling status can be updated."
+                )
+
+            data = request.data.copy()
+            validate_request_keys(request_data=data, required_keys=["scheduled_time"])
+
+            timestamp_ms = data.get("scheduled_time")
+            scheduled_time = convert_epoch_to_datetime(str(timestamp_ms))
+
+            job_start_date_time = datetime.combine(
+                job.booking.date, job.booking.start_time
+            )
+            if scheduled_time == job_start_date_time:
+                raise Exception(
+                    "The selected time slot is the same as the current schedule. Please choose a different time slot."
+                )
+
+            number_of_hours = get_job_hours(job)
+            number_of_employees = get_job_employees(job)
+
+            check_slots = check_slots_availability(
+                job.segregation_type_id,
+                scheduled_time,
+                number_of_hours,
+                number_of_employees,
+            )
+
+            if not check_slots:
+                raise Exception(JobResponse.JOB_400_INVALID_SLOTS)
+
+            with transaction.atomic():
+                job.booking.scheduled_time = scheduled_time.time()
+                job.booking.start_time = scheduled_time.time()
+                job.booking.date = scheduled_time.date()
+                job.booking.save(update_fields=["scheduled_time", "start_time", "date"])
+
+                job.status = JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value
+                job.save(update_fields=["status"])
+
+                job_data = get_job_data(
+                    job,
+                    get_category_hierarchy(job),
+                    request=request,
+                )
+
+                booking = BookingSerializer(job.booking).data
+                job = JobSerializer(job).data
+
+                def post_commit_actions():
+                    worker_assignment_task.delay(job=job, booking=booking)
+
+                transaction.on_commit(post_commit_actions)
+                return Response(
+                    {
+                        "details": JobResponse.JOB_200_UPDATION.value,
+                        "data": job_data,
+                    },
+                    status=status.HTTP_200_OK,
+                )
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": f"{JobResponse.JOB_400_UPDATION_ERROR.value} {err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )

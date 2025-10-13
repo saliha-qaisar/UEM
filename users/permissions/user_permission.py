@@ -71,6 +71,7 @@ class Modules(Enum):
     PAYROLL = "Payroll"
     JOB = "Job"
     LOCATION = "Location"
+    SUBSCRIPTION = "Subscription"
 
 
 DESIGNATION_PERMISSIONS = {
@@ -91,6 +92,7 @@ DESIGNATION_PERMISSIONS = {
         Modules.CATEGORY,
         Modules.LOCATION,
         Modules.CONTACT_SUPPORT,
+        Modules.SUBSCRIPTION,
         Modules.PAYROLL,
     ],
     AllowedDesignations.FINANCE_MANAGER: [
@@ -111,6 +113,7 @@ DESIGNATION_PERMISSIONS = {
         Modules.WORKER,
         Modules.LOCATION,
         Modules.CONTRACT_CLIENT,
+        Modules.SUBSCRIPTION,
         Modules.PAYROLL,
     ],
 }

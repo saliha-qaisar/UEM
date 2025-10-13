@@ -98,3 +98,22 @@ REFUND_ITEM_KEYS = [
     "additional_services",
     "inventories",
 ]
+SUBSCRIPTION_REQUIRED_KEYS = [
+    "name",
+    "description",
+    "banner",
+    "services",
+    "plan_type",
+    "total_price",
+    "discount",
+    "flat_price",
+    "per_visit_duration",
+    "workers_count",
+    "frequency_type",
+    "visits_count",
+    "payment_term",
+    "validity",
+    "status",
+]
+
+SUBSCRIPTION_OPTIONAL_KEYS = []

@@ -90,11 +90,12 @@ class AddressViewSet(ModelViewSet):
                 ],
                 ["title"],
             )
-            request.data["user"] = instance.user.id
+            request_data = request.data.copy()
+            request_data["user"] = instance.user.id
 
-            serializer = self.get_serializer(data=request.data, instance=instance)
+            serializer = self.get_serializer(data=request_data, instance=instance)
             validate_address_boundry(
-                request.user, request.data["latitude"], request.data["longitude"]
+                instance.user, request.data["latitude"], request.data["longitude"]
             )
             if serializer.is_valid():
                 serializer.save()
@@ -148,14 +149,15 @@ class AddressViewSet(ModelViewSet):
                     "Both latitude and longitude must be provided together."
                 )
 
+            request_data = request.data.copy()
+            request_data["user"] = instance.user.id
+
             serializer = self.get_serializer(
-                data=request.data, instance=instance, partial=True
+                data=request_data, instance=instance, partial=True
             )
 
             if latitude is not None and longitude is not None:
-                validate_address_boundry(
-                    request.user, request.data["latitude"], request.data["longitude"]
-                )
+                validate_address_boundry(instance.user, latitude, longitude)
 
             if serializer.is_valid():
                 serializer.save()

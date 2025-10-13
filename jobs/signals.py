@@ -92,6 +92,32 @@ def setup_periodic_tasks(sender, **kwargs):
                     "enabled": True,
                 },
             )
+            daily_morning_schedule, _ = CrontabSchedule.objects.update_or_create(
+                minute="00", hour="09", timezone=tz
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Create next visits of subscriptiona",
+                defaults={
+                    "crontab": daily_morning_schedule,
+                    "task": "jobs.utils.subscription_utility.auto_schedule_upcoming_visits",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )
+            daily_subscription_nightly_schedule, _ = (
+                CrontabSchedule.objects.update_or_create(
+                    minute="50", hour="23", timezone=tz
+                )
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Update next visits date of subscriptions and mark expired subscription",
+                defaults={
+                    "crontab": daily_subscription_nightly_schedule,
+                    "task": "jobs.utils.subscription_utility.check_and_update_missed_visits",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )
 
         if sender.name == "users":
             tz = timezone.get_current_timezone()

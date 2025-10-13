@@ -4,18 +4,40 @@ from django.utils.timezone import now
 from rest_framework import serializers
 from users.models import ContractClient, Contract, ContractServices, ContractInstallment
 from users.enums import ContractInstallmentStatus
+from jobs.enums import MediaType
+from users.serializers import AddressSerializer
 
 
 class ContractClientSerializer(serializers.ModelSerializer):
+    address = serializers.SerializerMethodField()
+
     class Meta:
         model = ContractClient
         fields = "__all__"
 
+    def get_address(self, obj):
+        client_address = obj.addresses.first()
+        if client_address:
+            return {
+                "id": client_address.id,
+                "address": client_address.address,
+                "latitude": client_address.latitude,
+                "longitude": client_address.longitude,
+                "title": client_address.title,
+                "active": client_address.active,
+            }
+        return None
+
 
 class ContractServicesSerializer(serializers.ModelSerializer):
+    segregation_type_name = serializers.SerializerMethodField()
+
     class Meta:
         model = ContractServices
         fields = "__all__"
+
+    def get_segregation_type_name(self, obj):
+        return obj.segregation_type.name if obj.segregation_type else None
 
 
 class ContractInstallmentSerializer(serializers.ModelSerializer):
@@ -66,6 +88,8 @@ class ContractSerializer(serializers.ModelSerializer):
     no_of_hours = serializers.SerializerMethodField()
     no_of_employees = serializers.SerializerMethodField()
     payment_activity_log = serializers.SerializerMethodField()
+    contract_proposal = serializers.SerializerMethodField()
+    service_proposal = serializers.SerializerMethodField()
 
     class Meta:
         model = Contract
@@ -129,3 +153,27 @@ class ContractSerializer(serializers.ModelSerializer):
             previous_status = log.status
 
         return result
+
+    def get_contract_proposal(self, obj):
+        from django.contrib.contenttypes.models import ContentType
+        from jobs.models.media import Media
+
+        content_type = ContentType.objects.get_for_model(Contract)
+        media_qs = Media.objects.filter(
+            content_type=content_type,
+            object_id=obj.id,
+            media_type=MediaType.CONTRACT_PROPOSAL.value,
+        )
+        return [media.oss_object_key for media in media_qs]
+
+    def get_service_proposal(self, obj):
+        from django.contrib.contenttypes.models import ContentType
+        from jobs.models.media import Media
+
+        content_type = ContentType.objects.get_for_model(Contract)
+        media_qs = Media.objects.filter(
+            content_type=content_type,
+            object_id=obj.id,
+            media_type=MediaType.SERVICE_PROPOSAL.value,
+        )
+        return [media.oss_object_key for media in media_qs]
