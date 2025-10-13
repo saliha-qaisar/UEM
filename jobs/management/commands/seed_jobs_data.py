@@ -116,6 +116,8 @@ class Command(BaseCommand):
             self.update_exisiting_coordinator()
         elif seed == "create_sub_next_visits":
             self.seed_subscription_next_visit()
+        elif seed == "create_payrolls_for_all":
+            self.seed_payrolls_for_all()
 
         self.stdout.write(self.style.SUCCESS("Successfully seeded database!"))
 
@@ -160,6 +162,11 @@ class Command(BaseCommand):
         from jobs.utils.subscription_utility import check_and_update_missed_visits
 
         check_and_update_missed_visits()
+
+    def seed_payrolls_for_all(self):
+        from users.utils.payroll_tasks import calculate_monthly_payroll_for_all
+
+        calculate_monthly_payroll_for_all()
 
     def update_exisiting_coordinator(self):
         coord = Coordinator.objects.all()

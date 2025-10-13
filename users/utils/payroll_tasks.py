@@ -112,17 +112,17 @@ def process_single_payroll(employee, calculation_date, bonus=0.0):
             payroll_type = PayrollType.Employee_Payroll.value
 
         payroll_data = {
-        "employee": employee.id,
-        "employee_details": employee,
-        "payroll_type": payroll_type,  # ADD THIS
-        "calculation_date": calculation_date,
-        "bonus": payroll_result["bonus"],
-        "deduction": payroll_result["deduction"],
-        "gross_salary": payroll_result["gross_salary"],
-        "net_salary": payroll_result["net_salary"],
-        "labour_count": payroll_result["labour_count"],
-        "job_details": payroll_result["job_details"],
-        "status": "UNPAID",
+            "employee": employee.id,
+            "employee_details": employee,
+            "payroll_type": payroll_type,
+            "calculation_date": calculation_date,
+            "bonus": payroll_result["bonus"],
+            "deduction": payroll_result["deduction"],
+            "gross_salary": payroll_result["gross_salary"],
+            "net_salary": payroll_result["net_salary"],
+            "labour_count": payroll_result["labour_count"],
+            "job_details": payroll_result["job_details"],
+            "status": "UNPAID",
         }
 
         serializer = PayrollSerializer(data=payroll_data)
