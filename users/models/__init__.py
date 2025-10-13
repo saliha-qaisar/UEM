@@ -16,3 +16,4 @@ from .user_token import UserToken
 from .contact_support import ContactSupport
 from .service_location import ServiceLocation
 from .contract import ContractClient, Contract, ContractServices, ContractInstallment
+from .payroll import Payroll

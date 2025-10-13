@@ -31,3 +31,5 @@ from .contract_installment_status import (
 from .contract_payment_terms import ContractPaymentTerms, CONTRACT_PAYMENT_TERMS_CHOICES
 from .contract_status import ContractStatus, CONTRACT_STATUS_CHOICES
 from .contract_response import ContractResponse
+from .payroll_status import PayrollStatus, PAYROLL_STATUS_CHOICES
+from .payroll_type import PayrollType, PAYROLL_TYPE_CHOICES
