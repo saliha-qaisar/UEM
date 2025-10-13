@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("users", "0049_alter_payroll_options_remove_payroll_processed_at_and_more"),
+        ("users", "0050_alter_payroll_options_remove_payroll_processed_at_and_more"),
     ]
 
     operations = [

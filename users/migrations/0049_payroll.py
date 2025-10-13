@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("users", "0047_alter_contract_start_date_and_more"),
+        ("users", "0048_address_contract_client_alter_address_user"),
     ]
 
     operations = [

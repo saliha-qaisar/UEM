@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("users", "0048_payroll"),
+        ("users", "0049_payroll"),
     ]
 
     operations = [
