@@ -415,7 +415,10 @@ class SubscriptionViewSet(ModelViewSet):
                         "status": SubscriptionStatus.PENDING.value,
                         "execution_date": parsed_date,
                         "preferred_start_time": parent_subscription.preferred_start_time,
-                        "address": parent_subscription.address.id,
+                        "address": parent_subscription.address,
+                        "latitude": parent_subscription.latitude,
+                        "longitude": parent_subscription.longitude,
+                        "parent_subscription": parent_subscription.id,
                         "renewed": True,
                     }
                     if parent_subscription.detailed_address:
