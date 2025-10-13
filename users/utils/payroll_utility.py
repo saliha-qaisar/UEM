@@ -188,9 +188,6 @@ def calculate_daily_payroll(
         job__booking__date__lte=month_end,
     ).select_related('job', 'job__booking')
 
-    import pdb
-
-    pdb.set_trace()
     unpaid_leave_dates = get_unpaid_leave_dates(employee, month_start, month_end)
 
     gross_salary = 0.0
