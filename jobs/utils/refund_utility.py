@@ -13,6 +13,7 @@ from jobs.enums import (
     AddsOnType,
     AddsOnStatus,
     RefundStatus,
+    RefundPaymentStatus,
 )
 from jobs.models import Refund, RefundItem, RefundItemInstance, Job
 from jobs.models.media import Media
@@ -312,6 +313,8 @@ def job_completion_refund_task(self, job_id):
                         refund_amount=refund_amount,
                         barcode=barcode,
                     )
+                    item.refund_status = RefundPaymentStatus.REFUND_INITIATED.value
+                    item.save(update_fields=["refund_status"])
 
             return "Task Finished"
 
@@ -365,6 +368,8 @@ def job_cancellation_refund_task(self, job_id):
                 refund_amount=refund_amount,
                 type=RefundType.SERVICE.value,
             )
+            job.refund_status = RefundPaymentStatus.REFUND_INITIATED.value
+            job.save(update_fields=["refund_status"])
             return "Task Finished"
 
     except Exception as e:
