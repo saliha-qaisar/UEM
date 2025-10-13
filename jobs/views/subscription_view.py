@@ -1,8 +1,8 @@
 from datetime import date, datetime, timedelta
-import json
 from dateutil.relativedelta import relativedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
 
 

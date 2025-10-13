@@ -33,8 +33,8 @@ class AddressViewSet(ModelViewSet):
 
     def get_permissions(self):
         if self.action == "destroy":
-            self.permission_classes = [IsAuthenticated, IsUserAddress]
-        return super(AddressViewSet, self).get_permissions()
+            self.permission_classes = [IsUserAddress]
+        return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         try:
