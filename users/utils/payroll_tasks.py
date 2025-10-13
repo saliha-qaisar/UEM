@@ -106,9 +106,15 @@ def process_single_payroll(employee, calculation_date, bonus=0.0):
 
         payroll_result = calculate_payroll(employee, calculation_date, bonus)
 
+        if isinstance(employee, ServiceProvider):
+            payroll_type = PayrollType.Service_Provider_Payroll.value
+        else:
+            payroll_type = PayrollType.Employee_Payroll.value
+
         payroll_data = {
             "employee": employee.id,
             "employee_details": employee,
+            "payroll_type": payroll_type,
             "calculation_date": calculation_date,
             "bonus": payroll_result["bonus"],
             "deduction": payroll_result["deduction"],
