@@ -39,5 +39,13 @@ class IsUserAddress(BasePermission):
 
     def has_object_permission(self, request, view, obj):
         if request.user and request.user.is_authenticated:
-            if request.user._get_user_type() == UserTypes.CLIENT:
+
+            if request.user._get_user_type() in [
+                UserTypes.CLIENT,
+                UserTypes.EMPLOYEE,
+                UserTypes.SERVICE_PROVIDER,
+            ]:
+
                 return obj.user.id == request.user.id
+
+        return False

@@ -4,6 +4,7 @@ import os
 
 from django.db.models.signals import post_migrate
 from django.dispatch import receiver
+from users.constants import PAYROLL_EXECUTION_DATE
 from django_celery_beat.models import CrontabSchedule, PeriodicTask
 from dotenv import load_dotenv
 
@@ -92,6 +93,32 @@ def setup_periodic_tasks(sender, **kwargs):
                     "enabled": True,
                 },
             )
+            daily_morning_schedule, _ = CrontabSchedule.objects.update_or_create(
+                minute="00", hour="09", timezone=tz
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Create next visits of subscriptiona",
+                defaults={
+                    "crontab": daily_morning_schedule,
+                    "task": "jobs.utils.subscription_utility.auto_schedule_upcoming_visits",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )
+            daily_subscription_nightly_schedule, _ = (
+                CrontabSchedule.objects.update_or_create(
+                    minute="50", hour="23", timezone=tz
+                )
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Update next visits date of subscriptions and mark expired subscription",
+                defaults={
+                    "crontab": daily_subscription_nightly_schedule,
+                    "task": "jobs.utils.subscription_utility.check_and_update_missed_visits",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )
 
         if sender.name == "users":
             tz = timezone.get_current_timezone()
@@ -105,6 +132,22 @@ def setup_periodic_tasks(sender, **kwargs):
                 defaults={
                     "crontab": daily_schedule,
                     "task": "users.utils.contract_utility.update_contract_installment_statuses",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )
+            
+            monthly_payroll_schedule, _ = CrontabSchedule.objects.get_or_create(
+                minute="0",
+                hour="2",
+                day_of_month=PAYROLL_EXECUTION_DATE,
+                timezone=tz,
+            )
+            PeriodicTask.objects.update_or_create(
+                name="Calculate Monthly Payroll for All Workers",
+                defaults={
+                    "crontab": monthly_payroll_schedule,
+                    "task": "users.utils.payroll_tasks.calculate_monthly_payroll_for_all",
                     "kwargs": json.dumps({}),
                     "enabled": True,
                 },

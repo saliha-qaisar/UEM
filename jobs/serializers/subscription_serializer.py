@@ -14,7 +14,6 @@ from users.serializers.client_serializer import ClientBasicSerializer
 
 class SubscriptionSerializer(ModelSerializer):
     invoice_id = SerializerMethodField()
-    completed_visits = SerializerMethodField()
 
     class Meta:
         model = Subscription
@@ -63,11 +62,11 @@ class SubscriptionSerializer(ModelSerializer):
             client=client,
             package=package,
             ending_date__gte=today,
-            status=SubscriptionStatus.ACTIVE,
+            status__in=[SubscriptionStatus.PENDING, SubscriptionStatus.ACTIVE],
         ).exists():
             raise ValidationError(
                 {
-                    "package": "This client already has an active subscription for this package."
+                    "package": "This client already has an active or pending payment subscription for this package."
                 }
             )
         return attrs
@@ -78,6 +77,3 @@ class SubscriptionSerializer(ModelSerializer):
             if obj.subscription_invoice.all().first()
             else None
         )
-
-    def get_completed_visits(self, obj):
-        return 0

@@ -1,8 +1,8 @@
 from datetime import date, datetime, timedelta
-import json
 from dateutil.relativedelta import relativedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
 
 
@@ -20,7 +20,6 @@ from jobs.serializers import SubscriptionSerializer, SubscriptionInvoiceSerializ
 from jobs.utils import (
     validate_request_keys,
     get_valid_dates_excluding_holidays,
-    generate_visit_schedule,
 )
 
 from jobs.permissions import IsClientSubscription, IsSubscriptionOwner
@@ -168,7 +167,7 @@ class SubscriptionViewSet(ModelViewSet):
                     data["package"] = package.id
                     data["start_date"] = start_date
                     data["ending_date"] = end_date
-                    data["status"] = SubscriptionStatus.ACTIVE
+                    data["status"] = SubscriptionStatus.PENDING.value
                     data["execution_date"] = parsed_date
                     data["preferred_start_time"] = parsed_time
                     if request_data.get("detailed_address", None):
@@ -204,6 +203,10 @@ class SubscriptionViewSet(ModelViewSet):
                             raise Exception(
                                 format_serializer_errors(serializer=invoice_serializer)
                             )
+                        from jobs.utils.subscription_utility import (
+                            generate_visit_schedule,
+                        )
+
                         visit_dates = generate_visit_schedule(instance)
                         instance.visit_dates = visit_dates
                         instance.next_visit_schedule = visit_dates[0]["date"]

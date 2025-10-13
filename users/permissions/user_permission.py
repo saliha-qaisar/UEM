@@ -68,6 +68,7 @@ class Modules(Enum):
     DISPUTE = "Dispute"
     CLIENT = "Client"
     CONTRACT_CLIENT = "Contract Client"
+    PAYROLL = "Payroll"
     JOB = "Job"
     LOCATION = "Location"
     SUBSCRIPTION = "Subscription"
@@ -92,8 +93,13 @@ DESIGNATION_PERMISSIONS = {
         Modules.LOCATION,
         Modules.CONTACT_SUPPORT,
         Modules.SUBSCRIPTION,
+        Modules.PAYROLL,
     ],
-    AllowedDesignations.FINANCE_MANAGER: [Modules.PAYMENT, Modules.REFUND],
+    AllowedDesignations.FINANCE_MANAGER: [
+        Modules.PAYMENT,
+        Modules.REFUND,
+        Modules.PAYROLL,
+    ],
     AllowedDesignations.INVENTORY_MANAGER: [Modules.INVENTORY],
     AllowedDesignations.HR: [Modules.WORKER, Modules.LEAVES, Modules.PUBLIC_HOLIDAYS],
     AllowedDesignations.SUPERVISOR: [
@@ -108,6 +114,7 @@ DESIGNATION_PERMISSIONS = {
         Modules.LOCATION,
         Modules.CONTRACT_CLIENT,
         Modules.SUBSCRIPTION,
+        Modules.PAYROLL,
     ],
 }
 

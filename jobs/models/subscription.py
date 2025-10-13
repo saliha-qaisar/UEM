@@ -36,7 +36,7 @@ class Subscription(Timestamp):
         choices=SUBSCRIPTION_STATUS_CHOICES,
         default=SubscriptionStatus.PENDING,
     )
-    execution_date = models.DateField(validators=[validate_not_past])
+    execution_date = models.DateField()
     preferred_start_time = models.TimeField(default="00:00")
     # prefered_end_time=models.TimeField(default="00:00")
 
@@ -61,6 +61,7 @@ class Subscription(Timestamp):
         help_text="The previous subscription this one was renewed from.",
     )
     renewed = models.BooleanField(default=False)
+    completed_visits = models.IntegerField(default=0, validators=[MinValueValidator(0)])
 
     class Meta:
         constraints = [
@@ -74,9 +75,7 @@ class Subscription(Timestamp):
         ]
 
     def __str__(self):
-        return (
-            f"Subscription Plan {self.package.name} of client {self.client.first_name}."
-        )
+        return f"Sub ID :{self.id} - Subscription Plan {self.package.name} of client {self.client.first_name} -- Status: {self.status}."
 
     def clean(self):
         today = date.today()
@@ -93,7 +92,7 @@ class Subscription(Timestamp):
             raise ValidationError("Execution date must not exceed ending date.")
 
         if self.next_visit_schedule:
-            if self.next_visit_schedule <= self.execution_date:
+            if self.next_visit_schedule < self.execution_date:
                 raise ValidationError(
                     "Next visit schedule must be after the execution date."
                 )

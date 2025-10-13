@@ -187,11 +187,11 @@ class Job(Timestamp):
                 "Client or Subscription is required for jobs. "
                 "Set Client for ONE TIME job and Subscription for RECURRING job."
             )
-        if self.client and self.subscription:
-            raise ValidationError(
-                "Set Client for ONE TIME job and Subscription for RECURRING job. "
-                "Client and Subscription cannot be set together."
-            )
+        # if self.client and self.subscription:
+        #     raise ValidationError(
+        #         "Set Client for ONE TIME job and Subscription for RECURRING job. "
+        #         "Client and Subscription cannot be set together."
+        #     )
         if (
             self.subscription
             and self.schedule_medium == JobOccurrenceType.ONE_TIME.value
