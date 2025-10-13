@@ -26,7 +26,6 @@ from .job_utility import (
     get_job_employees_from_employee_id,
     get_job_with_job_employees_by_id,
     get_job_employees_from_employee_id_and_status,
-    assign_employees_to_job,
     get_employee_jobs_in_date_range,
     get_job_or_404,
     handle_client_status_update,
@@ -70,6 +69,7 @@ from .slot_utility import (
     remove_employee_from_slots_on_date,
     mark_employees_available_in_slots,
     delete_previous_slots,
+    get_slots_in_range,
 )
 from .request_utility import validate_request_keys
 from .media_utility import upload_media

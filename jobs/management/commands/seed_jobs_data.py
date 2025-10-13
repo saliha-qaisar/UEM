@@ -15,7 +15,7 @@ from jobs.models import (
     AllowedParentType,
     CategoryUnitPrice,
 )
-from jobs.tasks.worker_assignment_task import get_combined_slots_with_buffer
+
 from jobs.utils.availed_leaves_utility import create_yearly_leaves_quota
 from jobs.utils.calendar_utility import create_calendar_for_employee
 from jobs.utils.shift_utility import create_employee_shifts

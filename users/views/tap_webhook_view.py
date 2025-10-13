@@ -34,9 +34,8 @@ from jobs.enums import (
 from jobs.utils import get_job_hours
 from jobs.serializers import JobSerializer, BookingSerializer
 from jobs.tasks.worker_assignment_task import (
-    get_combined_slots_with_buffer,
-    update_or_remove_employee,
     worker_assignment_task,
+    update_or_remove_employee_slots,
 )
 
 from notifications.utils.push_notification_utils import (
@@ -127,17 +126,10 @@ def pop_out_slots_of_employees(job, segregation, employees, no_of_hours):
     )
     logger.info("Pop out slot job window, time from: %s ", time_from)
 
-    slots = get_combined_slots_with_buffer(
-        segregation_type_id=segregation.id,
-        date=job.booking.date,
-        start_time=time_from.time(),
-        number_of_hours=no_of_hours,
-    )
-    logger.info("slots : %s", slots)
-
-    for slot in slots:
-        for emp in employees:
-            update_or_remove_employee(slot, emp, 1)
+    for emp in employees:
+        update_or_remove_employee_slots(
+            job, emp, 1, start_time=time_from.time(), number_of_hours=no_of_hours
+        )
 
 
 def append_adds_on_Services(job, add_on_request):
