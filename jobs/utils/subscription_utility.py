@@ -276,7 +276,7 @@ def mark_visit_complete_if_all_jobs_done(subscription, visit_date):
     jobs = Job.objects.filter(subscription=subscription, booking__date=visit_date)
 
     if all(job.status == JobStatus.COMPLETED.value for job in jobs):
-        # Update visit_dates list to mark this date as completed
+
         visit_dates = subscription.visit_dates or []
         if isinstance(visit_dates, str):
             visit_dates = json.loads(visit_dates)
@@ -285,6 +285,8 @@ def mark_visit_complete_if_all_jobs_done(subscription, visit_date):
                 v["status"] = "COMPLETED"
         subscription.visit_dates = visit_dates
 
+        subscription.completed_visits += 1
+
         subscription.next_visit_schedule = None
     next_visit = next((v for v in visit_dates if v["status"] == "PENDING"), None)
 
@@ -292,6 +294,7 @@ def mark_visit_complete_if_all_jobs_done(subscription, visit_date):
         subscription.next_visit_schedule = datetime.strptime(
             next_visit["date"], "%Y-%m-%d"
         ).date()
+
     else:
         today = date.today()
         if subscription.ending_date and subscription.ending_date <= today + timedelta(
@@ -304,7 +307,14 @@ def mark_visit_complete_if_all_jobs_done(subscription, visit_date):
 
             subscription.next_visit_schedule = None
 
-    subscription.save(update_fields=["visit_dates", "status", "next_visit_schedule"])
+    subscription.save(
+        update_fields=[
+            "visit_dates",
+            "status",
+            "next_visit_schedule",
+            "completed_visits",
+        ]
+    )
     print("Updated subscription", subscription.next_visit_schedule)
 
 

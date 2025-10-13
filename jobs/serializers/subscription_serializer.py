@@ -14,7 +14,6 @@ from users.serializers.client_serializer import ClientBasicSerializer
 
 class SubscriptionSerializer(ModelSerializer):
     invoice_id = SerializerMethodField()
-    completed_visits = SerializerMethodField()
 
     class Meta:
         model = Subscription
@@ -78,6 +77,3 @@ class SubscriptionSerializer(ModelSerializer):
             if obj.subscription_invoice.all().first()
             else None
         )
-
-    def get_completed_visits(self, obj):
-        return 0
