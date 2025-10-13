@@ -732,6 +732,7 @@ def handle_employee_status_update(
                 raise Exception(JobResponse.JOB_400_START_COMMUTE_FIRST)
 
     if new_status == EmployeeJobStatus.CANCELLED.value:
+
         job_employee = JobEmployee.objects.select_related("employee").get(
             job=job, employee=user
         )
