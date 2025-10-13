@@ -19,16 +19,10 @@ from channels.auth import AuthMiddlewareStack
 from channels.routing import ProtocolTypeRouter, URLRouter
 from notifications.routing import websocket_urlpatterns
 from channels.security.websocket import AllowedHostsOriginValidator
-from notifications.middleware import WebSocketJWTAuthMiddleware
-
 
 application = ProtocolTypeRouter(
     {
         "http": django_asgi_app,
-        "websocket": AllowedHostsOriginValidator(
-            WebSocketJWTAuthMiddleware(
-                AuthMiddlewareStack(URLRouter(websocket_urlpatterns))
-            ),
-        ),
+        "websocket": URLRouter(websocket_urlpatterns),
     }
 )
