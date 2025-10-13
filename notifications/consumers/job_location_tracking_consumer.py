@@ -9,7 +9,7 @@ import redis.asyncio as redis
 
 from users.utils import clean_error_message
 from jobs.models import Job, JobEmployee
-from jobs.enums import JobStatus
+from jobs.enums import JobStatus, EmployeeJobStatus
 
 
 redis_url = settings.CACHES["default"]["LOCATION"]
@@ -23,20 +23,15 @@ logger = logging.getLogger(__name__)
 class JobLocationTrackingConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         try:
-
             self.user = self.scope["user"]
             self.job_id = self.scope["job_id"]
-
-            if not await self._check_job_eligibility(self.job_id):
-                raise Exception(
-                    "Location tracking is only allowed for jobs with status 'Employee Arriving'."
-                )
-
             self.redis_key = f"job:{self.job_id}:employee_locations"
             self.redis_ttl = 1800
             self.redis_client = redis.from_url(redis_url, decode_responses=True)
 
             self.group_name = f"job_{self.job_id}"
+
+            await self._check_location_tracking_eligibility(job_id=self.job_id)
 
             await self.accept()
             logger.info(
@@ -45,7 +40,7 @@ class JobLocationTrackingConsumer(AsyncWebsocketConsumer):
 
             if not await database_sync_to_async(self.user._is_employee)():
                 await self.channel_layer.group_add(self.group_name, self.channel_name)
-                await self.broadcast_employees_locations_handler()
+                await self.broadcast_existing_employee_location_handler()
 
         except Exception as e:
             err_message = clean_error_message(str(e))
@@ -111,10 +106,17 @@ class JobLocationTrackingConsumer(AsyncWebsocketConsumer):
                 f"[RECEIVE] Job Location Tracking Consumer | event_type: {event_type} | user: {self.user.id} | job: {self.job_id}"
             )
 
-            if not await self._check_job_eligibility(self.job_id):
-                await self.send_error_and_close(
-                    msg="An error occurred while updating location. Location tracking is only allowed for jobs with status 'Employee Arriving'."
+            try:
+                await self._check_location_tracking_eligibility(job_id=self.job_id)
+            except Exception as e:
+                err_message = clean_error_message(str(e))
+                logger.exception(
+                    f"[RECEIVE ERROR] Job Location Tracking Consumer | user: {self.user.id} | job: {self.job_id} | error: {err_message}"
                 )
+                err_message = (
+                    f"An error occurred while updating location. {err_message}."
+                )
+                await self.send_error_and_close(msg=err_message)
                 return
 
             if (
@@ -202,30 +204,67 @@ class JobLocationTrackingConsumer(AsyncWebsocketConsumer):
             err_message = f"An error occurred while broadcasting latest employee location. {err_message}."
             await self.send_error(err_message)
 
-    async def broadcast_employees_locations_handler(self):
+    async def broadcast_existing_employee_location_handler(self):
         try:
             employees_locations = await self.redis_client.hgetall(self.redis_key)
 
             locations = [json.loads(val) for val in employees_locations.values()]
 
-            await self.send(
-                json.dumps({"type": "broadcast_employees_locations", "data": locations})
-            )
+            if locations:
+                await self.send(
+                    json.dumps(
+                        {"type": "broadcast_employee_location", "data": locations[0]}
+                    )
+                )
+            else:
+                await self.send(
+                    json.dumps({"type": "broadcast_employee_location", "data": None})
+                )
+
             logger.info(
-                f"[BROADCAST ALL] Job Location Tracking Consumer | user: {self.user.id} | job: {self.job_id}"
+                f"[BROADCAST] Job Location Tracking Consumer | user: {self.user.id} | job: {self.job_id}"
             )
         except Exception as e:
             err_message = clean_error_message(str(e))
             logger.exception(
-                f"[BROADCAST ALL ERROR] Job Location Tracking Consumer | user: {self.user.id} | job: {self.job_id} | error: {err_message}"
+                f"[BROADCAST ERROR] Job Location Tracking Consumer | user: {self.user.id} | job: {self.job_id} | error: {err_message}"
             )
             err_message = f"An error occurred while broadcasting employees locations. {err_message}"
-            self.send_error(err_message)
+            await self.send_error(err_message)
 
     @database_sync_to_async
-    def _check_job_eligibility(self, job_id):
-        job = Job.objects.get(id=job_id)
-        return job.status == JobStatus.EMPLOYEE_ARRIVING.value
+    def _check_location_tracking_eligibility(self, job_id):
+        try:
+            job = Job.objects.get(id=job_id)
+        except Job.DoesNotExist:
+            raise Exception("No Job found with this id.")
+
+        if not job.status == JobStatus.EMPLOYEE_ARRIVING.value:
+            raise Exception(
+                "Location tracking is only allowed for jobs with status 'Employee Arriving'."
+            )
+
+        if self.user._is_employee():
+            try:
+                job_emp = JobEmployee.objects.get(employee=self.user, job=job)
+            except JobEmployee.DoesNotExist:
+                raise Exception("You are not assigned to this job.")
+
+            if (
+                JobEmployee.objects.filter(
+                    job=job, status=EmployeeJobStatus.EMPLOYEE_ARRIVING.value
+                )
+                .exclude(employee=self.user)
+                .exists()
+            ):
+                raise Exception(
+                    "Another employee has already activated their location tracking for this job."
+                )
+
+            if job_emp.status != EmployeeJobStatus.EMPLOYEE_ARRIVING.value:
+                raise Exception(
+                    "Please start your commute before activating location tracking for this job."
+                )
 
     @database_sync_to_async
     def _save_employee_location(self, latitude, longitude):
