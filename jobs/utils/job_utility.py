@@ -25,6 +25,7 @@ from jobs.enums.invoice_type import InvoiceType
 from jobs.enums.job_category_type import JobCategoryType
 from jobs.models import Job, JobEmployee, Category, SegregationType, Media
 
+
 from notifications.utils import (
     send_silent_notification_to_user,
     push_notification_to_user,
@@ -166,19 +167,25 @@ def get_jobs_against_job_employees(job_employees):
 
 
 def get_job_hours(job):
-    return (
-        job.no_of_hours
-        if job.segregation_type.job_type == JobType.HOURLY.value
-        else job.segregation_type.no_of_hours
-    )
+    if not job.subscription:
+        return (
+            job.no_of_hours
+            if job.segregation_type.job_type == JobType.HOURLY.value
+            else job.segregation_type.no_of_hours
+        )
+    else:
+        return job.no_of_hours
 
 
 def get_job_employees(job):
-    return (
-        job.no_of_employees
-        if job.segregation_type.job_type == JobType.HOURLY.value
-        else job.segregation_type.no_of_employees
-    )
+    if not job.subscription:
+        return (
+            job.no_of_employees
+            if job.segregation_type.job_type == JobType.HOURLY.value
+            else job.segregation_type.no_of_employees
+        )
+    else:
+        return job.no_of_employees
 
 
 def get_employee_earning_against_job(job, employee_id):
@@ -329,7 +336,15 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "category": category_hierarchy[1] if category_hierarchy else None,
         "subcategory": (category_hierarchy[0] if len(category_hierarchy) > 1 else None),
         "job_category_type": job.job_category_type,
-        "price": round(job.price, 2) if job.price else 0.0,
+        "price": (
+            round(job.price, 2)
+            if job.price
+            else (
+                0.0
+                if not job.subscription
+                else job.subscription.subscription_invoice.first().service_price
+            )
+        ),
         "refund_amount": refund_amount,
         "tax_percentage": 15.0,
         "inventory_price": round(inventory_prices, 2) if inventory_prices else 0.0,
@@ -382,16 +397,8 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "client_id": job.client.id if job.client else None,
         "client_name": job.client.first_name if job.client else None,
         "client_phone_number": str(job.client.phone_number) if job.client else None,
-        "no_of_employees": (
-            job.no_of_employees
-            if segregation_object and segregation_object["type"] == JobType.HOURLY.value
-            else (segregation_object["no_of_employees"])
-        ),
-        "no_of_hours": (
-            job.no_of_hours
-            if segregation_object and segregation_object["type"] == JobType.HOURLY.value
-            else (segregation_object["no_of_hours"])
-        ),
+        "no_of_employees": get_job_employees(job),
+        "no_of_hours": get_job_hours(job),
         "additional_notes": job.additional_notes,
         "detailed_address": job.detailed_address,
         "feedback": job.feedback,
@@ -561,6 +568,10 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
     job_info["adds_on_services"] = get_adds_on_services(job)
     job_info["adds_on_hours_request"] = get_adds_on_hours_request(job)
     job_info["adds_on_services_request"] = get_adds_on_services_request(job)
+    if job.subscription:
+        job_info["recurring"] = True
+        job_info["subscription_id"] = job.subscription.id
+        job_info["package_name"] = job.subscription.package.name
     return job_info
 
 
@@ -970,6 +981,9 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
             item.save()
 
     if job.status == JobStatus.COMPLETED.value:
+        from jobs.utils.subscription_utility import mark_visit_complete_if_all_jobs_done
+
+        mark_visit_complete_if_all_jobs_done(job.subscription, job.booking.date)
 
         job.booking.end_time = datetime.today().now()
         job.booking.save()
@@ -1266,7 +1280,7 @@ def get_recommended_subcategories(client_id, limit=10):
         subcategory_stats.items(),
         key=lambda x: (
             -x[1]["count"],
-            x[1]["last_booked"] or datetime.min.replace(tzinfo=get_current_timezone()),
+            x[1]["last_booked"] or datetime.min.replace(tzisnfo=get_current_timezone()),
         ),
     )[:limit]
 

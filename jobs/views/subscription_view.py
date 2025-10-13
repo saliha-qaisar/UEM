@@ -20,7 +20,6 @@ from jobs.serializers import SubscriptionSerializer, SubscriptionInvoiceSerializ
 from jobs.utils import (
     validate_request_keys,
     get_valid_dates_excluding_holidays,
-    generate_visit_schedule,
 )
 
 from jobs.permissions import IsClientSubscription, IsSubscriptionOwner
@@ -204,6 +203,10 @@ class SubscriptionViewSet(ModelViewSet):
                             raise Exception(
                                 format_serializer_errors(serializer=invoice_serializer)
                             )
+                        from jobs.utils.subscription_utility import (
+                            generate_visit_schedule,
+                        )
+
                         visit_dates = generate_visit_schedule(instance)
                         instance.visit_dates = visit_dates
                         instance.next_visit_schedule = visit_dates[0]["date"]
