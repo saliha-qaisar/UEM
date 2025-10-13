@@ -310,6 +310,14 @@ class TapWebhookView(viewsets.ViewSet):
                         invoice.subscription.status = SubscriptionStatus.ACTIVE.value
                         invoice.subscription.save()
 
+                        from jobs.utils.subscription_utility import (
+                            schedule_visit_for_subscription,
+                        )
+
+                        schedule_visit_for_subscription(
+                            invoice.subscription,
+                            invoice.subscription.next_visit_schedule,
+                        )
                         push_notification_to_coordinators(
                             title="Payment Successful",
                             message=f" Payment successful for Subscription {invoice.subscription.id} -{invoice.subscription.package.name}.",

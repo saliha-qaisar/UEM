@@ -136,7 +136,7 @@ class Invoice(Timestamp):
         ]:
             self.status = InvoiceStatus.EXPIRED.value
             print(
-                f"Expired Invoice id :{self.id} of type {self.invoice_type} of job {self.job.id}"
+                f"Expired Invoice id :{self.id} of type {self.invoice_type} of job {self.job.id if self.job else self.subscription.id}"
             )
             self.save()
             if (
