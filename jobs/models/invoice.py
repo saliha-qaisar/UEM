@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils.timezone import now
+from jobs.enums.subscription_status import SubscriptionStatus
 from jobs.models import JobAddsOnRequest
 from jobs.enums import (
     InvoiceStatus,
@@ -153,3 +154,7 @@ class Invoice(Timestamp):
                 from jobs.utils import reject_inventory_invoice
 
                 reject_inventory_invoice([self.id])
+
+            else:
+                self.subscription.status = SubscriptionStatus.FAILED.value
+                self.subscription.save()

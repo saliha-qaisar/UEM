@@ -40,7 +40,10 @@ class Subscription(Timestamp):
     preferred_start_time = models.TimeField(default="00:00")
     # prefered_end_time=models.TimeField(default="00:00")
 
-    address = models.ForeignKey("users.Address", on_delete=models.SET_NULL, null=True)
+    # address = models.ForeignKey("users.Address", on_delete=models.SET_NULL, null=True)
+    address = models.CharField(max_length=256)
+    latitude = models.FloatField(default=0.0)
+    longitude = models.FloatField(default=0.0)
     detailed_address = models.TextField(null=True, blank=True)
 
     ### The next visit date initially it will contain date of first visit.

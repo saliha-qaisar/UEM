@@ -6,6 +6,7 @@ class SubscriptionStatus(StrEnum):
     ACTIVE = "Active"
     INACTIVE = "Expired"
     CANCELLED = "Cancelled"
+    FAILED = "Failed"
 
 
 SUBSCRIPTION_STATUS_CHOICES = [(type.value, type.value) for type in SubscriptionStatus]

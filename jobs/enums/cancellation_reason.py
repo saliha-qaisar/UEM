@@ -9,3 +9,4 @@ class CancellationReason(StrEnum):
     NO_SHOW = "Client not present on site"
     DELAY = "Current job is taking longer than expected"
     LEAVE = "Worker is on leave"
+    SUBSCRIPTION_CANCELLATION = "Subscription cancellation"
