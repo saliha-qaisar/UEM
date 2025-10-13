@@ -167,7 +167,7 @@ class SubscriptionViewSet(ModelViewSet):
                     data["package"] = package.id
                     data["start_date"] = start_date
                     data["ending_date"] = end_date
-                    data["status"] = SubscriptionStatus.ACTIVE
+                    data["status"] = SubscriptionStatus.PENDING.value
                     data["execution_date"] = parsed_date
                     data["preferred_start_time"] = parsed_time
                     if request_data.get("detailed_address", None):

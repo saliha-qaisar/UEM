@@ -63,11 +63,11 @@ class SubscriptionSerializer(ModelSerializer):
             client=client,
             package=package,
             ending_date__gte=today,
-            status=SubscriptionStatus.ACTIVE,
+            status__in=[SubscriptionStatus.PENDING, SubscriptionStatus.ACTIVE],
         ).exists():
             raise ValidationError(
                 {
-                    "package": "This client already has an active subscription for this package."
+                    "package": "This client already has an active or pending payment subscription for this package."
                 }
             )
         return attrs

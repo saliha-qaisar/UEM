@@ -315,7 +315,8 @@ class TapWebhookView(viewsets.ViewSet):
                         )
 
                         schedule_visit_for_subscription(
-                            invoice.subscription, invoice.subscription.next_visit_date
+                            invoice.subscription,
+                            invoice.subscription.next_visit_schedule,
                         )
                         push_notification_to_coordinators(
                             title="Payment Successful",

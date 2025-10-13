@@ -12,7 +12,7 @@ load_dotenv(override=True)
 
 @receiver(post_migrate)
 def setup_periodic_tasks(sender, **kwargs):
-    if os.environ.get("ENVIRONMENT") != "developmen":
+    if os.environ.get("ENVIRONMENT") != "development":
         if sender.name == "jobs":
             tz = timezone.get_current_timezone()
             yearly_schedule, _ = CrontabSchedule.objects.get_or_create(
