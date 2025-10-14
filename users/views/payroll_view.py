@@ -37,7 +37,6 @@ class PayrollViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsAdminOrSuperAdmin]
     pagination_class = CustomPagination
 
-
     @action(detail=False, methods=["get"], url_path="employee/list")
     def list_employee_payrolls(self, request):
         """
@@ -186,7 +185,10 @@ class PayrollViewSet(viewsets.ModelViewSet):
                 media=saved_path,
                 upload_by=request.user,
                 media_type="csv",
-                metadata={"record_count": len(serializer.data), "type": "employee_payroll"},
+                metadata={
+                    "record_count": len(serializer.data),
+                    "type": "employee_payroll",
+                },
             )
 
             return Response({"file_url": file_url}, status=status.HTTP_200_OK)
@@ -194,7 +196,6 @@ class PayrollViewSet(viewsets.ModelViewSet):
         except Exception as e:
             logger.error(f"Error generating employee payroll CSV: {e}")
             return Response({"details": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
 
     @action(detail=False, methods=["get"], url_path="service-provider/list")
     def list_service_provider_payrolls(self, request):
@@ -344,7 +345,10 @@ class PayrollViewSet(viewsets.ModelViewSet):
                 media=saved_path,
                 upload_by=request.user,
                 media_type="csv",
-                metadata={"record_count": len(serializer.data), "type": "service_provider_payroll"},
+                metadata={
+                    "record_count": len(serializer.data),
+                    "type": "service_provider_payroll",
+                },
             )
 
             return Response({"file_url": file_url}, status=status.HTTP_200_OK)
@@ -352,7 +356,6 @@ class PayrollViewSet(viewsets.ModelViewSet):
         except Exception as e:
             logger.error(f"Error generating service provider payroll CSV: {e}")
             return Response({"details": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
 
     @action(detail=True, methods=["get"], url_path="payment-slip")
     def get_details_for_slip(self, request, pk=None):
@@ -368,6 +371,3 @@ class PayrollViewSet(viewsets.ModelViewSet):
         except Exception as e:
             logger.error(f"Error in get_payroll_details: {e}")
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-
-

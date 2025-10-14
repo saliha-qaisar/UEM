@@ -21,10 +21,10 @@ class Payroll(StatusHistoryMixin, Timestamp):
     )
 
     payroll_type = models.CharField(
-    max_length=30,
-    choices=PAYROLL_TYPE_CHOICES,
-    blank=True,
-    help_text="Type of payroll represents",
+        max_length=30,
+        choices=PAYROLL_TYPE_CHOICES,
+        blank=True,
+        help_text="Type of payroll represents",
     )
 
     calculation_date = models.DateField(
@@ -100,7 +100,7 @@ class Payroll(StatusHistoryMixin, Timestamp):
     def can_be_modified(self):
         """Check if payroll can still be modified."""
         return self.status == PayrollStatus.UNPAID.value
-    
+
     def save(self, *args, **kwargs):
         """Auto-set payroll_type based on employee type."""
         if self.employee:
@@ -108,5 +108,5 @@ class Payroll(StatusHistoryMixin, Timestamp):
                 self.payroll_type = PayrollType.Service_Provider_Payroll.value
             elif self.employee._get_user_type() == UserTypes.EMPLOYEE:
                 self.payroll_type = PayrollType.Employee_Payroll.value
-        
+
         super().save(*args, **kwargs)
