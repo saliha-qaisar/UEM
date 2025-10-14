@@ -1881,3 +1881,33 @@ class JobViewSet(ModelViewSet):
                 {"error": f"{JobResponse.JOB_400_UPDATION_ERROR.value} {err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="get-tracked-employees",
+    )
+    def get_tracked_employees(self, request, *args, **kwargs):
+        try:
+            job = self.get_object()
+
+            tracked_employee_ids = JobEmployee.objects.filter(
+                job=job, is_tracked=True
+            ).values_list("employee_id", flat=True)
+
+            return Response(
+                {
+                    "data": {
+                        "tracked_employees": list(tracked_employee_ids),
+                        "count": len(tracked_employee_ids),
+                    }
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": err_message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
