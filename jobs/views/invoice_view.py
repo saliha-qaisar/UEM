@@ -13,6 +13,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 
 from jobs.enums import InvoiceStatus, InvoiceType
 from jobs.enums.job_status import JobStatus
+from jobs.enums.subscription_status import SubscriptionStatus
 from jobs.models.subscription import Subscription
 from jobs.utils import get_job_or_404, initiate_payment, verify_payment
 from jobs.models import Invoice
@@ -243,9 +244,16 @@ class InvoiceViewSet(ModelViewSet):
             else:
                 raise Exception("Please provide a valid subscription id")
 
+            status_filter = (
+                [InvoiceStatus.PAID.value]
+                if subscription.status
+                in [SubscriptionStatus.ACTIVE.value, SubscriptionStatus.INACTIVE.value]
+                else [InvoiceStatus.PENDING.value]
+            )
+
             invoice = Invoice.objects.filter(
                 subscription=subscription,
-                status=InvoiceStatus.PENDING.value,
+                status__in=status_filter,
                 invoice_type=InvoiceType.SUBSCRIPTION.value,
             )
             serializer = SubscriptionInvoiceSerializer(invoice, many=True)
