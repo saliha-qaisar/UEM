@@ -533,6 +533,13 @@ def pre_expiry_job_checkup_task(self, job_id):
                 task_status = (
                     f"Job ID: {job.id} - Required workers accepted the job request."
                 )
+                pending_job_employees = JobEmployee.objects.filter(
+                    job=job, status=EmployeeJobStatus.PENDING_REQUEST.value
+                )
+                for job_emp in pending_job_employees:
+                    job_emp.status = EmployeeJobStatus.INVALID.value
+                    job_emp.save(update_fields=["status"])
+
                 if job.status != JobStatus.EMPLOYEE_ACCEPTED.value:
                     job.status = JobStatus.EMPLOYEE_ACCEPTED.value
                     job.save(update_fields=["status"])

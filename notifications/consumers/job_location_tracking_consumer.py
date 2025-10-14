@@ -239,10 +239,10 @@ class JobLocationTrackingConsumer(AsyncWebsocketConsumer):
         except Job.DoesNotExist:
             raise Exception("No job found with this ID.")
 
-        # if job.status != JobStatus.EMPLOYEE_ARRIVING.value:
-        #     raise Exception(
-        #         "Location tracking is only allowed for jobs with status 'Employee Arriving'."
-        #     )
+        if job.status != JobStatus.EMPLOYEE_ARRIVING.value:
+            raise Exception(
+                "Location tracking is only allowed for jobs with status 'Employee Arriving'."
+            )
 
         if self.user._is_employee():
             try:

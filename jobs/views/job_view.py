@@ -95,13 +95,13 @@ from users.utils import (
     format_serializer_errors,
     get_employee_or_service_provider,
 )
-from users.enums import GeneralActions, UserTypes
+from users.enums import GeneralActions, UserTypes, UserStatus
 from users.permissions import IsAdminOrSuperAdmin, IsEmployee
 from users.utils.public_holiday_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
 from users.pagination import CustomPagination
-from users.models import Employee
+from users.models import Employee, Coordinator
 
 from inventories.utils import get_active_inventory_requests_of_job
 
@@ -1139,6 +1139,41 @@ class JobViewSet(ModelViewSet):
                             job_completion_refund_task.delay(job.id)
                         elif serializer.data.get("status") == JobStatus.CANCELLED.value:
                             job_cancellation_refund_task.delay(job.id)
+                        elif (
+                            serializer.data.get("status")
+                            == JobStatus.EMPLOYEE_ARRIVING.value
+                        ):
+
+                            def notify_after_commit():
+                                try:
+                                    client_payload = {
+                                        "data_id": str(job.id),
+                                        "type": "live_location_tracking",
+                                        "client_id": str(job.client.id),
+                                    }
+                                    send_silent_notification_to_user(
+                                        user=job.client, data_payload=client_payload
+                                    )
+
+                                    coordinators = Coordinator.objects.filter(
+                                        status=UserStatus.ACTIVE.value
+                                    )
+                                    for coordinator in coordinators:
+                                        try:
+                                            payload = {
+                                                "data_id": str(job.id),
+                                                "type": "live_location_tracking",
+                                                "user_id": str(coordinator.id),
+                                            }
+                                            send_silent_notification_to_user(
+                                                coordinator, payload
+                                            )
+                                        except Exception as e:
+                                            pass
+                                except Exception as e:
+                                    pass
+
+                            transaction.on_commit(notify_after_commit)
 
                         if serializer.data.get("status") in [
                             JobStatus.COMPLETED.value,
