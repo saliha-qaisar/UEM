@@ -76,6 +76,7 @@ class Subscription(Timestamp):
                 name="unique_active_subscription_per_client_package",
             )
         ]
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"Sub ID :{self.id} - Subscription Plan {self.package.name} of client {self.client.first_name} -- Status: {self.status}."

@@ -14,23 +14,24 @@ class PayrollSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payroll
         fields = [
+            "id",
+            "employee",
+            "employee_details",
+            "payroll_type",
+            "calculation_date",
+            "gross_salary",
+            "net_salary",
+            "bonus",
+            "deduction",
+            "labour_count",
+            "job_details",
+            "status",
+        ]
+
+    read_only_fields = [
         "id",
-        "employee",
         "employee_details",
         "payroll_type",
-        "calculation_date",
-        "gross_salary",
-        "net_salary",
-        "bonus",
-        "deduction",
-        "labour_count",
-        "job_details",
-        "status",
-    ]
-    read_only_fields = [
-    "id",
-    "employee_details",
-    "payroll_type",
     ]
 
     def validate(self, data):

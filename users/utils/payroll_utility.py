@@ -35,30 +35,30 @@ def get_shift_days_count(
     """
     if not employee.shifts:
         return {
-            'monday': 0,
-            'tuesday': 0,
-            'wednesday': 0,
-            'thursday': 0,
-            'friday': 0,
-            'saturday': 0,
-            'sunday': 0,
+            "monday": 0,
+            "tuesday": 0,
+            "wednesday": 0,
+            "thursday": 0,
+            "friday": 0,
+            "saturday": 0,
+            "sunday": 0,
         }
 
     month_start, month_end = get_month_date_range(start_date)
     shifts = employee.shifts
     day_counts = {
-        'monday': 0,
-        'tuesday': 0,
-        'wednesday': 0,
-        'thursday': 0,
-        'friday': 0,
-        'saturday': 0,
-        'sunday': 0,
+        "monday": 0,
+        "tuesday": 0,
+        "wednesday": 0,
+        "thursday": 0,
+        "friday": 0,
+        "saturday": 0,
+        "sunday": 0,
     }
 
     current_date = month_start
     while current_date <= month_end:
-        day_name = current_date.strftime('%A').lower()
+        day_name = current_date.strftime("%A").lower()
 
         # Check if employee has shift on this day
         if shifts.get(day_name) and len(shifts[day_name]) > 0:
@@ -90,12 +90,12 @@ def get_unpaid_leave_days(
         unpaid_leaves = AvailedLeave.objects.filter(
             assigned_leave__employee=employee,
             assigned_leave__leave_type__payment=LeavesPaymentType.UNPAID.value,
-            status='Approved',
+            status="Approved",
             date__gte=month_start,
             date__lte=month_end,
         )
 
-        total_unpaid_days = unpaid_leaves.aggregate(total=Sum('count'))['total'] or 0
+        total_unpaid_days = unpaid_leaves.aggregate(total=Sum("count"))["total"] or 0
 
         return float(total_unpaid_days)
     except Exception:
@@ -116,7 +116,7 @@ def get_unpaid_leave_dates(
         unpaid_leaves = AvailedLeave.objects.filter(
             assigned_leave__employee=employee,
             assigned_leave__leave_type__payment=LeavesPaymentType.UNPAID.value,
-            status='Approved',
+            status="Approved",
             start_date__lte=end_date,
             end_date__gte=start_date,
         )
@@ -186,7 +186,7 @@ def calculate_daily_payroll(
         job__status=JobStatus.COMPLETED.value,
         job__booking__date__gte=month_start,
         job__booking__date__lte=month_end,
-    ).select_related('job', 'job__booking')
+    ).select_related("job", "job__booking")
 
     unpaid_leave_dates = get_unpaid_leave_dates(employee, month_start, month_end)
 
@@ -287,7 +287,7 @@ def calculate_hourly_payroll(
         job__status=JobStatus.COMPLETED.value,
         job__booking__date__gte=month_start,
         job__booking__date__lte=month_end,
-    ).select_related('job', 'job__booking')
+    ).select_related("job", "job__booking")
 
     unpaid_leave_dates = get_unpaid_leave_dates(employee, month_start, month_end)
 
@@ -400,7 +400,7 @@ def calculate_percentage_per_job_payroll(employee, start_date):
         job__status=JobStatus.COMPLETED.value,
         job__booking__date__gte=month_start,
         job__booking__date__lte=month_end,
-    ).select_related('job', 'job__booking')
+    ).select_related("job", "job__booking")
 
     # Get all unpaid leave dates for the month
     unpaid_leave_dates = get_unpaid_leave_dates(employee, month_start, month_end)

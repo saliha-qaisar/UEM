@@ -50,13 +50,13 @@ class PayrollStats(Timestamp):
     )
 
     class Meta:
-        db_table = 'users_payroll_stats'
-        ordering = ['-calculation_date', '-created_at']
-        unique_together = ['calculation_date', 'payroll_type']
+        db_table = "users_payroll_stats"
+        ordering = ["-calculation_date", "-created_at"]
+        unique_together = ["calculation_date", "payroll_type"]
         indexes = [
-            models.Index(fields=['calculation_date']),
-            models.Index(fields=['payroll_type']),
-            models.Index(fields=['calculation_date', 'payroll_type']),
+            models.Index(fields=["calculation_date"]),
+            models.Index(fields=["payroll_type"]),
+            models.Index(fields=["calculation_date", "payroll_type"]),
         ]
 
     def __str__(self):
