@@ -15,6 +15,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from users.models import Payroll
+from django.http import HttpResponse
 from jobs.models import Media
 from users.enums.payroll_status import PayrollStatus
 from users.enums.payroll_type import PayrollType
@@ -36,7 +37,6 @@ class PayrollViewSet(viewsets.ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, IsAdminOrSuperAdmin]
     pagination_class = CustomPagination
-
 
     @action(detail=False, methods=["get"], url_path="employee/list")
     def list_employee_payrolls(self, request):
@@ -158,8 +158,7 @@ class PayrollViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"], url_path="employee/export-csv")
     def export_employee_csv(self, request):
         """
-        Generate and return a CSV file of employee payroll records.
-        The file is uploaded to OSS and linked via Media.
+        Generate and directly stream a CSV file of employee payroll records for download.
         """
         try:
             payrolls = self.queryset.filter(employee__serviceprovider__isnull=True)
@@ -171,30 +170,20 @@ class PayrollViewSet(viewsets.ModelViewSet):
             for row in serializer.data:
                 writer.writerow(row.values())
 
-            csv_content = csv_buffer.getvalue()
+            csv_content = csv_buffer.getvalue().encode('utf-8')
             csv_buffer.close()
 
-            file_name = f"payroll_exports/employee_payroll_{datetime.now().strftime('%Y_%m_%d_%H%M%S')}.csv"
-            saved_path = default_storage.save(
-                file_name, ContentFile(csv_content.encode("utf-8"))
+            filename = (
+                f"employee_payroll_{datetime.now().strftime('%Y_%m_%d_%H%M%S')}.csv"
             )
-            file_url = default_storage.url(saved_path)
+            response = HttpResponse(csv_content, content_type='text/csv')
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
 
-            media = Media.objects.create(
-                content_type=ContentType.objects.get_for_model(Payroll),
-                object_id=0,
-                media=saved_path,
-                upload_by=request.user,
-                media_type="csv",
-                metadata={"record_count": len(serializer.data), "type": "employee_payroll"},
-            )
-
-            return Response({"file_url": file_url}, status=status.HTTP_200_OK)
+            return response
 
         except Exception as e:
             logger.error(f"Error generating employee payroll CSV: {e}")
             return Response({"details": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
 
     @action(detail=False, methods=["get"], url_path="service-provider/list")
     def list_service_provider_payrolls(self, request):
@@ -316,8 +305,7 @@ class PayrollViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"], url_path="service-provider/export-csv")
     def export_service_provider_csv(self, request):
         """
-        Generate and return a CSV file of service provider payroll records.
-        The file is uploaded to OSS and linked via Media.
+        Generate and directly stream a CSV file of service provider payroll records for download.
         """
         try:
             payrolls = self.queryset.filter(employee__serviceprovider__isnull=False)
@@ -329,30 +317,18 @@ class PayrollViewSet(viewsets.ModelViewSet):
             for row in serializer.data:
                 writer.writerow(row.values())
 
-            csv_content = csv_buffer.getvalue()
+            csv_content = csv_buffer.getvalue().encode('utf-8')
             csv_buffer.close()
 
-            file_name = f"payroll_exports/service_provider_payroll_{datetime.now().strftime('%Y_%m_%d_%H%M%S')}.csv"
-            saved_path = default_storage.save(
-                file_name, ContentFile(csv_content.encode("utf-8"))
-            )
-            file_url = default_storage.url(saved_path)
+            filename = f"service_provider_payroll_{datetime.now().strftime('%Y_%m_%d_%H%M%S')}.csv"
+            response = HttpResponse(csv_content, content_type='text/csv')
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
 
-            media = Media.objects.create(
-                content_type=ContentType.objects.get_for_model(Payroll),
-                object_id=0,
-                media=saved_path,
-                upload_by=request.user,
-                media_type="csv",
-                metadata={"record_count": len(serializer.data), "type": "service_provider_payroll"},
-            )
-
-            return Response({"file_url": file_url}, status=status.HTTP_200_OK)
+            return response
 
         except Exception as e:
             logger.error(f"Error generating service provider payroll CSV: {e}")
             return Response({"details": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
 
     @action(detail=True, methods=["get"], url_path="payment-slip")
     def get_details_for_slip(self, request, pk=None):
@@ -368,6 +344,3 @@ class PayrollViewSet(viewsets.ModelViewSet):
         except Exception as e:
             logger.error(f"Error in get_payroll_details: {e}")
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-
-

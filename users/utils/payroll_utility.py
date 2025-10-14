@@ -496,7 +496,7 @@ def calculate_payroll(
             deduction,
         ) = calculate_monthly_payroll(employee, start_date)
         labour_count = total_days_in_month
-        job_details_list = []
+        job_details_list = {"leave_days": unpaid_availed_leaves_count}
         job_details = {"jobs": job_details_list}
 
     elif payment_type == EmployeePaymentType.PER_DAY.value:

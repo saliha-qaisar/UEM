@@ -3,6 +3,7 @@ from datetime import date
 from django.utils import timezone
 from rest_framework import serializers
 from users.constants import PAYROLL_EXECUTION_DATE
+from users.enums import EmployeePaymentType
 from users.models import Employee, ServiceProvider, Payroll
 from users.utils.payroll_utility import (
     calculate_payroll,
@@ -105,6 +106,13 @@ def process_single_payroll(employee, calculation_date, bonus=0.0):
     try:
 
         payroll_result = calculate_payroll(employee, calculation_date, bonus)
+
+        if employee.payment_type != EmployeePaymentType.MONTHLY.value:
+            job_details = payroll_result.get("job_details", {})
+            jobs = job_details.get("jobs", [])
+
+            if len(jobs) == 0 and payroll_result["net_salary"] == 0:
+                return None
 
         if isinstance(employee, ServiceProvider):
             payroll_type = PayrollType.Service_Provider_Payroll.value
