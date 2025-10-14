@@ -1,8 +1,8 @@
 from datetime import date, datetime, timedelta
-import json
 from dateutil.relativedelta import relativedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
 
 
@@ -14,12 +14,20 @@ from rest_framework import status, filters
 
 
 from jobs.constants import TAX_PERCENTAGE
-from jobs.enums import SubscriptionStatus, FrequencyPattern, InvoiceType, PackageStatus
-from jobs.models import Subscription, Package
+from jobs.enums import (
+    SubscriptionStatus,
+    FrequencyPattern,
+    InvoiceType,
+    PackageStatus,
+    JobStatus,
+    CancellationReason,
+)
+from jobs.models import Subscription, Package, Job
 from jobs.serializers import SubscriptionSerializer, SubscriptionInvoiceSerializer
 from jobs.utils import (
     validate_request_keys,
     get_valid_dates_excluding_holidays,
+    handle_client_status_update,
 )
 
 from jobs.permissions import IsClientSubscription, IsSubscriptionOwner
@@ -180,12 +188,14 @@ class SubscriptionViewSet(ModelViewSet):
                     address = user.addresses.filter(id=int(address_id)).first()
                     if not address:
                         raise Exception("Client doesn't have that address.")
+                    data["address"] = address.address
+                    data["latitude"] = address.latitude
+                    data["longitude"] = address.longitude
 
                     serializer = SubscriptionSerializer(data=data)
                     if serializer.is_valid():
                         instance = serializer.save()
-                        instance.address = address
-                        instance.save()
+
                         tax = (instance.package.flat_price * TAX_PERCENTAGE) / 100
                         total_amount = instance.package.flat_price + tax
                         invoice = {
@@ -288,17 +298,41 @@ class SubscriptionViewSet(ModelViewSet):
     )
     def cancel_subscriptions(self, request, *args, **kwargs):
         try:
-            instance = self.get_object()
-            instance.status = SubscriptionStatus.CANCELLED
-            instance.save()
-            instance.refresh_from_db()
+            with transaction.atomic():
+                try:
+                    instance = self.get_object()
+                    today = date.today()
+                    current_time = datetime.now().time()
+                    jobs = Job.objects.filter(
+                        subscription=instance,
+                    ).filter(
+                        Q(booking__date__gt=today)
+                        | Q(booking__date=today, booking__start_time__gt=current_time)
+                    )
 
-            serializer = self.get_serializer(instance)
+                    for job in jobs:
+                        handle_client_status_update(
+                            job,
+                            new_status=JobStatus.CANCELLED.value,
+                            cancellation_reason=CancellationReason.SUBSCRIPTION_CANCELLATION.value,
+                        )
+                    instance.status = SubscriptionStatus.CANCELLED
+                    instance.save()
+                    instance.refresh_from_db()
 
-            return Response(
-                {"data": serializer.data},
-                status=status.HTTP_200_OK,
-            )
+                    serializer = self.get_serializer(instance)
+
+                    return Response(
+                        {"data": serializer.data},
+                        status=status.HTTP_200_OK,
+                    )
+                except Exception as e:
+                    transaction.set_rollback(True)
+                    err_message = clean_error_message(str(e))
+                    return Response(
+                        {"error": f"{err_message}"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
         except Exception as e:
             err_message = clean_error_message(str(e))
             return Response(
@@ -381,7 +415,10 @@ class SubscriptionViewSet(ModelViewSet):
                         "status": SubscriptionStatus.PENDING.value,
                         "execution_date": parsed_date,
                         "preferred_start_time": parent_subscription.preferred_start_time,
-                        "address": parent_subscription.address.id,
+                        "address": parent_subscription.address,
+                        "latitude": parent_subscription.latitude,
+                        "longitude": parent_subscription.longitude,
+                        "parent_subscription": parent_subscription.id,
                         "renewed": True,
                     }
                     if parent_subscription.detailed_address:

@@ -10,16 +10,16 @@ class PayrollStatsSerializer(serializers.ModelSerializer):
     class Meta:
         model = PayrollStats
         fields = [
-            'id',
-            'calculation_date',
-            'payroll_type',
-            'no_of_records',
-            'total_paid',
-            'total_unpaid',
-            'total_payable',
+            "id",
+            "calculation_date",
+            "payroll_type",
+            "no_of_records",
+            "total_paid",
+            "total_unpaid",
+            "total_payable",
         ]
         read_only_fields = [
-            'id',
+            "id",
         ]
 
     def validate(self, data):
@@ -27,9 +27,9 @@ class PayrollStatsSerializer(serializers.ModelSerializer):
         Validate payroll stats data
         """
         # Validate that total_payable equals total_paid + total_unpaid
-        total_paid = data.get('total_paid', 0)
-        total_unpaid = data.get('total_unpaid', 0)
-        total_payable = data.get('total_payable', 0)
+        total_paid = data.get("total_paid", 0)
+        total_unpaid = data.get("total_unpaid", 0)
+        total_payable = data.get("total_payable", 0)
 
         if total_payable != (total_paid + total_unpaid):
             raise serializers.ValidationError(

@@ -38,6 +38,8 @@ class JobEmployee(models.Model):
     proof_of_arrival = GenericRelation(Media, related_query_name="jobemployee")
     expiry_at = models.DateTimeField(null=True, blank=True)
     rejection_reason = models.TextField(null=True, blank=True)
+    latitude = models.FloatField(default=0.0)
+    longitude = models.FloatField(default=0.0)
 
     class Meta:
         unique_together = ("job", "employee")

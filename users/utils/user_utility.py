@@ -97,7 +97,14 @@ def get_user_from_token(request):
             user = Client.objects.get(id=user_id)
         elif user._get_user_type() == UserTypes.EMPLOYEE:
             user = Employee.objects.get(id=user_id)
-        elif user._get_user_type() == UserTypes.COORDINATOR:
+        elif user._get_user_type() in [
+            UserTypes.COORDINATOR,
+            UserTypes.FINANCE_MANAGER,
+            UserTypes.INVENTORY_MANAGER,
+            UserTypes.HR,
+            UserTypes.SUPERVISOR,
+            UserTypes.SUPER_ADMIN,
+        ]:
             user = Coordinator.objects.get(id=user_id)
         elif user._get_user_type() == UserTypes.SERVICE_PROVIDER:
             user = ServiceProvider.objects.get(id=user_id)

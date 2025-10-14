@@ -136,7 +136,7 @@ def setup_periodic_tasks(sender, **kwargs):
                     "enabled": True,
                 },
             )
-            
+
             monthly_payroll_schedule, _ = CrontabSchedule.objects.get_or_create(
                 minute="0",
                 hour="2",

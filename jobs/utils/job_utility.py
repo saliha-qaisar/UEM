@@ -732,6 +732,7 @@ def handle_employee_status_update(
                 raise Exception(JobResponse.JOB_400_START_COMMUTE_FIRST)
 
     if new_status == EmployeeJobStatus.CANCELLED.value:
+
         job_employee = JobEmployee.objects.select_related("employee").get(
             job=job, employee=user
         )
@@ -913,7 +914,9 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
     if job.status == JobStatus.COMPLETED.value:
         from jobs.utils.subscription_utility import mark_visit_complete_if_all_jobs_done
 
-        mark_visit_complete_if_all_jobs_done(job.subscription, job.booking.date)
+        if job.subscription:
+
+            mark_visit_complete_if_all_jobs_done(job.subscription, job.booking.date)
 
         job.booking.end_time = datetime.today().now()
         job.booking.save()

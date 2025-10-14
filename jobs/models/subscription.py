@@ -40,7 +40,10 @@ class Subscription(Timestamp):
     preferred_start_time = models.TimeField(default="00:00")
     # prefered_end_time=models.TimeField(default="00:00")
 
-    address = models.ForeignKey("users.Address", on_delete=models.SET_NULL, null=True)
+    # address = models.ForeignKey("users.Address", on_delete=models.SET_NULL, null=True)
+    address = models.CharField(max_length=256)
+    latitude = models.FloatField(default=0.0)
+    longitude = models.FloatField(default=0.0)
     detailed_address = models.TextField(null=True, blank=True)
 
     ### The next visit date initially it will contain date of first visit.
@@ -73,6 +76,7 @@ class Subscription(Timestamp):
                 name="unique_active_subscription_per_client_package",
             )
         ]
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"Sub ID :{self.id} - Subscription Plan {self.package.name} of client {self.client.first_name} -- Status: {self.status}."

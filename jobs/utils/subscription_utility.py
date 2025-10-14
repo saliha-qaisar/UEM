@@ -214,9 +214,9 @@ def create_job_from_slot(
         client=subscription.client,
         no_of_employees=worker_count,
         no_of_hours=duration_hours,
-        address=subscription.address.address,
-        latitude=subscription.address.latitude,
-        longitude=subscription.address.longitude,
+        address=subscription.address,
+        latitude=subscription.latitude,
+        longitude=subscription.longitude,
         price=0.0,
         detailed_address=subscription.detailed_address,
         schedule_medium=JobOccurrenceType.RECURRING.value,
@@ -297,15 +297,9 @@ def mark_visit_complete_if_all_jobs_done(subscription, visit_date):
 
     else:
         today = date.today()
-        if subscription.ending_date and subscription.ending_date <= today + timedelta(
-            days=1
-        ):
-            subscription.next_visit_schedule = None
-            subscription.status = SubscriptionStatus.INACTIVE.value
-            subscription.save(update_fields=["next_visit_schedule", "status"])
-        else:
-
-            subscription.next_visit_schedule = None
+        subscription.next_visit_schedule = None
+        subscription.status = SubscriptionStatus.INACTIVE.value
+        subscription.save(update_fields=["next_visit_schedule", "status"])
 
     subscription.save(
         update_fields=[
@@ -349,11 +343,7 @@ def check_and_update_missed_visits():
                 ).date()
             else:
 
-                if (
-                    subscription.ending_date
-                    and subscription.ending_date <= today + timedelta(days=1)
-                ):
-                    subscription.status = SubscriptionStatus.INACTIVE.value
+                subscription.status = SubscriptionStatus.INACTIVE.value
                 subscription.next_visit_schedule = None
 
             subscription.save(update_fields=["next_visit_schedule", "status"])
@@ -382,17 +372,9 @@ def check_and_update_missed_visits():
                     upcoming_visit["date"], "%Y-%m-%d"
                 ).date()
             else:
-                if (
-                    subscription.ending_date
-                    and subscription.ending_date <= today + timedelta(days=1)
-                ):
-                    subscription.next_visit_schedule = None
-                    subscription.status = SubscriptionStatus.INACTIVE.value
-                    subscription.save(update_fields=["next_visit_schedule", "status"])
-                else:
-
-                    subscription.next_visit_schedule = None
-
+                subscription.next_visit_schedule = None
+                subscription.status = SubscriptionStatus.INACTIVE.value
+                subscription.save(update_fields=["next_visit_schedule", "status"])
             subscription.visit_dates = visit_dates
             subscription.save(
                 update_fields=["visit_dates", "next_visit_schedule", "status"]

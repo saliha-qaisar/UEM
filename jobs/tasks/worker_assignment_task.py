@@ -364,7 +364,7 @@ def worker_assignment_task(self, job, booking):
                 async_to_sync(channel_layer.group_send)(
                     f"worker_{emp_id}",
                     {
-                        "type": "send_job_request",
+                        "type": "broadcast_job_request_handler",
                         "data": safe_data,
                     },
                 )

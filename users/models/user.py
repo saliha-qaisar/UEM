@@ -100,6 +100,11 @@ class BaseUser(AbstractUser, PermissionsMixin, Timestamp):
     def _is_coordinator(self):
         return hasattr(self, UserTypes.COORDINATOR)
 
+    def _is_employee(self):
+        return hasattr(self, UserTypes.EMPLOYEE) and not hasattr(
+            self.employee, UserTypes.SERVICE_PROVIDER
+        )
+
     def _get_serializer_class(self):
         """
         Returns the serializer class for the user.

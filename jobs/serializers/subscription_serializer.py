@@ -27,6 +27,8 @@ class SubscriptionSerializer(ModelSerializer):
             "execution_date",
             "preferred_start_time",
             "address",
+            "latitude",
+            "longitude",
             "detailed_address",
             "next_visit_schedule",
             "invoice_id",
@@ -40,7 +42,6 @@ class SubscriptionSerializer(ModelSerializer):
         representative = super().to_representation(instance)
         representative["client"] = ClientBasicSerializer(instance.client).data
         representative["package"] = PackageSerializer(instance.package).data
-        representative["address"] = AddressSerializer(instance.address).data
         representative["parent_subscription"] = (
             {
                 "id": instance.parent_subscription.id,

@@ -13,12 +13,15 @@ from django_filters.rest_framework import DjangoFilterBackend
 
 from jobs.enums import InvoiceStatus, InvoiceType
 from jobs.enums.job_status import JobStatus
+from jobs.enums.subscription_status import SubscriptionStatus
+from jobs.models.subscription import Subscription
 from jobs.utils import get_job_or_404, initiate_payment, verify_payment
 from jobs.models import Invoice
 from jobs.serializers import (
     JobInvoiceSerializer,
     InventoryRequestInvoiceSerializer,
     JobsAddsOnInvoiceSerializer,
+    SubscriptionInvoiceSerializer,
 )
 from jobs.filter_sets import InvoiceFilter
 
@@ -40,7 +43,7 @@ class InvoiceViewSet(ModelViewSet):
     pagination_class = CustomPagination
     filter_backends = [DjangoFilterBackend, SearchFilter]
     filterset_class = InvoiceFilter
-    search_fields = ["job__id"]
+    search_fields = ["job__id", "subscription__id"]
 
     def get_permissions(self):
         action = self.action or self.action_map.get(self.request.method.lower())
@@ -222,6 +225,38 @@ class InvoiceViewSet(ModelViewSet):
                 invoice_type=InvoiceType.INVENTORY.value,
             )
             serializer = InventoryRequestInvoiceSerializer(invoice, many=True)
+            return Response(serializer.data)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        methods=["get"],
+        detail=False,
+        url_path="get-subscription-invoices",
+    )
+    def get_subscription_invoices(self, request):
+        try:
+
+            sub_id = request.query_params.get("sub_id", None)
+            if sub_id:
+                subscription = Subscription.objects.get(id=int(sub_id))
+            else:
+                raise Exception("Please provide a valid subscription id")
+
+            status_filter = (
+                [InvoiceStatus.PAID.value]
+                if subscription.status
+                in [SubscriptionStatus.ACTIVE.value, SubscriptionStatus.INACTIVE.value]
+                else [InvoiceStatus.PENDING.value]
+            )
+
+            invoice = Invoice.objects.filter(
+                subscription=subscription,
+                status__in=status_filter,
+                invoice_type=InvoiceType.SUBSCRIPTION.value,
+            )
+            serializer = SubscriptionInvoiceSerializer(invoice, many=True)
             return Response(serializer.data)
         except Exception as e:
             err_message = clean_error_message(str(e))
