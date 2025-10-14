@@ -111,7 +111,7 @@ def process_single_payroll(employee, calculation_date, bonus=0.0):
             job_details = payroll_result.get("job_details", {})
             jobs = job_details.get("jobs", [])
 
-            if len(jobs):
+            if len(jobs) == 0:
                 return None
 
         if isinstance(employee, ServiceProvider):
