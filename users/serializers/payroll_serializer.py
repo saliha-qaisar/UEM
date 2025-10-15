@@ -61,7 +61,7 @@ class PayrollSerializer(serializers.ModelSerializer):
         try:
             if obj.status == PayrollStatus.PAID.value:
                 paid_status = (
-                    obj.status_history.filter(status=PayrollStatus.PAID.value)
+                    obj.status_history.filter(status=PayrollStatus.PAID.value) #new commit
                     .select_related('changed_by')
                     .order_by('-created_at')
                     .first()
