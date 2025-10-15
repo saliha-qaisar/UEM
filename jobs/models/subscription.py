@@ -70,9 +70,7 @@ class Subscription(Timestamp):
         constraints = [
             models.UniqueConstraint(
                 fields=["client", "package"],
-                condition=(
-                    models.Q(ending_date__gte=date.today()) & models.Q(status="ACTIVE")
-                ),
+                condition=models.Q(status="ACTIVE"),
                 name="unique_active_subscription_per_client_package",
             )
         ]
@@ -100,6 +98,20 @@ class Subscription(Timestamp):
                 raise ValidationError(
                     "Next visit schedule must be after the execution date."
                 )
+
+        if (
+            Subscription.objects.filter(
+                client=self.client,
+                package=self.package,
+                status__in=[SubscriptionStatus.PENDING, SubscriptionStatus.ACTIVE],
+                ending_date__gte=today,
+            )
+            .exclude(pk=self.pk)
+            .exists()
+        ):
+            raise ValidationError(
+                "This client already has an active or pending payment subscription for this package."
+            )
 
         return super().clean()
 

@@ -1139,41 +1139,6 @@ class JobViewSet(ModelViewSet):
                             job_completion_refund_task.delay(job.id)
                         elif serializer.data.get("status") == JobStatus.CANCELLED.value:
                             job_cancellation_refund_task.delay(job.id)
-                        elif (
-                            serializer.data.get("status")
-                            == JobStatus.EMPLOYEE_ARRIVING.value
-                        ):
-
-                            def notify_after_commit():
-                                try:
-                                    client_payload = {
-                                        "data_id": str(job.id),
-                                        "type": "live_location_tracking",
-                                        "client_id": str(job.client.id),
-                                    }
-                                    send_silent_notification_to_user(
-                                        user=job.client, data_payload=client_payload
-                                    )
-
-                                    coordinators = Coordinator.objects.filter(
-                                        status=UserStatus.ACTIVE.value
-                                    )
-                                    for coordinator in coordinators:
-                                        try:
-                                            payload = {
-                                                "data_id": str(job.id),
-                                                "type": "live_location_tracking",
-                                                "user_id": str(coordinator.id),
-                                            }
-                                            send_silent_notification_to_user(
-                                                coordinator, payload
-                                            )
-                                        except Exception as e:
-                                            pass
-                                except Exception as e:
-                                    pass
-
-                            transaction.on_commit(notify_after_commit)
 
                         if serializer.data.get("status") in [
                             JobStatus.COMPLETED.value,

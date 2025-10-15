@@ -5,6 +5,7 @@ from django.utils.timezone import now, get_current_timezone
 from django.db.models import Prefetch, Count, Q
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.exceptions import ValidationError
+from django.db import transaction
 
 from jobs.enums import (
     JobStatus,
@@ -36,8 +37,8 @@ from notifications.utils.push_notification_utils import (
     push_notification_to_coordinators,
 )
 from users.utils.user_utility import get_user_by_id, get_user_from_token
-from users.enums import EmployeePaymentType, UserTypes
-
+from users.enums import EmployeePaymentType, UserTypes, UserStatus
+from users.models import Coordinator
 from inventories.enums.inventory_request_status import InventoryRequestStatus
 from inventories.utils import (
     check_item_instance_assigned_to_worker_and_job,
@@ -370,6 +371,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         "employees": [
             {
                 "id": employee.employee.id,
+                "is_tracked": employee.is_tracked,
                 "name": employee.employee.first_name,
                 "phone_number": str(employee.employee.phone_number),
                 "employee_type": employee.employee._get_user_type(),
@@ -691,130 +693,179 @@ def handle_employee_status_update(
     proof_of_arrival=None,
     proof_of_start=None,
 ):
-    if new_status == JobStatus.IN_PROGRESS.value:
-
-        worker_before = job.worker_before_media.filter(
-            media_type=MediaType.WORKER_BEFORE_JOB
-        ).all()
-
-        if len(worker_before) == 0 and not proof_of_start:
-            raise Exception(JobResponse.JOB_400_INVALID_PROOF_OF_START)
-
-        if (len(worker_before) >= 3 and proof_of_start) or (
-            (len(proof_of_start) > 3) or (len(proof_of_start) + len(worker_before)) > 3
-        ):
-            raise Exception(JobResponse.JOB_400_CREATION_ERROR_MAX_UPLOAD_REACH)
-        if proof_of_start:
-            upload_media(
-                job,
-                proof_of_start,
-                MediaType.WORKER_BEFORE_JOB.value,
-                user,
-            )
-
-    if user._get_user_type() == UserTypes.EMPLOYEE.value:
+    with transaction.atomic():
         if new_status == JobStatus.IN_PROGRESS.value:
 
-            jobs = get_job_employees_from_employee_id_and_status(
-                employee_id=user.id, status=[JobStatus.IN_PROGRESS.value]
-            )
+            worker_before = job.worker_before_media.filter(
+                media_type=MediaType.WORKER_BEFORE_JOB
+            ).all()
 
-            if job.status == JobStatus.COMPLETED.value and jobs:
-                raise Exception(JobResponse.JOB_400_Revert_Complete_STATUS)
+            if len(worker_before) == 0 and not proof_of_start:
+                raise Exception(JobResponse.JOB_400_INVALID_PROOF_OF_START)
 
-            if jobs:
-                raise Exception(JobResponse.JOB_400_INVALID_IN_PROGRESS_STATUS)
-
-            job_employee = JobEmployee.objects.get(job=job, employee=user)
-
-            if job_employee.status != JobStatus.EMPLOYEE_ARRIVING.value:
-
-                raise Exception(JobResponse.JOB_400_START_COMMUTE_FIRST)
-
-    if new_status == EmployeeJobStatus.CANCELLED.value:
-
-        job_employee = JobEmployee.objects.select_related("employee").get(
-            job=job, employee=user
-        )
-        from .slot_utility import mark_employees_available_in_slots
-
-        job_datetime = datetime.combine(job.booking.date, job.booking.start_time)
-        job_datetime = job_datetime.replace(tzinfo=now().tzinfo)
-        cutoff_time = now() + timedelta(minutes=30)
-
-        if cancellation_reason == CancellationReason.NO_SHOW.value:
-
-            if job_employee.status != JobStatus.EMPLOYEE_ARRIVING.value:
-
-                raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEE_CANCEL_Reason)
-            if not proof_of_arrival:
-                raise Exception(JobResponse.JOB_400_INVALID_PROOF_OF_ARRIVAL)
-
-            job.status = JobStatus.CANCELLED.value
-            job_employees = JobEmployee.objects.select_related("employee").filter(
-                job=job
-            )
-
-            JobEmployee.objects.filter(job=job).update(
-                status=EmployeeJobStatus.CANCELLED.value
-            )
-            content_type = ContentType.objects.get(model="jobemployee")
-
-            for i in proof_of_arrival:
-                Media.objects.create(
-                    content_type=content_type,
-                    object_id=job_employee.id,
-                    oss_object_key=i,
-                    upload_by=user,
-                    metadata={},
-                    media_type=MediaType.DEFAULT.value,
+            if (len(worker_before) >= 3 and proof_of_start) or (
+                (len(proof_of_start) > 3)
+                or (len(proof_of_start) + len(worker_before)) > 3
+            ):
+                raise Exception(JobResponse.JOB_400_CREATION_ERROR_MAX_UPLOAD_REACH)
+            if proof_of_start:
+                upload_media(
+                    job,
+                    proof_of_start,
+                    MediaType.WORKER_BEFORE_JOB.value,
+                    user,
                 )
+
+        if user._get_user_type() == UserTypes.EMPLOYEE.value:
+            if new_status == JobStatus.IN_PROGRESS.value:
+
+                jobs = get_job_employees_from_employee_id_and_status(
+                    employee_id=user.id, status=[JobStatus.IN_PROGRESS.value]
+                )
+
+                if job.status == JobStatus.COMPLETED.value and jobs:
+                    raise Exception(JobResponse.JOB_400_Revert_Complete_STATUS)
+
+                if jobs:
+                    raise Exception(JobResponse.JOB_400_INVALID_IN_PROGRESS_STATUS)
+
+                job_employee = JobEmployee.objects.get(job=job, employee=user)
+
+                if job_employee.status != JobStatus.EMPLOYEE_ARRIVING.value:
+
+                    raise Exception(JobResponse.JOB_400_START_COMMUTE_FIRST)
+
+        if new_status == EmployeeJobStatus.CANCELLED.value:
+
+            job_employee = JobEmployee.objects.select_related("employee").get(
+                job=job, employee=user
+            )
+            from .slot_utility import mark_employees_available_in_slots
+
+            job_datetime = datetime.combine(job.booking.date, job.booking.start_time)
+            job_datetime = job_datetime.replace(tzinfo=now().tzinfo)
+            cutoff_time = now() + timedelta(minutes=30)
+
+            if cancellation_reason == CancellationReason.NO_SHOW.value:
+
+                if job_employee.status != JobStatus.EMPLOYEE_ARRIVING.value:
+
+                    raise Exception(JobResponse.JOB_400_INVALID_EMPLOYEE_CANCEL_Reason)
+                if not proof_of_arrival:
+                    raise Exception(JobResponse.JOB_400_INVALID_PROOF_OF_ARRIVAL)
+
+                job.status = JobStatus.CANCELLED.value
+                job_employees = JobEmployee.objects.select_related("employee").filter(
+                    job=job
+                )
+
+                JobEmployee.objects.filter(job=job).update(
+                    status=EmployeeJobStatus.CANCELLED.value
+                )
+                content_type = ContentType.objects.get(model="jobemployee")
+
+                for i in proof_of_arrival:
+                    Media.objects.create(
+                        content_type=content_type,
+                        object_id=job_employee.id,
+                        oss_object_key=i,
+                        upload_by=user,
+                        metadata={},
+                        media_type=MediaType.DEFAULT.value,
+                    )
+                job_employee.save(update_fields=["status", "cancellation_reason"])
+
+                job.save(update_fields=["status"])
+                payload = {
+                    "data_id": str(job.id),
+                    "type": "job_update",
+                }
+
+                for employee in job.employees.all():
+                    payload["worker_id"] = str(employee.id)
+                    send_silent_notification_to_user(
+                        user=employee, data_payload=payload
+                    )
+                payload["client_id"] = str(job.client.id)
+                send_silent_notification_to_user(user=job.client, data_payload=payload)
+
+                ###-----------POP EMPLOYEE BACK IN SLOTS IF CANCELLED A FUTURE JOB---------------------------
+
+                if job_datetime >= cutoff_time:
+                    no_of_hours = get_job_hours(job)
+                    mark_employees_available_in_slots(
+                        job_employees, job_datetime, no_of_hours
+                    )
+
+            else:
+
+                job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+                job.save(update_fields=["status"])
+                push_notification_to_coordinators(
+                    title="Manual Worker Assignment",
+                    message=f"{user.first_name} canceled the job, Assign worker manually to {job.id} - {job.segregation_type.category.name}",
+                    type="JOB_CANCELLATION",
+                    data_id=job.id,
+                )
+
+                if job_datetime >= cutoff_time:
+                    no_of_hours = get_job_hours(job)
+                    mark_employees_available_in_slots(
+                        [job_employee], job_datetime, no_of_hours
+                    )
+
+            job_employee.status = EmployeeJobStatus.CANCELLED.value
+            job_employee.cancellation_reason = cancellation_reason
             job_employee.save(update_fields=["status", "cancellation_reason"])
 
-            job.save(update_fields=["status"])
-            payload = {
-                "data_id": str(job.id),
-                "type": "job_update",
-            }
+            return
 
-            for employee in job.employees.all():
-                payload["worker_id"] = str(employee.id)
-                send_silent_notification_to_user(user=employee, data_payload=payload)
-            payload["client_id"] = str(job.client.id)
-            send_silent_notification_to_user(user=job.client, data_payload=payload)
+        if (
+            user._get_user_type() == UserTypes.EMPLOYEE.value
+            and new_status == EmployeeJobStatus.EMPLOYEE_ARRIVING.value
+        ):
+            job_employees = JobEmployee.objects.select_for_update().filter(job=job)
 
-            ###-----------POP EMPLOYEE BACK IN SLOTS IF CANCELLED A FUTURE JOB---------------------------
+            is_not_first_to_start_commute = job_employees.filter(
+                status=EmployeeJobStatus.EMPLOYEE_ARRIVING.value
+            ).exists()
 
-            if job_datetime >= cutoff_time:
-                no_of_hours = get_job_hours(job)
-                mark_employees_available_in_slots(
-                    job_employees, job_datetime, no_of_hours
+            if not is_not_first_to_start_commute:
+                JobEmployee.objects.filter(job=job, employee=user).update(
+                    status=new_status, is_tracked=True
                 )
 
-        else:
+                def send_job_location_tracking_notification():
+                    try:
+                        client_payload = {
+                            "data_id": str(job.id),
+                            "type": "job_location_tracking",
+                            "user_id": str(job.client.id),
+                        }
+                        send_silent_notification_to_user(
+                            user=job.client, data_payload=client_payload
+                        )
+                        coordinators = Coordinator.objects.filter(
+                            status=UserStatus.ACTIVE.value
+                        )
+                        for coordinator in coordinators:
+                            try:
+                                payload = {
+                                    "data_id": str(job.id),
+                                    "type": "live_location_tracking",
+                                    "user_id": str(coordinator.id),
+                                }
+                                send_silent_notification_to_user(coordinator, payload)
+                            except Exception:
+                                pass
+                    except Exception:
+                        pass
 
-            job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
-            job.save(update_fields=["status"])
-            push_notification_to_coordinators(
-                title="Manual Worker Assignment",
-                message=f"{user.first_name} canceled the job, Assign worker manually to {job.id} - {job.segregation_type.category.name}",
-                type="JOB_CANCELLATION",
-                data_id=job.id,
-            )
+                transaction.on_commit(send_job_location_tracking_notification)
 
-            if job_datetime >= cutoff_time:
-                no_of_hours = get_job_hours(job)
-                mark_employees_available_in_slots(
-                    [job_employee], job_datetime, no_of_hours
-                )
+                return
 
-        job_employee.status = EmployeeJobStatus.CANCELLED.value
-        job_employee.cancellation_reason = cancellation_reason
-        job_employee.save(update_fields=["status", "cancellation_reason"])
-
-        return
-
-    JobEmployee.objects.filter(job=job, employee=user).update(status=new_status)
+        JobEmployee.objects.filter(job=job, employee=user).update(status=new_status)
 
 
 def handle_job_completion(job, user, new_status, request, proof_of_completion=None):
