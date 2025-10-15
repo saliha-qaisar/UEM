@@ -98,16 +98,23 @@ class PayrollViewSet(viewsets.ModelViewSet):
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=["post"], url_path="employee/mark-paid")
-    def mark_bulk_paid_employee(self, request):
+    def mark_employee_paid(self, request):
         """
-        Marks Paid Employee Payroll
+        Marks Paid Employee Payroll with payment reference
         """
         payroll_ids = request.data.get("payroll_ids", [])
+        payment_reference = request.data.get("payment_reference")
         user = request.user
 
         if not payroll_ids:
             return Response(
                 {"details": "No payroll IDs provided."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not payment_reference:
+            return Response(
+                {"details": "Payment reference is required."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -133,6 +140,7 @@ class PayrollViewSet(viewsets.ModelViewSet):
                             continue
 
                         payroll.status = PayrollStatus.PAID.value
+                        payroll.payment_reference = payment_reference
                         payroll.save_with_user(user=user)
                         results["successful"].append(PayrollSerializer(payroll).data)
                         unique_dates.add(payroll.calculation_date)
@@ -247,14 +255,26 @@ class PayrollViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["post"], url_path="service-provider/mark-paid")
     def mark_bulk_paid_service_provider(self, request):
         """
-        Marks Paid Service Provider Payroll
+        Marks Paid Service Provider Payroll with payment reference
+        Request body should contain:
+        {
+            "payroll_ids": [1, 2, 3],
+            "payment_reference": "REF123"
+        }
         """
         payroll_ids = request.data.get("payroll_ids", [])
+        payment_reference = request.data.get("payment_reference")
         user = request.user
 
         if not payroll_ids:
             return Response(
                 {"details": "No payroll IDs provided."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not payment_reference:
+            return Response(
+                {"details": "Payment reference is required."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -280,6 +300,7 @@ class PayrollViewSet(viewsets.ModelViewSet):
                             continue
 
                         payroll.status = PayrollStatus.PAID.value
+                        payroll.payment_reference = payment_reference
                         payroll.save_with_user(user=user)
                         results["successful"].append(PayrollSerializer(payroll).data)
                         unique_dates.add(payroll.calculation_date)
@@ -332,15 +353,20 @@ class PayrollViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["get"], url_path="payment-slip")
     def get_details_for_slip(self, request, pk=None):
-
         try:
+            from inventories.utils.status_history_util import log_status_change
+
             payroll = self.get_object()
+            log_status_change(
+                payroll, payroll.status, user=request.user
+            )  # Force StatusHistory entry
             serializer = PayrollSerializer(payroll)
             return Response(serializer.data, status=status.HTTP_200_OK)
+
         except Payroll.DoesNotExist:
             return Response(
                 {"error": "Payroll not found"}, status=status.HTTP_404_NOT_FOUND
             )
         except Exception as e:
-            logger.error(f"Error in get_payroll_details: {e}")
+            logger.error(f"Error in get_details_for_slip: {e}")
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
