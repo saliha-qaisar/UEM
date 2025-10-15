@@ -44,6 +44,7 @@ class JobEmployee(models.Model):
 
     class Meta:
         unique_together = ("job", "employee")
+        ordering = ["-is_tracked"]
 
     def __str__(self):
         return f"{self.employee} assigned to {self.job} - Status: {self.status}"

@@ -31,7 +31,7 @@ class JobLocationTrackingConsumer(AsyncWebsocketConsumer):
 
             self.group_name = f"job_{self.job_id}"
 
-            await self._check_location_tracking_eligibility(job_id=self.job_id)
+            await self._can_connect(job_id=self.job_id)
 
             await self.accept()
             logger.info(
@@ -105,19 +105,6 @@ class JobLocationTrackingConsumer(AsyncWebsocketConsumer):
             logger.info(
                 f"[RECEIVE] Job Location Tracking Consumer | event_type: {event_type} | user: {self.user.id} | job: {self.job_id}"
             )
-
-            try:
-                await self._check_location_tracking_eligibility(job_id=self.job_id)
-            except Exception as e:
-                err_message = clean_error_message(str(e))
-                logger.exception(
-                    f"[RECEIVE ERROR] Job Location Tracking Consumer | user: {self.user.id} | job: {self.job_id} | error: {err_message}"
-                )
-                err_message = (
-                    f"An error occurred while updating location. {err_message}."
-                )
-                await self.send_error_and_close(msg=err_message)
-                return
 
             if (
                 event_type == "update_employee_location"
@@ -233,16 +220,11 @@ class JobLocationTrackingConsumer(AsyncWebsocketConsumer):
             await self.send_error(err_message)
 
     @database_sync_to_async
-    def _check_location_tracking_eligibility(self, job_id):
+    def _can_connect(self, job_id):
         try:
             job = Job.objects.get(id=job_id)
         except Job.DoesNotExist:
             raise Exception("No job found with this ID.")
-
-        if job.status != JobStatus.EMPLOYEE_ARRIVING.value:
-            raise Exception(
-                "Location tracking is only allowed for jobs with status 'Employee Arriving'."
-            )
 
         if self.user._is_employee():
             try:
@@ -250,25 +232,10 @@ class JobLocationTrackingConsumer(AsyncWebsocketConsumer):
             except JobEmployee.DoesNotExist:
                 raise Exception("You are not assigned to this job.")
 
-            if job_emp.status != EmployeeJobStatus.EMPLOYEE_ARRIVING.value:
+            if not job_emp.is_tracked:
                 raise Exception(
-                    "Location tracking can only be enabled while you're en route to the job."
+                    "You are not allowed to connect because your tracking is disabled for this job."
                 )
-
-            tracked_employee_ids = list(
-                JobEmployee.objects.filter(job=job, is_tracked=True).values_list(
-                    "employee_id", flat=True
-                )
-            )
-
-            if tracked_employee_ids:
-                if self.user.id not in tracked_employee_ids:
-                    raise Exception(
-                        "Another employee is already sharing their live location for this job."
-                    )
-            else:
-                job_emp.is_tracked = True
-                job_emp.save(update_fields=["is_tracked"])
 
     @database_sync_to_async
     def _save_employee_location(self, latitude, longitude):
