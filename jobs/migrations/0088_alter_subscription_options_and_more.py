@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
     dependencies = [
         (
             "jobs",
-            "0086_remove_subscription_unique_active_subscription_per_client_package_and_more",
+            "0087_alter_subscription_options",
         ),
         ("users", "0053_payroll_payment_reference"),
     ]
