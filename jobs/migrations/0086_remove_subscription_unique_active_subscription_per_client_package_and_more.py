@@ -12,19 +12,9 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RemoveConstraint(
-            model_name="subscription",
-            name="unique_active_subscription_per_client_package",
-        ),
-        migrations.AddConstraint(
-            model_name="subscription",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(
-                    ("ending_date__gte", datetime.date(2025, 10, 14)),
-                    ("status", "ACTIVE"),
-                ),
-                fields=("client", "package"),
-                name="unique_active_subscription_per_client_package",
-            ),
+        migrations.AddField(
+            model_name="jobemployee",
+            name="is_tracked",
+            field=models.BooleanField(default=False),
         ),
     ]

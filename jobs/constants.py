@@ -38,6 +38,7 @@ CLIENT_JOB_PRIVATE_ACTION = [
 EMPLOYEE_JOB_PRIVATE_ACTION = [
     "employee_jobs",
     "employee_job",
+    "get_tracked_employees",
 ]
 
 COORDINATOR_JOB_PRIVATE_ACTION = [

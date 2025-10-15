@@ -71,13 +71,6 @@ class Payroll(StatusHistoryMixin, Timestamp):
         help_text="Detailed job breakdown (job ID, rate, commission, etc.)",
     )
 
-    payment_reference = models.CharField(
-        max_length=100,
-        blank=True,
-        null=True,
-        help_text="Optional reference number for payment transaction",
-    )
-
     status = models.CharField(
         max_length=20,
         choices=PAYROLL_STATUS_CHOICES,

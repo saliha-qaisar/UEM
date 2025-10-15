@@ -40,6 +40,7 @@ class JobEmployee(models.Model):
     rejection_reason = models.TextField(null=True, blank=True)
     latitude = models.FloatField(default=0.0)
     longitude = models.FloatField(default=0.0)
+    is_tracked = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ("job", "employee")

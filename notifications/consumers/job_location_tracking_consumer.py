@@ -237,9 +237,9 @@ class JobLocationTrackingConsumer(AsyncWebsocketConsumer):
         try:
             job = Job.objects.get(id=job_id)
         except Job.DoesNotExist:
-            raise Exception("No Job found with this id.")
+            raise Exception("No job found with this ID.")
 
-        if not job.status == JobStatus.EMPLOYEE_ARRIVING.value:
+        if job.status != JobStatus.EMPLOYEE_ARRIVING.value:
             raise Exception(
                 "Location tracking is only allowed for jobs with status 'Employee Arriving'."
             )
@@ -250,21 +250,25 @@ class JobLocationTrackingConsumer(AsyncWebsocketConsumer):
             except JobEmployee.DoesNotExist:
                 raise Exception("You are not assigned to this job.")
 
-            if (
-                JobEmployee.objects.filter(
-                    job=job, status=EmployeeJobStatus.EMPLOYEE_ARRIVING.value
-                )
-                .exclude(employee=self.user)
-                .exists()
-            ):
-                raise Exception(
-                    "Another employee has already activated their location tracking for this job."
-                )
-
             if job_emp.status != EmployeeJobStatus.EMPLOYEE_ARRIVING.value:
                 raise Exception(
-                    "Please start your commute before activating location tracking for this job."
+                    "Location tracking can only be enabled while you're en route to the job."
                 )
+
+            tracked_employee_ids = list(
+                JobEmployee.objects.filter(job=job, is_tracked=True).values_list(
+                    "employee_id", flat=True
+                )
+            )
+
+            if tracked_employee_ids:
+                if self.user.id not in tracked_employee_ids:
+                    raise Exception(
+                        "Another employee is already sharing their live location for this job."
+                    )
+            else:
+                job_emp.is_tracked = True
+                job_emp.save(update_fields=["is_tracked"])
 
     @database_sync_to_async
     def _save_employee_location(self, latitude, longitude):
