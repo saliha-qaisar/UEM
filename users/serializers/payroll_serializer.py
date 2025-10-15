@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from users.models.payroll import Payroll
 from users.serializers.employee_serializer import EmployeeSerializer
+from users.models.payroll import PayrollStatus
 
 
 class PayrollSerializer(serializers.ModelSerializer):
@@ -10,6 +11,7 @@ class PayrollSerializer(serializers.ModelSerializer):
     """
 
     employee_details = EmployeeSerializer(source="employee", read_only=True)
+    coordinator_name = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = Payroll
@@ -26,12 +28,15 @@ class PayrollSerializer(serializers.ModelSerializer):
             "labour_count",
             "job_details",
             "status",
+            "payment_reference",
+            "coordinator_name",
         ]
 
     read_only_fields = [
         "id",
         "employee_details",
         "payroll_type",
+        "coordinator_name",
     ]
 
     def validate(self, data):
@@ -51,3 +56,25 @@ class PayrollSerializer(serializers.ModelSerializer):
                         f"Payroll already exists for {employee.get_full_name()} on {calculation_date}."
                     )
         return data
+
+    def get_coordinator_name(self, obj):
+        try:
+            if obj.status == PayrollStatus.PAID.value:
+                paid_status = (
+                    obj.status_history.filter(status=PayrollStatus.PAID.value)
+                    .select_related('changed_by')
+                    .order_by('-created_at')
+                    .first()
+                )
+                if paid_status and paid_status.changed_by:
+                    return f"{paid_status.changed_by.first_name} {paid_status.changed_by.last_name}"
+            last_status = (
+                obj.status_history.select_related('changed_by')
+                .order_by('-created_at')
+                .first()
+            )
+            if last_status and last_status.changed_by:
+                return f"{last_status.changed_by.first_name} {last_status.changed_by.last_name}"
+            return None
+        except Exception as e:
+            return None
