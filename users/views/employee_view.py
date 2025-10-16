@@ -6,7 +6,7 @@ import urllib.parse
 import logging
 from datetime import datetime
 from django.db.models import Q
-
+from rest_framework.exceptions import NotFound
 from celery import chain
 from django.core.cache import cache
 from django.db import transaction
@@ -94,6 +94,7 @@ from users.utils.employee_utility import (
     calculate_performance_metrics,
     calculate_revenue_metrics,
     get_dynamic_date_range,
+    fetch_job_employee_data,
 )
 from django.utils.decorators import method_decorator
 
@@ -916,14 +917,22 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             start_date, end_date = get_dynamic_date_range(num_months)
 
+            job_employees = fetch_job_employee_data(employee, start_date, end_date)
+
             employee_data = EmployeeSerializer(employee).data
 
             performance_metrics = calculate_performance_metrics(
-                employee=employee, start_date=start_date, end_date=end_date
+                employee=employee,
+                start_date=start_date,
+                end_date=end_date,
+                job_employees=job_employees,
             )
 
             revenue_metrics = calculate_revenue_metrics(
-                employee=employee, start_date=start_date, end_date=end_date
+                employee=employee,
+                start_date=start_date,
+                end_date=end_date,
+                job_employees=job_employees,
             )
 
             response_data = {
@@ -1002,37 +1011,24 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             start_date, end_date = get_dynamic_date_range(num_months)
 
-            page = self.paginate_queryset(queryset)
-
-            if page is not None:
-                data = []
-
-                for employee in page:
-                    try:
-                        employee_data = EmployeeSerializer(employee).data
-
-                        summary = calculate_worker_summary(
-                            employee, start_date, end_date
-                        )
-
-                        employee_data.update(summary)
-
-                        data.append(employee_data)
-
-                    except Exception as e:
-                        logger.error(
-                            f"Error processing employee {employee.id}: {str(e)}",
-                            exc_info=True,
-                        )
-                        continue
-
-                return self.get_paginated_response(data)
+            try:
+                page = self.paginate_queryset(queryset)
+            except NotFound:
+                return Response(
+                    {"error": "Invalid Page."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
 
             data = []
-            for employee in queryset:
+            for employee in page if page is not None else queryset:
                 try:
+                    job_employees = fetch_job_employee_data(
+                        employee, start_date, end_date
+                    )
                     employee_data = EmployeeSerializer(employee).data
-                    summary = calculate_worker_summary(employee, start_date, end_date)
+                    summary = calculate_worker_summary(
+                        employee, start_date, end_date, job_employees
+                    )
                     employee_data.update(summary)
                     data.append(employee_data)
                 except Exception as e:
@@ -1042,6 +1038,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     )
                     continue
 
+            if page is not None:
+                return self.get_paginated_response(data)
             return Response(data, status=status.HTTP_200_OK)
 
         except ValidationError as e:
@@ -1126,12 +1124,20 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
             for employee in queryset:
                 try:
-                    performance_metrics = calculate_performance_metrics(
-                        employee=employee, start_date=start_date, end_date=end_date
+                    job_employees = fetch_job_employee_data(
+                        employee, start_date, end_date
                     )
-
+                    performance_metrics = calculate_performance_metrics(
+                        employee=employee,
+                        start_date=start_date,
+                        end_date=end_date,
+                        job_employees=job_employees,
+                    )
                     revenue_metrics = calculate_revenue_metrics(
-                        employee=employee, start_date=start_date, end_date=end_date
+                        employee=employee,
+                        start_date=start_date,
+                        end_date=end_date,
+                        job_employees=job_employees,
                     )
 
                     skills = ', '.join([s.name for s in employee.skills.all()])

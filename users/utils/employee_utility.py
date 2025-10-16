@@ -9,7 +9,8 @@ from dateutil.relativedelta import relativedelta
 from django.contrib.contenttypes.models import ContentType
 
 from users.enums import DeliveryWorkerSkill, UserTypes
-
+from users.constants import PARTICIPATING_STATUSES
+from django.db.models import QuerySet
 from users.models.skill import Skill
 from users.enums import DeliveryWorkerSkill, UserTypes
 from jobs.enums import (
@@ -176,6 +177,17 @@ def get_available_employees_for_slot(job):
     return available_employees
 
 
+def fetch_job_employee_data(employee, start_date: date, end_date: date) -> QuerySet:
+    """
+    Fetch all JobEmployee records for an employee within the date range.
+    """
+    return JobEmployee.objects.filter(
+        employee=employee,
+        job__booking__date__gte=start_date,
+        job__booking__date__lte=end_date,
+    ).select_related('job', 'job__booking')
+
+
 def get_dynamic_date_range(num_months: int) -> Tuple[date, date]:
     """
     Calculate date range based on number of months.
@@ -203,23 +215,13 @@ def get_dynamic_date_range(num_months: int) -> Tuple[date, date]:
 
 
 def calculate_employee_refund_share(
-    employee, start_date: date, end_date: date
+    employee, start_date: date, end_date: date, job_employees: QuerySet
 ) -> Tuple[float, int, List[Dict]]:
     """
     Calculate total refund amount for employee and return breakdown.
     """
     job_ids = (
-        JobEmployee.objects.filter(
-            employee=employee,
-            status__in=[
-                EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-                EmployeeJobStatus.IN_PROGRESS.value,
-                EmployeeJobStatus.COMPLETED.value,
-            ],
-            job__booking__date__gte=start_date,
-            job__booking__date__lte=end_date,
-        )
+        job_employees.filter(status__in=PARTICIPATING_STATUSES)
         .values_list('job_id', flat=True)
         .distinct()
     )
@@ -245,7 +247,7 @@ def calculate_employee_refund_share(
             refund_amount = (
                 float(refund_item.refund_amount) if refund_item.refund_amount else 0.0
             )
-            employee_share = refund_amount / num_employees
+            employee_share = round(refund_amount / num_employees, 2)
             total_refunded += employee_share
             refunded_job_ids.add(job.id)
 
@@ -264,35 +266,22 @@ def calculate_employee_refund_share(
     return total_refunded, len(refunded_job_ids), refund_details
 
 
-def get_revenue_trends_data(employee, start_date: date, end_date: date) -> List[Dict]:
+def get_revenue_trends_data(
+    employee, start_date: date, end_date: date, job_employees: QuerySet
+) -> List[Dict]:
     """
     Get daily revenue trends with both total_revenue and completed_revenue.
     """
-    participating_statuses = [
-        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-        EmployeeJobStatus.IN_PROGRESS.value,
-        EmployeeJobStatus.COMPLETED.value,
-    ]
-
-    all_jobs = JobEmployee.objects.filter(
-        employee=employee,
-        status__in=participating_statuses,
-        job__booking__date__gte=start_date,
-        job__booking__date__lte=end_date,
-    ).select_related('job', 'job__booking')
+    all_jobs = job_employees.filter(status__in=PARTICIPATING_STATUSES)
 
     data_dict = defaultdict(lambda: {"total_revenue": 0.0, "completed_revenue": 0.0})
 
     for job_instance in all_jobs:
-        job_instance = job_instance.job
-        booking = job_instance.booking
+        job = job_instance.job
+        booking = job.booking
         date_str = booking.date.isoformat()
-
-        job_price = float(job_instance.price) if job_instance.price else 0.0
-        num_employees = (
-            int(job_instance.no_of_employees) if job_instance.no_of_employees else 1
-        )
+        job_price = float(job.price) if job.price else 0.0
+        num_employees = int(job.no_of_employees) if job.no_of_employees else 1
 
         if num_employees == 0:
             continue
@@ -303,7 +292,7 @@ def get_revenue_trends_data(employee, start_date: date, end_date: date) -> List[
 
         if (
             job_instance.status == EmployeeJobStatus.COMPLETED.value
-            and job_instance.status == JobStatus.COMPLETED.value
+            and job.status == JobStatus.COMPLETED.value
         ):
             data_dict[date_str]["completed_revenue"] += employee_revenue
 
@@ -318,85 +307,42 @@ def get_revenue_trends_data(employee, start_date: date, end_date: date) -> List[
     ]
 
 
-def get_accepted_jobs_chart_data(
-    employee, start_date: date, end_date: date
+def get_jobs_chart_data(
+    employee, start_date: date, end_date: date, job_employees: QuerySet
 ) -> List[Dict]:
-    """
-    Get chart data for accepted jobs from JobEmployee.
-    """
-    accepted_statuses = [
-        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-        EmployeeJobStatus.IN_PROGRESS.value,
-        EmployeeJobStatus.COMPLETED.value,
-    ]
-
-    accepted_jobs = (
-        JobEmployee.objects.filter(
-            employee=employee,
-            status__in=accepted_statuses,
-            job__booking__date__gte=start_date,
-            job__booking__date__lte=end_date,
-        )
-        .values('job__booking__date')
-        .annotate(count=Count('id'))
-        .order_by('job__booking__date')
-    )
-
-    return [
-        {"date": entry['job__booking__date'].isoformat(), "count": entry['count']}
-        for entry in accepted_jobs
-    ]
-
-
-def get_completed_jobs_chart_data(
-    employee, start_date: date, end_date: date
-) -> List[Dict]:
-    """
-    Get chart data for completed jobs from JobEmployee.
-    """
-    completed_status = EmployeeJobStatus.COMPLETED.value
-
-    completed_jobs = (
-        JobEmployee.objects.filter(
-            employee=employee,
-            status=completed_status,
-            job__booking__date__gte=start_date,
-            job__booking__date__lte=end_date,
-        )
-        .values('job__booking__date')
-        .annotate(count=Count('id'))
-        .order_by('job__booking__date')
-    )
-
-    return [
-        {"date": entry['job__booking__date'].isoformat(), "count": entry['count']}
-        for entry in completed_jobs
-    ]
-
-
-def get_jobs_chart_data(employee, start_date: date, end_date: date) -> List[Dict]:
     """
     Get combined chart data for accepted and completed jobs.
     """
-    accepted_data = get_accepted_jobs_chart_data(employee, start_date, end_date)
-    completed_data = get_completed_jobs_chart_data(employee, start_date, end_date)
+    accepted_jobs = (
+        job_employees.filter(status__in=PARTICIPATING_STATUSES)
+        .values('job__booking__date')
+        .annotate(count=Count('id'))
+        .order_by('job__booking__date')
+    )
+
+    completed_jobs = (
+        job_employees.filter(status=EmployeeJobStatus.COMPLETED.value)
+        .values('job__booking__date')
+        .annotate(count=Count('id'))
+        .order_by('job__booking__date')
+    )
 
     date_dict = {}
 
-    for entry in accepted_data:
-        date_dict[entry["date"]] = {
-            "accepted_count": entry["count"],
+    for entry in accepted_jobs:
+        date_dict[entry['job__booking__date'].isoformat()] = {
+            "accepted_count": entry['count'],
             "completed_count": 0,
         }
 
-    for entry in completed_data:
-        if entry["date"] in date_dict:
-            date_dict[entry["date"]]["completed_count"] = entry["count"]
+    for entry in completed_jobs:
+        date_str = entry['job__booking__date'].isoformat()
+        if date_str in date_dict:
+            date_dict[date_str]["completed_count"] = entry['count']
         else:
-            date_dict[entry["date"]] = {
+            date_dict[date_str] = {
                 "accepted_count": 0,
-                "completed_count": entry["count"],
+                "completed_count": entry['count'],
             }
 
     return [
@@ -410,18 +356,14 @@ def get_jobs_chart_data(employee, start_date: date, end_date: date) -> List[Dict
     ]
 
 
-def calculate_performance_metrics(employee, start_date: date, end_date: date) -> Dict:
+def calculate_performance_metrics(
+    employee, start_date: date, end_date: date, job_employees: QuerySet
+) -> Dict:
     """
     Calculate performance metrics for an employee within date range.
     """
-    base_query = JobEmployee.objects.filter(
-        employee=employee,
-        job__booking__date__gte=start_date,
-        job__booking__date__lte=end_date,
-    ).select_related('job', 'job__booking')
-
     status_counts = (
-        base_query.values('status')
+        job_employees.values('status')
         .annotate(count=Count('id'))
         .values('status', 'count')
     )
@@ -429,30 +371,18 @@ def calculate_performance_metrics(employee, start_date: date, end_date: date) ->
     status_dict = {item['status']: item['count'] for item in status_counts}
 
     total_jobs = (
-        base_query.filter(
-            status__in=[
-                EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-                EmployeeJobStatus.IN_PROGRESS.value,
-                EmployeeJobStatus.COMPLETED.value,
-            ]
-        )
+        job_employees.filter(status__in=PARTICIPATING_STATUSES)
         .values_list('job_id', flat=True)
         .distinct()
         .count()
     )
 
-    accepted_jobs = (
-        status_dict.get(EmployeeJobStatus.EMPLOYEE_ACCEPTED.value, 0)
-        + status_dict.get(EmployeeJobStatus.EMPLOYEE_ARRIVING.value, 0)
-        + status_dict.get(EmployeeJobStatus.IN_PROGRESS.value, 0)
-        + status_dict.get(EmployeeJobStatus.COMPLETED.value, 0)
-    )
+    accepted_jobs = sum(status_dict.get(status, 0) for status in PARTICIPATING_STATUSES)
 
     jobs_rejected = status_dict.get(EmployeeJobStatus.EMPLOYEE_REJECTED.value, 0)
 
     jobs_cancelled = (
-        base_query.filter(job__status=JobStatus.CANCELLED.value)
+        job_employees.filter(job__status=JobStatus.CANCELLED.value)
         .values_list('job_id', flat=True)
         .distinct()
         .count()
@@ -468,7 +398,7 @@ def calculate_performance_metrics(employee, start_date: date, end_date: date) ->
     if total_jobs > 0:
         completion_rate = round((completed_jobs / total_jobs) * 100, 2)
 
-    rating_data = base_query.filter(
+    rating_data = job_employees.filter(
         status=EmployeeJobStatus.COMPLETED.value, job__rating__isnull=False
     ).aggregate(avg_rating=Avg('job__rating'))
 
@@ -476,7 +406,7 @@ def calculate_performance_metrics(employee, start_date: date, end_date: date) ->
         round(float(rating_data['avg_rating']), 2) if rating_data['avg_rating'] else 0.0
     )
 
-    jobs_chart = get_jobs_chart_data(employee, start_date, end_date)
+    jobs_chart = get_jobs_chart_data(employee, start_date, end_date, job_employees)
 
     return {
         "total_jobs": total_jobs,
@@ -490,23 +420,13 @@ def calculate_performance_metrics(employee, start_date: date, end_date: date) ->
     }
 
 
-def calculate_revenue_metrics(employee, start_date: date, end_date: date) -> Dict:
+def calculate_revenue_metrics(
+    employee, start_date: date, end_date: date, job_employees: QuerySet
+) -> Dict:
     """
     Calculate revenue metrics including refunds.
     """
-    participating_statuses = [
-        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-        EmployeeJobStatus.IN_PROGRESS.value,
-        EmployeeJobStatus.COMPLETED.value,
-    ]
-
-    all_jobs = JobEmployee.objects.filter(
-        employee=employee,
-        status__in=participating_statuses,
-        job__booking__date__gte=start_date,
-        job__booking__date__lte=end_date,
-    ).select_related('job', 'job__booking')
+    all_jobs = job_employees.filter(status__in=PARTICIPATING_STATUSES)
 
     total_revenue = 0.0
     completed_revenue = 0.0
@@ -520,7 +440,7 @@ def calculate_revenue_metrics(employee, start_date: date, end_date: date) -> Dic
         if num_employees == 0:
             continue
 
-        employee_revenue = job_price / num_employees
+        employee_revenue = round(job_price / num_employees, 2)
         total_revenue += employee_revenue
 
         if (
@@ -535,12 +455,14 @@ def calculate_revenue_metrics(employee, start_date: date, end_date: date) -> Dic
         revenue_per_job = round(total_revenue / completed_jobs_count, 2)
 
     refunded_amount, refunded_jobs_count, refund_details = (
-        calculate_employee_refund_share(employee, start_date, end_date)
+        calculate_employee_refund_share(employee, start_date, end_date, job_employees)
     )
 
     net_revenue = round(total_revenue - refunded_amount, 2)
 
-    revenue_trends = get_revenue_trends_data(employee, start_date, end_date)
+    revenue_trends = get_revenue_trends_data(
+        employee, start_date, end_date, job_employees
+    )
 
     return {
         "total_revenue": round(total_revenue, 2),
@@ -554,18 +476,14 @@ def calculate_revenue_metrics(employee, start_date: date, end_date: date) -> Dic
     }
 
 
-def calculate_worker_summary(employee, start_date: date, end_date: date) -> Dict:
+def calculate_worker_summary(
+    employee, start_date: date, end_date: date, job_employees: QuerySet
+) -> Dict:
     """
     Calculate summary metrics for worker list.
     """
-    base_query = JobEmployee.objects.filter(
-        employee=employee,
-        job__booking__date__gte=start_date,
-        job__booking__date__lte=end_date,
-    ).select_related('job', 'job__booking')
-
     status_counts = (
-        base_query.values('status')
+        job_employees.values('status')
         .annotate(count=Count('id'))
         .values('status', 'count')
     )
@@ -573,29 +491,17 @@ def calculate_worker_summary(employee, start_date: date, end_date: date) -> Dict
     status_dict = {item['status']: item['count'] for item in status_counts}
 
     total_jobs = (
-        base_query.filter(
-            status__in=[
-                EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-                EmployeeJobStatus.IN_PROGRESS.value,
-                EmployeeJobStatus.COMPLETED.value,
-            ]
-        )
+        job_employees.filter(status__in=PARTICIPATING_STATUSES)
         .values_list('job_id', flat=True)
         .distinct()
         .count()
     )
 
-    accepted_jobs = (
-        status_dict.get(EmployeeJobStatus.EMPLOYEE_ACCEPTED.value, 0)
-        + status_dict.get(EmployeeJobStatus.EMPLOYEE_ARRIVING.value, 0)
-        + status_dict.get(EmployeeJobStatus.IN_PROGRESS.value, 0)
-        + status_dict.get(EmployeeJobStatus.COMPLETED.value, 0)
-    )
+    accepted_jobs = sum(status_dict.get(status, 0) for status in PARTICIPATING_STATUSES)
 
     completed_jobs = status_dict.get(EmployeeJobStatus.COMPLETED.value, 0)
 
-    completed_job_employees = base_query.filter(
+    completed_job_employees = job_employees.filter(
         status=EmployeeJobStatus.COMPLETED.value, job__status=JobStatus.COMPLETED.value
     )
 
@@ -609,7 +515,7 @@ def calculate_worker_summary(employee, start_date: date, end_date: date) -> Dict
             total_revenue += employee_revenue
 
     refunded_amount, _, _ = calculate_employee_refund_share(
-        employee, start_date, end_date
+        employee, start_date, end_date, job_employees
     )
     net_revenue = round(total_revenue - refunded_amount, 2)
 
