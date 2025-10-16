@@ -6,7 +6,10 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("jobs", "0088_alter_subscription_options_and_more"),
+        (
+            "jobs",
+            "0089_remove_subscription_unique_active_subscription_per_client_package_and_more",
+        ),
     ]
 
     operations = [

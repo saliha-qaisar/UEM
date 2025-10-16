@@ -5,6 +5,7 @@ import csv
 import urllib.parse
 import logging
 from datetime import datetime
+from django.db.models import Q
 
 from celery import chain
 from django.core.cache import cache
@@ -900,7 +901,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             months_str = request.query_params.get('months', '1')
             try:
                 num_months = int(months_str)
-                if num_months not in [1, 2, 3, 6, 12]:
+                if num_months not in [-1, 1, 2, 3, 6, 12]:
                     raise ValidationError(
                         {
                             "months": f"Invalid months: {num_months}. Must be one of: 1, 2, 3, 6, 12"
@@ -986,7 +987,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             months_str = request.query_params.get('months', '1')
             try:
                 num_months = int(months_str)
-                if num_months not in [1, 2, 3, 6, 12]:
+                if num_months not in [-1, 1, 2, 3, 6, 12]:
                     raise ValidationError(
                         {
                             "months": f"Invalid months: {num_months}. Must be one of: 1, 2, 3, 6, 12"
@@ -1080,7 +1081,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             months_str = request.query_params.get('months', '1')
             try:
                 num_months = int(months_str)
-                if num_months not in [1, 2, 3, 6, 12]:
+                if num_months not in [-1, 1, 2, 3, 6, 12]:
                     raise ValidationError(
                         {
                             "months": f"Invalid months: {num_months}. Must be one of: 1, 2, 3, 6, 12"

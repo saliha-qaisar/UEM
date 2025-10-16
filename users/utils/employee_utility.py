@@ -179,11 +179,13 @@ def get_available_employees_for_slot(job):
 def get_dynamic_date_range(num_months: int) -> Tuple[date, date]:
     """
     Calculate date range based on number of months.
-    For months parameter from API (1, 2, 3, 6, 12).
     """
     today = date.today()
-
-    if num_months == 1:
+    if num_months == -1:
+        start_date = (today - relativedelta(months=1)).replace(day=1)
+        _, last_day = monthrange(start_date.year, start_date.month)
+        end_date = start_date.replace(day=last_day)
+    elif num_months == 1:
         start_date = today.replace(day=1)
         _, last_day = monthrange(today.year, today.month)
         end_date = today.replace(day=last_day)
@@ -491,8 +493,6 @@ def calculate_performance_metrics(employee, start_date: date, end_date: date) ->
 def calculate_revenue_metrics(employee, start_date: date, end_date: date) -> Dict:
     """
     Calculate revenue metrics including refunds.
-    Removed: service_type, job_status parameters
-    Added: completed_revenue, total_revenue split, revenue_trends, refund_details
     """
     participating_statuses = [
         EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
@@ -557,8 +557,6 @@ def calculate_revenue_metrics(employee, start_date: date, end_date: date) -> Dic
 def calculate_worker_summary(employee, start_date: date, end_date: date) -> Dict:
     """
     Calculate summary metrics for worker list.
-    Simplified version without charts.
-    Includes net_revenue after refunds.
     """
     base_query = JobEmployee.objects.filter(
         employee=employee,
