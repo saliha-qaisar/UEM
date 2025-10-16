@@ -1110,6 +1110,7 @@ class JobViewSet(ModelViewSet):
                     )
 
                     if serializer.is_valid():
+
                         if new_status == EmployeeJobStatus.COMPLETED.value:
                             if JobEmployee.objects.filter(
                                 job=job, status__in=[EmployeeJobStatus.COMPLETED.value]

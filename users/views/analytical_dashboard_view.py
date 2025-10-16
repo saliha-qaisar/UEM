@@ -1,0 +1,58 @@
+from rest_framework import status
+from rest_framework.viewsets import ViewSet
+from rest_framework.response import Response
+
+from users.utils.analytical_dashboard_utils import (
+    get_jobs_metrics,
+    get_subscriptions_metrics,
+    get_active_workers_today_metrics,
+    get_assigned_workers_metrics,
+    get_inventory_assigned_metrics,
+    get_leaves_metrics,
+    get_disputes_metrics,
+)
+from users.utils.serializers_utility import clean_error_message
+
+
+class DashboardViewSet(ViewSet):
+    def list(self, request):
+        try:
+            range_key = request.query_params.get("range", "today")
+            location_id = request.query_params.get("location_id")
+            service_id = request.query_params.get("service_id")
+            expiring_days = int(request.query_params.get("expiring_days", 14))
+
+            location_id = int(location_id) if location_id else None
+            service_id = int(service_id) if service_id else None
+
+            jobs = get_jobs_metrics(range_key, location_id, service_id)
+            subs = get_subscriptions_metrics(range_key, location_id, service_id)
+            active_workers = get_active_workers_today_metrics(location_id, service_id)
+            assigned_workers = get_assigned_workers_metrics(
+                range_key, location_id, service_id
+            )
+            inventory_assigned = get_inventory_assigned_metrics(
+                range_key, location_id, service_id
+            )
+            leaves = get_leaves_metrics(range_key, location_id, service_id)
+            disputes = get_disputes_metrics(range_key, location_id, service_id)
+
+            return Response(
+                {
+                    "details": "Successfully fetched Analytical dashboard data.",
+                    "data": {
+                        "jobs": jobs,
+                        "subscriptions": subs,
+                        "active_workers": active_workers,
+                        "assigned_workers": assigned_workers,
+                        "leaves": leaves,
+                        "inventory_assigned": inventory_assigned,
+                        "disputes": disputes,
+                    },
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response({"error": err_message}, status=status.HTTP_400_BAD_REQUEST)

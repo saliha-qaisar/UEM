@@ -141,6 +141,19 @@ class RefundAdmin(admin.ModelAdmin):
         obj.save_with_user(user=request.user)
 
 
+@admin.register(Package)
+class PackageAdmin(admin.ModelAdmin):
+    list_display = ('name', 'plan_type', 'status', 'get_services')
+    search_fields = ('name',)
+    list_filter = ('plan_type', 'status')
+
+    def get_services(self, obj):
+        services = obj.services.all().values_list('name', flat=True)
+        return ", ".join(services) if services else "-"
+
+    get_services.short_description = "Assigned Services"
+
+
 admin.site.register(RefundItem)
 admin.site.register(RefundItemInstance)
 
@@ -148,7 +161,7 @@ admin.site.register(RefundItemInstance)
 admin.site.register(Job)
 admin.site.register(JobEmployee)
 admin.site.register(Booking)
-admin.site.register(Package)
+# admin.site.register(Package)
 
 admin.site.register(Subscription)
 admin.site.register(Discount)
