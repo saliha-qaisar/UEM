@@ -1,6 +1,9 @@
 import json
 import os
+import io
+import csv
 import urllib.parse
+import logging
 from datetime import datetime
 
 from celery import chain
@@ -17,6 +20,7 @@ from rest_framework.filters import SearchFilter
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from django.http import HttpResponse
 
 from jobs.enums.employee_job_status import EmployeeJobStatus
 from jobs.enums import JobStatus, MediaType
@@ -84,9 +88,17 @@ from users.utils.user_utility import (
     get_user_from_token,
     save_media_for_employee,
 )
+from users.utils.employee_utility import (
+    calculate_worker_summary,
+    calculate_performance_metrics,
+    calculate_revenue_metrics,
+    get_dynamic_date_range,
+)
 from django.utils.decorators import method_decorator
 
 load_dotenv(override=True)
+
+logger = logging.getLogger(__name__)
 
 
 @require_module_access(Modules.WORKER)
@@ -875,4 +887,314 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             return Response(
                 {"error": f"{err_message}"},
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(detail=True, methods=['get'], url_path='metrics')
+    def get_metrics(self, request, pk=None):
+        """
+        Get Metrics for Each Employee
+        """
+        try:
+            employee = self.get_object()
+
+            months_str = request.query_params.get('months', '1')
+            try:
+                num_months = int(months_str)
+                if num_months not in [1, 2, 3, 6, 12]:
+                    raise ValidationError(
+                        {
+                            "months": f"Invalid months: {num_months}. Must be one of: 1, 2, 3, 6, 12"
+                        }
+                    )
+            except (ValueError, TypeError):
+                raise ValidationError(
+                    {
+                        "months": f"Invalid months parameter: {months_str}. Must be an integer."
+                    }
+                )
+
+            start_date, end_date = get_dynamic_date_range(num_months)
+
+            employee_data = EmployeeSerializer(employee).data
+
+            performance_metrics = calculate_performance_metrics(
+                employee=employee, start_date=start_date, end_date=end_date
+            )
+
+            revenue_metrics = calculate_revenue_metrics(
+                employee=employee, start_date=start_date, end_date=end_date
+            )
+
+            response_data = {
+                "employee": employee_data,
+                "period": {
+                    "months": num_months,
+                    "start_date": start_date.isoformat(),
+                    "end_date": end_date.isoformat(),
+                },
+                "performance_metrics": performance_metrics,
+                "revenue_metrics": revenue_metrics,
+            }
+
+            return Response(response_data, status=status.HTTP_200_OK)
+
+        except Employee.DoesNotExist:
+            logger.warning(f"Employee not found: {pk}")
+            return Response(
+                {"error": "Employee not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+        except ValidationError as e:
+            logger.warning(
+                f"Validation error in get_metrics for employee {pk}: {e.detail}"
+            )
+            return Response(e.detail, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            logger.error(
+                f"Error calculating metrics for employee {pk}: {str(e)}", exc_info=True
+            )
+            return Response(
+                {"error": "An unexpected error occurred while calculating metrics."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    @action(detail=False, methods=['get'], url_path='workers-list')
+    def workers_list(self, request):
+        """
+        Get paginated list of all workers with summary metrics.
+        """
+        try:
+            queryset = self.get_queryset()
+
+            status_param = request.query_params.get('status', None)
+            if status_param:
+                status_list = [s.strip() for s in status_param.split(',')]
+                queryset = queryset.filter(status__in=status_list)
+
+            search_param = request.query_params.get('search', None)
+            if search_param:
+                queryset = queryset.filter(Q(first_name__icontains=search_param))
+
+            skills_param = request.query_params.get('skills', None)
+            if skills_param:
+                skill_list = [s.strip() for s in skills_param.split(',')]
+                queryset = queryset.filter(skills__name__in=skill_list).distinct()
+
+            queryset = queryset.prefetch_related('skills', 'addresses').order_by(
+                '-created_at'
+            )
+
+            months_str = request.query_params.get('months', '1')
+            try:
+                num_months = int(months_str)
+                if num_months not in [1, 2, 3, 6, 12]:
+                    raise ValidationError(
+                        {
+                            "months": f"Invalid months: {num_months}. Must be one of: 1, 2, 3, 6, 12"
+                        }
+                    )
+            except (ValueError, TypeError):
+                raise ValidationError(
+                    {
+                        "months": f"Invalid months parameter: {months_str}. Must be an integer."
+                    }
+                )
+
+            start_date, end_date = get_dynamic_date_range(num_months)
+
+            page = self.paginate_queryset(queryset)
+
+            if page is not None:
+                data = []
+
+                for employee in page:
+                    try:
+                        employee_data = EmployeeSerializer(employee).data
+
+                        summary = calculate_worker_summary(
+                            employee, start_date, end_date
+                        )
+
+                        employee_data.update(summary)
+
+                        data.append(employee_data)
+
+                    except Exception as e:
+                        logger.error(
+                            f"Error processing employee {employee.id}: {str(e)}",
+                            exc_info=True,
+                        )
+                        continue
+
+                return self.get_paginated_response(data)
+
+            data = []
+            for employee in queryset:
+                try:
+                    employee_data = EmployeeSerializer(employee).data
+                    summary = calculate_worker_summary(employee, start_date, end_date)
+                    employee_data.update(summary)
+                    data.append(employee_data)
+                except Exception as e:
+                    logger.error(
+                        f"Error processing employee {employee.id}: {str(e)}",
+                        exc_info=True,
+                    )
+                    continue
+
+            return Response(data, status=status.HTTP_200_OK)
+
+        except ValidationError as e:
+            logger.warning(f"Validation error in workers_list: {e.detail}")
+            return Response(e.detail, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            logger.error(f"Error in workers list: {str(e)}", exc_info=True)
+            return Response(
+                {"error": "An unexpected error occurred while fetching workers list."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    @action(detail=False, methods=['get'], url_path='export-csv')
+    def export_csv(self, request):
+        """
+        Export filtered workers data to CSV.
+        """
+        try:
+            queryset = self.get_queryset()
+
+            status_param = request.query_params.get('status', None)
+            if status_param:
+                status_list = [s.strip() for s in status_param.split(',')]
+                queryset = queryset.filter(status__in=status_list)
+
+            search_param = request.query_params.get('search', None)
+            if search_param:
+                queryset = queryset.filter(Q(first_name__icontains=search_param))
+
+            skills_param = request.query_params.get('skills', None)
+            if skills_param:
+                skill_list = [s.strip() for s in skills_param.split(',')]
+                queryset = queryset.filter(skills__name__in=skill_list).distinct()
+
+            queryset = queryset.prefetch_related('skills').order_by('-created_at')
+
+            months_str = request.query_params.get('months', '1')
+            try:
+                num_months = int(months_str)
+                if num_months not in [1, 2, 3, 6, 12]:
+                    raise ValidationError(
+                        {
+                            "months": f"Invalid months: {num_months}. Must be one of: 1, 2, 3, 6, 12"
+                        }
+                    )
+            except (ValueError, TypeError):
+                raise ValidationError(
+                    {
+                        "months": f"Invalid months parameter: {months_str}. Must be an integer."
+                    }
+                )
+
+            start_date, end_date = get_dynamic_date_range(num_months)
+
+            csv_buffer = io.StringIO()
+            writer = csv.writer(csv_buffer)
+
+            headers = [
+                'Employee ID',
+                'First Name',
+                'Last Name',
+                'Phone Number',
+                'Email',
+                'Status',
+                'Skills',
+                'Total Jobs',
+                'Accepted Jobs',
+                'Completed Jobs',
+                'Jobs Rejected',
+                'Jobs Cancelled',
+                'Acceptance Rate (%)',
+                'Completion Rate (%)',
+                'Average Rating',
+                'Total Revenue (SAR)',
+                'Completed Revenue (SAR)',
+                'Revenue Per Job (SAR)',
+                'Refunded Amount (SAR)',
+                'Refunded Jobs Count',
+                'Net Revenue (SAR)',
+            ]
+            writer.writerow(headers)
+
+            for employee in queryset:
+                try:
+                    performance_metrics = calculate_performance_metrics(
+                        employee=employee, start_date=start_date, end_date=end_date
+                    )
+
+                    revenue_metrics = calculate_revenue_metrics(
+                        employee=employee, start_date=start_date, end_date=end_date
+                    )
+
+                    skills = ', '.join([s.name for s in employee.skills.all()])
+
+                    completed_revenue = sum(
+                        trend.get('completed_revenue', 0.0)
+                        for trend in revenue_metrics.get('revenue_trends', [])
+                    )
+
+                    writer.writerow(
+                        [
+                            employee.id,
+                            employee.first_name or '',
+                            employee.last_name or '',
+                            str(employee.phone_number) if employee.phone_number else '',
+                            employee.email or '',
+                            employee.status or '',
+                            skills,
+                            performance_metrics.get('total_jobs', 0),
+                            performance_metrics.get('accepted_jobs', 0),
+                            (
+                                performance_metrics.get('completion_rate', 0)
+                                / 100
+                                * performance_metrics.get('total_jobs', 0)
+                                if performance_metrics.get('total_jobs', 0) > 0
+                                else 0
+                            ),
+                            performance_metrics.get('jobs_rejected', 0),
+                            performance_metrics.get('jobs_cancelled', 0),
+                            f"{performance_metrics.get('acceptance_rate', 0):.2f}",
+                            f"{performance_metrics.get('completion_rate', 0):.2f}",
+                            f"{performance_metrics.get('average_client_rating', 0):.2f}",
+                            f"{revenue_metrics.get('total_revenue', 0):.2f}",
+                            f"{completed_revenue:.2f}",
+                            f"{revenue_metrics.get('revenue_per_job', 0):.2f}",
+                            f"{revenue_metrics.get('refunded_amount', 0):.2f}",
+                            revenue_metrics.get('refunded_jobs_count', 0),
+                            f"{revenue_metrics.get('net_revenue', 0):.2f}",
+                        ]
+                    )
+
+                except Exception as e:
+                    logger.error(
+                        f"Error exporting employee {employee.id}: {str(e)}",
+                        exc_info=True,
+                    )
+                    continue
+
+            csv_content = csv_buffer.getvalue().encode('utf-8')
+            csv_buffer.close()
+
+            filename = f"workers_export_{start_date.strftime('%Y%m%d')}_{end_date.strftime('%Y%m%d')}.csv"
+            response = HttpResponse(csv_content, content_type='text/csv')
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+            return response
+
+        except ValidationError as e:
+            logger.warning(f"Validation error in CSV export: {e.detail}")
+            return Response(e.detail, status=status.HTTP_400_BAD_REQUEST)
+
+        except Exception as e:
+            logger.error(f"Error in CSV export: {str(e)}", exc_info=True)
+            return Response(
+                {"error": "An unexpected error occurred during CSV export."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
