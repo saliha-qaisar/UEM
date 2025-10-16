@@ -22,3 +22,4 @@ from .inventory_return_request import InventoryReturnRequest
 from .inventory_return_item import InventoryReturnItem
 from .inventory_delivery import InventoryDelivery
 from .item_damage_report import ItemDamageReport
+from .status_history import StatusHistory

@@ -12,3 +12,4 @@ from .user import (
     CONTRACT_SERVICE_DAYS,
 )
 from .payroll import PAYROLL_EXECUTION_DATE
+from .employee import PARTICIPATING_STATUSES
