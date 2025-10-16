@@ -568,7 +568,7 @@ def get_payment_metrics(range_key, location_id=None, service_id=None):
     }
 
 
-def get_subscriptions_bar_chart_metrics(
+def get_subscriptions_donut_chart_metrics(
     range_key,
     location_id=None,
     service_id=None,
@@ -578,12 +578,12 @@ def get_subscriptions_bar_chart_metrics(
     total = agg["total"] or 0
     statuses = ["active", "draft", "inactive"]
 
-    barchart = {}
+    donutchart = {}
     for status in statuses:
         count = agg[status] or 0
-        barchart[status] = round((count / total * 100), 2) if total > 0 else 0.0
+        donutchart[status] = round((count / total) * 100, 2) if total > 0 else 0.0
 
-    return barchart
+    return donutchart
 
 
 def get_date_sampling_step(start_date, end_date, target_points=15):
