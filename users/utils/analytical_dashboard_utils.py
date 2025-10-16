@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from math import radians, cos, sin, asin, sqrt
+import math
 
 from django.db.models import (
     Exists,
@@ -504,10 +505,10 @@ def get_payment_metrics(range_key, location_id=None, service_id=None):
 
     if service_id:
         invoices = invoices.filter(
-            Q(job__segregation_type_id=service_id)
+            Q(subscription__package__services__id=service_id)
             | Q(subscription__service_id=service_id)
-            | Q(add_on_request__job__service_id=service_id)
-            | Q(inventory_request__job__service_id=service_id)
+            | Q(add_on_request__job__segregation_type_id=service_id)
+            | Q(inventory_request__job__segregation_type_id=service_id)
         )
 
     #
@@ -565,3 +566,164 @@ def get_payment_metrics(range_key, location_id=None, service_id=None):
         "refunds": refund_total,
         "outstanding": outstanding_total,
     }
+
+
+def get_subscriptions_bar_chart_metrics(
+    range_key,
+    location_id=None,
+    service_id=None,
+):
+    agg = get_subscriptions_metrics(range_key, location_id, service_id)
+
+    total = agg["total"] or 0
+    statuses = ["active", "draft", "inactive"]
+
+    barchart = {}
+    for status in statuses:
+        count = agg[status] or 0
+        barchart[status] = round((count / total * 100), 2) if total > 0 else 0.0
+
+    return barchart
+
+
+def get_date_sampling_step(start_date, end_date, target_points=15):
+    total_days = max((end_date - start_date).days, 1)
+    step = max(1, math.ceil(total_days / target_points))
+    return step
+
+
+def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
+    start, end = resolve_date_range(range_key)
+    step = get_date_sampling_step(start, end)
+
+    qs = Job.objects.select_related("segregation_type").filter(
+        booking__date__range=(start, end)
+    )
+
+    if service_id:
+        qs = qs.filter(segregation_type_id=service_id)
+    if location_id:
+        qs = restrict_by_service_location(qs, location_id)
+
+    qs = (
+        qs.values("booking__date")
+        .annotate(
+            pending_scheduling=Coalesce(
+                Sum(
+                    Case(
+                        When(
+                            status__in=[
+                                JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
+                                JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value,
+                                JobStatus.PENDING_SCHEDULING.value,
+                                JobStatus.ESCALATED_TO_COORDINATOR.value,
+                            ],
+                            then=1,
+                        ),
+                        default=0,
+                        output_field=IntegerField(),
+                    )
+                ),
+                Value(0),
+            ),
+            scheduled=Coalesce(
+                Sum(
+                    Case(
+                        When(
+                            status__in=[
+                                JobStatus.EMPLOYEE_ACCEPTED.value,
+                                JobStatus.EMPLOYEE_ARRIVING.value,
+                            ],
+                            then=1,
+                        ),
+                        default=0,
+                        output_field=IntegerField(),
+                    )
+                ),
+                Value(0),
+            ),
+            in_progress=Coalesce(
+                Sum(
+                    Case(
+                        When(status=JobStatus.IN_PROGRESS.value, then=1),
+                        default=0,
+                        output_field=IntegerField(),
+                    )
+                ),
+                Value(0),
+            ),
+            completed=Coalesce(
+                Sum(
+                    Case(
+                        When(status=JobStatus.COMPLETED.value, then=1),
+                        default=0,
+                        output_field=IntegerField(),
+                    )
+                ),
+                Value(0),
+            ),
+            cancelled=Coalesce(
+                Sum(
+                    Case(
+                        When(status=JobStatus.CANCELLED.value, then=1),
+                        default=0,
+                        output_field=IntegerField(),
+                    )
+                ),
+                Value(0),
+            ),
+            pending_payment=Coalesce(
+                Sum(
+                    Case(
+                        When(
+                            status__in=[
+                                JobStatus.PENDING_PAYMENT.value,
+                                JobStatus.FAILED.value,
+                            ],
+                            then=1,
+                        ),
+                        default=0,
+                        output_field=IntegerField(),
+                    )
+                ),
+                Value(0),
+            ),
+            post_completion=Coalesce(
+                Sum(
+                    Case(
+                        When(
+                            status__in=[
+                                JobStatus.PENDING_RESCHEDULING.value,
+                                JobStatus.DISPUTED.value,
+                                JobStatus.PENDING_FEEDBACK.value,
+                            ],
+                            then=1,
+                        ),
+                        default=0,
+                        output_field=IntegerField(),
+                    )
+                ),
+                Value(0),
+            ),
+        )
+        .order_by("booking__date")
+    )
+
+    areachart = []
+    for idx, entry in enumerate(qs):
+        if idx % step != 0:
+            continue
+        areachart.append(
+            {
+                "day": entry["booking__date"].strftime("%b %d"),
+                "pending_scheduling": entry["pending_scheduling"],
+                "scheduled": entry["scheduled"],
+                "in_progress": entry["in_progress"],
+                "completed": entry["completed"],
+                "cancelled": entry["cancelled"],
+                "pending_payment": entry["pending_payment"],
+                "post_completion": entry["post_completion"],
+            }
+        )
+
+    return areachart
