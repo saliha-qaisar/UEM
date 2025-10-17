@@ -1,6 +1,5 @@
 from datetime import date, timedelta
-from math import radians, cos, sin, asin, sqrt
-import math
+from math import radians, cos, sin, asin, sqrt, ceil
 
 from django.db.models import (
     Exists,
@@ -15,13 +14,18 @@ from django.db.models import (
     Func,
     Value,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import (
+    Coalesce,
+    TruncHour,
+    TruncDate,
+    TruncWeek,
+    TruncMonth,
+)
 from django.contrib.gis.db.models.functions import Distance
 
 from users.constants import DATE_RANGES
 from users.enums.availed_leaves_status import AvailedLeavesStatus
 from users.models import ServiceLocation, Employee, AvailedLeave
-
 
 from jobs.models import Job, Package, JobEmployee, Dispute, Invoice
 from jobs.enums import JobStatus, PackageStatus, DisputeStatus
@@ -586,15 +590,39 @@ def get_subscriptions_donut_chart_metrics(
     return donutchart
 
 
-def get_date_sampling_step(start_date, end_date, target_points=15):
-    total_days = max((end_date - start_date).days, 1)
-    step = max(1, math.ceil(total_days / target_points))
-    return step
+def get_bucket_config(start, end, target_points=15):
+    """
+    Decide bucket size dynamically so we always get ~15 points.
+    Returns (bucket_func, bucket_delta, bucket_format)
+    """
+
+    total_days = (end - start).days or 1
+    total_hours = (end - start).total_seconds() / 3600
+
+    if total_days <= 1:
+        bucket_size_hours = ceil(total_hours / target_points)
+        delta = timedelta(hours=bucket_size_hours)
+        return TruncHour("booking__created_at"), delta, "%-I %p"
+
+    elif total_days <= 90:
+        bucket_size_days = ceil(total_days / target_points)
+        delta = timedelta(days=bucket_size_days)
+        return TruncDate("booking__created_at"), delta, "%b %-d"
+
+    elif total_days <= 270:
+        bucket_size_weeks = ceil(total_days / (7 * target_points))
+        delta = timedelta(weeks=bucket_size_weeks)
+        return TruncWeek("booking__created_at"), delta, "Week of %b %-d"
+
+    else:
+        bucket_size_months = ceil(total_days / 30 / target_points)
+        delta = timedelta(days=bucket_size_months * 30)
+        return TruncMonth("booking__created_at"), delta, "%b %Y"
 
 
 def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
     start, end = resolve_date_range(range_key)
-    step = get_date_sampling_step(start, end)
+    bucket_func, bucket_delta, bucket_format = get_bucket_config(start, end)
 
     qs = Job.objects.select_related("segregation_type").filter(
         booking__date__range=(start, end)
@@ -606,7 +634,8 @@ def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
         qs = restrict_by_service_location(qs, location_id)
 
     qs = (
-        qs.values("booking__date")
+        qs.annotate(period=bucket_func)
+        .values("period")
         .annotate(
             pending_scheduling=Coalesce(
                 Sum(
@@ -706,24 +735,32 @@ def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
                 Value(0),
             ),
         )
-        .order_by("booking__date")
+        .order_by("period")
     )
 
+    stats_by_period = {item["period"].strftime(bucket_format): item for item in qs}
+
     areachart = []
-    for idx, entry in enumerate(qs):
-        if idx % step != 0:
-            continue
+    current = start
+    while current <= end:
+        key = current.strftime(bucket_format)
+        item = stats_by_period.get(key, {})
         areachart.append(
             {
-                "day": entry["booking__date"].strftime("%b %d"),
-                "pending_scheduling": entry["pending_scheduling"],
-                "scheduled": entry["scheduled"],
-                "in_progress": entry["in_progress"],
-                "completed": entry["completed"],
-                "cancelled": entry["cancelled"],
-                "pending_payment": entry["pending_payment"],
-                "post_completion": entry["post_completion"],
+                "date": key,
+                "completed": item.get("completed", 0),
+                "in_progress": item.get("in_progress", 0),
+                "scheduled": item.get("scheduled", 0),
+                "cancelled": item.get("cancelled", 0),
+                "pending_payment": item.get("pending_payment", 0),
+                "pending_scheduling": item.get("pending_scheduling", 0),
+                "post_completion": item.get("post_completion", 0),
             }
         )
+        current += bucket_delta
+
+    if len(areachart) > 15:
+        step = ceil(len(areachart) / 15)
+        areachart = areachart[::step][:15]
 
     return areachart
