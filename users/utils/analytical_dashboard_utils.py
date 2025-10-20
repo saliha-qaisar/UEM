@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from math import radians, cos, sin, asin, sqrt, ceil
 
 from django.db.models import (
@@ -22,7 +22,13 @@ from django.db.models.functions import (
     TruncMonth,
 )
 from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.db.models import PointField
+from django.contrib.gis.measure import D
+from django.contrib.gis.geos import Point
+from django.utils.timezone import now
 
+from inventories.enums.item_assignment_status import ItemAssignmentStatus
+from jobs.enums.invoices_status import InvoiceStatus
 from users.constants import DATE_RANGES
 from users.enums.availed_leaves_status import AvailedLeavesStatus
 from users.models import ServiceLocation, Employee, AvailedLeave
@@ -35,13 +41,14 @@ from inventories.models import ItemAssignment
 
 class MakePoint(Func):
     function = "ST_MakePoint"
-    output_field = None
+    output_field = PointField()
 
 
 def haversine(lat1, lon1, lat2, lon2):
     """
     Returns distance (in kilometers) between two lat/lon points.
     """
+
     R = 6371  # Earth radius in km
     dlat = radians(lat2 - lat1)
     dlon = radians(lon2 - lon1)
@@ -52,14 +59,58 @@ def haversine(lat1, lon1, lat2, lon2):
     return 2 * R * asin(sqrt(a))
 
 
+def resolve_date_range(range_key):
+    getter = DATE_RANGES.get(range_key or "today") or DATE_RANGES["today"]
+    return getter()
+
+
+def get_bucket_config(start, end, target_points=15):
+    """
+    Decide bucket size dynamically so we always get ~15 points.
+    Returns (bucket_func, bucket_delta, bucket_format)
+    """
+
+    total_seconds = (end - start).total_seconds()
+    total_days = max(1, (end - start).days)
+    total_hours = max(1, total_seconds / 3600)
+
+    print(
+        f"🕒 start={start}, end={end}, total_days={total_days}, total_hours={total_hours}"
+    )
+    if total_days <= 1:
+        bucket_size_hours = max(1, ceil(total_hours / target_points))
+        delta = timedelta(hours=bucket_size_hours)
+        print("⏱ Hourly buckets:", bucket_size_hours, delta)
+        return TruncHour("booking__created_at"), delta, "%-I %p"
+    elif total_days <= 30:
+        bucket_size_hours = ceil(total_days / target_points)
+        delta = timedelta(days=bucket_size_hours)
+        return TruncHour("booking__created_at"), delta, "%-I %p"
+
+    elif total_days <= 90:
+        bucket_size_days = ceil(total_days / target_points)
+        delta = timedelta(days=bucket_size_days)
+        return TruncDate("booking__created_at"), delta, "%b %-d"
+
+    elif total_days <= 270:
+        bucket_size_weeks = ceil(total_days / (7 * target_points))
+        delta = timedelta(weeks=bucket_size_weeks)
+        return TruncWeek("booking__created_at"), delta, "Week of %b %-d"
+
+    else:
+        bucket_size_months = ceil(total_days / 30 / target_points)
+        delta = timedelta(days=bucket_size_months * 30)
+        return TruncMonth("booking__created_at"), delta, "%b %Y"
+
+
 def get_jobs_within_service_location(jobs, location_id):
     service_location = ServiceLocation.objects.get(id=location_id)
 
     filtered_jobs = []
     for job in jobs:
         distance = haversine(
-            service_location.latitude,
-            service_location.longitude,
+            service_location.location.x,
+            service_location.location.y,
             job.latitude,
             job.longitude,
         )
@@ -67,11 +118,6 @@ def get_jobs_within_service_location(jobs, location_id):
             filtered_jobs.append(job)
 
     return filtered_jobs
-
-
-def resolve_date_range(range_key):
-    getter = DATE_RANGES.get(range_key or "today") or DATE_RANGES["today"]
-    return getter()
 
 
 def restrict_by_service_location(qs, service_location_id: int | None):
@@ -90,7 +136,6 @@ def restrict_by_service_location(qs, service_location_id: int | None):
     if not service_location:
         return qs
 
-    # Subquery: select jobs within service location radius
     sl_qs = (
         Job.objects.annotate(
             distance=Distance(
@@ -106,10 +151,11 @@ def restrict_by_service_location(qs, service_location_id: int | None):
 
 
 def get_jobs_metrics(range_key, location_id=None, service_id=None):
+
     start, end = resolve_date_range(range_key)
 
     qs = Job.objects.select_related("segregation_type").filter(
-        booking__date__range=(start, end)
+        Q(booking__date__range=(start, end)) | Q(booking__date__gt=now().date())
     )
 
     if service_id:
@@ -333,7 +379,6 @@ def get_active_workers_today_metrics(location_id=None, service_id=None):
     }
 
 
-# ========================= Assigned Workers (range) with vs previous ===========================
 def get_assigned_workers_metrics(range_key, location_id=None, service_id=None):
     """
     Returns:
@@ -347,7 +392,9 @@ def get_assigned_workers_metrics(range_key, location_id=None, service_id=None):
     if JobEmployee is None:
         return {"total": 0, "vs_previous_pct": None}
 
-    jobs = Job.objects.filter(booking__date__range=(start, end))
+    jobs = Job.objects.filter(
+        Q(booking__date__range=(start, end)) | Q(booking__date__gt=now().date())
+    )
     if service_id:
         jobs = jobs.filter(segregation_type_id=service_id)
     jobs = restrict_by_service_location(jobs, location_id)
@@ -387,55 +434,39 @@ def get_inventory_assigned_metrics(range_key, location_id=None, service_id=None)
 
     start, end = resolve_date_range(range_key)
 
-    qs = ItemAssignment.objects.filter(assigned_at__date__range=(start, end))
-    if service_id:
-        qs = qs.filter(job__segregation_type_id=service_id)
+    qs = ItemAssignment.objects.filter(
+        assigned_at__date__range=(start, end),
+        status__in=[
+            ItemAssignmentStatus.ASSIGNED.value,
+            ItemAssignmentStatus.USED.value,
+            ItemAssignmentStatus.UNUSED.value,
+        ],
+    )
+    if qs and service_id:
+        qs = qs.filter(inventory_request__job__segregation_type_id=service_id)
 
-    if location_id:
+    if qs and location_id:
 
-        qs = qs.filter(job__isnull=False).select_related("job")
-        jobs = [assignment.job for assignment in qs]
+        qs = qs.filter(inventory_request__job__isnull=False).select_related(
+            "inventory_request"
+        )
+        jobs = [assignment.inventory_request.job for assignment in qs]
         filtered_jobs = get_jobs_within_service_location(jobs, location_id)
         filtered_job_ids = [job.id for job in filtered_jobs]
         qs = ItemAssignment.objects.filter(
             id__in=[
                 assignment.id
                 for assignment in qs
-                if assignment.job.id in filtered_job_ids
+                if assignment.inventory_request.job.id in filtered_job_ids
             ]
         )
 
     total = qs.count()
+    assigned = qs.filter(status=ItemAssignmentStatus.ASSIGNED.value).count()
+    used = qs.filter(status=ItemAssignmentStatus.USED.value).count()
+    unused = qs.filter(status=ItemAssignmentStatus.UNUSED.value).count()
 
-    # Previous period query with same filters
-    days = (end - start).days or 1
-    prev_start = start - timedelta(days=days)
-    prev_end = start - timedelta(days=1)
-
-    prev_qs = ItemAssignment.objects.filter(
-        assigned_at__date__range=(prev_start, prev_end)
-    )
-    if service_id:
-        prev_qs = prev_qs.filter(job__segregation_type_id=service_id)
-
-    if location_id:
-        # Apply same location filter to previous period
-        prev_qs = prev_qs.filter(job__isnull=False).select_related("job")
-        prev_jobs = [assignment.job for assignment in prev_qs]
-        prev_filtered_jobs = get_jobs_within_service_location(prev_jobs, location_id)
-        prev_filtered_job_ids = [job.id for job in prev_filtered_jobs]
-        prev_qs = ItemAssignment.objects.filter(
-            id__in=[
-                assignment.id
-                for assignment in prev_qs
-                if assignment.job.id in prev_filtered_job_ids
-            ]
-        )
-
-    prev = prev_qs.count()
-    vs_previous_pct = ((total - prev) / prev * 100.0) if prev else None
-
-    return {"total": total, "vs_previous_pct": vs_previous_pct}
+    return {"total": total, "assigned": assigned, "used": used, "unused": unused}
 
 
 def get_leaves_metrics(range_key, location_id=None, service_id=None):
@@ -504,8 +535,9 @@ def get_disputes_metrics(range_key, location_id=None, service_id=None):
 def get_payment_metrics(range_key, location_id=None, service_id=None):
     start, end = resolve_date_range(range_key)
 
-    # Base query: all invoices in the date range
-    invoices = Invoice.objects.filter(invoice_date__range=(start, end))
+    invoices = Invoice.objects.filter(
+        Q(invoice_date__range=(start, end)) | Q(invoice_date__gt=now().date())
+    )
 
     if service_id:
         invoices = invoices.filter(
@@ -535,7 +567,7 @@ def get_payment_metrics(range_key, location_id=None, service_id=None):
 
         # INVENTORY invoices → jobs through inventory_request
         inventory_jobs = Job.objects.filter(
-            inventory_job__inventory_invoice__in=invoices
+            inventory_requests__inventory_invoice__in=invoices
         ).distinct()
         inventory_jobs = restrict_by_service_location(inventory_jobs, location_id)
 
@@ -552,23 +584,37 @@ def get_payment_metrics(range_key, location_id=None, service_id=None):
             job_invoices | subscription_invoices | addon_invoices | inventory_invoices
         ).distinct()
     # ---- Aggregations ----
-    invoiced_total = invoices.aggregate(total=Sum("amount"))["total"] or 0
+    invoiced_total = invoices.aggregate(total=Sum("total_amount"))["total"] or 0
     received_total = (
-        invoices.filter(status="PAID").aggregate(total=Sum("amount"))["total"] or 0
-    )
-    refund_total = (
-        invoices.filter(status="REFUNDED").aggregate(total=Sum("amount"))["total"] or 0
-    )
-    outstanding_total = (
-        invoices.filter(status="OUTSTANDING").aggregate(total=Sum("amount"))["total"]
+        invoices.filter(status=InvoiceStatus.PAID).aggregate(total=Sum("total_amount"))[
+            "total"
+        ]
+        or 0
+    ) + (
+        invoices.filter(status=InvoiceStatus.REFUNDED).aggregate(
+            total=Sum("total_amount")
+        )["total"]
         or 0
     )
+    refund_total = (
+        invoices.filter(status=InvoiceStatus.REFUNDED).aggregate(
+            total=Sum("total_amount")
+        )["total"]
+        or 0
+    )
+    outstanding_total = (
+        invoices.filter(status=InvoiceStatus.PENDING).aggregate(
+            total=Sum("total_amount")
+        )["total"]
+        or 0
+    )
+    to_float = lambda v: round(float(v or 0), 4)
 
     return {
-        "invoiced": invoiced_total,
-        "received": received_total,
-        "refunds": refund_total,
-        "outstanding": outstanding_total,
+        "invoiced": to_float(invoiced_total),
+        "received": to_float(received_total),
+        "refunds": to_float(refund_total),
+        "outstanding": to_float(outstanding_total),
     }
 
 
@@ -590,38 +636,17 @@ def get_subscriptions_donut_chart_metrics(
     return donutchart
 
 
-def get_bucket_config(start, end, target_points=15):
-    """
-    Decide bucket size dynamically so we always get ~15 points.
-    Returns (bucket_func, bucket_delta, bucket_format)
-    """
-
-    total_days = (end - start).days or 1
-    total_hours = (end - start).total_seconds() / 3600
-
-    if total_days <= 1:
-        bucket_size_hours = ceil(total_hours / target_points)
-        delta = timedelta(hours=bucket_size_hours)
-        return TruncHour("booking__created_at"), delta, "%-I %p"
-
-    elif total_days <= 90:
-        bucket_size_days = ceil(total_days / target_points)
-        delta = timedelta(days=bucket_size_days)
-        return TruncDate("booking__created_at"), delta, "%b %-d"
-
-    elif total_days <= 270:
-        bucket_size_weeks = ceil(total_days / (7 * target_points))
-        delta = timedelta(weeks=bucket_size_weeks)
-        return TruncWeek("booking__created_at"), delta, "Week of %b %-d"
-
-    else:
-        bucket_size_months = ceil(total_days / 30 / target_points)
-        delta = timedelta(days=bucket_size_months * 30)
-        return TruncMonth("booking__created_at"), delta, "%b %Y"
-
-
 def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
+
     start, end = resolve_date_range(range_key)
+
+    if not isinstance(start, datetime):
+        start = datetime.combine(start, datetime.min.time())
+    if not isinstance(end, datetime):
+        end = datetime.combine(end, datetime.max.time())
+
+    if start == end:
+        end = end + timedelta(days=1)
     bucket_func, bucket_delta, bucket_format = get_bucket_config(start, end)
 
     qs = Job.objects.select_related("segregation_type").filter(
@@ -742,9 +767,11 @@ def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
 
     areachart = []
     current = start
+
     while current <= end:
         key = current.strftime(bucket_format)
         item = stats_by_period.get(key, {})
+        print("Here in loop", key, item, current)
         areachart.append(
             {
                 "date": key,
@@ -764,3 +791,124 @@ def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
         areachart = areachart[::step][:15]
 
     return areachart
+
+
+def get_payment_metrics_chart_metrics(range_key, location_id=None, service_id=None):
+    start, end = resolve_date_range(range_key)
+    if not isinstance(start, datetime):
+        start = datetime.combine(start, datetime.min.time())
+    if not isinstance(end, datetime):
+        end = datetime.combine(end, datetime.max.time())
+
+    # Handle identical start/end → bump end by 1 day
+    if start == end:
+        end = end + timedelta(days=1)
+    bucket_func, bucket_delta, bucket_format = get_bucket_config(start, end)
+
+    # Base invoice queryset — include both range and future
+    base_invoices = Invoice.objects.filter(
+        Q(invoice_date__range=(start, end)) | Q(invoice_date__gt=now().date())
+    )
+
+    # Apply filters
+    if service_id:
+        base_invoices = base_invoices.filter(
+            Q(subscription__package__services__id=service_id)
+            | Q(subscription__service_id=service_id)
+            | Q(add_on_request__job__segregation_type_id=service_id)
+            | Q(inventory_request__job__segregation_type_id=service_id)
+        )
+
+    if location_id:
+        # Restrict by service location (same logic as your main function)
+        job_jobs = restrict_by_service_location(
+            Job.objects.filter(invoices__in=base_invoices).distinct(), location_id
+        )
+        subscription_jobs = restrict_by_service_location(
+            Job.objects.filter(
+                subscription__subscription_invoice__in=base_invoices
+            ).distinct(),
+            location_id,
+        )
+        addon_jobs = restrict_by_service_location(
+            Job.objects.filter(
+                add_on_services__add_on_invoice__in=base_invoices
+            ).distinct(),
+            location_id,
+        )
+        inventory_jobs = restrict_by_service_location(
+            Job.objects.filter(
+                inventory_requests__inventory_invoice__in=base_invoices
+            ).distinct(),
+            location_id,
+        )
+
+        job_invoices = base_invoices.filter(job__in=job_jobs)
+        subscription_invoices = base_invoices.filter(
+            subscription__jobs__in=subscription_jobs
+        )
+        addon_invoices = base_invoices.filter(add_on_request__job__in=addon_jobs)
+        inventory_invoices = base_invoices.filter(
+            inventory_request__job__in=inventory_jobs
+        )
+
+        base_invoices = (
+            job_invoices | subscription_invoices | addon_invoices | inventory_invoices
+        ).distinct()
+
+    # --- Helper to calculate totals ---
+    def calc_totals(invoices):
+        invoiced_total = invoices.aggregate(total=Sum("total_amount"))["total"] or 0
+        received_total = (
+            invoices.filter(status=InvoiceStatus.PAID).aggregate(
+                total=Sum("total_amount")
+            )["total"]
+            or 0
+        ) + (
+            invoices.filter(status=InvoiceStatus.REFUNDED).aggregate(
+                total=Sum("total_amount")
+            )["total"]
+            or 0
+        )
+        refund_total = (
+            invoices.filter(status=InvoiceStatus.REFUNDED).aggregate(
+                total=Sum("total_amount")
+            )["total"]
+            or 0
+        )
+        outstanding_total = (
+            invoices.filter(status=InvoiceStatus.PENDING).aggregate(
+                total=Sum("total_amount")
+            )["total"]
+            or 0
+        )
+        to_float = lambda v: round(float(v or 0), 4)
+        return {
+            "invoiced": to_float(invoiced_total),
+            "received": to_float(received_total),
+            "refunds": to_float(refund_total),
+            "outstanding": to_float(outstanding_total),
+        }
+
+    # --- Aggregate data into buckets ---
+    chart_data = []
+    current = start
+
+    while current <= end:
+        next_point = current + bucket_delta
+        bucket_qs = base_invoices.filter(invoice_date__range=(current, next_point))
+        totals = calc_totals(bucket_qs)
+        chart_data.append({"date": current.strftime(bucket_format), **totals})
+        current = next_point  # ✅ safe increment
+
+    # --- Reduce to ~15 data points for chart readability ---
+    if len(chart_data) > 15:
+        step = ceil(len(chart_data) / 15)
+        chart_data = chart_data[::step][:15]
+
+    # --- Limit to ~15 data points ---
+    if len(chart_data) > 15:
+        step = ceil(len(chart_data) / 15)
+        chart_data = chart_data[::step][:15]
+
+    return chart_data

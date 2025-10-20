@@ -444,7 +444,9 @@ class RefundViewSet(viewsets.ModelViewSet):
                                 )
 
                     refund.status = RefundStatus.PROCESSED.value
+
                     refund.save_with_user(user)
+
                     service_type = (
                         refund.job.segregation_type.name
                         if refund.job.segregation_type

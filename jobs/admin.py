@@ -143,15 +143,36 @@ class RefundAdmin(admin.ModelAdmin):
 
 @admin.register(Package)
 class PackageAdmin(admin.ModelAdmin):
-    list_display = ('name', 'plan_type', 'status', 'get_services')
-    search_fields = ('name',)
-    list_filter = ('plan_type', 'status')
+    list_display = ("name", "plan_type", "status", "get_services")
+    search_fields = ("name",)
+    list_filter = ("plan_type", "status")
 
     def get_services(self, obj):
-        services = obj.services.all().values_list('name', flat=True)
+        services = obj.services.all().values_list("name", flat=True)
         return ", ".join(services) if services else "-"
 
     get_services.short_description = "Assigned Services"
+
+
+@admin.register(Invoice)
+class InvoiceAdmin(admin.ModelAdmin):
+    list_display = (
+        "job",
+        "inventory_request",
+        "add_on_request",
+        "subscription",
+        "status",
+        "invoice_type",
+        "invoice_date",
+    )
+    search_fields = ("status", "invoice_type")
+    list_filter = (
+        "job",
+        "inventory_request",
+        "add_on_request",
+        "subscription",
+        "invoice_type",
+    )
 
 
 admin.site.register(RefundItem)
@@ -170,7 +191,7 @@ admin.site.register(CategoryType)
 admin.site.register(CategoryUnitPrice)
 admin.site.register(SegregationType)
 admin.site.register(Media)
-admin.site.register(Invoice)
+
 admin.site.register(Payment)
 admin.site.register(JobAddsOnRequest)
 admin.site.register(Dispute)

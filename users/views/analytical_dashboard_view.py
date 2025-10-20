@@ -10,6 +10,9 @@ from users.utils.analytical_dashboard_utils import (
     get_inventory_assigned_metrics,
     get_leaves_metrics,
     get_disputes_metrics,
+    get_jobs_area_chart_metrics,
+    get_payment_metrics,
+    get_payment_metrics_chart_metrics,
 )
 from users.utils.serializers_utility import clean_error_message
 
@@ -24,7 +27,6 @@ class DashboardViewSet(ViewSet):
 
             location_id = int(location_id) if location_id else None
             service_id = int(service_id) if service_id else None
-
             jobs = get_jobs_metrics(range_key, location_id, service_id)
             subs = get_subscriptions_metrics(range_key, location_id, service_id)
             active_workers = get_active_workers_today_metrics(location_id, service_id)
@@ -36,18 +38,26 @@ class DashboardViewSet(ViewSet):
             )
             leaves = get_leaves_metrics(range_key, location_id, service_id)
             disputes = get_disputes_metrics(range_key, location_id, service_id)
+            payment_metrics = get_payment_metrics(range_key, location_id, service_id)
+            job_chart = get_jobs_area_chart_metrics(range_key, location_id, service_id)
+            payment_charts = get_payment_metrics_chart_metrics(
+                range_key, location_id, service_id
+            )
 
             return Response(
                 {
-                    "details": "Successfully fetched Analytical dashboard data.",
+                    "details": "Successfully fetched Analytical dashboard data",
                     "data": {
                         "jobs": jobs,
                         "subscriptions": subs,
                         "active_workers": active_workers,
                         "assigned_workers": assigned_workers,
                         "leaves": leaves,
+                        "jobs_area_chart": job_chart,
                         "inventory_assigned": inventory_assigned,
                         "disputes": disputes,
+                        "payment_metrics": payment_metrics,
+                        "payment_chart": payment_charts,
                     },
                 },
                 status=status.HTTP_200_OK,
