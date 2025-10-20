@@ -2,7 +2,6 @@ import os
 from collections import deque
 from datetime import date, datetime, time, timedelta
 
-from concurrent.futures import ThreadPoolExecutor
 from celery import shared_task
 from dateutil.relativedelta import relativedelta
 from django.db.models import Prefetch, Q, Sum
