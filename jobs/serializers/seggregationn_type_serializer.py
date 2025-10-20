@@ -16,6 +16,7 @@ class CategoryUnitPriceSerializer(ModelSerializer):
 
 class SegregationTypeSerializer(ModelSerializer):
     no_of_jobs = SerializerMethodField()
+    category = SerializerMethodField()
 
     class Meta:
         model = SegregationType
@@ -39,6 +40,20 @@ class SegregationTypeSerializer(ModelSerializer):
                 message="A segregation type with this name, category, and job type already exists.",
             )
         ]
+
+    def get_category(self, obj):
+        """Return both category and its parent."""
+        if not obj.category:
+            return None
+
+        parent = obj.category.parent_category
+        return {
+            "id": obj.category.id,
+            "name": obj.category.name,
+            "parent_category": (
+                {"id": parent.id, "name": parent.name} if parent else None
+            ),
+        }
 
     def to_representation(self, instance):
         """Override to provide a nested representation."""
