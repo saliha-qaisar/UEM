@@ -113,6 +113,8 @@ from notifications.utils import (
 )
 
 logger = logging.getLogger(__name__)
+
+
 @require_module_access(Modules.JOB)
 class JobViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
@@ -1535,16 +1537,16 @@ class JobViewSet(ModelViewSet):
             )
 
     @action(
-    detail=True,
-    methods=["post"],
-    url_path="accept",
+        detail=True,
+        methods=["post"],
+        url_path="accept",
     )
     def accept(self, request, *args, **kwargs):
         """Allows an employee to accept a pending job assignment."""
-        
+
         job_id = kwargs.get("pk")
         logger.info(f"=== Job Accept Request Started - Job ID: {job_id} ===")
-        
+
         try:
             # Get user from token
             logger.debug("Extracting user from token...")
@@ -1552,12 +1554,14 @@ class JobViewSet(ModelViewSet):
             logger.info(f"Worker identified: {worker.id} ({worker.username})")
 
             with transaction.atomic():
-                logger.debug(f"Acquiring locks for job {job_id} and employee {worker.id}")
-                
+                logger.debug(
+                    f"Acquiring locks for job {job_id} and employee {worker.id}"
+                )
+
                 # Lock job and employee records
                 job = Job.objects.select_for_update().get(id=job_id)
                 employee = Employee.objects.select_for_update().get(id=worker.id)
-                
+
                 logger.info(
                     f"Job details - ID: {job.id}, Type: {job.segregation_type.category.name}, "
                     f"Client: {job.client.id}, Date: {job.booking.date}"
@@ -1566,17 +1570,23 @@ class JobViewSet(ModelViewSet):
                 # Get job details
                 number_of_hours = get_job_hours(job)
                 number_of_employees = get_job_employees(job)
-                logger.debug(f"Job requirements - Hours: {number_of_hours}, Employees: {number_of_employees}")
+                logger.debug(
+                    f"Job requirements - Hours: {number_of_hours}, Employees: {number_of_employees}"
+                )
 
                 # Get JobEmployee record
-                logger.debug(f"Fetching JobEmployee record for job {job_id} and employee {employee.id}")
+                logger.debug(
+                    f"Fetching JobEmployee record for job {job_id} and employee {employee.id}"
+                )
                 job_emp = JobEmployee.objects.get(
                     job=job,
                     employee=employee,
                     status=EmployeeJobStatus.PENDING_REQUEST.value,
                 )
-                logger.info(f"JobEmployee record found - Count: {job_emp.count}, Status: {job_emp.status}")
-                
+                logger.info(
+                    f"JobEmployee record found - Count: {job_emp.count}, Status: {job_emp.status}"
+                )
+
                 scheduled_time = datetime.combine(
                     job.booking.date, job.booking.start_time
                 )
@@ -1600,12 +1610,14 @@ class JobViewSet(ModelViewSet):
                     )
                     job_emp.status = EmployeeJobStatus.INVALID.value
                     job_emp.save(update_fields=["status"])
-                    logger.info(f"JobEmployee status updated to INVALID for job {job_id}")
+                    logger.info(
+                        f"JobEmployee status updated to INVALID for job {job_id}"
+                    )
                     return Response(
                         {"error": f"{JobResponse.JOB_400_WORKER_UNAVAILABLE.value}"},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
-                
+
                 logger.info("✓ Slots available")
 
                 number_of_employees = int(number_of_employees)
@@ -1627,15 +1639,19 @@ class JobViewSet(ModelViewSet):
 
                 # Check if acceptance would exceed limit
                 total_after_acceptance = accepted_count + job_emp.count
-                
+
                 if total_after_acceptance <= number_of_employees:
-                    logger.info(f"✓ Acceptance allowed ({total_after_acceptance}/{number_of_employees})")
-                    
+                    logger.info(
+                        f"✓ Acceptance allowed ({total_after_acceptance}/{number_of_employees})"
+                    )
+
                     # Update employee slots
-                    logger.debug(f"Updating employee slots for employee {employee.id}...")
+                    logger.debug(
+                        f"Updating employee slots for employee {employee.id}..."
+                    )
                     update_or_remove_employee_slots(job, employee, job_emp.count)
                     logger.info("✓ Employee slots updated")
-                    
+
                     # Update status to accepted
                     job_emp.status = EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
                     job_emp.save(update_fields=["status"])
@@ -1644,7 +1660,7 @@ class JobViewSet(ModelViewSet):
                     # Prepare notification payload
                     payload = {
                         "data_id": str(job.id),
-                        "type": "job_update",
+                        "type": "job_accepted",
                         "worker_id": str(employee.id),
                     }
                     logger.debug(f"Notification payload prepared: {payload}")
@@ -1653,7 +1669,9 @@ class JobViewSet(ModelViewSet):
                     logger.info("Scheduling post-commit notifications...")
                     transaction.on_commit(
                         lambda: (
-                            logger.info(f"Sending acceptance notification to employee {employee.id}"),
+                            logger.info(
+                                f"Sending acceptance notification to employee {employee.id}"
+                            ),
                             push_notification_to_user(
                                 user=employee,
                                 title="Job Accepted",
@@ -1661,7 +1679,9 @@ class JobViewSet(ModelViewSet):
                                 type="JOB_ACCEPTED",
                                 data_id=job.id,
                             ),
-                            logger.info(f"Sending acceptance notification to client {job.client.id}"),
+                            logger.info(
+                                f"Sending acceptance notification to client {job.client.id}"
+                            ),
                             push_notification_to_user(
                                 user=job.client,
                                 title="Worker Accepted Your Job",
@@ -1669,7 +1689,9 @@ class JobViewSet(ModelViewSet):
                                 type="JOB_ACCEPTED",
                                 data_id=job.id,
                             ),
-                            logger.info(f"Sending real-time notification to client {job.client.id}"),
+                            logger.info(
+                                f"Sending real-time notification to client {job.client.id}"
+                            ),
                             push_real_time_notification_to_user(
                                 user=job.client,
                                 title="Worker Assigned",
@@ -1677,7 +1699,9 @@ class JobViewSet(ModelViewSet):
                                 type="JOB_ACCEPTED",
                                 data_id=job.id,
                             ),
-                            logger.info(f"Sending real-time notification to employee {employee.id}"),
+                            logger.info(
+                                f"Sending real-time notification to employee {employee.id}"
+                            ),
                             push_real_time_notification_to_user(
                                 user=employee,
                                 title="Job Assigned",
@@ -1685,19 +1709,25 @@ class JobViewSet(ModelViewSet):
                                 type="JOB_ACCEPTED",
                                 data_id=job.id,
                             ),
-                            logger.info(f"Sending silent notification to employee {employee.id}"),
+                            logger.info(
+                                f"Sending silent notification to employee {employee.id}"
+                            ),
                             send_silent_notification_to_user(
                                 user=employee, data_payload=payload
                             ),
                             logger.info("✓ All notifications sent successfully"),
                         )
                     )
-                    
+
                     # Schedule pre-expiry check task
-                    logger.info(f"Scheduling pre-expiry job checkup task for job {job_id}")
+                    logger.info(
+                        f"Scheduling pre-expiry job checkup task for job {job_id}"
+                    )
                     pre_expiry_job_checkup_task.delay(job.id)
-                    
-                    logger.info(f"=== Job Accept Request Completed Successfully - Job ID: {job_id} ===")
+
+                    logger.info(
+                        f"=== Job Accept Request Completed Successfully - Job ID: {job_id} ==="
+                    )
                     return Response(
                         {"details": f"{JobResponse.JOB_200_ASSIGNMENT.value}"},
                         status=status.HTTP_200_OK,
@@ -1709,50 +1739,59 @@ class JobViewSet(ModelViewSet):
                     )
                     job_emp.status = EmployeeJobStatus.INVALID.value
                     job_emp.save(update_fields=["status"])
-                    logger.info(f"JobEmployee status updated to INVALID for job {job_id}")
+                    logger.info(
+                        f"JobEmployee status updated to INVALID for job {job_id}"
+                    )
                     return Response(
                         {"error": f"{JobResponse.JOB_400_ASSIGNMENT_INVALID.value}"},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
-                    
+
         except JobEmployee.DoesNotExist:
             logger.error(
                 f"JobEmployee record not found - Job: {job_id}, Employee: {worker.id if 'worker' in locals() else 'Unknown'}",
-                exc_info=True
+                exc_info=True,
             )
             err_message = "Job assignment not found or not in pending status"
             return Response(
-                {"error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"},
+                {
+                    "error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Job.DoesNotExist:
             logger.error(f"Job not found - Job ID: {job_id}", exc_info=True)
             err_message = "Job not found"
             return Response(
-                {"error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"},
+                {
+                    "error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Employee.DoesNotExist:
             logger.error(
                 f"Employee not found - Employee ID: {worker.id if 'worker' in locals() else 'Unknown'}",
-                exc_info=True
+                exc_info=True,
             )
             err_message = "Employee not found"
             return Response(
-                {"error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"},
+                {
+                    "error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             logger.error(
                 f"Unexpected error in job accept - Job ID: {job_id}, Error: {str(e)}",
-                exc_info=True
+                exc_info=True,
             )
             err_message = clean_error_message(str(e))
             return Response(
-                {"error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"},
+                {
+                    "error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        
 
     @action(
         detail=True,
@@ -1979,35 +2018,5 @@ class JobViewSet(ModelViewSet):
             err_message = clean_error_message(str(e))
             return Response(
                 {"error": f"{JobResponse.JOB_400_UPDATION_ERROR.value} {err_message}"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-    @action(
-        detail=True,
-        methods=["get"],
-        url_path="get-tracked-employees",
-    )
-    def get_tracked_employees(self, request, *args, **kwargs):
-        try:
-            job = self.get_object()
-
-            tracked_employee_ids = JobEmployee.objects.filter(
-                job=job, is_tracked=True
-            ).values_list("employee_id", flat=True)
-
-            return Response(
-                {
-                    "data": {
-                        "tracked_employees": list(tracked_employee_ids),
-                        "count": len(tracked_employee_ids),
-                    }
-                },
-                status=status.HTTP_200_OK,
-            )
-
-        except Exception as e:
-            err_message = clean_error_message(str(e))
-            return Response(
-                {"error": err_message},
                 status=status.HTTP_400_BAD_REQUEST,
             )
