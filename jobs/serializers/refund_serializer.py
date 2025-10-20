@@ -140,12 +140,8 @@ class RefundForProofSerializer(serializers.ModelSerializer):
                 "id": inv.id,
                 "inventory_request": inv.inventory_request_id,
                 "charge_id": inv.charge_id,
-                "original_amount": round(
-                    sum(inst.original_amount for inst in inv.instances.all()), 2
-                ),
-                "refund_amount": round(
-                    sum(inst.refund_amount for inst in inv.instances.all()), 2
-                ),
+                "original_amount": round(inv.original_amount, 2),
+                "refund_amount": round(inv.refund_amount, 2),
                 "instances": [
                     {
                         "id": item.id,
