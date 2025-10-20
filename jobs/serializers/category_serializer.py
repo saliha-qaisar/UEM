@@ -25,6 +25,7 @@ class CategorySerializer(ModelSerializer):
     segregation_types = serializers.SerializerMethodField()
     children = serializers.SerializerMethodField()
     no_of_jobs = serializers.SerializerMethodField()
+    parent_category = serializers.SerializerMethodField()
 
     class Meta:
         model = Category
@@ -41,6 +42,19 @@ class CategorySerializer(ModelSerializer):
             "no_of_jobs",
             "is_popular",
         ]
+
+    def get_parent_category(self, obj):
+        """Return minimal nested parent info."""
+        parent = obj.parent_category
+        if not parent:
+            return None
+        return {
+            "id": parent.id,
+            "name": parent.name,
+            "category_type": (
+                parent.category_type.name if parent.category_type else None
+            ),
+        }
 
     def to_representation(self, instance):
         """Override to provide a nested representation."""
