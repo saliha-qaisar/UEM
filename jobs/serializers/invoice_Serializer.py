@@ -27,6 +27,7 @@ class BaseInvoiceSerializer(ModelSerializer):
             "tax_percentage",
             "payment_url",
             "created_at",
+            "refund_amount",
         ]
 
 
