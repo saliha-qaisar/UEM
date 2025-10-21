@@ -1,5 +1,6 @@
 import os
 import json
+from django.utils.timezone import now
 from collections import defaultdict
 from datetime import datetime, timedelta
 from geopy.distance import geodesic
@@ -33,6 +34,7 @@ from celery.utils.log import get_task_logger
 from notifications.utils import (
     send_silent_notification_to_user,
     push_notification_to_coordinators,
+    push_notification_to_user,
 )
 
 from dotenv import load_dotenv
@@ -613,3 +615,81 @@ def pre_expiry_job_checkup_task(self, job_id):
         )
         self.retry(exc=e, countdown=60)
         return "Error"
+
+
+@shared_task(
+    bind=True,
+    queue="nightly",
+    routing_key="nightly.auto_reschedule_overdue_jobs_task",
+)
+def auto_reschedule_overdue_jobs_task(self):
+    """
+    Automatically marks overdue jobs for rescheduling and notifies clients.
+    """
+    try:
+        current_datetime = now()
+        current_date = current_datetime.date()
+        current_time = current_datetime.time()
+
+        logger.info(
+            f"auto_reschedule_overdue_jobs_task: Starting task on {current_date}."
+        )
+
+        overdue_jobs = (
+            Job.objects.select_related("booking", "client")
+            .filter(
+                status__in=[
+                    JobStatus.PENDING_SCHEDULING.value,
+                    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
+                    JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value,
+                    JobStatus.ESCALATED_TO_COORDINATOR.value,
+                    JobStatus.EMPLOYEE_ACCEPTED.value,
+                ]
+            )
+            .filter(
+                Q(booking__date__lt=current_date)
+                | Q(booking__date=current_date, booking__start_time__lt=current_time)
+            )
+            .distinct()
+        )
+
+        logger.info(
+            f"auto_reschedule_overdue_jobs_task: Found {overdue_jobs.count()} overdue jobs."
+        )
+
+        for job in overdue_jobs:
+            try:
+                with transaction.atomic():
+                    job.status = JobStatus.PENDING_RESCHEDULING.value
+                    job.save(update_fields=["status"])
+
+                    transaction.on_commit(
+                        lambda: push_notification_to_user(
+                            user=job.client,
+                            title="No Worker Available",
+                            message="No worker is currently available. Please reschedule the job.",
+                            type="WORKER_NOT_AVAILABLE",
+                            data_id=job.id,
+                        )
+                    )
+
+                    logger.info(
+                        f"auto_reschedule_overdue_jobs_task: Job {job.id} marked for rescheduling and client notified."
+                    )
+
+            except Exception as e:
+                err_message = clean_error_message(str(e))
+                logger.exception(
+                    f"auto_reschedule_overdue_jobs_task: Error processing job {job.id} - {err_message}"
+                )
+
+        logger.info(
+            f"auto_reschedule_overdue_jobs_task: Task finished - processed {overdue_jobs.count()} overdue jobs."
+        )
+        return f"auto_reschedule_overdue_jobs_task: Task finished - processed {overdue_jobs.count()} overdue jobs."
+
+    except Exception as e:
+        err_message = clean_error_message(str(e))
+        logger.exception(f"auto_reschedule_overdue_jobs_task: Error - {err_message}.")
+        self.retry(exc=e, countdown=60)
+        return f"auto_reschedule_overdue_jobs_task: Error - {err_message}."
