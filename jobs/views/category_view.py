@@ -554,11 +554,8 @@ class CategoryViewSet(ModelViewSet):
     )
     def get_sub_categories(self, request):
         try:
-            category_id = request.query_params.get("job_category_id")
-            category = Category.objects.get(id=category_id)
-
             subcategories = Category.objects.filter(
-                is_active=True, parent_category=category
+                is_active=True, parent_category__isnull=False
             )
 
             search_term = request.query_params.get("search")
