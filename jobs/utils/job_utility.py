@@ -785,11 +785,18 @@ def handle_employee_status_update(
 
                 for employee in job.employees.all():
                     payload["worker_id"] = str(employee.id)
-                    send_silent_notification_to_user(
-                        user=employee, data_payload=payload
+                    transaction.on_commit(
+                        lambda: send_silent_notification_to_user(
+                            user=employee, data_payload=payload
+                        )
                     )
+
                 payload["client_id"] = str(job.client.id)
-                send_silent_notification_to_user(user=job.client, data_payload=payload)
+                transaction.on_commit(
+                    lambda: send_silent_notification_to_user(
+                        user=job.client, data_payload=payload
+                    )
+                )
 
                 ###-----------POP EMPLOYEE BACK IN SLOTS IF CANCELLED A FUTURE JOB---------------------------
 
@@ -803,11 +810,13 @@ def handle_employee_status_update(
 
                 job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
                 job.save(update_fields=["status"])
-                push_notification_to_coordinators(
-                    title="Manual Worker Assignment",
-                    message=f"{user.first_name} canceled the job, Assign worker manually to {job.id} - {job.segregation_type.category.name}",
-                    type="JOB_CANCELLATION",
-                    data_id=job.id,
+                transaction.on_commit(
+                    lambda: push_notification_to_coordinators(
+                        title="Manual Worker Assignment",
+                        message=f"{user.first_name} canceled the job, Assign worker manually to {job.id} - {job.segregation_type.category.name}",
+                        type="JOB_CANCELLATION",
+                        data_id=job.id,
+                    )
                 )
 
                 if job_datetime >= cutoff_time:

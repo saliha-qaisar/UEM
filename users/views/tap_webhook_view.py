@@ -15,6 +15,7 @@ from jobs.enums.subscription_status import SubscriptionStatus
 from notifications.utils.push_real_time_notifications_utils import (
     push_real_time_notification_to_user,
 )
+
 from notifications.utils.silent_notification_utils import (
     send_silent_notification_to_user,
 )
@@ -40,6 +41,7 @@ from jobs.tasks.worker_assignment_task import (
 
 from notifications.utils.push_notification_utils import (
     push_notification_to_coordinators,
+    push_notification_to_user,
 )
 
 from users.utils.serializers_utility import clean_error_message
@@ -229,6 +231,17 @@ class TapWebhookView(viewsets.ViewSet):
                             type="JOB_PAID",
                             data_id=job["id"],
                         )
+                        push_notification_to_user(
+                            user=(
+                                invoice.job.client
+                                if invoice.job
+                                else invoice.subscription.client
+                            ),
+                            title="Payment Successful",
+                            message=f" Payment successful for job {job["id"]} -{invoice.job.segregation_type.category.name}.",
+                            type="JOB_PAID",
+                            data_id=job["id"],
+                        )
                         real_time_title = "Payment Successful"
                         real_time_body = f" Payment successful for job {job['id']} -{invoice.job.segregation_type.category.name}."
 
@@ -278,6 +291,7 @@ class TapWebhookView(viewsets.ViewSet):
                             type="ADDITIONAL_HOURS_PAID",
                             data_id=job["id"],
                         )
+
                         real_time_title = "Additional Hours Payment Confirmed"
                         real_time_body = f"Additional Hours payment confirmed for Job  {job['id']} - {invoice.job.segregation_type.category.name}."
 
