@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta
-from math import radians, cos, sin, asin, sqrt, ceil
+from math import radians, cos, sin, asin, sqrt
 from django.utils import timezone
+from django.utils.timezone import now
 
 from django.db.models import (
     Exists,
@@ -18,32 +19,28 @@ from django.db.models import (
     DateTimeField,
     CharField,
 )
-from django.db.models.functions import TruncHour, Cast, Concat
 from django.db.models.functions import (
     Coalesce,
-    TruncHour,
     TruncDate,
     TruncWeek,
     TruncMonth,
-    ExtractMinute,
-    Floor,
+    Concat,
 )
+
+
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.db.models import PointField
-from django.contrib.gis.measure import D
-from django.contrib.gis.geos import Point
-from django.utils.timezone import now
 
-from inventories.enums.item_assignment_status import ItemAssignmentStatus
-from jobs.enums.invoices_status import InvoiceStatus
+
 from users.constants import DATE_RANGES
 from users.enums.availed_leaves_status import AvailedLeavesStatus
 from users.models import ServiceLocation, Employee, AvailedLeave
 
 from jobs.models import Job, Package, JobEmployee, Dispute, Invoice
-from jobs.enums import JobStatus, PackageStatus, DisputeStatus
+from jobs.enums import JobStatus, PackageStatus, DisputeStatus, InvoiceStatus
 
 from inventories.models import ItemAssignment
+from inventories.enums.item_assignment_status import ItemAssignmentStatus
 
 
 class MakePoint(Func):
@@ -72,28 +69,13 @@ def resolve_date_range(range_key):
 
 
 from datetime import datetime, timedelta
-from math import ceil
+
 from django.db.models import F, ExpressionWrapper, DateTimeField
 from django.db.models.functions import (
-    TruncMinute,
     TruncDate,
     TruncWeek,
     TruncMonth,
-    Cast,
 )
-
-# class TruncQuarterHour(ExpressionWrapper):
-#     """
-#     Custom truncation that rounds a datetime down to the nearest 15-minute block.
-#     Works safely in Django ORM for PostgreSQL.
-#     """
-#     def __init__(self, expression):
-#         quarter_expr = ExpressionWrapper(
-#             TruncHour(expression)
-#             + (Floor(ExtractMinute(expression) / 15) * 15) * timedelta(minutes=1),
-#             output_field=DateTimeField(),
-#         )
-#         super().__init__(quarter_expr, output_field=DateTimeField())
 
 
 def get_jobs_within_service_location(jobs, location_id):
@@ -656,12 +638,8 @@ def get_bucket_config(start, end, target_points=15):
         f"🕒 start={start}, end={end}, total_days={total_days}, total_hours={total_hours}"
     )
 
-    # 1. Safely get the timezone name as a string (UTC+3:00)
-    # 1. Safely get the current timezone name as a string (e.g., 'Asia/Riyadh')
     local_tz_str = str(timezone.get_current_timezone())
 
-    # 2. Build a single, explicit, timezone-aware string: 'date time Asia/Riyadh'
-    #    This uses Concat to create ONE expression string.
     timezone_aware_dt_string = Concat(
         F("booking__date"),
         Value(" "),
@@ -671,13 +649,10 @@ def get_bucket_config(start, end, target_points=15):
         output_field=CharField(),
     )
 
-    # 3. Cast the complete string to a timezone-aware timestamp (TIMESTAMP WITH TIME ZONE).
-    #    This Func only accepts ONE argument (the string above), eliminating the indexing error.
     combined_datetime = ExpressionWrapper(
         Func(
             timezone_aware_dt_string,
             function="CAST",
-            # This template is simple and standard for a single CAST expression.
             template="(%(function)s(%(expressions)s AS timestamp with time zone))",
             output_field=DateTimeField(),
         ),
@@ -840,16 +815,24 @@ def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
     )
 
     stats_by_period = {}
+    local_tz = timezone.get_current_timezone()
     for item in qs:
-        period_aware_utc = item["period"]
-        local_tz = timezone.get_current_timezone()
 
-        # Convert the UTC time to the local timezone (Asia/Riyadh)
-        period_localized = period_aware_utc.astimezone(local_tz)
+        period_value = item["period"]
 
-        # Format the localized time to create the key
+        if isinstance(period_value, datetime):
+
+            period_localized = period_value.astimezone(local_tz)
+
+        elif isinstance(period_value, date):
+
+            period_localized = period_value
+
+        else:
+
+            continue
+
         key = period_localized.strftime(bucket_format)
-
         stats_by_period[key] = item
 
     areachart = []
