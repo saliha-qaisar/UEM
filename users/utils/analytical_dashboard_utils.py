@@ -25,6 +25,7 @@ from django.db.models.functions import (
     TruncWeek,
     TruncMonth,
     Concat,
+    Cast,
 )
 
 
@@ -84,8 +85,8 @@ def get_jobs_within_service_location(jobs, location_id):
     filtered_jobs = []
     for job in jobs:
         distance = haversine(
-            service_location.location.x,
             service_location.location.y,
+            service_location.location.x,
             job.latitude,
             job.longitude,
         )
@@ -517,7 +518,7 @@ def get_payment_metrics(range_key, location_id=None, service_id=None):
     if service_id:
         invoices = invoices.filter(
             Q(subscription__package__services__id=service_id)
-            | Q(subscription__service_id=service_id)
+            | Q(job__segregation_type_id=service_id)
             | Q(add_on_request__job__segregation_type_id=service_id)
             | Q(inventory_request__job__segregation_type_id=service_id)
         )
@@ -879,7 +880,7 @@ def get_payment_metrics_chart_metrics(range_key, location_id=None, service_id=No
     if service_id:
         base_invoices = base_invoices.filter(
             Q(subscription__package__services__id=service_id)
-            | Q(subscription__service_id=service_id)
+            | Q(job__segregation_type_id=service_id)
             | Q(add_on_request__job__segregation_type_id=service_id)
             | Q(inventory_request__job__segregation_type_id=service_id)
         )
@@ -961,11 +962,20 @@ def get_payment_metrics_chart_metrics(range_key, location_id=None, service_id=No
 
     while current <= end:
         next_point = current + bucket_delta
-        bucket_qs = bucket_qs = base_invoices.filter(
-            invoice_date__gte=current, invoice_date__lt=next_point
-        )
+
+        bucket_qs = base_invoices.annotate(
+            full_datetime=ExpressionWrapper(
+                Cast(F("invoice_date"), DateTimeField())
+                + (
+                    Cast(F("created_at"), DateTimeField())
+                    - Cast(F("created_at__date"), DateTimeField())
+                ),
+                output_field=DateTimeField(),
+            )
+        ).filter(full_datetime__gte=current, full_datetime__lt=next_point)
+
         totals = calc_totals(bucket_qs)
         chart_data.append({"date": current.strftime(bucket_format), **totals})
-        current = next_point  # ✅ safe increment
+        current = next_point
 
     return chart_data
