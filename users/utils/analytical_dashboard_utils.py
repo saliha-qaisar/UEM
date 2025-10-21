@@ -1,5 +1,6 @@
 from datetime import date, datetime, timedelta
 from math import radians, cos, sin, asin, sqrt, ceil
+from django.utils import timezone
 
 from django.db.models import (
     Exists,
@@ -13,13 +14,19 @@ from django.db.models import (
     Q,
     Func,
     Value,
+    ExpressionWrapper,
+    DateTimeField,
+    CharField,
 )
+from django.db.models.functions import TruncHour, Cast, Concat
 from django.db.models.functions import (
     Coalesce,
     TruncHour,
     TruncDate,
     TruncWeek,
     TruncMonth,
+    ExtractMinute,
+    Floor,
 )
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.db.models import PointField
@@ -64,43 +71,29 @@ def resolve_date_range(range_key):
     return getter()
 
 
-def get_bucket_config(start, end, target_points=15):
-    """
-    Decide bucket size dynamically so we always get ~15 points.
-    Returns (bucket_func, bucket_delta, bucket_format)
-    """
+from datetime import datetime, timedelta
+from math import ceil
+from django.db.models import F, ExpressionWrapper, DateTimeField
+from django.db.models.functions import (
+    TruncMinute,
+    TruncDate,
+    TruncWeek,
+    TruncMonth,
+    Cast,
+)
 
-    total_seconds = (end - start).total_seconds()
-    total_days = max(1, (end - start).days)
-    total_hours = max(1, total_seconds / 3600)
-
-    print(
-        f"🕒 start={start}, end={end}, total_days={total_days}, total_hours={total_hours}"
-    )
-    if total_days <= 1:
-        bucket_size_hours = max(1, ceil(total_hours / target_points))
-        delta = timedelta(hours=bucket_size_hours)
-        print("⏱ Hourly buckets:", bucket_size_hours, delta)
-        return TruncHour("booking__created_at"), delta, "%-I %p"
-    elif total_days <= 30:
-        bucket_size_hours = ceil(total_days / target_points)
-        delta = timedelta(days=bucket_size_hours)
-        return TruncHour("booking__created_at"), delta, "%-I %p"
-
-    elif total_days <= 90:
-        bucket_size_days = ceil(total_days / target_points)
-        delta = timedelta(days=bucket_size_days)
-        return TruncDate("booking__created_at"), delta, "%b %-d"
-
-    elif total_days <= 270:
-        bucket_size_weeks = ceil(total_days / (7 * target_points))
-        delta = timedelta(weeks=bucket_size_weeks)
-        return TruncWeek("booking__created_at"), delta, "Week of %b %-d"
-
-    else:
-        bucket_size_months = ceil(total_days / 30 / target_points)
-        delta = timedelta(days=bucket_size_months * 30)
-        return TruncMonth("booking__created_at"), delta, "%b %Y"
+# class TruncQuarterHour(ExpressionWrapper):
+#     """
+#     Custom truncation that rounds a datetime down to the nearest 15-minute block.
+#     Works safely in Django ORM for PostgreSQL.
+#     """
+#     def __init__(self, expression):
+#         quarter_expr = ExpressionWrapper(
+#             TruncHour(expression)
+#             + (Floor(ExtractMinute(expression) / 15) * 15) * timedelta(minutes=1),
+#             output_field=DateTimeField(),
+#         )
+#         super().__init__(quarter_expr, output_field=DateTimeField())
 
 
 def get_jobs_within_service_location(jobs, location_id):
@@ -598,7 +591,7 @@ def get_payment_metrics(range_key, location_id=None, service_id=None):
     )
     refund_total = (
         invoices.filter(status=InvoiceStatus.REFUNDED).aggregate(
-            total=Sum("total_amount")
+            total=Sum("refund_amount")
         )["total"]
         or 0
     )
@@ -636,6 +629,89 @@ def get_subscriptions_donut_chart_metrics(
     return donutchart
 
 
+class TruncQuarterHour(Func):
+    """
+    Truncate a datetime to the nearest 15-minute block (00, 15, 30, 45).
+    Compatible with PostgreSQL and Django ORM.
+    """
+
+    template = (
+        "DATE_TRUNC('hour', %(expressions)s) "
+        "+ MAKE_INTERVAL(mins => FLOOR(EXTRACT(MINUTE FROM %(expressions)s) / 15) * 15)"
+    )
+    output_field = DateTimeField()
+
+
+def get_bucket_config(start, end, target_points=15):
+    """
+    Decide bucket size dynamically so we always get ~15 points.
+    Returns (bucket_func, bucket_delta, bucket_format)
+    """
+
+    total_seconds = (end - start).total_seconds()
+    total_days = max(1, (end - start).days)
+    total_hours = max(1, total_seconds / 3600)
+
+    print(
+        f"🕒 start={start}, end={end}, total_days={total_days}, total_hours={total_hours}"
+    )
+
+    # 1. Safely get the timezone name as a string (UTC+3:00)
+    # 1. Safely get the current timezone name as a string (e.g., 'Asia/Riyadh')
+    local_tz_str = str(timezone.get_current_timezone())
+
+    # 2. Build a single, explicit, timezone-aware string: 'date time Asia/Riyadh'
+    #    This uses Concat to create ONE expression string.
+    timezone_aware_dt_string = Concat(
+        F("booking__date"),
+        Value(" "),
+        Coalesce(F("booking__start_time"), F("booking__scheduled_time")),
+        Value(" "),
+        Value(local_tz_str),  # Append the timezone name
+        output_field=CharField(),
+    )
+
+    # 3. Cast the complete string to a timezone-aware timestamp (TIMESTAMP WITH TIME ZONE).
+    #    This Func only accepts ONE argument (the string above), eliminating the indexing error.
+    combined_datetime = ExpressionWrapper(
+        Func(
+            timezone_aware_dt_string,
+            function="CAST",
+            # This template is simple and standard for a single CAST expression.
+            template="(%(function)s(%(expressions)s AS timestamp with time zone))",
+            output_field=DateTimeField(),
+        ),
+        output_field=DateTimeField(),
+    )
+    if total_days <= 1:
+        delta = timedelta(minutes=15)
+        print("⏱ 15-minute buckets:", delta)
+        return combined_datetime, delta, "%-I:%M %p"
+
+    elif total_days <= 30:
+        delta = timedelta(days=1)
+        print("📅 Daily buckets (≤30d):", delta)
+        return TruncDate(combined_datetime), delta, "%b %-d"
+
+    # For <=90 days → daily buckets (too)
+    elif total_days <= 90:
+        delta = timedelta(days=1)
+        print("📅 Daily buckets (≤90d):", delta)
+        return TruncDate(combined_datetime), delta, "%b %-d"
+
+    # For <=270 days → weekly buckets
+    elif total_days <= 270:
+        delta = timedelta(weeks=1)
+        print("🗓 Weekly buckets (≤270d):", delta)
+        return TruncWeek(combined_datetime), delta, "Week of %b %-d"
+
+    # For >270 days → monthly buckets
+    else:
+        delta = timedelta(days=30)
+        print("📆 Monthly buckets (>270d):", delta)
+        return TruncMonth(combined_datetime), delta, "%b %Y"
+
+
 def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
 
     start, end = resolve_date_range(range_key)
@@ -650,7 +726,7 @@ def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
     bucket_func, bucket_delta, bucket_format = get_bucket_config(start, end)
 
     qs = Job.objects.select_related("segregation_type").filter(
-        booking__date__range=(start, end)
+        Q(booking__date__range=(start, end)) | Q(booking__date__gt=now().date())
     )
 
     if service_id:
@@ -763,7 +839,18 @@ def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
         .order_by("period")
     )
 
-    stats_by_period = {item["period"].strftime(bucket_format): item for item in qs}
+    stats_by_period = {}
+    for item in qs:
+        period_aware_utc = item["period"]
+        local_tz = timezone.get_current_timezone()
+
+        # Convert the UTC time to the local timezone (Asia/Riyadh)
+        period_localized = period_aware_utc.astimezone(local_tz)
+
+        # Format the localized time to create the key
+        key = period_localized.strftime(bucket_format)
+
+        stats_by_period[key] = item
 
     areachart = []
     current = start
@@ -771,7 +858,6 @@ def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
     while current <= end:
         key = current.strftime(bucket_format)
         item = stats_by_period.get(key, {})
-        print("Here in loop", key, item, current)
         areachart.append(
             {
                 "date": key,
@@ -785,10 +871,6 @@ def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
             }
         )
         current += bucket_delta
-
-    if len(areachart) > 15:
-        step = ceil(len(areachart) / 15)
-        areachart = areachart[::step][:15]
 
     return areachart
 
@@ -872,7 +954,7 @@ def get_payment_metrics_chart_metrics(range_key, location_id=None, service_id=No
         )
         refund_total = (
             invoices.filter(status=InvoiceStatus.REFUNDED).aggregate(
-                total=Sum("total_amount")
+                total=Sum("refund_amount")
             )["total"]
             or 0
         )
@@ -896,19 +978,11 @@ def get_payment_metrics_chart_metrics(range_key, location_id=None, service_id=No
 
     while current <= end:
         next_point = current + bucket_delta
-        bucket_qs = base_invoices.filter(invoice_date__range=(current, next_point))
+        bucket_qs = bucket_qs = base_invoices.filter(
+            invoice_date__gte=current, invoice_date__lt=next_point
+        )
         totals = calc_totals(bucket_qs)
         chart_data.append({"date": current.strftime(bucket_format), **totals})
         current = next_point  # ✅ safe increment
-
-    # --- Reduce to ~15 data points for chart readability ---
-    if len(chart_data) > 15:
-        step = ceil(len(chart_data) / 15)
-        chart_data = chart_data[::step][:15]
-
-    # --- Limit to ~15 data points ---
-    if len(chart_data) > 15:
-        step = ceil(len(chart_data) / 15)
-        chart_data = chart_data[::step][:15]
 
     return chart_data

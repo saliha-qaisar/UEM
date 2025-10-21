@@ -1,7 +1,11 @@
 from rest_framework import status
 from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
 
+from users.authentications.logged_in_authentication import UserLoggedInAuthentication
+from users.decorators.module_access_decorators import require_module_access
+from users.permissions.user_permission import Modules
 from users.utils.analytical_dashboard_utils import (
     get_jobs_metrics,
     get_subscriptions_metrics,
@@ -17,13 +21,16 @@ from users.utils.analytical_dashboard_utils import (
 from users.utils.serializers_utility import clean_error_message
 
 
+@require_module_access(Modules.ANANLYTICAL_DASHBOARD)
 class DashboardViewSet(ViewSet):
+    authentication_classes = [UserLoggedInAuthentication]
+    permission_classes = [IsAuthenticated]
+
     def list(self, request):
         try:
             range_key = request.query_params.get("range", "today")
             location_id = request.query_params.get("location_id")
             service_id = request.query_params.get("service_id")
-            expiring_days = int(request.query_params.get("expiring_days", 14))
 
             location_id = int(location_id) if location_id else None
             service_id = int(service_id) if service_id else None
