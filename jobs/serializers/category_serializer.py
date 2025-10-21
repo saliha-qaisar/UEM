@@ -25,7 +25,6 @@ class CategorySerializer(ModelSerializer):
     segregation_types = serializers.SerializerMethodField()
     children = serializers.SerializerMethodField()
     no_of_jobs = serializers.SerializerMethodField()
-    parent_category = serializers.SerializerMethodField()
 
     class Meta:
         model = Category
@@ -43,7 +42,7 @@ class CategorySerializer(ModelSerializer):
             "is_popular",
         ]
 
-    def get_parent_category(self, obj):
+    def parent_category(self, obj):
         """Return minimal nested parent info."""
         parent = obj.parent_category
         if not parent:
@@ -64,6 +63,7 @@ class CategorySerializer(ModelSerializer):
         ).data
         if instance.parent_category is None:
             representation.pop("is_popular", None)
+        representation["parent_category"] = self.parent_category(instance)
         return representation
 
     def get_children(self, obj):
@@ -73,11 +73,13 @@ class CategorySerializer(ModelSerializer):
         request = self.context.get("request")
         user = getattr(request, "user", None)
         children_qs = obj.children.all().select_related("category_type")
+        is_active = self.context.get("isactive", False)
 
         if (
-            not user
+            is_active
+            or not user
             or isinstance(user, AnonymousUser)
-            or user._get_user_type() != UserTypes.COORDINATOR.value
+            or not hasattr(user, UserTypes.COORDINATOR)
         ):
             children_qs = children_qs.filter(is_active=True).select_related(
                 "category_type"
@@ -120,12 +122,14 @@ class CategorySerializer(ModelSerializer):
         user = getattr(request, "user", None)
         common_skills = self.context.get("common_skills", None)
         employee_count = self.context.get("employee_count", None)
+        is_active = self.context.get("isactive", False)
 
         segregation_types = SegregationType.objects.filter(category=obj)
         if (
-            not user
+            is_active
+            or not user
             or isinstance(user, AnonymousUser)
-            or user._get_user_type() != UserTypes.COORDINATOR.value
+            or not hasattr(user, UserTypes.COORDINATOR)
         ):
             segregation_types = segregation_types.filter(is_active=True)
         if common_skills is not None:

@@ -49,6 +49,15 @@ def setup_periodic_tasks(sender, **kwargs):
                 minute="15", hour="17", timezone=tz
             )
             PeriodicTask.objects.update_or_create(
+                name="Auto Reschedule Overdue Jobs Task",
+                defaults={
+                    "crontab": daily_schedule,
+                    "task": "jobs.tasks.worker_assignment_task.auto_reschedule_overdue_jobs_task",
+                    "kwargs": json.dumps({}),
+                    "enabled": True,
+                },
+            )
+            PeriodicTask.objects.update_or_create(
                 name="Create Employee Slots",
                 defaults={
                     "crontab": daily_schedule,

@@ -164,6 +164,7 @@ class InvoiceAdmin(admin.ModelAdmin):
         "status",
         "invoice_type",
         "invoice_date",
+        "created_at",
     )
     search_fields = ("status", "invoice_type")
     list_filter = (
