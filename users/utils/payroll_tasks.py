@@ -3,6 +3,7 @@ from datetime import date
 from django.utils import timezone
 from rest_framework import serializers
 from users.constants import PAYROLL_EXECUTION_DATE
+from users.enums import EmployeePaymentType
 from users.models import Employee, ServiceProvider, Payroll
 from users.utils.payroll_utility import (
     calculate_payroll,
@@ -106,24 +107,56 @@ def process_single_payroll(employee, calculation_date, bonus=0.0):
 
         payroll_result = calculate_payroll(employee, calculation_date, bonus)
 
+        if employee.payment_type != EmployeePaymentType.MONTHLY.value:
+            job_details = payroll_result.get("job_details", {})
+            jobs = job_details.get("jobs", [])
+
+            if len(jobs) == 0:
+                return None
+
         if isinstance(employee, ServiceProvider):
             payroll_type = PayrollType.Service_Provider_Payroll.value
+
+            service_provider_details = {
+                "company_name": employee.company_name,
+                "company_registration_number": employee.company_registration_number,
+                "vat_number": employee.vat_number,
+                "iban_number": employee.iban_number,
+                "address": employee.address,
+                "workload_limit": employee.workload_limit,
+            }
+            job_details = payroll_result["job_details"]
+            job_details["service_provider_details"] = service_provider_details
+
+            payroll_data = {
+                "employee": employee.id,
+                "employee_details": employee,
+                "payroll_type": payroll_type,
+                "calculation_date": calculation_date,
+                "bonus": payroll_result["bonus"],
+                "deduction": payroll_result["deduction"],
+                "gross_salary": payroll_result["gross_salary"],
+                "net_salary": payroll_result["net_salary"],
+                "labour_count": payroll_result["labour_count"],
+                "job_details": payroll_result["job_details"],
+                "status": "UNPAID",
+            }
         else:
             payroll_type = PayrollType.Employee_Payroll.value
 
-        payroll_data = {
-            "employee": employee.id,
-            "employee_details": employee,
-            "payroll_type": payroll_type,
-            "calculation_date": calculation_date,
-            "bonus": payroll_result["bonus"],
-            "deduction": payroll_result["deduction"],
-            "gross_salary": payroll_result["gross_salary"],
-            "net_salary": payroll_result["net_salary"],
-            "labour_count": payroll_result["labour_count"],
-            "job_details": payroll_result["job_details"],
-            "status": "UNPAID",
-        }
+            payroll_data = {
+                "employee": employee.id,
+                "employee_details": employee,
+                "payroll_type": payroll_type,
+                "calculation_date": calculation_date,
+                "bonus": payroll_result["bonus"],
+                "deduction": payroll_result["deduction"],
+                "gross_salary": payroll_result["gross_salary"],
+                "net_salary": payroll_result["net_salary"],
+                "labour_count": payroll_result["labour_count"],
+                "job_details": payroll_result["job_details"],
+                "status": "UNPAID",
+            }
 
         serializer = PayrollSerializer(data=payroll_data)
 

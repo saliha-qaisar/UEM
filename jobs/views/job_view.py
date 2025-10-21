@@ -4,7 +4,7 @@ from django.db.models import Prefetch, Sum
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-
+import logging
 
 from rest_framework.exceptions import ValidationError
 from rest_framework.viewsets import ModelViewSet
@@ -95,13 +95,13 @@ from users.utils import (
     format_serializer_errors,
     get_employee_or_service_provider,
 )
-from users.enums import GeneralActions, UserTypes
+from users.enums import GeneralActions, UserTypes, UserStatus
 from users.permissions import IsAdminOrSuperAdmin, IsEmployee
 from users.utils.public_holiday_utils import check_holiday
 from users.utils.serializers_utility import clean_error_message
 from users.utils.user_utility import get_user_from_token
 from users.pagination import CustomPagination
-from users.models import Employee
+from users.models import Employee, Coordinator
 
 from inventories.utils import get_active_inventory_requests_of_job
 
@@ -111,6 +111,8 @@ from notifications.utils import (
     push_notification_to_user,
     push_real_time_notification_to_user,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @require_module_access(Modules.JOB)
@@ -1543,25 +1545,56 @@ class JobViewSet(ModelViewSet):
     def accept(self, request, *args, **kwargs):
         """Allows an employee to accept a pending job assignment."""
 
+        job_id = kwargs.get("pk")
+        logger.info(f"=== Job Accept Request Started - Job ID: {job_id} ===")
+
         try:
+            # Get user from token
+            logger.debug("Extracting user from token...")
             worker = get_user_from_token(request)
+            logger.info(f"Worker identified: {worker.id} ({worker.username})")
 
             with transaction.atomic():
-                job = Job.objects.select_for_update().get(id=kwargs["pk"])
+                logger.debug(
+                    f"Acquiring locks for job {job_id} and employee {worker.id}"
+                )
+
+                # Lock job and employee records
+                job = Job.objects.select_for_update().get(id=job_id)
                 employee = Employee.objects.select_for_update().get(id=worker.id)
 
+                logger.info(
+                    f"Job details - ID: {job.id}, Type: {job.segregation_type.category.name}, "
+                    f"Client: {job.client.id}, Date: {job.booking.date}"
+                )
+
+                # Get job details
                 number_of_hours = get_job_hours(job)
                 number_of_employees = get_job_employees(job)
+                logger.debug(
+                    f"Job requirements - Hours: {number_of_hours}, Employees: {number_of_employees}"
+                )
 
+                # Get JobEmployee record
+                logger.debug(
+                    f"Fetching JobEmployee record for job {job_id} and employee {employee.id}"
+                )
                 job_emp = JobEmployee.objects.get(
                     job=job,
                     employee=employee,
                     status=EmployeeJobStatus.PENDING_REQUEST.value,
                 )
+                logger.info(
+                    f"JobEmployee record found - Count: {job_emp.count}, Status: {job_emp.status}"
+                )
+
                 scheduled_time = datetime.combine(
                     job.booking.date, job.booking.start_time
                 )
+                logger.debug(f"Scheduled time: {scheduled_time}")
 
+                # Check slot availability
+                logger.info("Checking slot availability...")
                 check_slots = check_slots_availability(
                     job.segregation_type.id,
                     scheduled_time,
@@ -1572,15 +1605,26 @@ class JobViewSet(ModelViewSet):
                 )
 
                 if not check_slots:
+                    logger.warning(
+                        f"Slots unavailable for employee {employee.id} on job {job_id}. "
+                        f"Marking as INVALID"
+                    )
                     job_emp.status = EmployeeJobStatus.INVALID.value
                     job_emp.save(update_fields=["status"])
+                    logger.info(
+                        f"JobEmployee status updated to INVALID for job {job_id}"
+                    )
                     return Response(
                         {"error": f"{JobResponse.JOB_400_WORKER_UNAVAILABLE.value}"},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
 
+                logger.info("✓ Slots available")
+
                 number_of_employees = int(number_of_employees)
 
+                # Calculate current accepted count
+                logger.debug("Calculating current accepted employee count...")
                 accepted_count = (
                     JobEmployee.objects.filter(
                         job=job,
@@ -1588,25 +1632,56 @@ class JobViewSet(ModelViewSet):
                     ).aggregate(total=Sum("count"))["total"]
                     or 0
                 )
+                logger.info(
+                    f"Current accepted: {accepted_count}, "
+                    f"Requesting to add: {job_emp.count}, "
+                    f"Total required: {number_of_employees}"
+                )
 
-                if accepted_count + job_emp.count <= number_of_employees:
+                # Check if acceptance would exceed limit
+                total_after_acceptance = accepted_count + job_emp.count
+
+                if total_after_acceptance <= number_of_employees:
+                    logger.info(
+                        f"✓ Acceptance allowed ({total_after_acceptance}/{number_of_employees})"
+                    )
+
+                    # Update employee slots
+                    logger.debug(
+                        f"Updating employee slots for employee {employee.id}..."
+                    )
                     update_or_remove_employee_slots(job, employee, job_emp.count)
+                    logger.info("✓ Employee slots updated")
+
+                    # Update status to accepted
                     job_emp.status = EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
                     job_emp.save(update_fields=["status"])
+                    logger.info(f"✓ JobEmployee status updated to EMPLOYEE_ACCEPTED")
 
+                    # Prepare notification payload
                     payload = {
                         "data_id": str(job.id),
-                        "type": "job_update",
+                        "type": "job_accepted",
                         "worker_id": str(employee.id),
                     }
+                    logger.debug(f"Notification payload prepared: {payload}")
+
+                    # Schedule post-commit notifications
+                    logger.info("Scheduling post-commit notifications...")
                     transaction.on_commit(
                         lambda: (
+                            logger.info(
+                                f"Sending acceptance notification to employee {employee.id}"
+                            ),
                             push_notification_to_user(
                                 user=employee,
                                 title="Job Accepted",
                                 message=f"You accepted the {job.id} - {job.segregation_type.category.name} job.",
                                 type="JOB_ACCEPTED",
                                 data_id=job.id,
+                            ),
+                            logger.info(
+                                f"Sending acceptance notification to client {job.client.id}"
                             ),
                             push_notification_to_user(
                                 user=job.client,
@@ -1615,12 +1690,18 @@ class JobViewSet(ModelViewSet):
                                 type="JOB_ACCEPTED",
                                 data_id=job.id,
                             ),
+                            logger.info(
+                                f"Sending real-time notification to client {job.client.id}"
+                            ),
                             push_real_time_notification_to_user(
                                 user=job.client,
                                 title="Worker Assigned",
                                 body=f"{employee.first_name} accepted {job.segregation_type.category.name} job",
                                 type="JOB_ACCEPTED",
                                 data_id=job.id,
+                            ),
+                            logger.info(
+                                f"Sending real-time notification to employee {employee.id}"
                             ),
                             push_real_time_notification_to_user(
                                 user=employee,
@@ -1629,24 +1710,82 @@ class JobViewSet(ModelViewSet):
                                 type="JOB_ACCEPTED",
                                 data_id=job.id,
                             ),
+                            logger.info(
+                                f"Sending silent notification to employee {employee.id}"
+                            ),
                             send_silent_notification_to_user(
                                 user=employee, data_payload=payload
                             ),
+                            logger.info("✓ All notifications sent successfully"),
                         )
                     )
+
+                    # Schedule pre-expiry check task
+                    logger.info(
+                        f"Scheduling pre-expiry job checkup task for job {job_id}"
+                    )
                     pre_expiry_job_checkup_task.delay(job.id)
+
+                    logger.info(
+                        f"=== Job Accept Request Completed Successfully - Job ID: {job_id} ==="
+                    )
                     return Response(
                         {"details": f"{JobResponse.JOB_200_ASSIGNMENT.value}"},
                         status=status.HTTP_200_OK,
                     )
                 else:
+                    logger.warning(
+                        f"✗ Acceptance would exceed limit: {total_after_acceptance}/{number_of_employees}. "
+                        f"Marking as INVALID"
+                    )
                     job_emp.status = EmployeeJobStatus.INVALID.value
                     job_emp.save(update_fields=["status"])
+                    logger.info(
+                        f"JobEmployee status updated to INVALID for job {job_id}"
+                    )
                     return Response(
                         {"error": f"{JobResponse.JOB_400_ASSIGNMENT_INVALID.value}"},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
+
+        except JobEmployee.DoesNotExist:
+            logger.error(
+                f"JobEmployee record not found - Job: {job_id}, Employee: {worker.id if 'worker' in locals() else 'Unknown'}",
+                exc_info=True,
+            )
+            err_message = "Job assignment not found or not in pending status"
+            return Response(
+                {
+                    "error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except Job.DoesNotExist:
+            logger.error(f"Job not found - Job ID: {job_id}", exc_info=True)
+            err_message = "Job not found"
+            return Response(
+                {
+                    "error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except Employee.DoesNotExist:
+            logger.error(
+                f"Employee not found - Employee ID: {worker.id if 'worker' in locals() else 'Unknown'}",
+                exc_info=True,
+            )
+            err_message = "Employee not found"
+            return Response(
+                {
+                    "error": f"{JobResponse.JOB_400_ASSIGNMENT_ERROR.value} {err_message}"
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except Exception as e:
+            logger.error(
+                f"Unexpected error in job accept - Job ID: {job_id}, Error: {str(e)}",
+                exc_info=True,
+            )
             err_message = clean_error_message(str(e))
             return Response(
                 {

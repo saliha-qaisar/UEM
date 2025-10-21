@@ -422,6 +422,16 @@ def post_expiry_job_checkup_task(self, job_id):
             for job_emp in pending_job_employees:
                 job_emp.status = EmployeeJobStatus.EXPIRED.value
                 job_emp.save(update_fields=["status"])
+                employee_payload = {
+                    "data_id": str(job.id),
+                    "type": "job_acceptance_complete",
+                    "user_id": str(job_emp.employee.id),
+                }
+                transaction.on_commit(
+                    lambda: send_silent_notification_to_user(
+                        user=job_emp.employee, data_payload=employee_payload
+                    )
+                )
 
             logger.info(
                 f"Job ID: {job.id} - {accepted_count}/{number_of_employees} employees accepted."
@@ -447,7 +457,7 @@ def post_expiry_job_checkup_task(self, job_id):
                     client_payload = {
                         "data_id": str(job.id),
                         "type": "job_update",
-                        "client_id": str(job.client.id),
+                        "user_id": str(job.client.id),
                     }
                     transaction.on_commit(
                         lambda: send_silent_notification_to_user(
@@ -533,6 +543,23 @@ def pre_expiry_job_checkup_task(self, job_id):
                 task_status = (
                     f"Job ID: {job.id} - Required workers accepted the job request."
                 )
+                pending_job_employees = JobEmployee.objects.filter(
+                    job=job, status=EmployeeJobStatus.PENDING_REQUEST.value
+                )
+                for job_emp in pending_job_employees:
+                    job_emp.status = EmployeeJobStatus.INVALID.value
+                    job_emp.save(update_fields=["status"])
+                    employee_payload = {
+                        "data_id": str(job.id),
+                        "type": "job_acceptance_complete",
+                        "user_id": str(job_emp.employee.id),
+                    }
+                    transaction.on_commit(
+                        lambda: send_silent_notification_to_user(
+                            user=job_emp.employee, data_payload=employee_payload
+                        )
+                    )
+
                 if job.status != JobStatus.EMPLOYEE_ACCEPTED.value:
                     job.status = JobStatus.EMPLOYEE_ACCEPTED.value
                     job.save(update_fields=["status"])
@@ -545,8 +572,9 @@ def pre_expiry_job_checkup_task(self, job_id):
                     client_payload = {
                         "data_id": str(job.id),
                         "type": "job_update",
-                        "client_id": str(job.client.id),
+                        "user_id": str(job.client.id),
                     }
+
                     transaction.on_commit(
                         lambda: send_silent_notification_to_user(
                             user=job.client, data_payload=client_payload

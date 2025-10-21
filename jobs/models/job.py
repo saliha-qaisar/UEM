@@ -40,9 +40,11 @@ class JobEmployee(models.Model):
     rejection_reason = models.TextField(null=True, blank=True)
     latitude = models.FloatField(default=0.0)
     longitude = models.FloatField(default=0.0)
+    is_tracked = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ("job", "employee")
+        ordering = ["-is_tracked"]
 
     def __str__(self):
         return f"{self.employee} assigned to {self.job} - Status: {self.status}"
