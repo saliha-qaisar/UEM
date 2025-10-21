@@ -16,7 +16,6 @@ class CategoryUnitPriceSerializer(ModelSerializer):
 
 class SegregationTypeSerializer(ModelSerializer):
     no_of_jobs = SerializerMethodField()
-    category = SerializerMethodField()
 
     class Meta:
         model = SegregationType
@@ -63,6 +62,7 @@ class SegregationTypeSerializer(ModelSerializer):
         representation["price_per_unit"] = CategoryUnitPriceSerializer(
             instance.price_per_unit, many=True
         ).data
+        representation["category"] = self.get_category(instance)
         return representation
 
     def get_no_of_jobs(self, obj):

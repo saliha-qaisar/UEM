@@ -72,7 +72,7 @@ class CategoryViewSet(ModelViewSet):
         if (
             not user
             or isinstance(user, AnonymousUser)
-            or user._get_user_type() != UserTypes.COORDINATOR.value
+            or not hasattr(user, UserTypes.COORDINATOR)
         ):
             queryset = queryset.filter(is_active=True)
 
@@ -526,7 +526,7 @@ class CategoryViewSet(ModelViewSet):
             if (
                 not user
                 or isinstance(user, AnonymousUser)
-                or user._get_user_type() != UserTypes.COORDINATOR.value
+                or not hasattr(user, UserTypes.COORDINATOR)
             ):
                 categories = categories.filter(is_active=True)
             search_term = request.query_params.get("search")
@@ -554,9 +554,11 @@ class CategoryViewSet(ModelViewSet):
     )
     def get_sub_categories(self, request):
         try:
+            category_id = request.query_params.get("job_category_id")
+            category = Category.objects.get(id=category_id)
 
             subcategories = Category.objects.filter(
-                is_active=True, parent_category__isnull=False
+                is_active=True, parent_category=category
             )
 
             search_term = request.query_params.get("search")
@@ -571,12 +573,7 @@ class CategoryViewSet(ModelViewSet):
                 return self.get_paginated_response(serializer.data)
             serializer = self.get_serializer(subcategories, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        except Category.DoesNotExist:
 
-            return Response(
-                {"error": CategoryResponse.CATEGORY_404_NOT_FOUND},
-                status=status.HTTP_404_NOT_FOUND,
-            )
         except Exception as e:
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
@@ -695,9 +692,13 @@ class CategoryViewSet(ModelViewSet):
     def get_active_categories(self, request):
 
         try:
-            categories = Category.objects.filter(is_active=True)
+            categories = categories = Category.objects.filter(
+                parent_category__isnull=True, is_active=True
+            )
 
-            serializer = self.get_serializer(categories, many=True)
+            serializer = self.get_serializer(
+                categories, many=True, context={"is_active": True}
+            )
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
             err_mess = clean_error_message(str(e))
