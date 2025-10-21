@@ -345,6 +345,9 @@ def worker_assignment_task(self, job, booking):
                 data_id=job.id,
             )
             task_status = f"Job ID: {job.id} - Not enough workers requested, Escalated the job to coordinator."
+        else:
+            job.status = JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value
+            job.save(update_fields=["status"])
 
         if employee_ids:
             expiry_times = []
@@ -413,7 +416,12 @@ def post_expiry_job_checkup_task(self, job_id):
             accepted_count = (
                 JobEmployee.objects.filter(
                     job=job,
-                    status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                    status__in=[
+                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                        EmployeeJobStatus.IN_PROGRESS.value,
+                        EmployeeJobStatus.COMPLETED.value,
+                    ],
                 ).aggregate(total=Sum("count"))["total"]
                 or 0
             )
@@ -426,7 +434,7 @@ def post_expiry_job_checkup_task(self, job_id):
                 job_emp.save(update_fields=["status"])
                 employee_payload = {
                     "data_id": str(job.id),
-                    "type": "job_acceptance_complete",
+                    "type": "job_expired",
                     "user_id": str(job_emp.employee.id),
                 }
                 transaction.on_commit(
@@ -446,7 +454,12 @@ def post_expiry_job_checkup_task(self, job_id):
                 task_status = (
                     f"Job ID: {job.id} - Required workers accepted the job request."
                 )
-                if job.status != JobStatus.EMPLOYEE_ACCEPTED.value:
+                if job.status in [
+                    JobStatus.PENDING_SCHEDULING.value,
+                    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
+                    JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value,
+                    JobStatus.ESCALATED_TO_COORDINATOR.value,
+                ]:
                     job.status = JobStatus.EMPLOYEE_ACCEPTED.value
                     job.save(update_fields=["status"])
                     task_status = (
@@ -477,21 +490,31 @@ def post_expiry_job_checkup_task(self, job_id):
 
             else:
                 logger.info(
-                    f"Job {job.id}: Required workers did not accept the job request. Escalated the job to coordinator."
+                    f"Job ID: {job.id} - Required workers did not accept the job request."
                 )
-                task_status = f"Job {job.id}: Required workers did not accept the job request. Escalated the job to coordinator."
+                task_status = f"Job ID: {job.id} - Required workers did not accept the job request."
+
                 if job.status != JobStatus.ESCALATED_TO_COORDINATOR.value:
                     job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
                     job.save(update_fields=["status"])
+                    logger.info(f"Job ID: {job.id} - Escalated the job to coordinator.")
+                    task_status = task_status + " Escalated the job to coordinator."
 
-                transaction.on_commit(
-                    lambda: push_notification_to_coordinators(
-                        title="Job Escalated",
-                        message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
-                        type="JOB_ESCALATED",
-                        data_id=job.id,
+                    transaction.on_commit(
+                        lambda: push_notification_to_coordinators(
+                            title="Job Escalated",
+                            message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                            type="JOB_ESCALATED",
+                            data_id=job.id,
+                        )
                     )
-                )
+                else:
+                    logger.info(
+                        f"Job ID: {job.id} - Job has been already escalated to coordinator."
+                    )
+                    task_status = (
+                        task_status + " Job has been already escalated to coordinator."
+                    )
 
             return task_status
 
@@ -522,7 +545,14 @@ def pre_expiry_job_checkup_task(self, job_id):
                 accepted=Coalesce(
                     Sum(
                         "count",
-                        filter=Q(status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value),
+                        filter=Q(
+                            status__in=[
+                                EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                                EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                                EmployeeJobStatus.IN_PROGRESS.value,
+                                EmployeeJobStatus.COMPLETED.value,
+                            ]
+                        ),
                     ),
                     0,
                 ),
@@ -562,7 +592,12 @@ def pre_expiry_job_checkup_task(self, job_id):
                         )
                     )
 
-                if job.status != JobStatus.EMPLOYEE_ACCEPTED.value:
+                if job.status in [
+                    JobStatus.PENDING_SCHEDULING.value,
+                    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
+                    JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value,
+                    JobStatus.ESCALATED_TO_COORDINATOR.value,
+                ]:
                     job.status = JobStatus.EMPLOYEE_ACCEPTED.value
                     job.save(update_fields=["status"])
                     task_status = (
@@ -591,22 +626,30 @@ def pre_expiry_job_checkup_task(self, job_id):
                         + f" Notification has been already sent to Client {job.client.id}."
                     )
             elif pending_count == 0:
-                logger.info(
-                    f"Job ID: {job.id} - No pending requests. Escalated the job to coordinator."
-                )
-                task_status = f"Job ID: {job.id} - No pending requests. Escalated the job to coordinator."
+
+                logger.info(f"Job ID: {job.id} - No pending requests.")
+                task_status = f"Job ID: {job.id} - No pending requests."
+
                 if job.status != JobStatus.ESCALATED_TO_COORDINATOR.value:
                     job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
                     job.save(update_fields=["status"])
-
-                transaction.on_commit(
-                    lambda: push_notification_to_coordinators(
-                        title="Job Escalated",
-                        message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
-                        type="JOB_ESCALATED",
-                        data_id=job.id,
+                    logger.info(f"Job ID: {job.id} - Escalated the job to coordinator.")
+                    task_status = task_status + " Escalated the job to coordinator."
+                    transaction.on_commit(
+                        lambda: push_notification_to_coordinators(
+                            title="Job Escalated",
+                            message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                            type="JOB_ESCALATED",
+                            data_id=job.id,
+                        )
                     )
-                )
+                else:
+                    logger.info(
+                        f"Job ID: {job.id} - Job has been already escalated to coordinator."
+                    )
+                    task_status = (
+                        task_status + " Job has been already escalated to coordinator."
+                    )
 
         return task_status
     except Exception as e:
