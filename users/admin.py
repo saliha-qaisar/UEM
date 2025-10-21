@@ -238,6 +238,23 @@ class AssignedLeaveAdmin(admin.ModelAdmin):
     )
 
 
+@admin.register(UserToken)
+class UserTokenAdmin(admin.ModelAdmin):
+    list_display = (
+        "user__id",
+        "user",
+        "token",
+    )
+    search_fields = (
+        "user",
+        "token",
+    )
+    list_filter = (
+        "user",
+        "token",
+    )
+
+
 admin.site.register(Coordinator, CoordinatorAdmin)
 admin.site.register(Employee, EmployeeAdmin)
 admin.site.register(Client, ClientAdmin)
@@ -249,7 +266,7 @@ admin.site.register(Address)
 admin.site.register(Holiday)
 admin.site.register(LeaveType)
 admin.site.register(AvailedLeave)
-admin.site.register(UserToken)
+
 admin.site.register(ContactSupport)
 admin.site.register(ContractClient)
 admin.site.register(Contract)

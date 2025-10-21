@@ -72,7 +72,8 @@ class Modules(Enum):
     JOB = "Job"
     LOCATION = "Location"
     SUBSCRIPTION = "Subscription"
-    PERFORMANCE =  "Performance"
+    PERFORMANCE = "Performance"
+    ANANLYTICAL_DASHBOARD = "Analytical Dashboard"
 
 
 DESIGNATION_PERMISSIONS = {
@@ -96,14 +97,21 @@ DESIGNATION_PERMISSIONS = {
         Modules.SUBSCRIPTION,
         Modules.PAYROLL,
         Modules.PERFORMANCE,
+        Modules.ANANLYTICAL_DASHBOARD,
     ],
     AllowedDesignations.FINANCE_MANAGER: [
         Modules.PAYMENT,
         Modules.REFUND,
         Modules.PAYROLL,
+        Modules.ANANLYTICAL_DASHBOARD,
     ],
     AllowedDesignations.INVENTORY_MANAGER: [Modules.INVENTORY],
-    AllowedDesignations.HR: [Modules.WORKER, Modules.LEAVES, Modules.PUBLIC_HOLIDAYS, Modules.PERFORMANCE],
+    AllowedDesignations.HR: [
+        Modules.WORKER,
+        Modules.LEAVES,
+        Modules.PUBLIC_HOLIDAYS,
+        Modules.PERFORMANCE,
+    ],
     AllowedDesignations.SUPERVISOR: [
         Modules.LEAVES,
         Modules.JOB,
@@ -118,6 +126,7 @@ DESIGNATION_PERMISSIONS = {
         Modules.SUBSCRIPTION,
         Modules.PAYROLL,
         Modules.PERFORMANCE,
+        Modules.ANANLYTICAL_DASHBOARD,
     ],
 }
 

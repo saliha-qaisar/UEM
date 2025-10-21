@@ -62,15 +62,15 @@ class PayrollSerializer(serializers.ModelSerializer):
             if obj.status == PayrollStatus.PAID.value:
                 paid_status = (
                     obj.status_history.filter(status=PayrollStatus.PAID.value)
-                    .select_related('changed_by')
-                    .order_by('-created_at')
+                    .select_related("changed_by")
+                    .order_by("-created_at")
                     .first()
                 )
                 if paid_status and paid_status.changed_by:
                     return f"{paid_status.changed_by.first_name} {paid_status.changed_by.last_name}"
             last_status = (
-                obj.status_history.select_related('changed_by')
-                .order_by('-created_at')
+                obj.status_history.select_related("changed_by")
+                .order_by("-created_at")
                 .first()
             )
             if last_status and last_status.changed_by:

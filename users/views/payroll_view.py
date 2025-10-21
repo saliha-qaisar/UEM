@@ -178,14 +178,14 @@ class PayrollViewSet(viewsets.ModelViewSet):
             for row in serializer.data:
                 writer.writerow(row.values())
 
-            csv_content = csv_buffer.getvalue().encode('utf-8')
+            csv_content = csv_buffer.getvalue().encode("utf-8")
             csv_buffer.close()
 
             filename = (
                 f"employee_payroll_{datetime.now().strftime('%Y_%m_%d_%H%M%S')}.csv"
             )
-            response = HttpResponse(csv_content, content_type='text/csv')
-            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+            response = HttpResponse(csv_content, content_type="text/csv")
+            response["Content-Disposition"] = f'attachment; filename="{filename}"'
 
             return response
 
@@ -338,12 +338,12 @@ class PayrollViewSet(viewsets.ModelViewSet):
             for row in serializer.data:
                 writer.writerow(row.values())
 
-            csv_content = csv_buffer.getvalue().encode('utf-8')
+            csv_content = csv_buffer.getvalue().encode("utf-8")
             csv_buffer.close()
 
             filename = f"service_provider_payroll_{datetime.now().strftime('%Y_%m_%d_%H%M%S')}.csv"
-            response = HttpResponse(csv_content, content_type='text/csv')
-            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+            response = HttpResponse(csv_content, content_type="text/csv")
+            response["Content-Disposition"] = f'attachment; filename="{filename}"'
 
             return response
 

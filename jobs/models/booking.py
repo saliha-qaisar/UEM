@@ -1,5 +1,5 @@
 from datetime import date
-
+from django.utils.timezone import now
 
 from django.db import models
 from django.forms import ValidationError
@@ -21,9 +21,11 @@ class Booking(Timestamp):
     estimated_completed_hours = models.IntegerField(
         null=True, blank=True, default=0, validators=[MinValueValidator(0)]
     )
-    date = models.DateField(validators=[MinValueValidator(limit_value=date.today)])
+    date = models.DateField()
 
     def clean(self):
+        if self.date < now().date():
+            raise ValidationError({"date": "Date cannot be in the past."})
         if self.end_time and self.start_time >= self.end_time:
             raise ValidationError(
                 f"Invalid booking time: Start time {self.start_time} must be before end time {self.end_time}."

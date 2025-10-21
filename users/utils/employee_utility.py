@@ -185,7 +185,8 @@ def fetch_job_employee_data(employee, start_date: date, end_date: date) -> Query
         employee=employee,
         job__booking__date__gte=start_date,
         job__booking__date__lte=end_date,
-    ).select_related('job', 'job__booking')
+    ).select_related("job", "job__booking")
+
 
 def get_dynamic_date_range(num_months: int) -> Tuple[date, date]:
     """
@@ -212,13 +213,16 @@ def get_dynamic_date_range(num_months: int) -> Tuple[date, date]:
 
     return start_date, end_date
 
-def calculate_employee_refund_share(employee, start_date: date, end_date: date, job_employees: QuerySet) -> Tuple[float, int, List[Dict]]:
+
+def calculate_employee_refund_share(
+    employee, start_date: date, end_date: date, job_employees: QuerySet
+) -> Tuple[float, int, List[Dict]]:
     """
     Calculate total refund amount for employee and return breakdown.
     """
     job_ids = (
         job_employees.filter(status__in=PARTICIPATING_STATUSES)
-        .values_list('job_id', flat=True)
+        .values_list("job_id", flat=True)
         .distinct()
     )
 
@@ -229,7 +233,7 @@ def calculate_employee_refund_share(employee, start_date: date, end_date: date, 
         refund__job_id__in=job_ids,
         refund__status=RefundStatus.PROCESSED.value,
         job__isnull=False,
-    ).select_related('job', 'refund')
+    ).select_related("job", "refund")
 
     total_refunded = 0.0
     refund_details = []
@@ -261,7 +265,10 @@ def calculate_employee_refund_share(employee, start_date: date, end_date: date, 
 
     return total_refunded, len(refunded_job_ids), refund_details
 
-def aggregate_data_by_period(data_dict: dict, num_months: int, start_date: date, end_date: date) -> dict:
+
+def aggregate_data_by_period(
+    data_dict: dict, num_months: int, start_date: date, end_date: date
+) -> dict:
     """
     Aggregate data based on the time period without using date labels function.
     """
@@ -273,7 +280,7 @@ def aggregate_data_by_period(data_dict: dict, num_months: int, start_date: date,
             sample_date = date(end_date.year, end_date.month, day)
             if start_date <= sample_date <= end_date:
                 aggregated[str(day)] = defaultdict(float)
-        
+
         current = start_date
         while current <= end_date:
             date_str = current.isoformat()
@@ -288,18 +295,25 @@ def aggregate_data_by_period(data_dict: dict, num_months: int, start_date: date,
         if last_day > 28 and last_day not in sample_days:
             sample_days.append(last_day)
         sample_days.sort()
-        
+
         for day in sample_days:
-            sample_date = date(end_date.year, end_date.month, day) if day <= last_day else None
+            sample_date = (
+                date(end_date.year, end_date.month, day) if day <= last_day else None
+            )
             if sample_date and start_date <= sample_date <= end_date:
                 aggregated[str(day)] = defaultdict(float)
-        
+
         current = start_date
         while current <= end_date:
             date_str = current.isoformat()
             if date_str in data_dict:
-                closest_day = min(sample_days, key=lambda x: abs(x - current.day) if x >= current.day else float('inf'))
-                if closest_day != float('inf'):
+                closest_day = min(
+                    sample_days,
+                    key=lambda x: (
+                        abs(x - current.day) if x >= current.day else float("inf")
+                    ),
+                )
+                if closest_day != float("inf"):
                     closest_date = date(current.year, current.month, closest_day)
                     if start_date <= closest_date <= end_date:
                         label = str(closest_day)
@@ -340,11 +354,16 @@ def aggregate_data_by_period(data_dict: dict, num_months: int, start_date: date,
             current += timedelta(days=1)
     return aggregated
 
-def get_revenue_trends_data(employee, start_date: date, end_date: date, job_employees: QuerySet, num_months: int) -> list[dict]:
+
+def get_revenue_trends_data(
+    employee, start_date: date, end_date: date, job_employees: QuerySet, num_months: int
+) -> list[dict]:
     """
     Get revenue trends with aggregation based on time period.
     """
-    all_jobs = job_employees.filter(status=EmployeeJobStatus.COMPLETED.value, job__status=JobStatus.COMPLETED.value)
+    all_jobs = job_employees.filter(
+        status=EmployeeJobStatus.COMPLETED.value, job__status=JobStatus.COMPLETED.value
+    )
     data_dict = defaultdict(lambda: {"total_revenue": 0.0, "completed_revenue": 0.0})
     for job_instance in all_jobs:
         job = job_instance.job
@@ -364,32 +383,40 @@ def get_revenue_trends_data(employee, start_date: date, end_date: date, job_empl
             "total": round(values.get("total_revenue", 0.0), 2),
             "net": round(values.get("completed_revenue", 0.0), 2),
         }
-        for date_label, values in sorted(aggregated.items(), key=lambda x: list(aggregated.keys()).index(x[0]))
+        for date_label, values in sorted(
+            aggregated.items(), key=lambda x: list(aggregated.keys()).index(x[0])
+        )
     ]
 
-def get_jobs_chart_data(employee, start_date: date, end_date: date, job_employees: QuerySet, num_months: int) -> list[dict]:
+
+def get_jobs_chart_data(
+    employee, start_date: date, end_date: date, job_employees: QuerySet, num_months: int
+) -> list[dict]:
     """
     Get combined chart data for accepted and completed jobs with aggregation.
     """
     accepted_jobs = (
         job_employees.filter(status__in=PARTICIPATING_STATUSES)
-        .values('job__booking__date')
-        .annotate(count=Count('id'))
-        .order_by('job__booking__date')
+        .values("job__booking__date")
+        .annotate(count=Count("id"))
+        .order_by("job__booking__date")
     )
     completed_jobs = (
-        job_employees.filter(status=EmployeeJobStatus.COMPLETED.value, job__status=JobStatus.COMPLETED.value)
-        .values('job__booking__date')
-        .annotate(count=Count('id'))
-        .order_by('job__booking__date')
+        job_employees.filter(
+            status=EmployeeJobStatus.COMPLETED.value,
+            job__status=JobStatus.COMPLETED.value,
+        )
+        .values("job__booking__date")
+        .annotate(count=Count("id"))
+        .order_by("job__booking__date")
     )
     date_dict = defaultdict(lambda: {"accepted_count": 0, "completed_count": 0})
     for entry in accepted_jobs:
-        date_str = entry['job__booking__date'].isoformat()
-        date_dict[date_str]["accepted_count"] = entry['count']
+        date_str = entry["job__booking__date"].isoformat()
+        date_dict[date_str]["accepted_count"] = entry["count"]
     for entry in completed_jobs:
-        date_str = entry['job__booking__date'].isoformat()
-        date_dict[date_str]["completed_count"] = entry['count']
+        date_str = entry["job__booking__date"].isoformat()
+        date_dict[date_str]["completed_count"] = entry["count"]
     aggregated = aggregate_data_by_period(date_dict, num_months, start_date, end_date)
     return [
         {
@@ -397,22 +424,27 @@ def get_jobs_chart_data(employee, start_date: date, end_date: date, job_employee
             "assigned": int(values.get("accepted_count", 0)),
             "completed": int(values.get("completed_count", 0)),
         }
-        for date_label, values in sorted(aggregated.items(), key=lambda x: list(aggregated.keys()).index(x[0]))
+        for date_label, values in sorted(
+            aggregated.items(), key=lambda x: list(aggregated.keys()).index(x[0])
+        )
     ]
 
-def calculate_performance_metrics(employee, start_date: date, end_date: date, job_employees: QuerySet, num_months: int) -> dict:
+
+def calculate_performance_metrics(
+    employee, start_date: date, end_date: date, job_employees: QuerySet, num_months: int
+) -> dict:
     """
     Calculate performance metrics for an employee within date range.
     """
     status_counts = (
-        job_employees.values('status')
-        .annotate(count=Count('id'))
-        .values('status', 'count')
+        job_employees.values("status")
+        .annotate(count=Count("id"))
+        .values("status", "count")
     )
-    status_dict = {item['status']: item['count'] for item in status_counts}
+    status_dict = {item["status"]: item["count"] for item in status_counts}
     total_jobs = (
         job_employees.filter(status__in=PARTICIPATING_STATUSES)
-        .values_list('job_id', flat=True)
+        .values_list("job_id", flat=True)
         .distinct()
         .count()
     )
@@ -420,7 +452,7 @@ def calculate_performance_metrics(employee, start_date: date, end_date: date, jo
     jobs_rejected = status_dict.get(EmployeeJobStatus.EMPLOYEE_REJECTED.value, 0)
     jobs_cancelled = (
         job_employees.filter(job__status=JobStatus.CANCELLED.value)
-        .values_list('job_id', flat=True)
+        .values_list("job_id", flat=True)
         .distinct()
         .count()
     )
@@ -433,11 +465,13 @@ def calculate_performance_metrics(employee, start_date: date, end_date: date, jo
         completion_rate = round((completed_jobs / total_jobs) * 100, 2)
     rating_data = job_employees.filter(
         status=EmployeeJobStatus.COMPLETED.value, job__rating__isnull=False
-    ).aggregate(avg_rating=Avg('job__rating'))
+    ).aggregate(avg_rating=Avg("job__rating"))
     average_client_rating = (
-        round(float(rating_data['avg_rating']), 2) if rating_data['avg_rating'] else 0.0
+        round(float(rating_data["avg_rating"]), 2) if rating_data["avg_rating"] else 0.0
     )
-    jobs_chart = get_jobs_chart_data(employee, start_date, end_date, job_employees, num_months)
+    jobs_chart = get_jobs_chart_data(
+        employee, start_date, end_date, job_employees, num_months
+    )
     return {
         "total_jobs": total_jobs,
         "accepted_jobs": accepted_jobs,
@@ -449,11 +483,16 @@ def calculate_performance_metrics(employee, start_date: date, end_date: date, jo
         "jobs_chart": jobs_chart,
     }
 
-def calculate_revenue_metrics(employee, start_date: date, end_date: date, job_employees: QuerySet, num_months: int) -> dict:
+
+def calculate_revenue_metrics(
+    employee, start_date: date, end_date: date, job_employees: QuerySet, num_months: int
+) -> dict:
     """
     Calculate revenue metrics including refunds, only for completed jobs.
     """
-    all_jobs = job_employees.filter(status=EmployeeJobStatus.COMPLETED.value, job__status=JobStatus.COMPLETED.value)
+    all_jobs = job_employees.filter(
+        status=EmployeeJobStatus.COMPLETED.value, job__status=JobStatus.COMPLETED.value
+    )
     total_revenue = 0.0
     completed_jobs_count = 0
     for je in all_jobs:
@@ -486,6 +525,7 @@ def calculate_revenue_metrics(employee, start_date: date, end_date: date, job_em
         "refund_details": refund_details,
     }
 
+
 def calculate_worker_summary(
     employee, start_date: date, end_date: date, job_employees: QuerySet
 ) -> Dict:
@@ -493,16 +533,16 @@ def calculate_worker_summary(
     Calculate summary metrics for worker list.
     """
     status_counts = (
-        job_employees.values('status')
-        .annotate(count=Count('id'))
-        .values('status', 'count')
+        job_employees.values("status")
+        .annotate(count=Count("id"))
+        .values("status", "count")
     )
 
-    status_dict = {item['status']: item['count'] for item in status_counts}
+    status_dict = {item["status"]: item["count"] for item in status_counts}
 
     total_jobs = (
         job_employees.filter(status__in=PARTICIPATING_STATUSES)
-        .values_list('job_id', flat=True)
+        .values_list("job_id", flat=True)
         .distinct()
         .count()
     )

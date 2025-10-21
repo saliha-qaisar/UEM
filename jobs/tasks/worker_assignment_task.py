@@ -158,12 +158,12 @@ def append_or_add_employee(job, employee, assign_count=1):
 
     """
     try:
-        with transaction.atomic():
-            job = Job.objects.get(id=job["id"])
-            JobEmployee.objects.update_or_create(
-                job=job, employee=employee, count=assign_count
-            )
-            return True
+
+        job = Job.objects.get(id=job["id"])
+        JobEmployee.objects.update_or_create(
+            job=job, employee=employee, count=assign_count
+        )
+        return True
     except Exception as e:
         logger.error(f"append_or_add_employee: {e}")
         return Exception(

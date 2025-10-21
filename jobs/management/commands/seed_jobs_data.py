@@ -118,6 +118,8 @@ class Command(BaseCommand):
             self.seed_subscription_next_visit()
         elif seed == "create_payrolls_for_all":
             self.seed_payrolls_for_all()
+        elif seed == "assign":
+            self.seed_assign()
 
         self.stdout.write(self.style.SUCCESS("Successfully seeded database!"))
 
@@ -174,3 +176,16 @@ class Command(BaseCommand):
         for c in coord:
             c.designation = desg[0]
             c.save()
+
+    def seed_assign(self):
+
+        from jobs.tasks.worker_assignment_task import worker_assignment_task
+        from jobs.models import Job, Booking
+        from jobs.serializers import JobSerializer, BookingSerializer
+
+        job = Job.objects.filter(id=77).first()
+        booking = job.booking
+        job_serializer = JobSerializer(job)
+        booking_serializer = BookingSerializer(booking)
+
+        worker_assignment_task(job=job_serializer.data, booking=booking_serializer.data)
