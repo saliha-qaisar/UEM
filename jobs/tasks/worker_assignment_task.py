@@ -456,7 +456,7 @@ def post_expiry_job_checkup_task(self, job_id):
 
                     client_payload = {
                         "data_id": str(job.id),
-                        "type": "job_acceptance_complete",
+                        "type": "job_update",
                         "user_id": str(job.client.id),
                     }
                     transaction.on_commit(
@@ -571,7 +571,7 @@ def pre_expiry_job_checkup_task(self, job_id):
                     )
                     client_payload = {
                         "data_id": str(job.id),
-                        "type": "job_acceptance_complete",
+                        "type": "job_update",
                         "user_id": str(job.client.id),
                     }
 

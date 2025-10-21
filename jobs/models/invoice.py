@@ -53,6 +53,7 @@ class Invoice(Timestamp):
         default=15.0, validators=[MinValueValidator(0.0)]
     )
     total_amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
+    refund_amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
     invoice_type = models.CharField(
         max_length=30, choices=INVOICE_TYPE_CHOICES, default=InvoiceType.SERVICE.value
     )

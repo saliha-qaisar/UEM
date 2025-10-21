@@ -23,6 +23,7 @@ from jobs.enums import (
     RefundResponse,
     MediaType,
     RefundPaymentStatus,
+    InvoiceStatus,
 )
 from jobs.utils import (
     validate_request_keys,
@@ -35,7 +36,13 @@ from jobs.serializers import (
     RefundItemInstanceSerializer,
     RefundForProofSerializer,
 )
-from jobs.models import Refund, RefundItem, RefundItemInstance, JobAddsOnRequest
+from jobs.models import (
+    Refund,
+    RefundItem,
+    RefundItemInstance,
+    JobAddsOnRequest,
+    Payment,
+)
 
 
 from users.decorators.module_access_decorators import require_module_access
@@ -322,11 +329,21 @@ class RefundViewSet(viewsets.ModelViewSet):
                             }
                             serializer = RefundItemInstanceSerializer(data=item_data)
                             if serializer.is_valid():
-                                serializer.save()
+                                refund_item_instance = serializer.save()
                                 item_assignment.refund_status = (
                                     RefundPaymentStatus.REFUND_INITIATED.value
                                 )
                                 item_assignment.save(update_fields=["refund_status"])
+                                ir_ri.refresh_from_db()
+                                ir_ri.refund_amount += (
+                                    refund_item_instance.refund_amount
+                                )
+                                ir_ri.original_amount += (
+                                    refund_item_instance.original_amount
+                                )
+                                ir_ri.save(
+                                    update_fields=["refund_amount", "original_amount"]
+                                )
                             else:
                                 raise ValidationError(
                                     format_serializer_errors(serializer=serializer)
@@ -442,6 +459,12 @@ class RefundViewSet(viewsets.ModelViewSet):
                                 instance.item_assignment.save(
                                     update_fields=["refund_status"]
                                 )
+
+                        payment = Payment.objects.get(charge_id=refund_item.charge_id)
+                        invoice = payment.invoice
+                        invoice.status = InvoiceStatus.REFUNDED.value
+                        invoice.refund_amount = refund_item.refund_amount
+                        invoice.save(update_fields=["status", "refund_amount"])
 
                     refund.status = RefundStatus.PROCESSED.value
                     refund.save_with_user(user)

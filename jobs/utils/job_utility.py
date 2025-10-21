@@ -372,6 +372,8 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             {
                 "id": employee.employee.id,
                 "is_tracked": employee.is_tracked,
+                "latitude": employee.latitude,
+                "longitude": employee.longitude,
                 "name": employee.employee.first_name,
                 "phone_number": str(employee.employee.phone_number),
                 "employee_type": employee.employee._get_user_type(),
@@ -835,35 +837,16 @@ def handle_employee_status_update(
                     status=new_status, is_tracked=True
                 )
 
-                def send_job_location_tracking_notification():
-                    try:
-                        client_payload = {
-                            "data_id": str(job.id),
-                            "type": "job_location_tracking",
-                            "user_id": str(job.client.id),
-                        }
-                        send_silent_notification_to_user(
-                            user=job.client, data_payload=client_payload
-                        )
-                        coordinators = Coordinator.objects.filter(
-                            status=UserStatus.ACTIVE.value
-                        )
-                        for coordinator in coordinators:
-                            try:
-                                payload = {
-                                    "data_id": str(job.id),
-                                    "type": "live_location_tracking",
-                                    "user_id": str(coordinator.id),
-                                }
-                                send_silent_notification_to_user(coordinator, payload)
-                            except Exception:
-                                pass
-                    except Exception:
-                        pass
+                transaction.on_commit(
+                    lambda: push_notification_to_coordinators(
+                        title="Job Location Tracking",
+                        message=f"Location tracking initiated for {job.id} - {job.segregation_type.category.name} job. ",
+                        type="JOB_LOCATION_TRACKING",
+                        data_id=job.id,
+                    )
+                )
 
-                transaction.on_commit(send_job_location_tracking_notification)
-
-                return
+                return None
 
         JobEmployee.objects.filter(job=job, employee=user).update(status=new_status)
 

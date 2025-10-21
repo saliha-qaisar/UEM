@@ -202,15 +202,7 @@ def get_job_total_refund_amount(job):
         or 0
     )
 
-    instances_total = (
-        RefundItemInstance.objects.filter(
-            refund_item__refund__job=job,
-            refund_item__refund__status=RefundStatus.PROCESSED.value,
-        ).aggregate(total=Sum("refund_amount"))["total"]
-        or 0
-    )
-
-    return round(items_total + instances_total, 2)
+    return round(items_total, 2)
 
 
 def get_refund_total_refund_amount(refund):
@@ -221,14 +213,7 @@ def get_refund_total_refund_amount(refund):
         or 0
     )
 
-    instances_total = (
-        RefundItemInstance.objects.filter(refund_item__refund=refund).aggregate(
-            total=Sum("refund_amount")
-        )["total"]
-        or 0
-    )
-
-    return round(items_total + instances_total, 2)
+    return round(items_total, 2)
 
 
 def get_media_urls_for_refund_item(refund_item):
