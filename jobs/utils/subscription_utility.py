@@ -200,9 +200,6 @@ def create_job_from_slot(
     """
     Create a Job entry from an available slot.
     """
-    import pdb
-
-    pdb.set_trace()
 
     date = date
     start_time = subscription.preferred_start_time
