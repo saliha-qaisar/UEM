@@ -666,25 +666,33 @@ def handle_client_status_update(job, new_status, cancellation_reason=None):
     if new_status == JobStatus.CANCELLED.value:
         if job.status == JobStatus.EMPLOYEE_ARRIVING.value:
             raise Exception(JobResponse.JOB_400_INVALID_CANCEL_STATUS)
-        from .slot_utility import mark_employees_available_in_slots
+        from jobs.tasks.worker_assignment_task import update_or_add_employee_slots
 
         if cancellation_reason:
-
             job.cancellation_reason = cancellation_reason
-            job.save(update_fields=["cancellation_reason"])
+
         job.status = JobStatus.CANCELLED.value
-        job.save(update_fields=["status"])
-        JobEmployee.objects.filter(job=job).update(
-            status=EmployeeJobStatus.CANCELLED.value
+        job.save(
+            update_fields=(
+                ["status", "cancellation_reason"] if cancellation_reason else ["status"]
+            )
         )
-        job_employees = JobEmployee.objects.select_related("employee").filter(job=job)
 
         job_datetime = datetime.combine(job.booking.date, job.booking.start_time)
         job_datetime = job_datetime.replace(tzinfo=now().tzinfo)
         cutoff_time = now() + timedelta(minutes=30)
         if job_datetime >= cutoff_time:
-            no_of_hours = get_job_hours(job)
-            mark_employees_available_in_slots(job_employees, job_datetime, no_of_hours)
+            accepted_employees = JobEmployee.objects.filter(
+                job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+            )
+            for job_emp in accepted_employees:
+                update_or_add_employee_slots.delay(
+                    job.id, job_emp.employee.id, job_emp.count
+                )
+
+        JobEmployee.objects.filter(job=job).update(
+            status=EmployeeJobStatus.CANCELLED.value
+        )
 
 
 def handle_employee_status_update(
@@ -742,7 +750,8 @@ def handle_employee_status_update(
             job_employee = JobEmployee.objects.select_related("employee").get(
                 job=job, employee=user
             )
-            from .slot_utility import mark_employees_available_in_slots
+
+            from jobs.tasks.worker_assignment_task import update_or_add_employee_slots
 
             job_datetime = datetime.combine(job.booking.date, job.booking.start_time)
             job_datetime = job_datetime.replace(tzinfo=now().tzinfo)
@@ -757,13 +766,10 @@ def handle_employee_status_update(
                     raise Exception(JobResponse.JOB_400_INVALID_PROOF_OF_ARRIVAL)
 
                 job.status = JobStatus.CANCELLED.value
-                job_employees = JobEmployee.objects.select_related("employee").filter(
-                    job=job
-                )
+                job_employee.cancellation_reason = cancellation_reason
+                job_employee.save(update_fields=["cancellation_reason"])
+                job.save(update_fields=["status"])
 
-                JobEmployee.objects.filter(job=job).update(
-                    status=EmployeeJobStatus.CANCELLED.value
-                )
                 content_type = ContentType.objects.get(model="jobemployee")
 
                 for i in proof_of_arrival:
@@ -775,9 +781,25 @@ def handle_employee_status_update(
                         metadata={},
                         media_type=MediaType.DEFAULT.value,
                     )
-                job_employee.save(update_fields=["status", "cancellation_reason"])
 
-                job.save(update_fields=["status"])
+                ###-----------POP EMPLOYEE BACK IN SLOTS IF CANCELLED A FUTURE JOB---------------------------
+
+                if job_datetime >= cutoff_time:
+                    accepted_employees = JobEmployee.objects.filter(
+                        job=job,
+                        status__in=[
+                            EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                            EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                        ],
+                    )
+                    for job_emp in accepted_employees:
+                        update_or_add_employee_slots.delay(
+                            job.id, job_emp.employee.id, job_emp.count
+                        )
+                JobEmployee.objects.filter(job=job).update(
+                    status=EmployeeJobStatus.CANCELLED.value
+                )
+
                 payload = {
                     "data_id": str(job.id),
                     "type": "job_update",
@@ -798,14 +820,6 @@ def handle_employee_status_update(
                     )
                 )
 
-                ###-----------POP EMPLOYEE BACK IN SLOTS IF CANCELLED A FUTURE JOB---------------------------
-
-                if job_datetime >= cutoff_time:
-                    no_of_hours = get_job_hours(job)
-                    mark_employees_available_in_slots(
-                        job_employees, job_datetime, no_of_hours
-                    )
-
             else:
 
                 job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
@@ -820,10 +834,13 @@ def handle_employee_status_update(
                 )
 
                 if job_datetime >= cutoff_time:
-                    no_of_hours = get_job_hours(job)
-                    mark_employees_available_in_slots(
-                        [job_employee], job_datetime, no_of_hours
-                    )
+                    if job_employee.status in [
+                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                    ]:
+                        update_or_add_employee_slots.delay(
+                            job.id, job_employee.employee.id, job_employee.count
+                        )
 
             job_employee.status = EmployeeJobStatus.CANCELLED.value
             job_employee.cancellation_reason = cancellation_reason

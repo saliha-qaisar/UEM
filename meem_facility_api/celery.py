@@ -11,10 +11,8 @@ app = Celery("meem_facility_api")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.conf.task_queues = (
     Queue("default", routing_key="task.#"),
-    Queue("worker_assignment", routing_key="worker.assignment.#"),
+    Queue("job_assignment", routing_key="job.assignment.#"),
     Queue("nightly", routing_key="nightly.#"),
-    Queue("post_expiry_job_checkup", routing_key="post.expiry.job.checkup.#"),
-    Queue("pre_expiry_job_checkup", routing_key="pre.expiry.job.checkup.#"),
     Queue("job_refund", routing_key="job.refund.#"),
 )
 
