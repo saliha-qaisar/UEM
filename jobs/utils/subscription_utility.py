@@ -207,7 +207,7 @@ def create_job_from_slot(
     if slot:
         start_time = slot["start_time"].time()
         end_time = slot["end_time"].time()
-        date = start_time.date()
+        date = slot["start_time"].date()
 
     job = Job.objects.create(
         subscription=subscription,
@@ -234,6 +234,7 @@ def create_job_from_slot(
 
     if manual:
         job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+        job.save()
 
     if not manual:
         job.status = JobStatus.PENDING_SCHEDULING.value
@@ -243,7 +244,7 @@ def create_job_from_slot(
         worker_assignment_task(job=job_serialized_data, booking=booking_serialized_data)
 
     print(
-        f"✅ Job #{job.id} created for service {service.segregation.name} ({start_time})"
+        f"✅ Job #{job.id} created for service {service.segregation.name} ({start_time}) with status : {manual}"
     )
     return job
 
