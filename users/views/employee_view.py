@@ -891,7 +891,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=True, methods=['get'], url_path='metrics')
+    @action(detail=True, methods=["get"], url_path="metrics")
     def get_metrics(self, request, pk=None):
         """
         Get Metrics for Each Employee
@@ -899,23 +899,29 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         try:
             employee = self.get_object()
 
-            months_str = request.query_params.get('months', '1')
+            months_str = request.query_params.get("months", "1")
             try:
                 num_months = int(months_str)
                 if num_months not in [-1, 1, 2, 3, 6, 12]:
                     raise ValidationError(
-                        {"months": f"Invalid months: {num_months}. Must be one of: -1, 1, 2, 3, 6, 12"}
+                        {
+                            "months": f"Invalid months: {num_months}. Must be one of: -1, 1, 2, 3, 6, 12"
+                        }
                     )
             except (ValueError, TypeError):
                 raise ValidationError(
-                    {"months": f"Invalid months parameter: {months_str}. Must be an integer."}
+                    {
+                        "months": f"Invalid months parameter: {months_str}. Must be an integer."
+                    }
                 )
 
             start_date, end_date = get_dynamic_date_range(num_months)
             job_employees = fetch_job_employee_data(employee, start_date, end_date)
 
             if not job_employees.exists():
-                logger.info(f"No job data found for employee {pk} in period {start_date} to {end_date}")
+                logger.info(
+                    f"No job data found for employee {pk} in period {start_date} to {end_date}"
+                )
 
             employee_data = EmployeeSerializer(employee).data
             performance_metrics = calculate_performance_metrics(
@@ -923,14 +929,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 start_date=start_date,
                 end_date=end_date,
                 job_employees=job_employees,
-                num_months=num_months  # Added num_months
+                num_months=num_months,  # Added num_months
             )
             revenue_metrics = calculate_revenue_metrics(
                 employee=employee,
                 start_date=start_date,
                 end_date=end_date,
                 job_employees=job_employees,
-                num_months=num_months
+                num_months=num_months,
             )
 
             response_data = {
@@ -948,18 +954,24 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
         except Employee.DoesNotExist:
             logger.warning(f"Employee not found: {pk}")
-            return Response({"error": "Employee not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"error": "Employee not found"}, status=status.HTTP_404_NOT_FOUND
+            )
         except ValidationError as e:
-            logger.warning(f"Validation error in get_metrics for employee {pk}: {e.detail}")
+            logger.warning(
+                f"Validation error in get_metrics for employee {pk}: {e.detail}"
+            )
             return Response(e.detail, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
-            logger.error(f"Error calculating metrics for employee {pk}: {str(e)}", exc_info=True)
+            logger.error(
+                f"Error calculating metrics for employee {pk}: {str(e)}", exc_info=True
+            )
             return Response(
                 {"error": "An unexpected error occurred while calculating metrics."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-  
-    @action(detail=False, methods=['get'], url_path='workers-list')
+
+    @action(detail=False, methods=["get"], url_path="workers-list")
     def workers_list(self, request):
         """
         Get paginated list of all workers with summary metrics.
@@ -967,33 +979,39 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         try:
             queryset = self.get_queryset()
 
-            status_param = request.query_params.get('status', None)
+            status_param = request.query_params.get("status", None)
             if status_param:
-                status_list = [s.strip() for s in status_param.split(',')]
+                status_list = [s.strip() for s in status_param.split(",")]
                 queryset = queryset.filter(status__in=status_list)
 
-            search_param = request.query_params.get('search', None)
+            search_param = request.query_params.get("search", None)
             if search_param:
                 queryset = queryset.filter(Q(first_name__icontains=search_param))
 
-            skills_param = request.query_params.get('skills', None)
+            skills_param = request.query_params.get("skills", None)
             if skills_param:
-                skill_list = [s.strip() for s in skills_param.split(',')]
+                skill_list = [s.strip() for s in skills_param.split(",")]
                 queryset = queryset.filter(skills__name__in=skill_list).distinct()
-            queryset = queryset.prefetch_related('skills', 'addresses').order_by('-created_at')
+            queryset = queryset.prefetch_related("skills", "addresses").order_by(
+                "-created_at"
+            )
 
-            months_str = request.query_params.get('months', '1')
-            
+            months_str = request.query_params.get("months", "1")
+
             try:
                 num_months = int(months_str)
                 if num_months not in [-1, 1, 2, 3, 6, 12]:
                     raise ValidationError(
-                        {"months": f"Invalid months: {num_months}. Must be one of: -1, 1, 2, 3, 6, 12"}
+                        {
+                            "months": f"Invalid months: {num_months}. Must be one of: -1, 1, 2, 3, 6, 12"
+                        }
                     )
             except (ValueError, TypeError):
                 raise ValidationError(
-                    {"months": f"Invalid months parameter: {months_str}. Must be an integer."}
-                 )
+                    {
+                        "months": f"Invalid months parameter: {months_str}. Must be an integer."
+                    }
+                )
 
             start_date, end_date = get_dynamic_date_range(num_months)
 
@@ -1021,7 +1039,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     employee_data.update(summary)
 
                     data.append(employee_data)
-                
+
                 except Exception as e:
                     logger.error(
                         f"Error processing employee {employee.id}: {str(e)}",
@@ -1036,15 +1054,15 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         except ValidationError as e:
             logger.warning(f"Validation error in workers_list: {e.detail}")
             return Response(e.detail, status=status.HTTP_400_BAD_REQUEST)
-        
+
         except Exception as e:
             logger.error(f"Error in workers list: {str(e)}", exc_info=True)
             return Response(
                 {"error": "An unexpected error occurred while fetching workers list."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-        
-    @action(detail=False, methods=['get'], url_path='export-csv')
+
+    @action(detail=False, methods=["get"], url_path="export-csv")
     def export_csv(self, request):
         """
         Export filtered workers data to CSV.
@@ -1052,34 +1070,39 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         try:
             queryset = self.get_queryset()
 
-            status_param = request.query_params.get('status', None)
+            status_param = request.query_params.get("status", None)
             if status_param:
-                status_list = [s.strip() for s in status_param.split(',')]
+                status_list = [s.strip() for s in status_param.split(",")]
                 queryset = queryset.filter(status__in=status_list)
 
-            search_param = request.query_params.get('search', None)
+            search_param = request.query_params.get("search", None)
             if search_param:
                 queryset = queryset.filter(
-                    Q(first_name__icontains=search_param) | Q(last_name__icontains=search_param)
+                    Q(first_name__icontains=search_param)
+                    | Q(last_name__icontains=search_param)
                 )
 
-            skills_param = request.query_params.get('skills', None)
+            skills_param = request.query_params.get("skills", None)
             if skills_param:
-                skill_list = [s.strip() for s in skills_param.split(',')]
+                skill_list = [s.strip() for s in skills_param.split(",")]
                 queryset = queryset.filter(skills__name__in=skill_list).distinct()
 
-            queryset = queryset.prefetch_related('skills').order_by('-created_at')
+            queryset = queryset.prefetch_related("skills").order_by("-created_at")
 
-            months_str = request.query_params.get('months', '1')
+            months_str = request.query_params.get("months", "1")
             try:
                 num_months = int(months_str)
                 if num_months not in [-1, 1, 2, 3, 6, 12]:
                     raise ValidationError(
-                        {"months": f"Invalid months: {num_months}. Must be one of: -1, 1, 2, 3, 6, 12"}
+                        {
+                            "months": f"Invalid months: {num_months}. Must be one of: -1, 1, 2, 3, 6, 12"
+                        }
                     )
             except (ValueError, TypeError):
                 raise ValidationError(
-                    {"months": f"Invalid months parameter: {months_str}. Must be an integer."}
+                    {
+                        "months": f"Invalid months parameter: {months_str}. Must be an integer."
+                    }
                 )
 
             start_date, end_date = get_dynamic_date_range(num_months)
@@ -1088,64 +1111,66 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             writer = csv.writer(csv_buffer)
 
             headers = [
-                'Employee ID',
-                'First Name',
-                'Last Name',
-                'Phone Number',
-                'Email',
-                'Status',
-                'Skills',
-                'Total Jobs',
-                'Accepted Jobs',
-                'Completed Jobs',
-                'Jobs Rejected',
-                'Jobs Cancelled',
-                'Acceptance Rate (%)',
-                'Completion Rate (%)',
-                'Average Rating',
-                'Total Revenue (SAR)',
-                'Completed Revenue (SAR)',
-                'Revenue Per Job (SAR)',
-                'Refunded Amount (SAR)',
-                'Refunded Jobs Count',
-                'Net Revenue (SAR)',
+                "Employee ID",
+                "First Name",
+                "Last Name",
+                "Phone Number",
+                "Email",
+                "Status",
+                "Skills",
+                "Total Jobs",
+                "Accepted Jobs",
+                "Completed Jobs",
+                "Jobs Rejected",
+                "Jobs Cancelled",
+                "Acceptance Rate (%)",
+                "Completion Rate (%)",
+                "Average Rating",
+                "Total Revenue (SAR)",
+                "Completed Revenue (SAR)",
+                "Revenue Per Job (SAR)",
+                "Refunded Amount (SAR)",
+                "Refunded Jobs Count",
+                "Net Revenue (SAR)",
             ]
             writer.writerow(headers)
 
             for employee in queryset:
                 try:
-                    job_employees = fetch_job_employee_data(employee, start_date, end_date)  # Updated call
+                    job_employees = fetch_job_employee_data(
+                        employee, start_date, end_date
+                    )  # Updated call
                     performance_metrics = calculate_performance_metrics(
                         employee=employee,
                         start_date=start_date,
                         end_date=end_date,
                         job_employees=job_employees,
-                        num_months=num_months  # Added num_months
+                        num_months=num_months,  # Added num_months
                     )
                     revenue_metrics = calculate_revenue_metrics(
                         employee=employee,
                         start_date=start_date,
                         end_date=end_date,
                         job_employees=job_employees,
-                        num_months=num_months
+                        num_months=num_months,
                     )
 
-                    skills = ', '.join([s.name for s in employee.skills.all()])
+                    skills = ", ".join([s.name for s in employee.skills.all()])
 
                     writer.writerow(
                         [
                             employee.id,
-                            employee.first_name or '',
-                            employee.last_name or '',
-                            str(employee.phone_number) if employee.phone_number else '',
-                            employee.email or '',
-                            employee.status or '',
+                            employee.first_name or "",
+                            employee.last_name or "",
+                            str(employee.phone_number) if employee.phone_number else "",
+                            employee.email or "",
+                            employee.status or "",
                             skills,
-                            performance_metrics.get('total_jobs', 0),
-                            performance_metrics.get('accepted_jobs', 0),
-                            performance_metrics.get('completed_jobs', 0),
-                            performance_metrics.get('jobs_rejected', 0),
-                            performance_metrics.get('jobs_cancelled', 0),
+                            performance_metrics.get("total_jobs", 0),
+                            performance_metrics.get("accepted_jobs", 0),
+                            performance_metrics.get("completed_jobs", 0),
+                            performance_metrics.get("jobs_rejected", 0),
+                            performance_metrics.get("jobs_cancelled", 0),
                             f"{performance_metrics.get('acceptance_rate', 0):.2f}",
                             f"{performance_metrics.get('completion_rate', 0):.2f}",
                             f"{performance_metrics.get('average_client_rating', 0):.2f}",
@@ -1153,21 +1178,24 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                             f"{revenue_metrics.get('total_revenue', 0):.2f}",  # Fixed from previous response
                             f"{revenue_metrics.get('revenue_per_job', 0):.2f}",
                             f"{revenue_metrics.get('refunded_amount', 0):.2f}",
-                            revenue_metrics.get('refunded_jobs_count', 0),
+                            revenue_metrics.get("refunded_jobs_count", 0),
                             f"{revenue_metrics.get('net_revenue', 0):.2f}",
                         ]
                     )
 
                 except Exception as e:
-                    logger.error(f"Error exporting employee {employee.id}: {str(e)}", exc_info=True)
+                    logger.error(
+                        f"Error exporting employee {employee.id}: {str(e)}",
+                        exc_info=True,
+                    )
                     continue
 
-            csv_content = csv_buffer.getvalue().encode('utf-8')
+            csv_content = csv_buffer.getvalue().encode("utf-8")
             csv_buffer.close()
 
             filename = f"workers_export_{start_date.strftime('%Y%m%d')}_{end_date.strftime('%Y%m%d')}.csv"
-            response = HttpResponse(csv_content, content_type='text/csv')
-            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+            response = HttpResponse(csv_content, content_type="text/csv")
+            response["Content-Disposition"] = f'attachment; filename="{filename}"'
 
             return response
 
@@ -1180,4 +1208,3 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 {"error": "An unexpected error occurred during CSV export."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-        

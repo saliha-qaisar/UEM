@@ -467,7 +467,9 @@ class RefundViewSet(viewsets.ModelViewSet):
                         invoice.save(update_fields=["status", "refund_amount"])
 
                     refund.status = RefundStatus.PROCESSED.value
+
                     refund.save_with_user(user)
+
                     service_type = (
                         refund.job.segregation_type.name
                         if refund.job.segregation_type

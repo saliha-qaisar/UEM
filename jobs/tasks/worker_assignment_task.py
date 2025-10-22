@@ -1,5 +1,6 @@
 import os
 import json
+from django.utils.timezone import now
 from collections import defaultdict
 from datetime import datetime, timedelta
 from geopy.distance import geodesic
@@ -33,6 +34,7 @@ from celery.utils.log import get_task_logger
 from notifications.utils import (
     send_silent_notification_to_user,
     push_notification_to_coordinators,
+    push_notification_to_user,
 )
 
 from dotenv import load_dotenv
@@ -158,12 +160,12 @@ def append_or_add_employee(job, employee, assign_count=1):
 
     """
     try:
-        with transaction.atomic():
-            job = Job.objects.get(id=job["id"])
-            JobEmployee.objects.update_or_create(
-                job=job, employee=employee, count=assign_count
-            )
-            return True
+
+        job = Job.objects.get(id=job["id"])
+        JobEmployee.objects.update_or_create(
+            job=job, employee=employee, count=assign_count
+        )
+        return True
     except Exception as e:
         logger.error(f"append_or_add_employee: {e}")
         return Exception(
@@ -343,6 +345,9 @@ def worker_assignment_task(self, job, booking):
                 data_id=job.id,
             )
             task_status = f"Job ID: {job.id} - Not enough workers requested, Escalated the job to coordinator."
+        else:
+            job.status = JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value
+            job.save(update_fields=["status"])
 
         if employee_ids:
             expiry_times = []
@@ -411,7 +416,12 @@ def post_expiry_job_checkup_task(self, job_id):
             accepted_count = (
                 JobEmployee.objects.filter(
                     job=job,
-                    status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                    status__in=[
+                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                        EmployeeJobStatus.IN_PROGRESS.value,
+                        EmployeeJobStatus.COMPLETED.value,
+                    ],
                 ).aggregate(total=Sum("count"))["total"]
                 or 0
             )
@@ -424,7 +434,7 @@ def post_expiry_job_checkup_task(self, job_id):
                 job_emp.save(update_fields=["status"])
                 employee_payload = {
                     "data_id": str(job.id),
-                    "type": "job_acceptance_complete",
+                    "type": "job_expired",
                     "user_id": str(job_emp.employee.id),
                 }
                 transaction.on_commit(
@@ -444,7 +454,12 @@ def post_expiry_job_checkup_task(self, job_id):
                 task_status = (
                     f"Job ID: {job.id} - Required workers accepted the job request."
                 )
-                if job.status != JobStatus.EMPLOYEE_ACCEPTED.value:
+                if job.status in [
+                    JobStatus.PENDING_SCHEDULING.value,
+                    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
+                    JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value,
+                    JobStatus.ESCALATED_TO_COORDINATOR.value,
+                ]:
                     job.status = JobStatus.EMPLOYEE_ACCEPTED.value
                     job.save(update_fields=["status"])
                     task_status = (
@@ -475,21 +490,31 @@ def post_expiry_job_checkup_task(self, job_id):
 
             else:
                 logger.info(
-                    f"Job {job.id}: Required workers did not accept the job request. Escalated the job to coordinator."
+                    f"Job ID: {job.id} - Required workers did not accept the job request."
                 )
-                task_status = f"Job {job.id}: Required workers did not accept the job request. Escalated the job to coordinator."
+                task_status = f"Job ID: {job.id} - Required workers did not accept the job request."
+
                 if job.status != JobStatus.ESCALATED_TO_COORDINATOR.value:
                     job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
                     job.save(update_fields=["status"])
+                    logger.info(f"Job ID: {job.id} - Escalated the job to coordinator.")
+                    task_status = task_status + " Escalated the job to coordinator."
 
-                transaction.on_commit(
-                    lambda: push_notification_to_coordinators(
-                        title="Job Escalated",
-                        message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
-                        type="JOB_ESCALATED",
-                        data_id=job.id,
+                    transaction.on_commit(
+                        lambda: push_notification_to_coordinators(
+                            title="Job Escalated",
+                            message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                            type="JOB_ESCALATED",
+                            data_id=job.id,
+                        )
                     )
-                )
+                else:
+                    logger.info(
+                        f"Job ID: {job.id} - Job has been already escalated to coordinator."
+                    )
+                    task_status = (
+                        task_status + " Job has been already escalated to coordinator."
+                    )
 
             return task_status
 
@@ -520,7 +545,14 @@ def pre_expiry_job_checkup_task(self, job_id):
                 accepted=Coalesce(
                     Sum(
                         "count",
-                        filter=Q(status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value),
+                        filter=Q(
+                            status__in=[
+                                EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                                EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                                EmployeeJobStatus.IN_PROGRESS.value,
+                                EmployeeJobStatus.COMPLETED.value,
+                            ]
+                        ),
                     ),
                     0,
                 ),
@@ -560,7 +592,12 @@ def pre_expiry_job_checkup_task(self, job_id):
                         )
                     )
 
-                if job.status != JobStatus.EMPLOYEE_ACCEPTED.value:
+                if job.status in [
+                    JobStatus.PENDING_SCHEDULING.value,
+                    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
+                    JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value,
+                    JobStatus.ESCALATED_TO_COORDINATOR.value,
+                ]:
                     job.status = JobStatus.EMPLOYEE_ACCEPTED.value
                     job.save(update_fields=["status"])
                     task_status = (
@@ -589,22 +626,30 @@ def pre_expiry_job_checkup_task(self, job_id):
                         + f" Notification has been already sent to Client {job.client.id}."
                     )
             elif pending_count == 0:
-                logger.info(
-                    f"Job ID: {job.id} - No pending requests. Escalated the job to coordinator."
-                )
-                task_status = f"Job ID: {job.id} - No pending requests. Escalated the job to coordinator."
+
+                logger.info(f"Job ID: {job.id} - No pending requests.")
+                task_status = f"Job ID: {job.id} - No pending requests."
+
                 if job.status != JobStatus.ESCALATED_TO_COORDINATOR.value:
                     job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
                     job.save(update_fields=["status"])
-
-                transaction.on_commit(
-                    lambda: push_notification_to_coordinators(
-                        title="Job Escalated",
-                        message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
-                        type="JOB_ESCALATED",
-                        data_id=job.id,
+                    logger.info(f"Job ID: {job.id} - Escalated the job to coordinator.")
+                    task_status = task_status + " Escalated the job to coordinator."
+                    transaction.on_commit(
+                        lambda: push_notification_to_coordinators(
+                            title="Job Escalated",
+                            message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                            type="JOB_ESCALATED",
+                            data_id=job.id,
+                        )
                     )
-                )
+                else:
+                    logger.info(
+                        f"Job ID: {job.id} - Job has been already escalated to coordinator."
+                    )
+                    task_status = (
+                        task_status + " Job has been already escalated to coordinator."
+                    )
 
         return task_status
     except Exception as e:
@@ -613,3 +658,81 @@ def pre_expiry_job_checkup_task(self, job_id):
         )
         self.retry(exc=e, countdown=60)
         return "Error"
+
+
+@shared_task(
+    bind=True,
+    queue="nightly",
+    routing_key="nightly.auto_reschedule_overdue_jobs_task",
+)
+def auto_reschedule_overdue_jobs_task(self):
+    """
+    Automatically marks overdue jobs for rescheduling and notifies clients.
+    """
+    try:
+        current_datetime = now()
+        current_date = current_datetime.date()
+        current_time = current_datetime.time()
+
+        logger.info(
+            f"auto_reschedule_overdue_jobs_task: Starting task on {current_date}."
+        )
+
+        overdue_jobs = (
+            Job.objects.select_related("booking", "client")
+            .filter(
+                status__in=[
+                    JobStatus.PENDING_SCHEDULING.value,
+                    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT.value,
+                    JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value,
+                    JobStatus.ESCALATED_TO_COORDINATOR.value,
+                    JobStatus.EMPLOYEE_ACCEPTED.value,
+                ]
+            )
+            .filter(
+                Q(booking__date__lt=current_date)
+                | Q(booking__date=current_date, booking__start_time__lt=current_time)
+            )
+            .distinct()
+        )
+
+        logger.info(
+            f"auto_reschedule_overdue_jobs_task: Found {overdue_jobs.count()} overdue jobs."
+        )
+
+        for job in overdue_jobs:
+            try:
+                with transaction.atomic():
+                    job.status = JobStatus.PENDING_RESCHEDULING.value
+                    job.save(update_fields=["status"])
+
+                    transaction.on_commit(
+                        lambda: push_notification_to_user(
+                            user=job.client,
+                            title="No Worker Available",
+                            message="No worker is currently available. Please reschedule the job.",
+                            type="WORKER_NOT_AVAILABLE",
+                            data_id=job.id,
+                        )
+                    )
+
+                    logger.info(
+                        f"auto_reschedule_overdue_jobs_task: Job {job.id} marked for rescheduling and client notified."
+                    )
+
+            except Exception as e:
+                err_message = clean_error_message(str(e))
+                logger.exception(
+                    f"auto_reschedule_overdue_jobs_task: Error processing job {job.id} - {err_message}"
+                )
+
+        logger.info(
+            f"auto_reschedule_overdue_jobs_task: Task finished - processed {overdue_jobs.count()} overdue jobs."
+        )
+        return f"auto_reschedule_overdue_jobs_task: Task finished - processed {overdue_jobs.count()} overdue jobs."
+
+    except Exception as e:
+        err_message = clean_error_message(str(e))
+        logger.exception(f"auto_reschedule_overdue_jobs_task: Error - {err_message}.")
+        self.retry(exc=e, countdown=60)
+        return f"auto_reschedule_overdue_jobs_task: Error - {err_message}."

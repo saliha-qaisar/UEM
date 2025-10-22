@@ -20,6 +20,7 @@ from users.views import (
     DesignationViewSet,
     ContractViewSet,
     PayrollViewSet,
+    DashboardViewSet,
 )
 
 
@@ -43,6 +44,8 @@ router.register("service-location", ServiceLocationViewSet, basename="serviceloc
 router.register("designation", DesignationViewSet, basename="designation")
 router.register("contract", ContractViewSet, basename="contract")
 router.register("payroll", PayrollViewSet, basename="payroll")
+router.register("dashboard", DashboardViewSet, basename="dashboard")
+
 
 urlpatterns = [
     path("", include(router.urls)),
