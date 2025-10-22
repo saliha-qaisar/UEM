@@ -124,8 +124,6 @@ def get_valid_dates_excluding_holidays(
 
     increment_count = 14
     start_date = date.today() + relativedelta(days=1)
-    if first_date:
-        start_date = date.fromisoformat(first_date) + relativedelta(days=1)
     if package.frequency_type in [
         FrequencyPattern.ONE_TIME.value,
         FrequencyPattern.MONTHLY.value,
@@ -133,6 +131,21 @@ def get_valid_dates_excluding_holidays(
     ]:
 
         end_date = start_date + relativedelta(days=increment_count)
+    if package.frequency_type == FrequencyPattern.TWICE_WEEK.value:
+        week_end = start_date + relativedelta(days=6)
+
+        if first_date:
+            current_first_date = date.fromisoformat(first_date)
+            days_left_in_window = (week_end - current_first_date).days
+
+            increment_count = min(4, max(days_left_in_window, 0))
+            start_date = date.fromisoformat(first_date) + relativedelta(days=1)
+        else:
+
+            increment_count = 4
+
+        end_date = start_date + relativedelta(days=increment_count)
+
     else:
         increment_count = 7
         end_date = start_date + relativedelta(days=increment_count)
