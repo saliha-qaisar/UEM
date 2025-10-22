@@ -2,7 +2,7 @@ from datetime import date, datetime, timedelta
 from math import radians, cos, sin, asin, sqrt
 from django.utils import timezone
 from django.utils.timezone import now
-
+from django.utils.timezone import make_aware
 from django.db.models import (
     Exists,
     OuterRef,
@@ -866,7 +866,10 @@ def get_payment_metrics_chart_metrics(range_key, location_id=None, service_id=No
     if not isinstance(end, datetime):
         end = datetime.combine(end, datetime.max.time())
 
-    # Handle identical start/end → bump end by 1 day
+    # Make timezone-aware
+    start = make_aware(start)
+    end = make_aware(end)
+
     if start == end:
         end = end + timedelta(days=1)
     bucket_func, bucket_delta, bucket_format = get_bucket_config(start, end)
