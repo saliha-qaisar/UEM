@@ -17,6 +17,7 @@ from users.utils.analytical_dashboard_utils import (
     get_jobs_area_chart_metrics,
     get_payment_metrics,
     get_payment_metrics_chart_metrics,
+    get_subscriptions_donut_chart_metrics,
 )
 from users.utils.serializers_utility import clean_error_message
 
@@ -46,6 +47,9 @@ class DashboardViewSet(ViewSet):
             leaves = get_leaves_metrics(range_key, location_id, service_id)
             disputes = get_disputes_metrics(range_key, location_id, service_id)
             payment_metrics = get_payment_metrics(range_key, location_id, service_id)
+            subscription_donut_chart_metrics = get_subscriptions_donut_chart_metrics(
+                range_key, location_id, service_id
+            )
             job_chart = get_jobs_area_chart_metrics(range_key, location_id, service_id)
             payment_charts = get_payment_metrics_chart_metrics(
                 range_key, location_id, service_id
@@ -65,6 +69,7 @@ class DashboardViewSet(ViewSet):
                         "disputes": disputes,
                         "payment_metrics": payment_metrics,
                         "payment_chart": payment_charts,
+                        "subscription_donut_chart": subscription_donut_chart_metrics,
                     },
                 },
                 status=status.HTTP_200_OK,
