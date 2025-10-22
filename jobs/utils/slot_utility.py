@@ -888,6 +888,27 @@ def _process_segregation_type_optimized(
     return slots_processed
 
 
+def process_dates_in_batches(
+    dates_batch, segregation_type, no_of_hours, no_of_employees, job
+):
+
+    batch_results = {}
+
+    for current_date in dates_batch:
+        date_str = str(current_date)
+
+        if check_holiday(current_date):
+            batch_results[date_str] = []
+            continue
+
+        available_slots = get_all_available_slots_with_spillage_against_date(
+            date_str, no_of_hours, no_of_employees, segregation_type, job
+        )
+        batch_results[date_str] = available_slots
+
+    return batch_results
+
+
 def _bulk_create_slot_employees_for_existing_slots(slots_data, target_emp, job_count):
     """
     Create SlotEmployee relationships for existing slots where the relationship doesn't exist
