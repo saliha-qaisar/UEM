@@ -897,7 +897,7 @@ class CategoryViewSet(ModelViewSet):
 
             return Response(
                 {
-                    "details": "Bulk service provider creation initiated",
+                    "details": "Bulk category creation initiated",
                     "data": {"task_id": task.id},
                 },
                 status=status.HTTP_202_ACCEPTED,
