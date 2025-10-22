@@ -448,7 +448,6 @@ def calculate_performance_metrics(
         .distinct()
         .count()
     )
-    accepted_jobs = sum(status_dict.get(status, 0) for status in PARTICIPATING_STATUSES)
     jobs_rejected = status_dict.get(EmployeeJobStatus.EMPLOYEE_REJECTED.value, 0)
     jobs_cancelled = (
         job_employees.filter(job__status=JobStatus.CANCELLED.value)
@@ -456,6 +455,7 @@ def calculate_performance_metrics(
         .distinct()
         .count()
     )
+    accepted_jobs = total_jobs - (jobs_rejected + jobs_cancelled)
     acceptance_rate = 0.0
     if total_jobs > 0:
         acceptance_rate = round((accepted_jobs / total_jobs) * 100, 2)
