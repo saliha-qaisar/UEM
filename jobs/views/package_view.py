@@ -84,7 +84,7 @@ class PackageViewSet(ModelViewSet):
                     )
 
                     if len(valid_services) != len(services_set):
-                        raise Exception("One or more service IDs are invalid.")
+                        raise Exception("Duplicates service ids are not allowed")
 
                     request_data["coordinator"] = user
                     if request_data["status"] == PackageStatus.PUBLISHED.value:
