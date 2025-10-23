@@ -415,6 +415,7 @@ def worker_assignment_task(self, job, booking):
         logger.info(
             f"Job ID: {job['id']} - Total workers Request: {total_assigned_count} => {assigned_employees}"
         )
+        print(f"Job ID: {job['id']} - Total workers Request", assigned_employees)
 
         # for slot_chunk in combined_slots:
         #     if is_target_employee:
@@ -445,8 +446,6 @@ def worker_assignment_task(self, job, booking):
 
         #             if remaining_count == 0:
         #                 break
-
-        print(f"Job ID: {job['id']} - Total workers Request", assigned_employees)
 
         job = Job.objects.get(id=job["id"])
 
@@ -536,7 +535,7 @@ def post_expiry_job_checkup_task(self, job_id):
             job = Job.objects.select_related(
                 "client", "segregation_type__category"
             ).get(id=job_id)
-
+            logger.info(f"Job ID: {job.id} - Current Job Status {job.status}")
             if job.status not in [
                 JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value,
                 JobStatus.ESCALATED_TO_COORDINATOR.value,
@@ -685,7 +684,7 @@ def pre_expiry_job_checkup_task(self, job_id):
             job = Job.objects.select_related(
                 "client", "segregation_type__category"
             ).get(id=job_id)
-
+            logger.info(f"Job ID: {job.id} - Current Job Status {job.status}")
             if job.status not in [
                 JobStatus.PENDING_EMPLOYEE_ACCEPTANCE.value,
                 JobStatus.ESCALATED_TO_COORDINATOR.value,

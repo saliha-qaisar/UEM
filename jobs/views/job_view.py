@@ -1034,15 +1034,20 @@ class JobViewSet(ModelViewSet):
                     user_type = user._get_user_type()
 
                     if new_status == EmployeeJobStatus.EMPLOYEE_ARRIVING.value:
-                        if JobEmployee.objects.filter(
-                            job=job,
-                            status__in=[
-                                EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
-                                EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
-                                EmployeeJobStatus.IN_PROGRESS.value,
-                                EmployeeJobStatus.COMPLETED.value,
-                            ],
-                        ).count() != get_job_employees(job):
+                        accepted_count = (
+                            JobEmployee.objects.filter(
+                                job=job,
+                                status__in=[
+                                    EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                                    EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                                    EmployeeJobStatus.IN_PROGRESS.value,
+                                    EmployeeJobStatus.COMPLETED.value,
+                                ],
+                            ).aggregate(total=Sum("count"))["total"]
+                            or 0
+                        )
+
+                        if accepted_count != get_job_employees(job):
                             raise Exception(JobResponse.JOB_400_INVALID_ARRIVAL_STATUS)
 
                     if new_status == JobStatus.COMPLETED.value:
@@ -1067,7 +1072,7 @@ class JobViewSet(ModelViewSet):
                         )
 
                     # --------------------- Handles Worker Side Cancellation of Job------------------------
-                    # Cancels Job if reason is no show
+                    # Cancels Job if reason is no show.
                     # restrict only employees that they can start only one job at a time.
 
                     if (
@@ -1577,7 +1582,12 @@ class JobViewSet(ModelViewSet):
                 accepted_count = (
                     JobEmployee.objects.filter(
                         job=job,
-                        status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        status__in=[
+                            EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                            EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                            EmployeeJobStatus.IN_PROGRESS.value,
+                            EmployeeJobStatus.COMPLETED.value,
+                        ],
                     ).aggregate(total=Sum("count"))["total"]
                     or 0
                 )
@@ -1634,6 +1644,21 @@ class JobViewSet(ModelViewSet):
                 job_emp.count = count
                 job_emp.save(update_fields=["status", "count"])
 
+                if remaining_no_of_employees + count == int(number_of_employees):
+                    job.status = JobStatus.EMPLOYEE_ACCEPTED.value
+                    job.save(update_fields=["status"])
+                    client_payload = {
+                        "data_id": str(job.id),
+                        "type": "job_update",
+                        "user_id": str(job.client.id),
+                    }
+
+                    transaction.on_commit(
+                        lambda: send_silent_notification_to_user(
+                            user=job.client, data_payload=client_payload
+                        )
+                    )
+
                 payload = {
                     "data_id": str(job.id),
                     "type": "job_accepted",
@@ -1657,15 +1682,15 @@ class JobViewSet(ModelViewSet):
                         ),
                         push_real_time_notification_to_user(
                             user=job.client,
-                            title="Worker Assigned",
+                            title="Worker Accepted Your Job",
                             body=f"{employee.first_name} accepted {job.segregation_type.category.name} job",
                             type="JOB_ACCEPTED",
                             data_id=job.id,
                         ),
                         push_real_time_notification_to_user(
                             user=employee,
-                            title="Job Assigned",
-                            body=f"{job.id} , {job.segregation_type.category.name} Job assigned.",
+                            title="Job Accepted",
+                            body=f"{job.id} , {job.segregation_type.category.name} Job accepted.",
                             type="JOB_ACCEPTED",
                             data_id=job.id,
                         ),

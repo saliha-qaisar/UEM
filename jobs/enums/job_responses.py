@@ -35,7 +35,7 @@ class JobResponse(StrEnum):
     JOB_400_MORE_WORKERS_REQUIRED = "More workers are required to complete this add-on job. Please ask client to order a separate job."
     JOB_400_START_COMMUTE_FIRST = "Please start commute first before starting this job."
     JOB_400_INVALID_CANCEL_STATUS = (
-        "You can not cancel job as employee(s) are already in way."
+        "You can not cancel job has already been assigned and started."
     )
     JOB_400_INVALID_EMPLOYEE_CANCEL_STATUS = (
         "You can not cancel job without providing the cancellation reason."
