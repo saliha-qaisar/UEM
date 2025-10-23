@@ -7,3 +7,10 @@ PARTICIPATING_STATUSES = [
     EmployeeJobStatus.IN_PROGRESS.value,
     EmployeeJobStatus.COMPLETED.value,
 ]
+
+PARTICIPATING_STATUSES_TOTAL_JOBS = [
+    EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+    EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+    EmployeeJobStatus.IN_PROGRESS.value,
+    EmployeeJobStatus.COMPLETED.value,
+]

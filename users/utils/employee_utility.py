@@ -9,7 +9,7 @@ from dateutil.relativedelta import relativedelta
 from django.contrib.contenttypes.models import ContentType
 
 from users.enums import DeliveryWorkerSkill, UserTypes
-from users.constants import PARTICIPATING_STATUSES
+from users.constants import PARTICIPATING_STATUSES, PARTICIPATING_STATUSES_TOTAL_JOBS
 from django.db.models import QuerySet
 from users.models.skill import Skill
 from users.enums import DeliveryWorkerSkill, UserTypes
@@ -395,6 +395,7 @@ def get_jobs_chart_data(
     """
     Get combined chart data for accepted and completed jobs with aggregation.
     """
+
     accepted_jobs = (
         job_employees.filter(status__in=PARTICIPATING_STATUSES)
         .values("job__booking__date")
@@ -443,22 +444,19 @@ def calculate_performance_metrics(
     )
     status_dict = {item["status"]: item["count"] for item in status_counts}
     total_jobs = (
-        job_employees.filter(status__in=PARTICIPATING_STATUSES)
+        job_employees.filter(status__in=PARTICIPATING_STATUSES_TOTAL_JOBS)
         .values_list("job_id", flat=True)
         .distinct()
         .count()
     )
     jobs_rejected = status_dict.get(EmployeeJobStatus.EMPLOYEE_REJECTED.value, 0)
-    jobs_cancelled = (
-        job_employees.filter(job__status=JobStatus.CANCELLED.value)
-        .values_list("job_id", flat=True)
-        .distinct()
-        .count()
-    )
+    jobs_cancelled = status_dict.get(EmployeeJobStatus.CANCELLED.value, 0)
     accepted_jobs = total_jobs - (jobs_rejected + jobs_cancelled)
     acceptance_rate = 0.0
     if total_jobs > 0:
-        acceptance_rate = round((accepted_jobs / total_jobs) * 100, 2)
+        acceptance_rate = round(
+            ((accepted_jobs + jobs_cancelled) / total_jobs) * 100, 2
+        )
     completed_jobs = status_dict.get(EmployeeJobStatus.COMPLETED.value, 0)
     completion_rate = 0.0
     if total_jobs > 0:
