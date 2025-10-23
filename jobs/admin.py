@@ -176,11 +176,23 @@ class InvoiceAdmin(admin.ModelAdmin):
     )
 
 
+@admin.register(Job)
+class JobAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "client__first_name",
+        "status",
+        "created_at",
+        "subscription",
+    )
+    search_fields = ("name",)
+    list_filter = ("status", "created_at")
+
+
 admin.site.register(RefundItem)
 admin.site.register(RefundItemInstance)
 
 
-admin.site.register(Job)
 admin.site.register(JobEmployee)
 admin.site.register(Booking)
 # admin.site.register(Package)

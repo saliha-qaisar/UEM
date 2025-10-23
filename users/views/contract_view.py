@@ -58,6 +58,41 @@ class ContractViewSet(viewsets.ModelViewSet):
     ]
     pagination_class = CustomPagination
 
+    def validate_services(self, services):
+        required_fields = [
+            "segregation_type",
+            "start_date",
+            "end_date",
+            "no_of_hours",
+            "no_of_employees",
+            "price",
+        ]
+
+        for index, service in enumerate(services):
+            missing_fields = [
+                field for field in required_fields if not service.get(field)
+            ]
+            if missing_fields:
+                raise Exception(
+                    f"Missing required fields in service #{index + 1}: {', '.join(missing_fields)}"
+                )
+
+            if service["end_date"] < service["start_date"]:
+                raise Exception(
+                    f"Service #{index + 1}: end_date cannot be before start_date."
+                )
+
+            if (
+                service["no_of_hours"] <= 0
+                or service["no_of_employees"] <= 0
+                or service["price"] <= 0
+            ):
+                raise Exception(
+                    f"Service #{index + 1}: hours, employees, and price must be positive numbers."
+                )
+
+        return services
+
     def validate(self, data):
         validate_request_keys(
             data,
@@ -138,6 +173,7 @@ class ContractViewSet(viewsets.ModelViewSet):
         services = data["services"]
         if not services:
             raise Exception("Please select at least one service.")
+        self.validate_services(services=services)
         for service in services:
             service_start_date = service["start_date"]
             service_end_date = service["end_date"]

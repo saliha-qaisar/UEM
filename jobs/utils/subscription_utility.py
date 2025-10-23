@@ -180,7 +180,7 @@ def schedule_visit_for_subscription(subscription, visit_date):
         )
 
         print(
-            f"✅ {service.segregation.name} scheduled on {visit_date} at {slot['start_time']}"
+            f"✅ {service.segregation.name} scheduled on {visit_date} at {slot['start_time'] if slot else preferred_time}"
         )
         return True
 
@@ -203,10 +203,11 @@ def create_job_from_slot(
 
     date = date
     start_time = subscription.preferred_start_time
+
     if slot:
-        start_time = slot["start_time"]
-        end_time = slot["end_time"]
-        date = start_time.date()
+        start_time = slot["start_time"].time()
+        end_time = slot["end_time"].time()
+        date = slot["start_time"].date()
 
     job = Job.objects.create(
         subscription=subscription,
@@ -224,8 +225,8 @@ def create_job_from_slot(
 
     booking_data = {
         "job": job,
-        "scheduled_time": start_time.time(),
-        "start_time": start_time.time(),
+        "scheduled_time": start_time,
+        "start_time": start_time,
         "date": date,
         "estimated_completed_hours": duration_hours,
     }
@@ -233,6 +234,7 @@ def create_job_from_slot(
 
     if manual:
         job.status = JobStatus.ESCALATED_TO_COORDINATOR.value
+        job.save()
 
     if not manual:
         job.status = JobStatus.PENDING_SCHEDULING.value
@@ -242,7 +244,7 @@ def create_job_from_slot(
         worker_assignment_task(job=job_serialized_data, booking=booking_serialized_data)
 
     print(
-        f"✅ Job #{job.id} created for service {service.segregation.name} ({start_time} → {end_time})"
+        f"✅ Job #{job.id} created for service {service.segregation.name} ({start_time}) with status : {manual}"
     )
     return job
 

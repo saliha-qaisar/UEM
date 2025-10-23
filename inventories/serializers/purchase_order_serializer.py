@@ -133,7 +133,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
                 return purchase_order
             except Exception as e:
                 transaction.set_rollback(True)
-                raise serializers.ValidationError(str(e))
+                raise e
 
     def update(self, instance, validated_data):
         """Update an existing PurchaseOrder."""

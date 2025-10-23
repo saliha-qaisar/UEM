@@ -120,6 +120,7 @@ class Command(BaseCommand):
             self.seed_payrolls_for_all()
         elif seed == "assign":
             self.seed_assign()
+        self.seed_categories_types()
 
         self.stdout.write(self.style.SUCCESS("Successfully seeded database!"))
 

@@ -141,11 +141,11 @@ class SubscriptionViewSet(ModelViewSet):
                                 "Invalid date format. Expected 'YYYY-MM-DD'."
                             )
 
-                        valid_dates, _ = get_valid_dates_excluding_holidays(
+                        valid_dates, increment = get_valid_dates_excluding_holidays(
                             package, first_visit_date
                         )
 
-                        if parsed_second_date not in valid_dates:
+                        if parsed_second_date not in valid_dates[:increment]:
                             raise Exception(
                                 "The provided date is not a valid working date (may be a holiday)."
                             )

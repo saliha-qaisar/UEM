@@ -98,12 +98,15 @@ class AvailedLeaveViewSet(ModelViewSet):
                     if start_date < date.today() or end_date < date.today():
                         raise Exception("Cannot Apply leaves in past")
 
-                    is_overlap = check_date_overlap(start_date, end_date)
-                    is_leave_overlap = check_leaves_overlap(start_date, end_date)
                     user = get_user_from_token(request)
                     leave_type = LeaveType.objects.filter(
                         id=int(request_data["leave_type"])
                     ).first()
+
+                    is_overlap = check_date_overlap(start_date, end_date)
+                    is_leave_overlap = check_leaves_overlap(
+                        start_date, end_date, user, leave_type
+                    )
 
                     if is_overlap:
                         raise Exception("You cannot apply leave on Public Holiday")
@@ -118,15 +121,11 @@ class AvailedLeaveViewSet(ModelViewSet):
                                 f"You already have an applied/approved {leave_type.type} leave between {start_date} and {end_date}."
                             )
 
-                    leave_type = LeaveType.objects.filter(
-                        id=int(request_data["leave_type"])
-                    ).first()
-
                     request_data.pop("leave_type")
 
                     assigned_leaves = AssignedLeave.objects.filter(
                         leave_type=leave_type,
-                        employee=request.user,
+                        employee=user,
                         year=start_date.year,
                     ).first()
 
@@ -137,7 +136,7 @@ class AvailedLeaveViewSet(ModelViewSet):
                     reason = request_data.get("reason", None)
                     leave = {
                         "assigned_leave": assigned_leaves.id,
-                        "employee": request.user.id,
+                        "employee": user.id,
                         "start_date": start_date,
                         "end_date": end_date,
                     }
