@@ -35,7 +35,7 @@ class JobResponse(StrEnum):
     JOB_400_MORE_WORKERS_REQUIRED = "More workers are required to complete this add-on job. Please ask client to order a separate job."
     JOB_400_START_COMMUTE_FIRST = "Please start commute first before starting this job."
     JOB_400_INVALID_CANCEL_STATUS = (
-        "You can not cancel job as employee(s) are already in way."
+        "You can not cancel job has already been assigned and started."
     )
     JOB_400_INVALID_EMPLOYEE_CANCEL_STATUS = (
         "You can not cancel job without providing the cancellation reason."
@@ -57,14 +57,21 @@ class JobResponse(StrEnum):
     JOB_400_INVALID_ARRIVAL_STATUS = (
         "You can not start job before the assignmnet of require employees."
     )
+
     JOB_200_ASSIGNMENT = "Job assigned successfully."
     JOB_400_ASSIGNMENT_ERROR = "An error occurred while assigning the job."
-    JOB_400_ASSIGNMENT_INVALID = (
-        "Cannot assign job. Required number of employees have already been assigned."
+
+    JOB_400_REQUEST_INVALID_JOB_STATUS = (
+        "Action blocked. The job's current status does not support this action."
     )
-    JOB_400_WORKER_UNAVAILABLE = (
-        "Cannot assign job. You're not available for this job's scheduled time."
+
+    JOB_400_ASSIGNMENT_INVALID_WORKLOAD = (
+        "Cannot assign job because you have no available workers at the moment."
     )
+
+    JOB_400_ASSIGNMENT_INVALID = "Cannot assign job because required number of employees have already been assigned."
+    JOB_400_WORKER_UNAVAILABLE = "Cannot assign job because you or your team are not available for this job's scheduled time."
+
     JOB_200_REJECTION = "Job rejected successfully."
     JOB_400_REJECTION_ERROR = "An error occurred while rejecting the job."
 
