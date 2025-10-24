@@ -9,7 +9,7 @@ from dateutil.relativedelta import relativedelta
 from django.contrib.contenttypes.models import ContentType
 
 from users.enums import DeliveryWorkerSkill, UserTypes
-from users.constants import PARTICIPATING_STATUSES
+from users.constants import PARTICIPATING_STATUSES, PARTICIPATING_STATUSES_TOTAL_JOBS
 from django.db.models import QuerySet
 from users.models.skill import Skill
 from users.enums import DeliveryWorkerSkill, UserTypes
@@ -188,30 +188,56 @@ def fetch_job_employee_data(employee, start_date: date, end_date: date) -> Query
     ).select_related("job", "job__booking")
 
 
+from datetime import date, timedelta
+from dateutil.relativedelta import relativedelta
+from typing import Tuple
+
+
 def get_dynamic_date_range(num_months: int) -> Tuple[date, date]:
     """
-    Calculate date range based on number of months.
+    Calculate date range based on number of months, excluding the current month for 3 and 6,
+    and using a rolling period from last month's current date to today for -1.
     """
     today = date.today()
-    if num_months == -1:
-        start_date = (today - relativedelta(months=1)).replace(day=1)
-        _, last_day = monthrange(start_date.year, start_date.month)
-        end_date = start_date.replace(day=last_day)
-    elif num_months == 1:
-        start_date = today.replace(day=1)
-        _, last_day = monthrange(today.year, today.month)
-        end_date = today.replace(day=last_day)
-    elif num_months == 12:
-        start_date = date(today.year, 1, 1)
-        end_date = today
-    elif num_months > 1:
-        end_date = today
-        start_date = today - relativedelta(months=num_months - 1)
-        start_date = start_date.replace(day=1)
-    else:
-        raise ValueError(f"Invalid num_months: {num_months}")
+    try:
+        if num_months == -1:
+            end_date = today
+            start_date = today - relativedelta(months=1)
 
-    return start_date, end_date
+        elif num_months == 1:
+            start_date = today.replace(day=1)
+            end_date = today
+
+        elif num_months == 3:
+            end_date = (today - relativedelta(months=1)).replace(day=1) - timedelta(
+                days=1
+            )
+            start_date = (end_date - relativedelta(months=2)).replace(day=1)
+
+        elif num_months == 6:
+            end_date = (today - relativedelta(months=1)).replace(day=1) - timedelta(
+                days=1
+            )
+            start_date = (end_date - relativedelta(months=5)).replace(day=1)
+
+        elif num_months == 12:
+            start_date = date(today.year, 1, 1)
+            end_date = today
+
+        elif num_months > 1:
+            end_date = (today - relativedelta(months=1)).replace(day=1) - timedelta(
+                days=1
+            )
+            start_date = (end_date - relativedelta(months=num_months - 2)).replace(
+                day=1
+            )
+
+        else:
+            raise ValueError(f"Invalid num_months: {num_months}")
+
+        return start_date, end_date
+    except Exception as e:
+        raise ValueError(f"Failed to calculate date range: {str(e)}")
 
 
 def calculate_employee_refund_share(
@@ -273,8 +299,21 @@ def aggregate_data_by_period(
     Aggregate data based on the time period without using date labels function.
     """
     aggregated = defaultdict(lambda: defaultdict(float))
-    if num_months in [-1, 1]:
-        # Initialize every day of the month
+
+    if num_months == -1:
+        current = start_date
+        while current <= end_date:
+            label = current.strftime("%b %d")
+            aggregated[label] = defaultdict(float)
+
+            date_str = current.isoformat()
+            if date_str in data_dict:
+                for key, value in data_dict[date_str].items():
+                    aggregated[label][key] += value
+
+            current += timedelta(days=1)
+
+    elif num_months == 1:
         _, last_day = monthrange(end_date.year, end_date.month)
         for day in range(1, last_day + 1):
             sample_date = date(end_date.year, end_date.month, day)
@@ -289,8 +328,9 @@ def aggregate_data_by_period(
                 for key, value in data_dict[date_str].items():
                     aggregated[label][key] += value
             current += timedelta(days=1)
+
     elif num_months == 2:
-        sample_days = [1, 5, 10, 12, 15, 18, 20, 23, 25, 28]
+        sample_days = [1, 5, 10, 12, 15, 18, 20, 23, 25, 28, 31]
         _, last_day = monthrange(end_date.year, end_date.month)
         if last_day > 28 and last_day not in sample_days:
             sample_days.append(last_day)
@@ -320,6 +360,7 @@ def aggregate_data_by_period(
                         for key, value in data_dict[date_str].items():
                             aggregated[label][key] += value
             current += timedelta(days=1)
+
     elif num_months == 3:
         num_weeks = ((end_date - start_date).days // 7) + 1
         for week in range(1, num_weeks + 1):
@@ -335,6 +376,7 @@ def aggregate_data_by_period(
                 for key, value in data_dict[date_str].items():
                     aggregated[week_label][key] += value
             current += timedelta(days=1)
+
     else:
         current = start_date
         seen_months = set()
@@ -352,6 +394,7 @@ def aggregate_data_by_period(
                 for key, value in data_dict[date_str].items():
                     aggregated[month_label][key] += value
             current += timedelta(days=1)
+
     return aggregated
 
 
@@ -359,8 +402,17 @@ def get_revenue_trends_data(
     employee, start_date: date, end_date: date, job_employees: QuerySet, num_months: int
 ) -> list[dict]:
     """
-    Get revenue trends with aggregation based on time period.
+    Get revenue trends with aggregation based on time period, accounting for refunds.
     """
+    refunded_amount, _, refund_details = calculate_employee_refund_share(
+        employee, start_date, end_date, job_employees
+    )
+
+    refund_by_date = defaultdict(float)
+    for refund in refund_details:
+        date_str = refund["date"]
+        refund_by_date[date_str] += refund["employee_share"]
+
     all_jobs = job_employees.filter(
         status=EmployeeJobStatus.COMPLETED.value, job__status=JobStatus.COMPLETED.value
     )
@@ -375,7 +427,9 @@ def get_revenue_trends_data(
             continue
         employee_revenue = job_price / num_employees
         data_dict[date_str]["total_revenue"] += employee_revenue
-        data_dict[date_str]["completed_revenue"] += employee_revenue
+        refunded = refund_by_date.get(date_str, 0.0)
+        data_dict[date_str]["completed_revenue"] += employee_revenue - refunded
+
     aggregated = aggregate_data_by_period(data_dict, num_months, start_date, end_date)
     return [
         {
@@ -395,6 +449,7 @@ def get_jobs_chart_data(
     """
     Get combined chart data for accepted and completed jobs with aggregation.
     """
+
     accepted_jobs = (
         job_employees.filter(status__in=PARTICIPATING_STATUSES)
         .values("job__booking__date")
@@ -443,19 +498,16 @@ def calculate_performance_metrics(
     )
     status_dict = {item["status"]: item["count"] for item in status_counts}
     total_jobs = (
-        job_employees.filter(status__in=PARTICIPATING_STATUSES)
+        job_employees.filter(status__in=PARTICIPATING_STATUSES_TOTAL_JOBS)
         .values_list("job_id", flat=True)
         .distinct()
         .count()
     )
     jobs_rejected = status_dict.get(EmployeeJobStatus.EMPLOYEE_REJECTED.value, 0)
-    jobs_cancelled = (
-        job_employees.filter(job__status=JobStatus.CANCELLED.value)
-        .values_list("job_id", flat=True)
-        .distinct()
-        .count()
-    )
-    accepted_jobs = total_jobs - (jobs_rejected + jobs_cancelled)
+    jobs_cancelled = status_dict.get(EmployeeJobStatus.CANCELLED.value, 0)
+    accepted_jobs = status_dict.get(
+        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value, 0
+    ) + status_dict.get(EmployeeJobStatus.COMPLETED.value, 0)
     acceptance_rate = 0.0
     if total_jobs > 0:
         acceptance_rate = round((accepted_jobs / total_jobs) * 100, 2)
@@ -546,8 +598,14 @@ def calculate_worker_summary(
         .distinct()
         .count()
     )
-
-    accepted_jobs = sum(status_dict.get(status, 0) for status in PARTICIPATING_STATUSES)
+    jobs_rejected = status_dict.get(EmployeeJobStatus.EMPLOYEE_REJECTED.value, 0)
+    jobs_cancelled = (
+        job_employees.filter(job__status=JobStatus.CANCELLED.value)
+        .values_list("job_id", flat=True)
+        .distinct()
+        .count()
+    )
+    accepted_jobs = total_jobs - (jobs_rejected + jobs_cancelled)
 
     completed_jobs = status_dict.get(EmployeeJobStatus.COMPLETED.value, 0)
 

@@ -17,6 +17,7 @@ from users.permissions import (
     IsAdminOrSuperAdmin,
     IsClient,
     IsAdminOrCoordinatorOrActiveClient,
+    IsAdminOrWorkerHimself,
 )
 from jobs.utils.job_utility import get_recommended_subcategories
 from jobs.utils import (
@@ -685,7 +686,11 @@ class CategoryViewSet(ModelViewSet):
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=["get"], url_path="get-active-categories")
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="get-active-categories",
+    )
     def get_active_categories(self, request):
 
         try:
@@ -701,7 +706,12 @@ class CategoryViewSet(ModelViewSet):
             err_mess = clean_error_message(str(e))
             return Response({"error": err_mess}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=["get"], url_path="valid-segregation-and-categories")
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="valid-segregation-and-categories",
+        permission_classes=[IsAdminOrWorkerHimself],
+    )
     def get_valid_segregation_and_categories(self, request, pk=None):
         try:
             job_id = request.query_params.get("job_id")
@@ -897,7 +907,7 @@ class CategoryViewSet(ModelViewSet):
 
             return Response(
                 {
-                    "details": "Bulk Category creation initiated",
+                    "details": "Bulk category creation initiated",
                     "data": {"task_id": task.id},
                 },
                 status=status.HTTP_202_ACCEPTED,

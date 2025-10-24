@@ -49,6 +49,7 @@ class JobEmployeeBasicSerializer(ModelSerializer):
     segregation_type_name = SerializerMethodField()
     latitude = SerializerMethodField()
     longitude = SerializerMethodField()
+    address = SerializerMethodField()
     detailed_address = SerializerMethodField()
 
     class Meta:
@@ -67,6 +68,7 @@ class JobEmployeeBasicSerializer(ModelSerializer):
             "latitude",
             "longitude",
             "detailed_address",
+            "address",
             "status",
         ]
 
@@ -121,6 +123,12 @@ class JobEmployeeBasicSerializer(ModelSerializer):
     def get_detailed_address(self, obj):
         if obj.job:
             return obj.job.detailed_address if obj.job.detailed_address else None
+        else:
+            return None
+
+    def get_address(self, obj):
+        if obj.job:
+            return obj.job.address if obj.job.address else None
         else:
             return None
 

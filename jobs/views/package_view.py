@@ -72,8 +72,8 @@ class PackageViewSet(ModelViewSet):
 
                     ###  =================Validate services=================
                     services = request_data.pop("services", [])
-                    if len(banner) > 1:
-                        raise Exception("You can only upload one banner.")
+                    if len(banner) > 1 or len(banner) == 0:
+                        raise Exception("One banner is required for package.")
                     request_data.pop("banner", None)
 
                     services_set = validate_services(services) if services else []

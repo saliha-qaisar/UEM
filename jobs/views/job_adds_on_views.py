@@ -135,7 +135,7 @@ class JobAddsOnViewSet(ModelViewSet):
                 if type.job_type == JobType.FIXED.value:
 
                     price = type.price_per_unit.first().price
-                    no_of_employees = job.segregation_type.no_of_employees
+                    no_of_employees = get_job_employees(job)
                     no_of_hours = type.no_of_hours
 
                     one_employee_price_of_x_hours = price / no_of_hours
