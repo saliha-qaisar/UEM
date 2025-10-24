@@ -771,7 +771,9 @@ class JobViewSet(ModelViewSet):
                 ),
                 pk=pk,
             )
-            job_employee = JobEmployee.objects.filter(job=job).first()
+            job_employee = JobEmployee.objects.filter(
+                job=job, employee=request.user
+            ).first()
 
             if job_employee.status not in EMPLOYEE_VALID_STATUSES:
                 return Response({"results": {}})
