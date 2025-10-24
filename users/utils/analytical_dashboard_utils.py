@@ -689,7 +689,6 @@ def get_bucket_config(start, end, target_points=15):
 
 
 def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
-
     start, end = resolve_date_range(range_key)
 
     if not isinstance(start, datetime):
@@ -700,6 +699,10 @@ def get_jobs_area_chart_metrics(range_key, location_id=None, service_id=None):
     if start == end:
         end = end + timedelta(days=1)
     bucket_func, bucket_delta, bucket_format = get_bucket_config(start, end)
+
+    if bucket_delta == timedelta(days=7):
+        days_to_monday = start.weekday()
+        start = start - timedelta(days=days_to_monday)
 
     qs = Job.objects.select_related("segregation_type").filter(
         Q(booking__date__range=(start, end)) | Q(booking__date__gt=now().date())
