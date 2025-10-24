@@ -15,10 +15,11 @@ class InventoryRequestFilter(filters.FilterSet):
         method="filter_by_date_range",
         label="Filter by Date Range",
     )
+    status = filters.CharFilter(field_name="status", lookup_expr="exact")
 
     class Meta:
         model = InventoryRequest
-        fields = ["employee", "job", "date_range"]
+        fields = ["employee", "job", "date_range", "status"]
 
     def filter_by_date_range(self, queryset, name, value):
         value = json.loads(value)
