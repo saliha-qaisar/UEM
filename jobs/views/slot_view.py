@@ -1,6 +1,6 @@
 import os
 from datetime import datetime, timedelta
-
+import time
 from django.forms import ValidationError
 
 from rest_framework.viewsets import ModelViewSet
@@ -16,6 +16,7 @@ from jobs.utils import (
     get_all_available_slots_with_spillage_against_date,
     get_job_with_job_employees_by_id,
     get_segregation_type_or_404,
+    process_dates_in_batches,
 )
 from jobs.enums import JobType
 
@@ -125,18 +126,7 @@ class SlotViewSet(ModelViewSet):
         detail=False, methods=["get"], url_path="get_available_slots_next_seven_days"
     )
     def get_available_slots_next_seven_days(self, request):
-        """
-        Retrieves available slots for the next 7 days starting from today.
 
-        Query Parameters:
-            - segregation_type_id (int): Required. ID of the job sub-category type.
-            - number_of_hours (Optional[int]): Required for Hourly type jobs.
-            - number_of_workers (Optional[int]): Required for Hourly type jobs.
-            - job_id (Optional[int]): If editing an existing job, its ID.
-
-        Returns:
-            - dict: Keys as dates, values as list of available slots.
-        """
         try:
             segregation_type_id = request.query_params.get("segregation_type_id")
             no_of_hours = request.query_params.get("number_of_hours")
@@ -164,29 +154,39 @@ class SlotViewSet(ModelViewSet):
                 job = get_job_with_job_employees_by_id(int(job_id))
 
             today = datetime.today().date()
+            BATCH_SIZE = 1
             results = {}
+            dates_buffer = []
 
             for i in range(AVAILABLE_SLOT_DAYS):
                 current_date = today + timedelta(days=i)
+                dates_buffer.append(current_date)
 
-                if check_holiday(current_date):
-                    results[str(current_date)] = []
-                    continue
-
-                try:
-                    slots = get_all_available_slots_with_spillage_against_date(
-                        str(current_date),
+                if len(dates_buffer) >= BATCH_SIZE:
+                    batch_results = process_dates_in_batches(
+                        dates_buffer,
+                        segregation_type,
                         no_of_hours,
                         no_of_employees,
-                        segregation_type,
                         job,
                     )
-                    results[str(current_date)] = slots
-                except Exception as slot_error:
-                    raise Exception(slot_error)
+                    results.update(batch_results)
+                    dates_buffer = []
 
-            return Response(results, status=status.HTTP_200_OK)
+            if dates_buffer:
+                batch_results = process_dates_in_batches(
+                    dates_buffer, segregation_type, no_of_hours, no_of_employees, job
+                )
+                results.update(batch_results)
+
+            return Response(
+                {"data": results},
+                status=status.HTTP_200_OK,
+            )
 
         except Exception as e:
             err_msg = clean_error_message(str(e))
-            return Response({"error": err_msg}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": err_msg},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
