@@ -1,16 +1,17 @@
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.models import AnonymousUser
-from django.db.models import Q
+
 from rest_framework.serializers import ModelSerializer
 from rest_framework import serializers
 
 from jobs.models.segregation_type import SegregationType
 from jobs.serializers import CategoryTypeSerializer
 from jobs.models import Category
-from jobs.serializers.seggregationn_type_serializer import SegregationTypeSerializer
+
 from jobs.enums import CategoryTypes, JobType
 from jobs.utils import get_jobs_against_category, get_jobs_against_sub_category
 
+from django.db.models import Exists, OuterRef
 from users.enums import UserTypes
 
 
@@ -22,7 +23,7 @@ class CategorySerializer(ModelSerializer):
     name = serializers.CharField(validators=[])
 
     media = serializers.SerializerMethodField()
-    segregation_types = serializers.SerializerMethodField()
+    # segregation_types = serializers.SerializerMethodField()
     children = serializers.SerializerMethodField()
     no_of_jobs = serializers.SerializerMethodField()
 
@@ -32,7 +33,6 @@ class CategorySerializer(ModelSerializer):
             "id",
             "name",
             "description",
-            "segregation_types",
             "media",
             "category_type",
             "parent_category",
@@ -75,22 +75,27 @@ class CategorySerializer(ModelSerializer):
         children_qs = obj.children.all().select_related("category_type")
         is_active = self.context.get("isactive", False)
 
+        # Subquery to check if a segregation type exists for each category
+        segregation_exists = SegregationType.objects.filter(category=OuterRef("pk"))
+
+        # Base queryset: all children
+        children_qs = (
+            obj.children.all()
+            .select_related("category_type")
+            .annotate(has_segregation=Exists(segregation_exists))
+            .filter(has_segregation=True)
+        )
+
+        # Apply is_active filtering (for non-coordinator or anonymous users)
         if (
             is_active
             or not user
             or isinstance(user, AnonymousUser)
             or not hasattr(user, UserTypes.COORDINATOR)
         ):
-            children_qs = children_qs.filter(is_active=True).select_related(
-                "category_type"
-            )
-        valid_children = []
-        for child in children_qs:
-            segregation_types = self.get_segregation_types(child)
-            if segregation_types:
-                valid_children.append(child)
+            children_qs = children_qs.filter(is_active=True)
 
-        serializer = CategorySerializer(valid_children, many=True, context=self.context)
+        serializer = CategorySerializer(children_qs, many=True, context=self.context)
         return serializer.data
 
     def get_media(self, obj):
@@ -110,44 +115,6 @@ class CategorySerializer(ModelSerializer):
             }
             for media in media_qs
         ]
-
-    def get_segregation_types(self, obj):
-        """
-        This function is related to  { segregation_types = serializers.SerializerMethodField()}
-        It fetches all seggregations for a category and append it to that category in attachments field.
-        segregation_types don't exist on Model Level.
-
-        """
-        request = self.context.get("request")
-        user = getattr(request, "user", None)
-        common_skills = self.context.get("common_skills", None)
-        employee_count = self.context.get("employee_count", None)
-        is_active = self.context.get("isactive", False)
-
-        segregation_types = SegregationType.objects.filter(category=obj)
-        if (
-            is_active
-            or not user
-            or isinstance(user, AnonymousUser)
-            or not hasattr(user, UserTypes.COORDINATOR)
-        ):
-            segregation_types = segregation_types.filter(is_active=True)
-        if common_skills is not None:
-
-            segregation_types = segregation_types.filter(
-                skills__id__in=common_skills, is_active=True
-            ).distinct()
-            job_type_filter = Q(job_type=JobType.HOURLY.value)
-            if employee_count is not None:
-                job_type_filter |= Q(
-                    job_type=JobType.FIXED.value, no_of_employees=int(employee_count)
-                )
-            else:
-                job_type_filter |= Q(job_type=JobType.FIXED.value)
-            segregation_types = segregation_types.filter(job_type_filter)
-
-        serializer = SegregationTypeSerializer(segregation_types, many=True)
-        return serializer.data if serializer.data else []
 
     def get_no_of_jobs(self, obj):
         """

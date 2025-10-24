@@ -39,6 +39,8 @@ from jobs.enums import JobType, CategoryTypes, CategoryResponse
 from jobs.models import Category, CategoryType, CategoryUnitPrice, SegregationType
 from jobs.serializers import CategorySerializer, SegregationTypeSerializer
 from jobs.tasks.category_initalization_task import process_category_csv
+
+
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.enums import DeliveryWorkerSkill, UserTypes
 from users.models import Skill
@@ -46,8 +48,6 @@ from users.pagination import CustomPagination
 from users.permissions.user_permission import Modules
 from users.utils import format_serializer_errors, get_user_from_token
 from users.utils.serializers_utility import clean_error_message
-
-from users.permissions import IsEmployee
 
 
 @require_module_access(Modules.JOB)
@@ -818,19 +818,12 @@ class CategoryViewSet(ModelViewSet):
                     parent_category__is_active=True,
                 )
                 .select_related("category_type", "parent_category")
-                .prefetch_related("SegregationType")
                 .order_by("name")
             )
 
             result = []
             for subcategory in popular_subcategories:
-                active_segregations = subcategory.SegregationType.filter(is_active=True)
                 subcategory_data = self.get_serializer(subcategory).data
-
-                subcategory_data["segregation_types"] = SegregationTypeSerializer(
-                    active_segregations, many=True
-                ).data
-
                 result.append(subcategory_data)
 
             return Response(result, status=status.HTTP_200_OK)
