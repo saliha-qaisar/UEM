@@ -690,7 +690,6 @@ class CategoryViewSet(ModelViewSet):
         detail=False,
         methods=["get"],
         url_path="get-active-categories",
-        permission_classes=[],
     )
     def get_active_categories(self, request):
 
