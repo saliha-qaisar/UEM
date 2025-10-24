@@ -1,6 +1,6 @@
 import os
 from datetime import datetime, timedelta
-
+import time
 from django.forms import ValidationError
 
 from rest_framework.viewsets import ModelViewSet
@@ -179,8 +179,14 @@ class SlotViewSet(ModelViewSet):
                 )
                 results.update(batch_results)
 
-            return Response(results, status=status.HTTP_200_OK)
+            return Response(
+                {"data": results},
+                status=status.HTTP_200_OK,
+            )
 
         except Exception as e:
             err_msg = clean_error_message(str(e))
-            return Response({"error": err_msg}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": err_msg},
+                status=status.HTTP_400_BAD_REQUEST,
+            )

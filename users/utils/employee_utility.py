@@ -605,7 +605,9 @@ def calculate_worker_summary(
         .distinct()
         .count()
     )
-    accepted_jobs = total_jobs - (jobs_rejected + jobs_cancelled)
+    accepted_jobs = status_dict.get(
+        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value, 0
+    ) + status_dict.get(EmployeeJobStatus.COMPLETED.value, 0)
 
     completed_jobs = status_dict.get(EmployeeJobStatus.COMPLETED.value, 0)
 
