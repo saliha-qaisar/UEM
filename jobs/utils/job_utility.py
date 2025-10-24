@@ -858,7 +858,7 @@ def handle_employee_status_update(
                 transaction.on_commit(
                     lambda: push_notification_to_coordinators(
                         title="Manual Worker Assignment",
-                        message=f"{user.first_name} canceled the job, Assign worker manually to {job.id} - {job.segregation_type.category.name}",
+                        message=f"{user.first_name} canceled the job, Assign worker manually to {job.segregation_type.category.name}",
                         type="JOB_CANCELLATION",
                         data_id=job.id,
                     )
@@ -898,7 +898,7 @@ def handle_employee_status_update(
                 transaction.on_commit(
                     lambda: push_notification_to_coordinators(
                         title="Job Location Tracking",
-                        message=f"Location tracking initiated for {job.id} - {job.segregation_type.category.name} job. ",
+                        message=f"Location tracking initiated for {job.segregation_type.category.name} job. ",
                         type="JOB_LOCATION_TRACKING",
                         data_id=job.id,
                     )
@@ -1015,14 +1015,14 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
         push_notification_to_user(
             user=user,
             title="Job is Completed",
-            message=f"The  {job.id} -  {job.segregation_type.category.name } job is completed",
+            message=f"The {job.segregation_type.category.name } job is completed",
             type="JOB_COMPLETED",
             data_id=job.id,
         )
         push_notification_to_user(
             user=user,
             title="Return Unused Inventory",
-            message=f" Please return unused inventory for {job.id}-{job.segregation_type.category.name} job.",
+            message=f" Please return unused inventory for {job.segregation_type.category.name} job.",
             type="RETURN_UNUSED_INVENTORY",
             data_id=job.id,
         )
@@ -1030,14 +1030,14 @@ def handle_job_completion(job, user, new_status, request, proof_of_completion=No
     elif job.status == JobStatus.CANCELLED.value:
         push_notification_to_coordinators(
             title="Job Cancelled",
-            message=f"{job.id} - {job.segregation_type.category.name} job has been cancelled by the {user.first_name}.",
+            message=f"{job.segregation_type.category.name} job has been cancelled by the {user.first_name}.",
             type="JOB_CANCELLATION",
             data_id=job.id,
         )
         push_real_time_notification_to_user(
             user=user,
             title="Job Cancelled",
-            body=f"{job.id},{job.segregation_type.category.name} job was canceled.",
+            body=f"{job.segregation_type.category.name} job was canceled.",
             type="JOB_CANCELLATION",
             data_id=job.id,
         )
@@ -1118,7 +1118,7 @@ def send_notification_to_client_on_job_status_update(job, user, new_status):
         type = "WORKER_ARRIVING"
     elif new_status == EmployeeJobStatus.IN_PROGRESS.value:
         title = "Worker Started the Job"
-        message = f"The worker has started the {job.id} - {job.segregation_type.category.name} job."
+        message = f"The worker has started {job.segregation_type.category.name} job."
         type = "WORKER_STARTED_JOB"
         push_real_time_notification_to_user(
             job.client,
@@ -1130,9 +1130,7 @@ def send_notification_to_client_on_job_status_update(job, user, new_status):
 
     elif new_status == EmployeeJobStatus.COMPLETED.value:
         title = "Worker Completed the Job"
-        message = (
-            f"The {job.id} - {job.segregation_type.category.name} job is completed."
-        )
+        message = f"{job.segregation_type.category.name} job is completed."
         type = "WORKER_COMPLETED_JOB"
         push_real_time_notification_to_user(
             job.client,

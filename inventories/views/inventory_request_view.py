@@ -152,7 +152,7 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                                 lambda: push_notification_to_user(
                                     user=job.client,
                                     title="Inventory Payment Pending",
-                                    message=f"Complete the payment for job {job.id} - {job.segregation_type.category.name} job.",
+                                    message=f"Complete the payment for job {job.segregation_type.category.name} job.",
                                     type="INVENTORY_REQUEST_PAID",
                                     data_id=job.id,
                                 )
@@ -161,7 +161,7 @@ class InventoryRequestViewSet(viewsets.ModelViewSet):
                                 lambda: push_real_time_notification_to_user(
                                     user=job.client,
                                     title="Inventory Payment Pending",
-                                    body=f"Complete the payment for job {job.id} - {job.segregation_type.category.name} job.",
+                                    body=f"Complete the payment for job {job.segregation_type.category.name} job.",
                                     type="INVENTORY_REQUEST_PAID",
                                     data_id=job.id,
                                 )

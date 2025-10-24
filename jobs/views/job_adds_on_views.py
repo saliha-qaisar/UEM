@@ -190,7 +190,7 @@ class JobAddsOnViewSet(ModelViewSet):
                     if invoice_serializer.is_valid():
                         instance = invoice_serializer.save()
                         title = "Additional hours payment Pending"
-                        message = f"Please review and complete payment for the additional hours on {job.id} - {job.segregation_type.category.name} job."
+                        message = f"Please review and complete payment for the additional hours on {job.segregation_type.category.name} job."
                         type = "ADDITIONAL_HOURS_PAID"
 
                         if (
@@ -198,7 +198,7 @@ class JobAddsOnViewSet(ModelViewSet):
                             == InvoiceType.ADDITIONAL_SERVICE.value
                         ):
                             title = "Additional Service Payment Pending"
-                            message = f"Please review and complete payment for the additional services on {job.id} - {job.segregation_type.category.name} job."
+                            message = f"Please review and complete payment for the additional services on {job.segregation_type.category.name} job."
                             type = "ADDITIONAL_SERVICE_PAID"
 
                         payload = {

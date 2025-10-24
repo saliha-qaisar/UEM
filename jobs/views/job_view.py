@@ -304,7 +304,7 @@ class JobViewSet(ModelViewSet):
                         push_notification_to_user(
                             user=job.client,
                             title="Pending Payment",
-                            message=f"Please complete the payment process for {job.id} - {job.segregation_type.category.name} job.",
+                            message=f"Please complete the payment process for {job.segregation_type.category.name} job.",
                             type="JOB_PAID",
                             data_id=job.id,
                         )
@@ -314,7 +314,7 @@ class JobViewSet(ModelViewSet):
                         push_real_time_notification_to_user(
                             user=job.client,
                             title="Pending Payment",
-                            body=f"Please complete the payment process for {job.id} - {job.segregation_type.category.name} job.",
+                            body=f"Please complete the payment process for {job.segregation_type.category.name} job.",
                             type="JOB_PAID",
                             data_id=job.id,
                         )
@@ -970,7 +970,7 @@ class JobViewSet(ModelViewSet):
                                 count = job_employee.count
                                 update_or_remove_employee_slots(job, employee, count)
 
-                                message = f"Job with id {job.id} assign to you"
+                                message = f"Job is assigned to you"
 
                                 notifications.append(
                                     Notification(
@@ -1412,7 +1412,7 @@ class JobViewSet(ModelViewSet):
                     push_notification_to_user(
                         user=job.client,
                         title="Worker Assigned",
-                        message=f"{employee.first_name} assigned to your {job.id} - {job.segregation_type.category.name} job.",
+                        message=f"{employee.first_name} assigned to your {job.segregation_type.category.name} job.",
                         type="WORKER_ASSIGNED",
                         data_id=job.id,
                     )
@@ -1680,14 +1680,14 @@ class JobViewSet(ModelViewSet):
                         push_notification_to_user(
                             user=employee,
                             title="Job Accepted",
-                            message=f"You accepted the {job.id} - {job.segregation_type.category.name} job.",
+                            message=f"You accepted {job.segregation_type.category.name} job.",
                             type="JOB_ACCEPTED",
                             data_id=job.id,
                         ),
                         push_notification_to_user(
                             user=job.client,
                             title="Worker Accepted Your Job",
-                            message=f"{job.id} - {job.segregation_type.category.name} job created.  Job accepted by {employee.first_name}",
+                            message=f"{job.segregation_type.category.name} job created.  Job accepted by {employee.first_name}",
                             type="JOB_ACCEPTED",
                             data_id=job.id,
                         ),
@@ -1701,7 +1701,7 @@ class JobViewSet(ModelViewSet):
                         push_real_time_notification_to_user(
                             user=employee,
                             title="Job Accepted",
-                            body=f"{job.id} , {job.segregation_type.category.name} Job accepted.",
+                            body=f" {job.segregation_type.category.name} Job accepted.",
                             type="JOB_ACCEPTED",
                             data_id=job.id,
                         ),

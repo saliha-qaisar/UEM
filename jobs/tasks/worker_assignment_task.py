@@ -460,7 +460,7 @@ def worker_assignment_task(self, job, booking):
             job.save(update_fields=["status"])
             push_notification_to_coordinators(
                 title="Job Escalated",
-                message=f"{number_of_employees - sum(assigned_employees.values())} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                message=f"{number_of_employees - sum(assigned_employees.values())} Workers required for {job.segregation_type.category.name} job. Please assign worker manually.",
                 type="JOB_ESCALATED",
                 data_id=job.id,
             )
@@ -644,7 +644,7 @@ def post_expiry_job_checkup_task(self, job_id):
                         transaction.on_commit(
                             lambda: push_notification_to_coordinators(
                                 title="Job Escalated",
-                                message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                                message=f"{number_of_employees - accepted_count} Workers required for {job.segregation_type.category.name} job. Please assign worker manually.",
                                 type="JOB_ESCALATED",
                                 data_id=job.id,
                             )
@@ -803,7 +803,7 @@ def pre_expiry_job_checkup_task(self, job_id):
                         transaction.on_commit(
                             lambda: push_notification_to_coordinators(
                                 title="Job Escalated",
-                                message=f"{number_of_employees - accepted_count} Workers required for {job.id} - {job.segregation_type.category.name} job. Please assign worker manually.",
+                                message=f"{number_of_employees - accepted_count} Workers required for {job.segregation_type.category.name} job. Please assign worker manually.",
                                 type="JOB_ESCALATED",
                                 data_id=job.id,
                             )
