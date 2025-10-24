@@ -771,7 +771,9 @@ class JobViewSet(ModelViewSet):
                 ),
                 pk=pk,
             )
-            job_employee = JobEmployee.objects.filter(job=job).first()
+            job_employee = JobEmployee.objects.filter(
+                job=job, employee=request.user
+            ).first()
 
             if job_employee.status not in EMPLOYEE_VALID_STATUSES:
                 return Response({"results": {}})
@@ -1145,9 +1147,18 @@ class JobViewSet(ModelViewSet):
                             serializer.save()
 
                         if serializer.data.get("status") == JobStatus.COMPLETED.value:
-                            job_completion_refund_task.delay(job.id)
+
+                            def post_commit_action():
+                                job_completion_refund_task.delay(job.id)
+
+                            transaction.on_commit(post_commit_action)
+
                         elif serializer.data.get("status") == JobStatus.CANCELLED.value:
-                            job_cancellation_refund_task.delay(job.id)
+
+                            def post_commit_action():
+                                job_cancellation_refund_task.delay(job.id)
+
+                            transaction.on_commit(post_commit_action)
 
                         if serializer.data.get("status") in [
                             JobStatus.COMPLETED.value,
@@ -1390,7 +1401,7 @@ class JobViewSet(ModelViewSet):
                     job.save()
 
                 payload = {
-                    "data_id": job.id,
+                    "data_id": str(job.id),
                     "type": "job_update",
                 }
                 from users.models import Employee

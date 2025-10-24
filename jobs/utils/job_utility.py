@@ -517,7 +517,7 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
         ]
     inventory_logs = []
 
-    if user_type == UserTypes.COORDINATOR.value or user_type == UserTypes.ADMIN.value:
+    if hasattr(user, "coordinator") or user_type == UserTypes.ADMIN.value:
         from inventories.models import InventoryRequest, ItemAssignment
 
         inventory_requests = InventoryRequest.objects.filter(job=job)
