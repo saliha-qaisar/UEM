@@ -189,11 +189,29 @@ class JobAdmin(admin.ModelAdmin):
     list_filter = ("status", "created_at")
 
 
+@admin.register(JobEmployee)
+class JobEmployeeAdmin(admin.ModelAdmin):
+    list_display = ("job", "employee", "status")
+    search_fields = ("job", "employee")
+    list_filter = ("job", "employee", "status")
+
+
+@admin.register(SegregationType)
+class SegregationTypeAdmin(admin.ModelAdmin):
+    list_display = ("name", "category", "is_active", "get_skills")
+    search_fields = ("name", "category__name", "skills__name")
+    list_filter = ("category", "is_active")
+
+    def get_skills(self, obj):
+        return ", ".join([skill.name for skill in obj.skills.all()])
+
+    get_skills.short_description = "Skills"
+
+
 admin.site.register(RefundItem)
 admin.site.register(RefundItemInstance)
 
 
-admin.site.register(JobEmployee)
 admin.site.register(Booking)
 # admin.site.register(Package)
 
@@ -202,7 +220,6 @@ admin.site.register(Discount)
 admin.site.register(AllowedParentType)
 admin.site.register(CategoryType)
 admin.site.register(CategoryUnitPrice)
-admin.site.register(SegregationType)
 admin.site.register(Media)
 
 admin.site.register(Payment)

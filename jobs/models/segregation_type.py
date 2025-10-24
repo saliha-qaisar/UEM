@@ -44,6 +44,7 @@ class SegregationType(Timestamp):
 
     class Meta:
         unique_together = ("name", "category", "job_type")
+        ordering = ["-created_at"]
 
     def __str__(self):
         """
