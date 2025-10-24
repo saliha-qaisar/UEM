@@ -50,6 +50,7 @@ from .category_utility import (
 from .segregation_utility import (
     get_segregation_type_or_404,
     validate_segregation_type_against_job,
+    get_segregation_types_against_category,
 )
 from .slot_utility import (
     check_slots_availability,

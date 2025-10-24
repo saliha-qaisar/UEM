@@ -34,3 +34,42 @@ def validate_segregation_type_against_job(segregation, job):
         return True
 
     return False
+
+
+def get_segregation_types_against_category(
+    obj, user, common_skills=None, employee_count=None, is_active=False
+):
+    """
+    This function is related to  { segregation_types = serializers.SerializerMethodField()}
+    It fetches all seggregations for a category and append it to that category in attachments field.
+    segregation_types don't exist on Model Level.
+
+    """
+    from jobs.serializers.seggregationn_type_serializer import SegregationTypeSerializer
+    from django.contrib.auth.models import AnonymousUser
+    from users.enums import UserTypes
+    from django.db.models import Q
+
+    segregation_types = SegregationType.objects.filter(category=obj)
+    if (
+        is_active
+        or not user
+        or isinstance(user, AnonymousUser)
+        or not hasattr(user, UserTypes.COORDINATOR)
+    ):
+        segregation_types = segregation_types.filter(is_active=True)
+    if common_skills is not None:
+
+        segregation_types = segregation_types.filter(
+            skills__id__in=common_skills, is_active=True
+        ).distinct()
+        job_type_filter = Q(job_type=JobType.HOURLY.value)
+        if employee_count is not None:
+            job_type_filter |= Q(
+                job_type=JobType.FIXED.value, no_of_employees=int(employee_count)
+            )
+        else:
+            job_type_filter |= Q(job_type=JobType.FIXED.value)
+        segregation_types = segregation_types.filter(job_type_filter)
+
+    return segregation_types
