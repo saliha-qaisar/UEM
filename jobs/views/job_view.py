@@ -90,6 +90,7 @@ from jobs.constants import (
 
 from users.authentications.logged_in_authentication import UserLoggedInAuthentication
 from users.decorators.module_access_decorators import require_module_access
+from users.permissions.availed_leave_permissions import IsAdminOrWorkerHimself
 from users.permissions.is_employee import IsEmployee
 from users.permissions.user_permission import Modules
 from users.utils import (
@@ -134,6 +135,7 @@ class JobViewSet(ModelViewSet):
     filterset_class = JobFilter
     pagination_class = CustomPagination
     search_fields = []
+    skip_module_access_actions = ["employee_jobs_in_time_range"]
 
     def get_permissions(self):
         if self.action in [GeneralActions.CREATE]:
@@ -1368,7 +1370,16 @@ class JobViewSet(ModelViewSet):
 
                 for id in employee_ids:
                     employee = get_employee_or_service_provider(id)
-                    if JobEmployee.objects.filter(job=job, employee=employee).first():
+                    if JobEmployee.objects.filter(
+                        job=job,
+                        employee=employee,
+                        status__in=[
+                            EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                            EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                            EmployeeJobStatus.IN_PROGRESS.value,
+                            EmployeeJobStatus.COMPLETED.value,
+                        ],
+                    ).first():
                         raise Exception(
                             f"Employee with id {id} is already assigned to this job."
                         )
@@ -1468,6 +1479,7 @@ class JobViewSet(ModelViewSet):
         detail=True,
         methods=["get"],
         url_path="employee-jobs-in-time-range",
+        permission_classes=[IsAdminOrWorkerHimself],
     )
     def employee_jobs_in_time_range(self, request, pk=None):
         try:
