@@ -143,7 +143,7 @@ class RefundViewSet(viewsets.ModelViewSet):
                         "reason": reason,
                         "description": description,
                         "type": data["type"],
-                        "status": RefundStatus.IN_PROGRESS.value,
+                        "status": RefundStatus.PENDING.value,
                     }
 
                     serializer = self.get_serializer(
@@ -393,6 +393,7 @@ class RefundViewSet(viewsets.ModelViewSet):
                 request_data=data,
                 required_keys=["items"],
             )
+
             try:
                 items = data.get("items")
                 id_media_map = {}
@@ -596,6 +597,19 @@ class RefundViewSet(viewsets.ModelViewSet):
                 request_data=request.data,
                 required_keys=["status"],
             )
+
+            new_status = request.data.get("status")
+
+            if not new_status:
+                raise Exception("Refund status is required.")
+
+            if new_status in [
+                RefundStatus.PROCESSED.value,
+                RefundStatus.FAILED.value,
+            ]:
+                raise Exception(
+                    "You can not change the refund status to processed or failed."
+                )
 
             with transaction.atomic():
                 try:
