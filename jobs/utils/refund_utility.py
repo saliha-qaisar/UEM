@@ -300,6 +300,10 @@ def job_completion_refund_task(self, job_id):
                     )
                     item.refund_status = RefundPaymentStatus.REFUND_INITIATED.value
                     item.save(update_fields=["refund_status"])
+                    refund_item.refresh_from_db()
+                    refund_item.refund_amount += refund_amount
+                    refund_item.original_amount += original_amount
+                    refund_item.save(update_fields=["refund_amount", "original_amount"])
 
             return "Task Finished"
 
