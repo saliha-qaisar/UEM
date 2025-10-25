@@ -1720,9 +1720,10 @@ class JobViewSet(ModelViewSet):
                         send_silent_notification_to_user(
                             user=employee, data_payload=payload
                         ),
+                        pre_expiry_job_checkup_task.delay(job.id),
                     )
                 )
-                pre_expiry_job_checkup_task.delay(job.id)
+
                 return Response(
                     {"details": f"{JobResponse.JOB_200_ASSIGNMENT.value}"},
                     status=status.HTTP_200_OK,
@@ -1779,7 +1780,9 @@ class JobViewSet(ModelViewSet):
 
                     if serializer.is_valid():
                         serializer.save()
-                        pre_expiry_job_checkup_task.delay(job.id)
+                        transaction.on_commit(
+                            lambda: pre_expiry_job_checkup_task.delay(job.id)
+                        )
                         return Response(
                             {"details": f"{JobResponse.JOB_200_REJECTION.value}"},
                             status=status.HTTP_200_OK,
@@ -1864,8 +1867,10 @@ class JobViewSet(ModelViewSet):
                         job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
                     )
                     for job_emp in accepted_employees:
-                        update_or_add_employee_slots.delay(
-                            job.id, job_emp.employee.id, job_emp.count
+                        transaction.on_commit(
+                            lambda: update_or_add_employee_slots.delay(
+                                job.id, job_emp.employee.id, job_emp.count
+                            )
                         )
 
                 JobEmployee.objects.filter(job=job).delete()
