@@ -169,7 +169,16 @@ class PayrollViewSet(viewsets.ModelViewSet):
         Generate and directly stream a CSV file of employee payroll records for download.
         """
         try:
+            start_date = request.query_params.get("start_date")
+            end_date = request.query_params.get("end_date")
+
             payrolls = self.queryset.filter(employee__serviceprovider__isnull=True)
+
+            if start_date and end_date:
+                payrolls = payrolls.filter(
+                    calculation_date__range=[start_date, end_date]
+                )
+
             serializer = PayrollSerializer(payrolls, many=True)
 
             csv_buffer = io.StringIO()
@@ -329,7 +338,16 @@ class PayrollViewSet(viewsets.ModelViewSet):
         Generate and directly stream a CSV file of service provider payroll records for download.
         """
         try:
+            start_date = request.query_params.get("start_date")
+            end_date = request.query_params.get("end_date")
+
             payrolls = self.queryset.filter(employee__serviceprovider__isnull=False)
+
+            if start_date and end_date:
+                payrolls = payrolls.filter(
+                    calculation_date__range=[start_date, end_date]
+                )
+
             serializer = PayrollSerializer(payrolls, many=True)
 
             csv_buffer = io.StringIO()

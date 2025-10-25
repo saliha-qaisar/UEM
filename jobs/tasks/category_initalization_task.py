@@ -3,6 +3,7 @@ import pandas as pd
 
 from celery import shared_task
 from django.core.exceptions import ValidationError
+from django.db.models.functions import Lower, Trim
 from jobs.constants import BATCH_SIZE
 from jobs.models import Category, CategoryType, SegregationType, CategoryUnitPrice
 from jobs.enums import JobType
@@ -91,17 +92,28 @@ def process_category_csv(file_path: str):
                     )
                     break
 
+                # CHANGE 2: Fixed top-level category creation with proper name normalization
                 # Get/Create top-level category
                 try:
-                    category, _ = Category.objects.get_or_create(
-                        name=top_level_category_name,
-                        parent_category=None,
-                        defaults={
-                            "description": "",
-                            "category_type": top_level_category_type,
-                            "is_active": True,
-                        },
+                    # Normalize the name for comparison (remove extra spaces, lowercase)
+                    normalized_name = " ".join(top_level_category_name.split()).lower()
+
+                    # Search for existing category with normalized name comparison
+                    category = (
+                        Category.objects.filter(parent_category=None)
+                        .annotate(normalized_name=Lower(Trim('name')))
+                        .filter(normalized_name=normalized_name)
+                        .first()
                     )
+
+                    # If not found, create new category
+                    if not category:
+                        category = Category.objects.create(
+                            name=top_level_category_name,
+                            description="",
+                            category_type=top_level_category_type,
+                            is_active=True,
+                        )
                 except Exception as e:
                     errors.append(
                         f"Row {row_number}: Failed to create category - {str(e)}"
@@ -113,19 +125,33 @@ def process_category_csv(file_path: str):
                 if not child_category_type:
                     child_category_type = category.category_type
 
+                # CHANGE 3: Fixed subcategory creation with proper name normalization
                 # Create subcategory if provided
                 subcategory = None
                 if subcategory_name:
                     try:
-                        subcategory, _ = Category.objects.get_or_create(
-                            name=subcategory_name,
-                            parent_category=category,
-                            defaults={
-                                "description": description,
-                                "category_type": child_category_type,
-                                "is_active": True,
-                            },
+                        # Normalize the subcategory name for comparison
+                        normalized_subcat_name = " ".join(
+                            subcategory_name.split()
+                        ).lower()
+
+                        # Search for existing subcategory with normalized name comparison
+                        subcategory = (
+                            Category.objects.filter(parent_category=category)
+                            .annotate(normalized_name=Lower(Trim('name')))
+                            .filter(normalized_name=normalized_subcat_name)
+                            .first()
                         )
+
+                        # If not found, create new subcategory
+                        if not subcategory:
+                            subcategory = Category.objects.create(
+                                name=subcategory_name,
+                                description=description,
+                                category_type=child_category_type,
+                                is_active=True,
+                                parent_category=category,
+                            )
                     except Exception as e:
                         errors.append(
                             f"Row {row_number}: Failed to create subcategory - {str(e)}"
@@ -176,19 +202,37 @@ def process_category_csv(file_path: str):
                 # Determine title based on segregation type name
                 title = segregation_type_name
 
+                # CHANGE 4: Fixed SegregationType creation with proper name normalization
                 # Create or get SegregationType
                 try:
-                    seg, was_created = SegregationType.objects.get_or_create(
-                        name=segregation_type_name,
-                        category=subcategory,
-                        job_type=job_type_value,
-                        defaults={
-                            "title": title,
-                            "no_of_hours": exec_value,
-                            "no_of_employees": min_workers_est,
-                            "is_active": True,
-                        },
+                    # Normalize the segregation type name for comparison
+                    normalized_seg_name = " ".join(
+                        segregation_type_name.split()
+                    ).lower()
+
+                    # Search for existing segregation type with normalized name comparison
+                    seg = (
+                        SegregationType.objects.filter(
+                            category=subcategory, job_type=job_type_value
+                        )
+                        .annotate(normalized_name=Lower(Trim('name')))
+                        .filter(normalized_name=normalized_seg_name)
+                        .first()
                     )
+
+                    was_created = False
+                    # If not found, create new segregation type
+                    if not seg:
+                        seg = SegregationType.objects.create(
+                            name=segregation_type_name,
+                            category=subcategory,
+                            job_type=job_type_value,
+                            title=title,
+                            no_of_hours=exec_value,
+                            no_of_employees=min_workers_est,
+                            is_active=True,
+                        )
+                        was_created = True
 
                     # Update fields if needed
                     updated = False
