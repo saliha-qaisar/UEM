@@ -103,11 +103,11 @@ class ContractSerializer(serializers.ModelSerializer):
         return representation
 
     def get_services(self, obj):
-        services_qs = obj.services.all()
+        services_qs = obj.services.all().order_by("start_date")
         return ContractServicesSerializer(services_qs, many=True).data
 
     def get_installments(self, obj):
-        installments_qs = obj.installments.all()
+        installments_qs = obj.installments.all().order_by("start_date")
         return ContractInstallmentSerializer(installments_qs, many=True).data
 
     def get_no_of_hours(self, obj):
