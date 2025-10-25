@@ -7,7 +7,6 @@ from users.enums.user_types import UserTypes
 
 class IsAdminOrWorkerHimself(BasePermission):
     def has_permission(self, request, view):
-
         if hasattr(request.user, "coordinator"):
             return ModuleAccessPermission().has_permission(request, view)
 

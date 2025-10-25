@@ -1542,6 +1542,7 @@ class JobViewSet(ModelViewSet):
                         job,
                         get_category_hierarchy(job),
                         get_employee_earning_against_job(job, employee_id),
+                        request=request,
                     )
                     for job in page
                 ]
@@ -1552,6 +1553,7 @@ class JobViewSet(ModelViewSet):
                     job,
                     get_category_hierarchy(job),
                     get_employee_earning_against_job(job, employee_id),
+                    request=request,
                 )
                 for job in overlapping_jobs
             ]

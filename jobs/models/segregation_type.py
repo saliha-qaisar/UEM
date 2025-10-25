@@ -74,7 +74,7 @@ class SegregationType(Timestamp):
 
         super().save(*args, **kwargs)
 
-    def is_only_in_hierarchy(self):
+    def is_only_in_hierarchy(self, active=False):
         """
         Check if this category is the only one at its level:
         - If it has a parent, check if it's the only child of that parent.
@@ -82,11 +82,16 @@ class SegregationType(Timestamp):
         """
         from jobs.models.category import Category
 
-        if self.category:
+        if self.category and not active:
             return (
                 not self.category.SegregationType.filter(is_active=True)
                 .exclude(pk=self.pk)
                 .exists()
+            )
+
+        elif self.category and active:
+            return (
+                not self.category.SegregationType.filter().exclude(pk=self.pk).exists()
             )
 
         else:
