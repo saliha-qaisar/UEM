@@ -72,7 +72,7 @@ class JobInvoiceSerializer(BaseInvoiceSerializer):
             job=obj.job,
             invoice_type=InvoiceType.INVENTORY.value,
             status__in=(
-                [InvoiceStatus.PAID.value]
+                [InvoiceStatus.PAID.value, InvoiceStatus.REFUNDED.value]
                 if self.context.get("status", None) is None
                 else [self.context.get("status", None)]
             ),
@@ -108,7 +108,7 @@ class JobInvoiceSerializer(BaseInvoiceSerializer):
             job=obj.job,
             invoice_type=InvoiceType.ADDITIONAL_HOURS.value,
             status__in=(
-                [InvoiceStatus.PAID.value]
+                [InvoiceStatus.PAID.value, InvoiceStatus.REFUNDED.value]
                 if self.context.get("status", None) is None
                 else [self.context.get("status", None)]
             ),
@@ -151,7 +151,7 @@ class JobInvoiceSerializer(BaseInvoiceSerializer):
             job=obj.job,
             invoice_type=InvoiceType.ADDITIONAL_SERVICE.value,
             status__in=(
-                [InvoiceStatus.PAID.value]
+                [InvoiceStatus.PAID.value, InvoiceStatus.REFUNDED.value]
                 if self.context.get("status", None) is None
                 else [self.context.get("status", None)]
             ),

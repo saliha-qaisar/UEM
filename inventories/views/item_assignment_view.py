@@ -45,6 +45,7 @@ from notifications.utils import (
     send_silent_notification_to_user,
     push_notification_to_user,
 )
+from jobs.utils import rejected_inventory_refund_task
 
 
 @require_module_access(Modules.INVENTORY)
@@ -74,6 +75,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
         try:
             with transaction.atomic():
                 try:
+                    rejected_items_data = []
 
                     post_data = request.data
 
@@ -89,6 +91,8 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                     ).first()
                     items_assigned = []
                     user = get_user_from_token(request)
+                    #### Checking if alloted items are empty means IR has been rejected from Coordinator Side.
+
                     if alloted_items == []:
                         inventory_request_items = (
                             inventory_request.inventory_request_items.all()
@@ -98,6 +102,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                                 InventoryRequestStatus.REJECTED.value
                             )
                             inventory_request_item.save_with_user(user)
+
                         inventory_request.status = InventoryRequestStatus.REJECTED.value
                         inventory_request.save_with_user(user)
 
@@ -190,6 +195,19 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                             items_assigned.append(
                                 {item: sum(item_batches_assigned.values())}
                             )
+                            rejected_number_items = (
+                                inventory_request_item.quantity
+                                - inventory_request_item.accepted_quantity
+                            )
+                            rejected_items_data.append(
+                                {
+                                    "inventory_request_item": inventory_request_item.id,
+                                    "quantity": rejected_number_items,
+                                    "unit_price": inventory_request_item.sale_price,
+                                    "total_price": rejected_number_items
+                                    * inventory_request_item.sale_price,
+                                }
+                            )
                     if alloted_items != [] and not delivery_worker_id:
 
                         inventory_request.status = (
@@ -243,6 +261,7 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                         for item_id in item_ids_list
                         if item_id not in assigned_item_ids
                     ]
+                    ##### reject Other In case of Partial assignment
                     for item_id in unassigned_item_ids:
                         inventory_request_item = InventoryRequestItem.objects.filter(
                             inventory_request=inventory_request, item=item_id
@@ -251,9 +270,27 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                             InventoryRequestStatus.REJECTED.value
                         )
                         inventory_request_item.save_with_user(user=user)
+                        rejected_quantity = (
+                            inventory_request_item.quantity
+                            - inventory_request_item.accepted_quantity
+                        )
+                        rejected_items_data.append(
+                            {
+                                "inventory_request_item": inventory_request_item.id,
+                                "quantity": rejected_quantity,
+                                "unit_price": inventory_request_item.sale_price,
+                                "total_price": rejected_quantity
+                                * inventory_request_item.sale_price,
+                            }
+                        )
 
                     items_instances_assigned = ItemAssignment.objects.filter(
                         inventory_request=inventory_request
+                    )
+                    rejected_inventory_refund_task(
+                        inventory_request_id=inventory_request.id,
+                        rejected_inventory=rejected_items_data,
+                        user_id=user.id,
                     )
 
                     return Response(
