@@ -453,7 +453,9 @@ class RefundViewSet(viewsets.ModelViewSet):
                             refund_item.type == RefundItemType.INVENTORY.value
                             and refund_item.inventory_request
                         ):
-                            for instance in refund_item.instances.all():
+                            for instance in refund_item.instances.filter(
+                                inventory_request_item__isnull=True
+                            ):
                                 instance.item_assignment.refund_status = (
                                     RefundPaymentStatus.REFUNDED.value
                                 )

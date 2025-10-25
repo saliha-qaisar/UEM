@@ -41,3 +41,6 @@ class ItemAssignment(Timestamp, StatusHistoryMixin):
     class Meta:
         ordering = ["-created_at"]
         unique_together = ["inventory_request", "item_instance"]
+
+    def __str__(self):
+        return f"ID: {self.id} - IR: {self.inventory_request.id} - Type: {self.item_instance.batch.item.name} - Status: {self.status}"
