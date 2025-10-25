@@ -197,7 +197,7 @@ def delete_sub_category(sub_category):
 
         if sub_category_job_counts > 0:
             raise Exception(
-                "This Sub Category cannot be deleted as there are {sub_category_job_counts} jobs associated with it."
+                f"This Sub Category cannot be deleted as there are {sub_category_job_counts} jobs associated with it."
             )
 
         if sub_category.is_only_in_hierarchy():
@@ -213,10 +213,11 @@ def delete_type(type):
     Function To delete TYPE/SEGREGATION TYPE  or its parent if the TYPE/SEGREGATION TYPE is the last node.
     """
     try:
+
         type_job_counts = get_jobs_by_type(type.id).count()
         if type_job_counts > 0:
             raise Exception(
-                "This type cannot be deleted as there are {type_job_counts} jobs associated with it."
+                f"This type cannot be deleted as there are {type_job_counts} jobs associated with it."
             )
         if type.is_only_in_hierarchy():
             delete_sub_category(type.category)
