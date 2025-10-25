@@ -256,7 +256,7 @@ def job_completion_refund_task(self, job_id):
 
         if not items_to_refund:
             logger.info(
-                f"Job ID: {job_id} - Refund for all unused inventory items has already been initiated."
+                f"Job ID: {job_id} - Refund for all unused inventory items has already been initiate"
             )
             return f"Job ID: {job_id} - Refund for all unused inventory items has already been initiated."
 
@@ -289,7 +289,13 @@ def job_completion_refund_task(self, job_id):
                             "refund_amount": 0.0,
                         },
                     )
-                    original_amount = item.item_instance.batch.item.get_price()
+                    original_amount_without_tax = (
+                        item.inventory_request.inventory_request_items.first().sale_price
+                    )
+                    original_amount = (
+                        original_amount_without_tax
+                        + original_amount_without_tax * (15 / 100)
+                    )
                     refund_amount = original_amount
                     barcode = item.item_instance.batch.batch_number
                     RefundItemInstance.objects.create(
@@ -344,7 +350,10 @@ def job_cancellation_refund_task(self, job_id):
                 description="Automatic refund for job after job cancellation.",
                 type=RefundType.SERVICE.value,
             )
-            original_amount = round(job.price, 2) if job.price else 0.0
+            original_amount_without_tax = round(job.price, 2)
+            original_amount = (
+                original_amount_without_tax + original_amount_without_tax * (15 / 100)
+            )
             refund_amount = original_amount
             charge_id = get_charge_id(
                 job.invoices, invoice_type=InvoiceType.SERVICE.value
@@ -435,8 +444,12 @@ def rejected_inventory_refund_task(
                             "refund_amount": 0.0,
                         },
                     )
-                    original_amount = item["total_price"]
-                    refund_amount = item["total_price"]
+                    original_amount_without_tax = item["total_price"]
+                    original_amount = (
+                        original_amount_without_tax
+                        + original_amount_without_tax * (15 / 100)
+                    )
+                    refund_amount = original_amount
 
                     RefundItemInstance.objects.create(
                         refund_item=refund_item,
