@@ -196,13 +196,14 @@ from typing import Tuple
 def get_dynamic_date_range(num_months: int) -> Tuple[date, date]:
     """
     Calculate date range based on number of months, excluding the current month for 3 and 6,
-    and using a rolling period from last month's current date to today for -1.
+    and using the previous complete month for -1.
     """
     today = date.today()
     try:
         if num_months == -1:
-            end_date = today
-            start_date = today - relativedelta(months=1)
+            first_day_current_month = today.replace(day=1)
+            end_date = first_day_current_month - timedelta(days=1)
+            start_date = end_date.replace(day=1)
 
         elif num_months == 1:
             start_date = today.replace(day=1)
@@ -299,11 +300,15 @@ def aggregate_data_by_period(
     Aggregate data based on the time period without using date labels function.
     """
     aggregated = defaultdict(lambda: defaultdict(float))
-
+    today = date.today()
     if num_months == -1:
-        current = start_date
-        while current <= end_date:
-            label = current.strftime("%b %d")
+        first_day_current_month = today.replace(day=1)
+        end_date_prev_month = first_day_current_month - timedelta(days=1)
+        start_date_prev_month = end_date_prev_month.replace(day=1)
+
+        current = start_date_prev_month
+        while current <= end_date_prev_month:
+            label = str(current.day)
             aggregated[label] = defaultdict(float)
 
             date_str = current.isoformat()
