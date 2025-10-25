@@ -351,8 +351,6 @@ class RefundSerializer(serializers.ModelSerializer):
             refund_item__refund=obj,
             item_assignment__status=ItemAssignmentStatus.USED.value,
         )
-        print(used_items.count())
-        print(used_items)
         return [
             {
                 "id": item.id,
@@ -379,8 +377,6 @@ class RefundSerializer(serializers.ModelSerializer):
                 ItemAssignmentStatus.DAMAGED.value,
             ],
         )
-        print(unused_items.count())
-        print(unused_items)
         return [
             {
                 "id": item.id,
@@ -420,7 +416,6 @@ class RefundSerializer(serializers.ModelSerializer):
             else []
         )
 
-        print("🧾 Rejected Inventory Items:", data)
         return data
 
     def get_category(self, obj):
