@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from rest_framework.serializers import SerializerMethodField
 from jobs.models import Refund, RefundItem, RefundItemInstance
-from jobs.enums import RefundItemType
+from jobs.enums import RefundItemType, RefundReason
 from jobs.utils import (
     get_refund_total_refund_amount,
     get_media_urls_for_refund_item,
@@ -53,6 +53,7 @@ class RefundForProofSerializer(serializers.ModelSerializer):
     additional_hours = SerializerMethodField()
     additional_services = SerializerMethodField()
     inventories = SerializerMethodField()
+    rejected_inventory_items = SerializerMethodField()
 
     class Meta:
         model = Refund
@@ -63,6 +64,7 @@ class RefundForProofSerializer(serializers.ModelSerializer):
             "additional_hours",
             "additional_services",
             "inventories",
+            "rejected_inventory_items",
         ]
 
     def get_service(self, obj):
@@ -132,9 +134,15 @@ class RefundForProofSerializer(serializers.ModelSerializer):
         }
 
     def get_inventories(self, obj):
-        inventories = obj.items.filter(
+
+        inventories_obj = obj.items.filter(
             type=RefundItemType.INVENTORY.value
         ).prefetch_related("instances")
+        inventories = [
+            i
+            for i in inventories_obj
+            if i.refund.reason == RefundReason.UNUSED_INVENTORY
+        ]
         return [
             {
                 "id": inv.id,
@@ -152,7 +160,9 @@ class RefundForProofSerializer(serializers.ModelSerializer):
                         "original_amount": item.original_amount,
                         "refund_amount": item.refund_amount,
                     }
-                    for item in inv.instances.all()
+                    for item in inv.instances.filter(
+                        inventory_request_item__isnull=True
+                    )
                 ],
                 "media_urls": [
                     media.oss_object_key
@@ -161,6 +171,42 @@ class RefundForProofSerializer(serializers.ModelSerializer):
             }
             for inv in inventories
         ]
+
+    def get_rejected_inventory_items(self, obj):
+        rejected_inventory_obj = obj.items.filter(type=RefundItemType.INVENTORY.value)
+        rejected_inventory = [
+            i
+            for i in rejected_inventory_obj
+            if i.refund.reason == RefundReason.REJECTED_INVENTORY_REQUEST
+        ]
+        data = [
+            {
+                "id": inv.id,
+                "inventory_request": inv.inventory_request_id,
+                "charge_id": inv.charge_id,
+                "original_amount": round(inv.original_amount, 2),
+                "refund_amount": round(inv.refund_amount, 2),
+                "media_urls": [
+                    media.oss_object_key
+                    for media in get_media_urls_for_refund_item(inv)
+                ],
+                "instances": [
+                    {
+                        "id": item.id,
+                        "item_name": item.inventory_request_item.item.name,
+                        "item_barcode": item.inventory_request_item.item.barcode,
+                        "quantity": item.quantity,
+                        "original_amount": item.original_amount,
+                        "refund_amount": item.refund_amount,
+                    }
+                    for item in inv.instances.filter(
+                        inventory_request_item__isnull=False
+                    )
+                ],
+            }
+            for inv in rejected_inventory
+        ]
+        return data
 
 
 class RefundSerializer(serializers.ModelSerializer):
@@ -172,6 +218,7 @@ class RefundSerializer(serializers.ModelSerializer):
     refund_amount = SerializerMethodField()
     used_inventory_items = SerializerMethodField()
     unused_inventory_items = SerializerMethodField()
+    rejected_inventory_items = SerializerMethodField()
     category = SerializerMethodField()
     subcategory = SerializerMethodField()
     job_category_type = SerializerMethodField()
@@ -198,6 +245,7 @@ class RefundSerializer(serializers.ModelSerializer):
             "additional_services",
             "used_inventory_items",
             "unused_inventory_items",
+            "rejected_inventory_items",
         ]
 
     def save(self, **kwargs):
@@ -343,6 +391,32 @@ class RefundSerializer(serializers.ModelSerializer):
             }
             for item in unused_items
         ]
+
+    def get_rejected_inventory_items(self, obj):
+        rejected_items = (
+            obj.items.all()
+            .first()
+            .instances.filter(inventory_request_item__isnull=False)
+        )
+        data = (
+            [
+                {
+                    "id": item.inventory_request_item.item.id,
+                    "item_name": item.inventory_request_item.item.name,
+                    "item_barcode": item.inventory_request_item.item.barcode,
+                    "charge_id": item.refund_item.charge_id,
+                    "inventory_request": item.refund_item.inventory_request_id,
+                    "original_amount": item.original_amount,
+                    "refund_amount": item.refund_amount,
+                    "quantity": item.quantity,
+                }
+                for item in rejected_items
+            ]
+            if rejected_items
+            else []
+        )
+
+        return data
 
     def get_category(self, obj):
         category_hierarchy = get_category_hierarchy(obj.job)

@@ -173,6 +173,15 @@ class RefundItemInstance(Timestamp):
         "inventories.ItemAssignment",
         on_delete=models.CASCADE,
         related_name="refund_item_instance",
+        null=True,
+        blank=True,
+    )
+    inventory_request_item = models.ForeignKey(
+        "inventories.InventoryRequestItem",
+        on_delete=models.CASCADE,
+        related_name="refund_item_instance",
+        null=True,
+        blank=True,
     )
 
     original_amount = models.FloatField(
@@ -180,10 +189,17 @@ class RefundItemInstance(Timestamp):
     )
     refund_amount = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
 
-    barcode = models.CharField(max_length=50)
+    barcode = models.CharField(max_length=50, blank=True, null=True)
+    quantity = models.IntegerField(default=0, validators=[MinValueValidator(0)])
 
     def clean(self):
         super().clean()
+        if (not self.item_assignment and not self.inventory_request_item) or (
+            self.item_assignment and self.inventory_request_item
+        ):
+            raise ValidationError(
+                "RefundItemInstance can only be created for RefundItems tied to either an ItemAssignment or an InventoryRequestItem."
+            )
 
         if not self.refund_item.inventory_request:
             raise ValidationError(
@@ -198,4 +214,4 @@ class RefundItemInstance(Timestamp):
         return super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"RefundItemInstance: {self.id} - RefundItem: {self.refund_item.id} - Refund: {self.refund_item.refund.id} - Item Assignment: {self.item_assignment.id}"
+        return f"RefundItemInstance: {self.id} - RefundItem: {self.refund_item.id} - Refund: {self.refund_item.refund.id} - Item Assignment: {self.item_assignment.id if self.item_assignment else self.inventory_request_item.id}"
