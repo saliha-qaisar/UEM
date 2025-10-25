@@ -825,7 +825,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             start_time = job.booking.start_time
             total_count = (
                 JobEmployee.objects.filter(
-                    job=job, status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value
+                    job=job,
+                    status__in=[
+                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                        EmployeeJobStatus.IN_PROGRESS.value,
+                        EmployeeJobStatus.COMPLETED.value,
+                    ],
                 ).aggregate(total=Sum("count"))["total"]
                 or 0.0
             )
@@ -846,12 +852,22 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             )
             employees = []
 
-            if slots != []:
-
+            if slots:
                 employee_ids = list(slots[0]["employees"].keys())
+
+                existing_employee_ids = JobEmployee.objects.filter(
+                    job=job,
+                    status__in=[
+                        EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                        EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                        EmployeeJobStatus.IN_PROGRESS.value,
+                        EmployeeJobStatus.COMPLETED.value,
+                    ],
+                ).values_list("employee_id", flat=True)
+
                 employees = Employee.objects.filter(
                     id__in=employee_ids, status=UserStatus.ACTIVE.value
-                )
+                ).exclude(id__in=existing_employee_ids)
 
             page = self.paginate_queryset(employees)
 
