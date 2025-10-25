@@ -66,7 +66,9 @@ def get_job_data_for_refund(job):
         additional_hours = {
             "job_adds_on_request": add_on_hour.id,
             "hours": add_on_hour.no_of_hours,
-            "original_amount": round(invoice.service_price, 2) if invoice else 0.0,
+            "original_amount": (
+                round(invoice.service_price * 1.15, 2) if invoice else 0.0
+            ),
             "refund_amount": (
                 round(refund_item.refund_amount, 2) if refund_item else 0.0
             ),
@@ -112,7 +114,9 @@ def get_job_data_for_refund(job):
                 if add_on_service.segregation_type
                 else None
             ),
-            "original_amount": round(invoice.service_price, 2) if invoice else 0.0,
+            "original_amount": (
+                round(invoice.service_price * 1.15, 2) if invoice else 0.0
+            ),
             "refund_amount": (
                 round(refund_item.refund_amount, 2) if refund_item else 0.0
             ),
@@ -133,7 +137,7 @@ def get_job_data_for_refund(job):
             "segregation_type_name": (
                 job.segregation_type.name if job.segregation_type else None
             ),
-            "original_amount": round(job.price, 2) if job.price else 0.0,
+            "original_amount": round(job.price * 1.15, 2) if job.price else 0.0,
             "refund_amount": (
                 round(service_refund_item.refund_amount, 2)
                 if service_refund_item
@@ -152,7 +156,9 @@ def get_job_data_for_refund(job):
                 "item_name": item.item_instance.batch.item.name,
                 "item_barcode": item.item_instance.batch.item.barcode,
                 "barcode": item.item_instance.batch.batch_number,
-                "original_amount": item.item_instance.batch.item.get_price(),
+                "original_amount": (lambda price: price * 1.15)(
+                    item.inventory_request.inventory_request_items.first().sale_price
+                ),
                 "charge_id": get_charge_id(
                     item.inventory_request.inventory_invoice,
                     invoice_type=InvoiceType.INVENTORY.value,
@@ -173,7 +179,9 @@ def get_job_data_for_refund(job):
                 "item_name": item.item_instance.batch.item.name,
                 "item_barcode": item.item_instance.batch.item.barcode,
                 "barcode": item.item_instance.batch.batch_number,
-                "original_amount": item.item_instance.batch.item.get_price(),
+                "original_amount": (lambda price: price * 1.15)(
+                    item.inventory_request.inventory_request_items.first().sale_price
+                ),
                 "charge_id": get_charge_id(
                     item.inventory_request.inventory_invoice,
                     invoice_type=InvoiceType.INVENTORY.value,
