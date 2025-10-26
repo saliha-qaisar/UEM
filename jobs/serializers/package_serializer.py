@@ -5,6 +5,7 @@ from rest_framework.serializers import (
 )
 from django.contrib.contenttypes.models import ContentType
 
+from jobs.enums.subscription_status import SubscriptionStatus
 from jobs.models import Package, PackageService, SegregationType
 from jobs.serializers import SegregationTypeBasicSerializer
 from jobs.serializers.seggregationn_type_serializer import SegregationTypeSerializer
@@ -85,7 +86,7 @@ class PackageSerializer(ModelSerializer):
         ]
 
     def get_subscriber_count(self, obj):
-        return obj.subscription.count()
+        return obj.subscription.filter(status=SubscriptionStatus.ACTIVE).count()
 
 
 class PackageCreateSerializer(ModelSerializer):
@@ -121,4 +122,4 @@ class PackageCreateSerializer(ModelSerializer):
         return package
 
     def get_subscriber_count(self, obj):
-        return obj.subscription.count()
+        return obj.subscription.filter(status=SubscriptionStatus.ACTIVE).count()
