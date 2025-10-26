@@ -419,6 +419,14 @@ class CategoryViewSet(ModelViewSet):
                                     segregation_type = SegregationType.objects.get(
                                         id=segregation_type_id
                                     )
+
+                                    # Skip if its category is already going to be deleted.
+                                    if (
+                                        segregation_type.category_id
+                                        in sub_category_ids_to_delete
+                                    ):
+                                        continue
+
                                     delete_type(segregation_type)
                                     print(
                                         f"Deleted segregation type with ID: {segregation_type_id}"
