@@ -84,11 +84,17 @@ class Category(Timestamp):
         - If it has a parent, check if it's the only child of that parent.
         - If it has no parent, check if it's the only top-level category.
         """
-        if self.parent_category:
+        if self.parent_category and active:
             return (
                 not Category.objects.filter(
                     parent_category=self.parent_category, is_active=active
                 )
+                .exclude(pk=self.pk)
+                .exists()
+            )
+        elif self.parent_category:
+            return (
+                not Category.objects.filter(parent_category=self.parent_category)
                 .exclude(pk=self.pk)
                 .exists()
             )
