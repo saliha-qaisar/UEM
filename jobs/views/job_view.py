@@ -1385,10 +1385,12 @@ class JobViewSet(ModelViewSet):
                             f"Employee with id {id} is already assigned to this job."
                         )
                     else:
-                        JobEmployee.objects.create(
+                        JobEmployee.objects.update_or_create(
                             job=job,
                             employee=employee,
-                            status=EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                            defaults={
+                                "status": EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                            },
                         )
 
                     update_or_remove_employee_slots(job, employee, 1)

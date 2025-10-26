@@ -101,7 +101,7 @@ def process_category_csv(file_path: str):
                     # Search for existing category with normalized name comparison
                     category = (
                         Category.objects.filter(parent_category=None)
-                        .annotate(normalized_name=Lower(Trim('name')))
+                        .annotate(normalized_name=Lower(Trim("name")))
                         .filter(normalized_name=normalized_name)
                         .first()
                     )
@@ -138,7 +138,7 @@ def process_category_csv(file_path: str):
                         # Search for existing subcategory with normalized name comparison
                         subcategory = (
                             Category.objects.filter(parent_category=category)
-                            .annotate(normalized_name=Lower(Trim('name')))
+                            .annotate(normalized_name=Lower(Trim("name")))
                             .filter(normalized_name=normalized_subcat_name)
                             .first()
                         )
@@ -215,7 +215,7 @@ def process_category_csv(file_path: str):
                         SegregationType.objects.filter(
                             category=subcategory, job_type=job_type_value
                         )
-                        .annotate(normalized_name=Lower(Trim('name')))
+                        .annotate(normalized_name=Lower(Trim("name")))
                         .filter(normalized_name=normalized_seg_name)
                         .first()
                     )

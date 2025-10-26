@@ -2,7 +2,7 @@ from collections import defaultdict
 import json
 from datetime import datetime, timezone, timedelta
 from django.utils.timezone import now, get_current_timezone
-from django.db.models import Prefetch, Count, Q
+from django.db.models import Prefetch, Count, Q, Sum
 from django.contrib.contenttypes.models import ContentType
 from rest_framework.exceptions import ValidationError
 from django.db import transaction
@@ -431,6 +431,18 @@ def get_job_data(job, category_hierarchy, earning=None, request=None):
             for media in worker_after_job_media
         ],
         "rating": job.rating,
+        "accepted_employees": (
+            JobEmployee.objects.filter(
+                job=job,
+                status__in=[
+                    EmployeeJobStatus.EMPLOYEE_ACCEPTED.value,
+                    EmployeeJobStatus.EMPLOYEE_ARRIVING.value,
+                    EmployeeJobStatus.IN_PROGRESS.value,
+                    EmployeeJobStatus.COMPLETED.value,
+                ],
+            ).aggregate(total=Sum("count"))["total"]
+            or 0.0
+        ),
         "available_inventory": [
             {
                 "id": assignment.item_instance.id,

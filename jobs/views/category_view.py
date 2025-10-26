@@ -404,12 +404,7 @@ class CategoryViewSet(ModelViewSet):
                                     )}"
                                     )
                         delete_attachments(sub_category)
-                    for id in sub_category_ids_to_delete:
-                        try:
-                            sub_category = Category.objects.get(id=id)
-                            delete_sub_category(sub_category=sub_category)
-                        except Exception as e:
-                            print(f"Sub Category with ID {id} does not exist.")
+
                     for items in seggregation_type_ids_to_delete:
                         if items:
                             for instance in items:
@@ -419,6 +414,14 @@ class CategoryViewSet(ModelViewSet):
                                     segregation_type = SegregationType.objects.get(
                                         id=segregation_type_id
                                     )
+
+                                    # Skip if its category is already going to be deleted.
+                                    if (
+                                        segregation_type.category_id
+                                        in sub_category_ids_to_delete
+                                    ):
+                                        continue
+
                                     delete_type(segregation_type)
                                     print(
                                         f"Deleted segregation type with ID: {segregation_type_id}"
@@ -427,6 +430,13 @@ class CategoryViewSet(ModelViewSet):
                                     print(
                                         f"Segregation type with ID {segregation_type_id} does not exist."
                                     )
+
+                    for id in sub_category_ids_to_delete:
+                        try:
+                            sub_category = Category.objects.get(id=id)
+                            delete_sub_category(sub_category=sub_category)
+                        except Exception as e:
+                            print(f"Sub Category with ID {id} does not exist.")
 
                     # get user from request
                     user = get_user_from_token(request)

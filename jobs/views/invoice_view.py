@@ -8,6 +8,7 @@ from rest_framework.filters import SearchFilter
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
+from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
 
 
@@ -37,7 +38,8 @@ class InvoiceViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Invoice.objects.all().filter(
-        invoice_type=InvoiceType.SERVICE.value, status=InvoiceStatus.PAID.value
+        invoice_type=InvoiceType.SERVICE.value,
+        status__in=[InvoiceStatus.PAID.value, InvoiceStatus.REFUNDED.value],
     )
     serializer_class = JobInvoiceSerializer
     pagination_class = CustomPagination
@@ -191,7 +193,7 @@ class InvoiceViewSet(ModelViewSet):
 
             invoice = Invoice.objects.filter(
                 job=job,
-                status__in=[InvoiceStatus.PAID.value],
+                status__in=[InvoiceStatus.PAID.value, InvoiceStatus.REFUNDED.value],
                 invoice_type=InvoiceType.SERVICE.value,
             ).first()
             if invoice:
@@ -239,24 +241,46 @@ class InvoiceViewSet(ModelViewSet):
         try:
 
             sub_id = request.query_params.get("sub_id", None)
+            package_id = request.query_params.get("package_id")
+            search = request.query_params.get("search")
+
             if sub_id:
                 subscription = Subscription.objects.get(id=int(sub_id))
-            else:
-                raise Exception("Please provide a valid subscription id")
 
-            status_filter = (
-                [InvoiceStatus.PAID.value]
-                if subscription.status
-                in [SubscriptionStatus.ACTIVE.value, SubscriptionStatus.INACTIVE.value]
-                else [InvoiceStatus.PENDING.value]
-            )
+                status_filter = (
+                    [InvoiceStatus.PAID.value]
+                    if subscription.status
+                    in [
+                        SubscriptionStatus.ACTIVE.value,
+                        SubscriptionStatus.INACTIVE.value,
+                    ]
+                    else [InvoiceStatus.PENDING.value]
+                )
 
-            invoice = Invoice.objects.filter(
-                subscription=subscription,
-                status__in=status_filter,
+                invoices = Invoice.objects.filter(
+                    subscription=subscription,
+                    status__in=status_filter,
+                    invoice_type=InvoiceType.SUBSCRIPTION.value,
+                )
+            invoices = Invoice.objects.filter(
+                status=InvoiceStatus.PAID.value,
                 invoice_type=InvoiceType.SUBSCRIPTION.value,
             )
-            serializer = SubscriptionInvoiceSerializer(invoice, many=True)
+            if package_id:
+                invoices = invoices.filter(subscription__package_id=int(package_id))
+
+            if search:
+                invoices = invoices.filter(
+                    Q(subscription__package__name__icontains=search)
+                    | Q(subscription__package__plan_type__icontains=search)
+                    | Q(subscription__client__first_name__icontains=search)
+                )
+
+            page = self.paginate_queryset(invoices)
+            if page is not None:
+                serializer = SubscriptionInvoiceSerializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
+            serializer = SubscriptionInvoiceSerializer(invoices, many=True)
             return Response(serializer.data)
         except Exception as e:
             err_message = clean_error_message(str(e))
