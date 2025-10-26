@@ -37,7 +37,8 @@ class InvoiceViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Invoice.objects.all().filter(
-        invoice_type=InvoiceType.SERVICE.value, status=InvoiceStatus.PAID.value
+        invoice_type=InvoiceType.SERVICE.value,
+        status__in=[InvoiceStatus.PAID.value, InvoiceStatus.REFUNDED.value],
     )
     serializer_class = JobInvoiceSerializer
     pagination_class = CustomPagination
@@ -191,7 +192,7 @@ class InvoiceViewSet(ModelViewSet):
 
             invoice = Invoice.objects.filter(
                 job=job,
-                status__in=[InvoiceStatus.PAID.value],
+                status__in=[InvoiceStatus.PAID.value, InvoiceStatus.REFUNDED.value],
                 invoice_type=InvoiceType.SERVICE.value,
             ).first()
             if invoice:
