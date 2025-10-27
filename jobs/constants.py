@@ -82,6 +82,21 @@ EMPLOYEE_POST_JOB_STATUSES = [
     EmployeeJobStatus.COMPLETED.value,
     EmployeeJobStatus.CANCELLED.value,
 ]
+PAID_STATE = [
+    JobStatus.PENDING_SCHEDULING,
+    JobStatus.PENDING_EMPLOYEE_ASSIGNMENT,
+    JobStatus.PENDING_EMPLOYEE_ACCEPTANCE,
+    JobStatus.ESCALATED_TO_COORDINATOR,
+    JobStatus.EMPLOYEE_ARRIVING,
+    JobStatus.EMPLOYEE_ACCEPTED,
+    JobStatus.IN_PROGRESS,
+    JobStatus.COMPLETED,
+    JobStatus.CANCELLED,
+    JobStatus.PAID,
+    JobStatus.PENDING_RESCHEDULING,
+    JobStatus.DISPUTED,
+    JobStatus.PENDING_FEEDBACK,
+]
 TAX_PERCENTAGE = 15
 
 REFUND_REQUIRED_KEYS = ["job", "reason", "type"]
