@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 from django.forms import ValidationError
 from dateutil.relativedelta import relativedelta
 from django.contrib.contenttypes.models import ContentType
-
+from jobs.enums import AddsOnType, AddsOnStatus, InvoiceType
 from users.enums import DeliveryWorkerSkill, UserTypes
 from users.constants import PARTICIPATING_STATUSES, PARTICIPATING_STATUSES_TOTAL_JOBS
 from django.db.models import QuerySet
@@ -422,15 +422,53 @@ def get_revenue_trends_data(
         status=EmployeeJobStatus.COMPLETED.value, job__status=JobStatus.COMPLETED.value
     )
     data_dict = defaultdict(lambda: {"total_revenue": 0.0, "completed_revenue": 0.0})
+
     for job_instance in all_jobs:
         job = job_instance.job
         booking = job.booking
         date_str = booking.date.isoformat()
         job_price = float(job.price) if job.price else 0.0
         num_employees = int(job.no_of_employees) if job.no_of_employees else 1
+
         if num_employees == 0:
             continue
+
         employee_revenue = job_price / num_employees
+
+        add_on_hours = job.add_on_services.filter(
+            adds_on_type=AddsOnType.HOURS.value, status__in=[AddsOnStatus.PAID.value]
+        ).first()
+
+        if add_on_hours:
+            hours_invoice = add_on_hours.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_HOURS.value
+            ).first()
+
+            if hours_invoice and hours_invoice.service_price:
+                hours_price = float(hours_invoice.service_price)
+                employee_revenue += hours_price / num_employees
+
+        add_on_service = job.add_on_services.filter(
+            adds_on_type=AddsOnType.SERVICES.value, status__in=[AddsOnStatus.PAID.value]
+        ).first()
+
+        if add_on_service:
+            service_invoice = add_on_service.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_SERVICE.value
+            ).first()
+
+            if service_invoice and service_invoice.service_price:
+                service_price = float(service_invoice.service_price)
+
+                addon_num_employees = (
+                    int(add_on_service.no_of_employees)
+                    if add_on_service.no_of_employees
+                    else num_employees
+                )
+
+                if addon_num_employees > 0:
+                    employee_revenue += service_price / addon_num_employees
+
         data_dict[date_str]["total_revenue"] += employee_revenue
         refunded = refund_by_date.get(date_str, 0.0)
         data_dict[date_str]["completed_revenue"] += employee_revenue - refunded
@@ -545,25 +583,64 @@ def calculate_revenue_metrics(
     employee, start_date: date, end_date: date, job_employees: QuerySet, num_months: int
 ) -> dict:
     """
-    Calculate revenue metrics including refunds, only for completed jobs.
+    Calculate performance metrics including base job revenue, add-on hours, and add-on services.
     """
     all_jobs = job_employees.filter(
         status=EmployeeJobStatus.COMPLETED.value, job__status=JobStatus.COMPLETED.value
     )
     total_revenue = 0.0
     completed_jobs_count = 0
+
     for je in all_jobs:
         job = je.job
         job_price = float(job.price) if job.price else 0.0
         num_employees = int(job.no_of_employees) if job.no_of_employees else 1
         if num_employees == 0:
             continue
-        employee_revenue = round(job_price / num_employees, 2)
-        total_revenue += employee_revenue
+
+        employee_revenue = job_price / num_employees
+
+        add_on_hours = job.add_on_services.filter(
+            adds_on_type=AddsOnType.HOURS.value, status__in=[AddsOnStatus.PAID.value]
+        ).first()
+
+        if add_on_hours:
+            hours_invoice = add_on_hours.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_HOURS.value
+            ).first()
+
+            if hours_invoice and hours_invoice.service_price:
+                hours_price = float(hours_invoice.service_price)
+                employee_revenue += hours_price / num_employees
+
+        add_on_service = job.add_on_services.filter(
+            adds_on_type=AddsOnType.SERVICES.value, status__in=[AddsOnStatus.PAID.value]
+        ).first()
+
+        if add_on_service:
+            service_invoice = add_on_service.add_on_invoice.filter(
+                invoice_type=InvoiceType.ADDITIONAL_SERVICE.value
+            ).first()
+
+            if service_invoice and service_invoice.service_price:
+                service_price = float(service_invoice.service_price)
+
+                addon_num_employees = (
+                    int(add_on_service.no_of_employees)
+                    if add_on_service.no_of_employees
+                    else num_employees
+                )
+
+                if addon_num_employees > 0:
+                    employee_revenue += service_price / addon_num_employees
+
+        total_revenue += round(employee_revenue, 2)
         completed_jobs_count += 1
+
     revenue_per_job = 0.0
     if completed_jobs_count > 0:
         revenue_per_job = round(total_revenue / completed_jobs_count, 2)
+
     refunded_amount, refunded_jobs_count, refund_details = (
         calculate_employee_refund_share(employee, start_date, end_date, job_employees)
     )
