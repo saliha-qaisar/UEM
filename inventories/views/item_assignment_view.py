@@ -199,15 +199,16 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                                 inventory_request_item.quantity
                                 - inventory_request_item.accepted_quantity
                             )
-                            rejected_items_data.append(
-                                {
-                                    "inventory_request_item": inventory_request_item.id,
-                                    "quantity": rejected_number_items,
-                                    "unit_price": inventory_request_item.sale_price,
-                                    "total_price": rejected_number_items
-                                    * inventory_request_item.sale_price,
-                                }
-                            )
+                            if rejected_number_items > 0:
+                                rejected_items_data.append(
+                                    {
+                                        "inventory_request_item": inventory_request_item.id,
+                                        "quantity": rejected_number_items,
+                                        "unit_price": inventory_request_item.sale_price,
+                                        "total_price": rejected_number_items
+                                        * inventory_request_item.sale_price,
+                                    }
+                                )
                     if alloted_items != [] and not delivery_worker_id:
 
                         inventory_request.status = (
@@ -287,11 +288,12 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                     items_instances_assigned = ItemAssignment.objects.filter(
                         inventory_request=inventory_request
                     )
-                    rejected_inventory_refund_task(
-                        inventory_request_id=inventory_request.id,
-                        rejected_inventory=rejected_items_data,
-                        user_id=user.id,
-                    )
+                    if rejected_items_data:
+                        rejected_inventory_refund_task.delay(
+                            inventory_request_id=inventory_request.id,
+                            rejected_inventory=rejected_items_data,
+                            user_id=user.id,
+                        )
 
                     return Response(
                         {
