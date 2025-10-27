@@ -3,14 +3,19 @@ import django_filters
 from django_filters import rest_framework as filters
 from django.db.models import Q
 from rest_framework.filters import BaseFilterBackend
-from jobs.constants import EMPLOYEE_POST_JOB_STATUSES, EMPLOYEE_PRE_JOB_STATUSES
+from jobs.constants import (
+    EMPLOYEE_POST_JOB_STATUSES,
+    EMPLOYEE_PRE_JOB_STATUSES,
+    PAID_STATE,
+)
 from jobs.enums import EmployeeJobStatus
+from jobs.enums import RefundPaymentStatus
 from jobs.models import Job, JobEmployee
 import json
 
 
 class JobFilter(django_filters.FilterSet):
-    status = django_filters.BaseInFilter(field_name="status", lookup_expr="in")
+    status = django_filters.BaseInFilter(method="filter_by_status")
     start_date = django_filters.DateFilter(
         field_name="booking__date", lookup_expr="exact"
     )
@@ -20,6 +25,23 @@ class JobFilter(django_filters.FilterSet):
         method="filter_by_date_range",
         label="Filter by Date Range",
     )
+
+    def filter_by_status(self, queryset, name, value):
+        if not value:
+            return queryset
+
+        lower_values = (
+            [v.lower() for v in value] if isinstance(value, list) else [value.lower()]
+        )
+
+        if "paid" in lower_values:
+            return queryset.filter(status__in=PAID_STATE)
+        elif "refunded" in lower_values:
+            return queryset.filter(
+                invoices__status=RefundPaymentStatus.REFUNDED
+            ).distinct()
+        else:
+            return queryset.filter(status__in=value)
 
     # TODO Will have to handle for dynamic depth
     def filter_by_category(self, queryset, name, value):
