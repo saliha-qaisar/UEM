@@ -275,15 +275,16 @@ class ItemAssignmentViewSet(viewsets.ModelViewSet):
                             inventory_request_item.quantity
                             - inventory_request_item.accepted_quantity
                         )
-                        rejected_items_data.append(
-                            {
-                                "inventory_request_item": inventory_request_item.id,
-                                "quantity": rejected_quantity,
-                                "unit_price": inventory_request_item.sale_price,
-                                "total_price": rejected_quantity
-                                * inventory_request_item.sale_price,
-                            }
-                        )
+                        if rejected_quantity > 0:
+                            rejected_items_data.append(
+                                {
+                                    "inventory_request_item": inventory_request_item.id,
+                                    "quantity": rejected_quantity,
+                                    "unit_price": inventory_request_item.sale_price,
+                                    "total_price": rejected_quantity
+                                    * inventory_request_item.sale_price,
+                                }
+                            )
 
                     items_instances_assigned = ItemAssignment.objects.filter(
                         inventory_request=inventory_request
