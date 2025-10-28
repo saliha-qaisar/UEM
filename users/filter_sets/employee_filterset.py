@@ -11,3 +11,8 @@ class EmployeeFilter(django_filters.FilterSet):
     class Meta:
         model = Employee
         fields = ["status", "is_active", "is_blocked", "skill"]
+
+    @property
+    def qs(self):
+        # Call the parent qs and then make distinct
+        return super().qs.distinct()
