@@ -157,7 +157,11 @@ def get_job_data_for_refund(job):
                 "item_barcode": item.item_instance.batch.item.barcode,
                 "barcode": item.item_instance.batch.batch_number,
                 "original_amount": (lambda price: price * 1.15)(
-                    item.inventory_request.inventory_request_items.first().sale_price
+                    item.inventory_request.inventory_request_items.filter(
+                        item=item.item_instance.batch.item
+                    )
+                    .first()
+                    .sale_price
                 ),
                 "charge_id": get_charge_id(
                     item.inventory_request.inventory_invoice,
@@ -180,7 +184,11 @@ def get_job_data_for_refund(job):
                 "item_barcode": item.item_instance.batch.item.barcode,
                 "barcode": item.item_instance.batch.batch_number,
                 "original_amount": (lambda price: price * 1.15)(
-                    item.inventory_request.inventory_request_items.first().sale_price
+                    item.inventory_request.inventory_request_items.filter(
+                        item=item.item_instance.batch.item
+                    )
+                    .first()
+                    .sale_price
                 ),
                 "charge_id": get_charge_id(
                     item.inventory_request.inventory_invoice,
@@ -298,7 +306,11 @@ def job_completion_refund_task(self, job_id):
                         },
                     )
                     original_amount_without_tax = (
-                        item.inventory_request.inventory_request_items.first().sale_price
+                        item.inventory_request.inventory_request_items.filter(
+                            item=item.item_instance.batch.item
+                        )
+                        .first()
+                        .sale_price
                     )
                     original_amount = (
                         original_amount_without_tax
