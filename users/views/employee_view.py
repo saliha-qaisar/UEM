@@ -4,27 +4,31 @@ import io
 import csv
 import urllib.parse
 import logging
-from datetime import datetime
-from django.db.models import Q
-from rest_framework.exceptions import NotFound
 from celery import chain
+
+from datetime import datetime
+from dotenv import load_dotenv
+
+from django.db.models import Q, Sum
+from django.http import HttpResponse
+from django_filters.rest_framework import DjangoFilterBackend
+
+
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Sum
 from django.forms import ValidationError
 from django.shortcuts import redirect, render
-from django_filters.rest_framework import DjangoFilterBackend
-from dotenv import load_dotenv
+
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from django.http import HttpResponse
+from rest_framework.exceptions import NotFound
 
-from jobs.enums.employee_job_status import EmployeeJobStatus
-from jobs.enums import JobStatus, MediaType
+
+from jobs.enums import EmployeeJobStatus, JobStatus, MediaType
 from jobs.models.job import Job, JobEmployee
 from jobs.utils import (
     append_and_delete_employee_in_segregations_based_on_added_or_deleted_skills,
@@ -32,12 +36,15 @@ from jobs.utils import (
     update_slots_and_upcoming_jobs_of_offboarded_employees,
     update_slots_of_employee_according_to_shifts,
     validate_request_keys,
+    get_job_employees,
+    get_job_hours,
+    get_all_available_slots_with_spillage_against_date,
+    parse_nested_querydict,
 )
 from jobs.serializers import JobEmployeeBasicSerializer
-from jobs.utils.category_utility import parse_nested_querydict
-from jobs.utils.job_utility import get_job_employees, get_job_hours
-from jobs.utils.slot_utility import get_all_available_slots_with_spillage_against_date
 from users.authentications import UserLoggedInAuthentication
+
+
 from users.constants import (
     EMPLOYEE_OPTIONAL_KEYS,
     EMPLOYEE_PUBLIC_ACTIONS,
@@ -57,10 +64,6 @@ from users.filter_sets import EmployeeFilter
 from users.models import Employee, LeaveType, Skill, UserToken
 from users.pagination import CustomPagination
 from users.permissions import (
-    CanCreateOrViewAllEmployee,
-    CanUpdateOrDeleteEmployee,
-    CustomUserPermission,
-    IsAdminOrSuperAdmin,
     IsEmployeeActive,
     CanUpdateNumberOfEmployee,
     IsEmployee,
@@ -81,14 +84,13 @@ from users.utils import (
     send_auth_link,
     send_phone_otp,
     validate_employee_request,
-)
-from users.utils.assigned_leave_utils import create_assigned_leaves
-from users.utils.celery_utils import process_csv_worker
-from users.utils.user_utility import (
+    create_assigned_leaves,
     delete_media_of_employee,
     get_user_from_token,
     save_media_for_employee,
 )
+from users.utils.celery_utils import process_csv_worker
+
 from users.utils.employee_utility import (
     calculate_worker_summary,
     calculate_performance_metrics,
@@ -96,7 +98,7 @@ from users.utils.employee_utility import (
     get_dynamic_date_range,
     fetch_job_employee_data,
 )
-from django.utils.decorators import method_decorator
+
 
 load_dotenv(override=True)
 
