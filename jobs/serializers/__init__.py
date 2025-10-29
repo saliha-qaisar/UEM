@@ -14,6 +14,7 @@ from .allowed_type_serializer import AllowedParentTypeSerializer
 from .seggregationn_type_serializer import (
     SegregationTypeSerializer,
     SegregationTypeBasicSerializer,
+    SegregationTypeNameSerializer,
 )
 from .category_serializer import CategorySerializer
 from .media_serializer import MediaSerializer, MediaBasicSerializer

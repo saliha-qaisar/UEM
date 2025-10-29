@@ -12,7 +12,7 @@ from users.decorators.module_access_decorators import require_module_access
 from users.permissions import IsAdminOrSuperAdmin
 
 from jobs.models import SegregationType
-from jobs.serializers import SegregationTypeSerializer
+from jobs.serializers import SegregationTypeNameSerializer, SegregationTypeSerializer
 from jobs.utils import get_segregation_types_against_category, validate_request_keys
 from users.permissions.user_permission import Modules
 from rest_framework.decorators import action
@@ -26,7 +26,7 @@ class SegregationTypeViewSet(ModelViewSet):
     authentication_classes = [UserLoggedInAuthentication]
     permission_classes = [IsAuthenticated, IsAdminOrSuperAdmin]
     queryset = SegregationType.objects.all()
-    serializer_class = SegregationTypeSerializer
+    serializer_class = SegregationTypeNameSerializer
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["skills"]
     skip_module_access_actions = ["list"]
