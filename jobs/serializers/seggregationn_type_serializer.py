@@ -14,6 +14,12 @@ class CategoryUnitPriceSerializer(ModelSerializer):
         fields = "__all__"
 
 
+class SegregationTypeNameSerializer(ModelSerializer):
+    class Meta:
+        model = SegregationType
+        fields = ["id", "name"]
+
+
 class SegregationTypeSerializer(ModelSerializer):
     no_of_jobs = SerializerMethodField()
 
