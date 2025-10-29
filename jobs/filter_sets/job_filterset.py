@@ -45,7 +45,7 @@ class JobFilter(django_filters.FilterSet):
 
     # TODO Will have to handle for dynamic depth
     def filter_by_category(self, queryset, name, value):
-        return queryset.filter(Q(segregation_type__name=value))
+        return queryset.filter(Q(segregation_type__id=value))
 
     def filter_by_employee_names(self, queryset, name, value):
         names = value.split(",")
