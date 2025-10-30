@@ -32,8 +32,8 @@ CORS_ALLOWED_ORIGINS = [
 
 
 CSRF_TRUSTED_ORIGINS = [
-    "https://uat-be.manzilgo.com"
-    "https://uat-fe.manzilgo.com"
+    "https://uat-be.manzilgo.com",
+    "https://uat-fe.manzilgo.com",
     "https://staging-be.manzilgo.com",
     "https://staging-fe.manzilgo.com",
 ]
