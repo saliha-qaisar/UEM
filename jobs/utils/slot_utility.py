@@ -1074,14 +1074,12 @@ def cancel_and_esclate_jobs_to_coordinator(employee, delete_jobs=None):
             f"An error occurred while trying to cancel jobs from employee{employee}"
         )
 
-
 def remove_employee_from_slots(employee, segregation_type=None):
-    import traceback
-
-    caller = traceback.extract_stack()[-2].name
-    print(f"remove_employee_from_slots() CALLED BY →>> {caller}")
-
     try:
+        import traceback
+        caller = traceback.extract_stack()[-2].name
+        print(f"remove_employee_from_slots() CALLED BY →>> {caller}")
+
         removed_employee_from_slots = []
         segregation_types = None
         if segregation_type == None:
@@ -1102,6 +1100,9 @@ def remove_employee_from_slots(employee, segregation_type=None):
 
                 while current_time <= end_of_day:
                     slot_end_time = (current_time + slot_duration).time()
+                    print(
+                        f"Getting slot for segregation_type {segregation_type} :----- {current_date}: {current_time} - {slot_end_time}----"
+                    )
 
                     slot = Slot.objects.filter(
                         segregation_type=segregation_type,
@@ -1119,13 +1120,14 @@ def remove_employee_from_slots(employee, segregation_type=None):
 
                 current_date += timedelta(days=1)
 
-        print(f"\nFinished → Removed from {len(removed_employee_from_slots)} slots | Triggered by: {caller}\n")
+        print(f"Updated {len(removed_employee_from_slots)} slots for the next month.")
 
     except Exception as e:
         raise Exception(
             f"An error occurred while trying to remove employee {employee} from slots {str(e)}"
         )
-    
+
+
 @shared_task(
     queue="default",
     routing_key="task.update_slots_and_upcoming_jobs_of_offboarded_employees",
