@@ -23,24 +23,17 @@ DEBUG = eval(os.getenv("DEBUG", "False"))
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]", "*"]
 
 CORS_ALLOWED_ORIGINS = [
+    "https://uat-fe.manzilgo.com",
     "https://staging-fe.manzilgo.com",
     "http://localhost:3000",
     "http://localhost:3001",
     "http://localhost:5173",
 ]
 
-# FIREBASE_CREDENTIAL = credentials.Certificate(
-#    os.getenv("FIREBASE_CREDENTIAL")
-# )
-# firebase_admin.initialize_app(FIREBASE_CREDENTIAL)
 
-
-# Application definition
-
-# CORS_ORIGIN_ALLOW_ALL = True
-
-# For CSRF
 CSRF_TRUSTED_ORIGINS = [
+    "https://uat-be.manzilgo.com",
+    "https://uat-fe.manzilgo.com",
     "https://staging-be.manzilgo.com",
     "https://staging-fe.manzilgo.com",
 ]
