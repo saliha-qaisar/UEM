@@ -1075,52 +1075,36 @@ def cancel_and_esclate_jobs_to_coordinator(employee, delete_jobs=None):
         )
 
 def remove_employee_from_slots(employee, segregation_type=None):
+    import traceback
+
+    caller = traceback.extract_stack()[-2].name
+    print(f"remove_employee_from_slots() CALLED BY →>> {caller}")
+
     try:
-        import traceback
-        caller = traceback.extract_stack()[-2].name
-        print(f"remove_employee_from_slots() CALLED BY →>> {caller}")
-
-        removed_employee_from_slots = []
-        segregation_types = None
-        if segregation_type == None:
-            segregation_types = get_seggregations_against_employee(employee)
-        else:
-            segregation_types = segregation_type
-
         start_date = date.today()
         end_date = start_date + timedelta(days=NO_OF_SLOT_DAYS)
-        for segregation_type in segregation_types:
-            slot_duration = timedelta(minutes=15)
-            start_time = time(0, 0)
-            end_time = time(23, 45)
-            current_date = start_date
-            while current_date <= end_date:
-                current_time = datetime.combine(current_date, start_time)
-                end_of_day = datetime.combine(current_date, end_time)
 
-                while current_time <= end_of_day:
-                    slot_end_time = (current_time + slot_duration).time()
-                    print(
-                        f"Getting slot for segregation_type {segregation_type} :----- {current_date}: {current_time} - {slot_end_time}----"
-                    )
+        qs = SlotEmployee.objects.filter(
+            employee=employee,
+            slot__date__gte=start_date,
+            slot__date__lte=end_date,
+        )
 
-                    slot = Slot.objects.filter(
-                        segregation_type=segregation_type,
-                        start_time=current_time.time(),
-                        end_time=slot_end_time,
-                        date=current_date,
-                    ).first()
-                    if slot:
-                        is_removed = pop_out_employee_from_slots(
-                            slot=slot, employee=employee
-                        )
-                        if is_removed:
-                            removed_employee_from_slots.append(slot)
-                    current_time += slot_duration
+        if segregation_type is None:
+            segregation_types = get_seggregations_against_employee(employee)
+        else:
+            segregation_types = (
+                segregation_type
+                if isinstance(segregation_type, (list, tuple, set))
+                else [segregation_type]
+            )
 
-                current_date += timedelta(days=1)
+        if segregation_types:
+            qs = qs.filter(slot__segregation_type__in=segregation_types)
 
-        print(f"Updated {len(removed_employee_from_slots)} slots for the next month.")
+        deleted_count, _ = qs.delete()
+
+        print(f"Removed employee from {deleted_count} slots for the next month.")
 
     except Exception as e:
         raise Exception(
