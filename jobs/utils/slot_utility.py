@@ -1074,9 +1074,11 @@ def cancel_and_esclate_jobs_to_coordinator(employee, delete_jobs=None):
             f"An error occurred while trying to cancel jobs from employee{employee}"
         )
 
+
 def remove_employee_from_slots(employee, segregation_type=None):
     try:
         import traceback
+
         caller = traceback.extract_stack()[-2].name
         print(f"remove_employee_from_slots() CALLED BY →>> {caller}")
 
