@@ -1261,7 +1261,7 @@ def get_jobs_of_particular_segregation_and_employee(employee_id, segregation_typ
 
 
 def append_employee_in_segregation_based_on_added_skills(skill_ids, employee_id):
-    target_emp = get_employee_or_service_provider(employee_id)
+    target_emp = get_employee_or_service_provider(employee_id)  # target employee
     segregation_types = get_segregations_against_skills(skill_ids)
     employee_skill_ids = set(target_emp.skills.values_list("id", flat=True))
     valid_segregations = []
