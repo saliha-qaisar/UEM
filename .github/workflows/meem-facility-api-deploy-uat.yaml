@@ -48,13 +48,14 @@ jobs:
           ssh -i private_key.pem root@$ECS_IP << EOF
             set -e
             cd meem-facility-api/
-            git reset --hard
-            git fetch origin
+            git fetch origin ${{ env.DEPLOYMENT_BRANCH }}
             git checkout ${{ env.DEPLOYMENT_BRANCH }}
-            git branch 
+            git reset --hard origin/${{ env.DEPLOYMENT_BRANCH }}
+            git branch
+            git status
+            git log -1 --oneline 
             source venv/bin/activate
             apt update && apt upgrade -y
-            git pull origin ${{ env.DEPLOYMENT_BRANCH }}
             pip install --upgrade pip
             pip install -r requirements.txt
             python3 manage.py migrate
