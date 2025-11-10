@@ -24,7 +24,7 @@ jobs:
         with:
          fetch-depth: 0
 
-     - name: Setup alibaba-cli
+      - name: Setup alibaba-cli
         uses: aliyun/setup-aliyun-cli-action@v1
         with:
           version: latest
