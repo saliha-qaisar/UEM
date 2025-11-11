@@ -48,9 +48,10 @@ jobs:
           ssh -i private_key.pem root@$ECS_IP << EOF
             set -e
             cd meem-facility-api/
-            git fetch origin ${{ env.DEPLOYMENT_BRANCH }}
+            git fetch origin 
             git checkout ${{ env.DEPLOYMENT_BRANCH }}
             git reset --hard origin/${{ env.DEPLOYMENT_BRANCH }}
+            git pull origin ${{ env.DEPLOYMENT_BRANCH }}
             git branch
             git status
             git log -1 --oneline 
