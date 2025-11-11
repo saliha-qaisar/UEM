@@ -70,7 +70,10 @@ class ClientViewSet(viewsets.ModelViewSet):
             return [IsClientActive()]
         if self.action in CLIENT_PUBLIC_ACTIONS:
             return []
-        elif self.action in ["update_info"]:
+        elif self.action in [
+            "update_info",
+            "destroy",
+        ]:
             return [IsAuthenticated(), CanUpdateInfoOfClient()]
         return super().get_permissions()
 
@@ -452,3 +455,21 @@ class ClientViewSet(viewsets.ModelViewSet):
         confirm_password = request.data.get("confirm_password")
 
         return reset_password_utility(token, new_password, confirm_password, Client)
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            instance = self.get_object()
+
+            with transaction.atomic():
+                instance.is_blocked = True
+                instance.save()
+                return Response(
+                    {"details": UserResponse.USER_204_NO_CONTENT},
+                    status=status.HTTP_204_NO_CONTENT,
+                )
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": err_message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
