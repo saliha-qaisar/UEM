@@ -10,4 +10,5 @@ class CommonUserFieldsMixin:
         "date_of_birth",
         "gender",
         "status",
+        "is_blocked",
     ]

@@ -7,7 +7,8 @@ class UserResponse(StrEnum):
     `Response` object returned by the API.
     """
 
-    USER_204_NO_CONTENT = "User deleted successfully."
+    USER_204_NO_CONTENT = "User blocked successfully."
+    USER_200_UNBLOCK = "User unblocked successfully."
     USER_205_USER_LOGGED_OUT = "Successfully logged out."
     USER_201_OTP_ACCOUNT_VERIFICATION = (
         "OTP is sent successfully for account varification."
@@ -32,7 +33,7 @@ class UserResponse(StrEnum):
     USER_405_METHOD_NOT_ALLOWED = (
         "The HTTP method used is not allowed for this resource."
     )
-    USER_400_BLOCKED = "You are blocked."
+    USER_400_BLOCKED = "Your account is blocked. Please contact Admin."
     USER_429_TOO_MANY_REQUESTS = (
         "Too many reset attempts. Please try again after 15 minutes."
     )
