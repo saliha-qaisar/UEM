@@ -43,6 +43,7 @@ from users.permissions import (
     CustomUserPermission,
     IsClientActive,
     CanUpdateInfoOfClient,
+    IsAdminOrSuperAdmin,
 )
 from users.enums import UserStatus, UserResponse, ClientResponse
 from users.pagination import CustomPagination
@@ -75,6 +76,10 @@ class ClientViewSet(viewsets.ModelViewSet):
             "destroy",
         ]:
             return [IsAuthenticated(), CanUpdateInfoOfClient()]
+        elif self.action in [
+            "unblock_client",
+        ]:
+            return [IsAuthenticated(), IsAdminOrSuperAdmin()]
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
@@ -463,9 +468,29 @@ class ClientViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 instance.is_blocked = True
                 instance.save()
+                return Response(status=status.HTTP_204_NO_CONTENT)
+        except Exception as e:
+            err_message = clean_error_message(str(e))
+            return Response(
+                {"error": err_message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="unblock-client",
+    )
+    def unblock_client(self, request, *args, **kwargs):
+        try:
+            instance = self.get_object()
+
+            with transaction.atomic():
+                instance.is_blocked = False
+                instance.save()
                 return Response(
-                    {"details": UserResponse.USER_204_NO_CONTENT},
-                    status=status.HTTP_204_NO_CONTENT,
+                    {"details": UserResponse.USER_200_UNBLOCK},
+                    status=status.HTTP_200_OK,
                 )
         except Exception as e:
             err_message = clean_error_message(str(e))

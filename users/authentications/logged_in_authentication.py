@@ -30,7 +30,7 @@ class UserLoggedInAuthentication(BaseAuthentication):
             raise AuthenticationFailed("User not found")
 
         if user.is_blocked:
-            raise AuthenticationFailed("Account is blocked.")
+            raise AuthenticationFailed("Your account is blocked. Please contact Admin.")
 
         now = datetime.now(tz=timezone.utc)
 
