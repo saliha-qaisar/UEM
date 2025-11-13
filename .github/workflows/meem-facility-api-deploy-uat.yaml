@@ -48,7 +48,7 @@ jobs:
           ssh -i private_key.pem root@$ECS_IP << EOF
             set -e
             echo "entring the folder"
-            cd meem-facility-api/
+            cd /root/meem-facility-api
 
             echo "checking the current branch on uat, status and the latest commit log on the UAT" #debug-step
             git branch #debug-step
