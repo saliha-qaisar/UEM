@@ -47,13 +47,37 @@ jobs:
         run: |
           ssh -i private_key.pem root@$ECS_IP << EOF
             set -e
+            echo "entring the folder"
             cd meem-facility-api/
+
+            echo "checking the current branch on uat, status and the latest commit log on the UAT" #debug-step
+            git branch #debug-step
+            git status #debug-step
+            git log -1 --oneline  #debug-step
+
+
+            echo "fetching the origin from the github"
             git fetch origin 
+
+            echo "Unstaging any staged changes"
+            git reset --hard HEAD
+
+            echo "Removing untracked files"
+            git clean -fd
+
+
+            echo "checking out to the deployment branch to make sure we are on the exact branch"
+            git branch   #debug-step
             git checkout ${{ env.DEPLOYMENT_BRANCH }}
+            git branch    #debug-step
+
+            echo "matching the head of the remote and local to be at exact same"
             git reset --hard origin/${{ env.DEPLOYMENT_BRANCH }}
+
+
             git pull origin ${{ env.DEPLOYMENT_BRANCH }}
-            git branch
-            git status
+            git branch 
+            git status 
             git log -1 --oneline 
             source venv/bin/activate
             apt update && apt upgrade -y
