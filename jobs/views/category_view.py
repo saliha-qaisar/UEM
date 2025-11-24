@@ -642,6 +642,15 @@ class CategoryViewSet(ModelViewSet):
             # Apply the same status to children and segregations
             toggle_children_and_segregations(category, new_status)
 
+            if new_status:
+                segregration_type_ids = list(
+                    SegregationType.objects.filter(
+                        category__parent_category=category
+                    ).values_list('id', flat=True)
+                )
+                if segregration_type_ids:
+                    create_slots.delay(segregration_type_ids)
+
             return Response(
                 {"details": CategoryResponse.CATEGORY_201_STATUS_UPDATED},
                 status=status.HTTP_200_OK,
@@ -653,7 +662,9 @@ class CategoryViewSet(ModelViewSet):
     @action(detail=True, methods=["patch"], url_path="disable-or-enable-sub-category")
     def disable_or_enable_sub_category(self, request, pk=None):
         try:
+            # import pdb; pdb.set_trace()
             category = self.get_object()
+            new_status = not category.is_active
 
             validate_request_keys(request.data)
 
@@ -661,6 +672,15 @@ class CategoryViewSet(ModelViewSet):
                 raise Exception(f" {category.name } is not a Sub Category.")
 
             toggle_sub_category_status(category, status=not category.is_active)
+
+            if new_status:
+                segregration_type_ids = list(
+                    SegregationType.objects.filter(category=category).values_list(
+                        'id', flat=True
+                    )
+                )
+                if segregration_type_ids:
+                    create_slots.delay(segregration_type_ids)
 
             return Response(
                 {"details": CategoryResponse.CATEGORY_SUB_CATEGORY_201_STATUS_UPDATED},
@@ -685,6 +705,9 @@ class CategoryViewSet(ModelViewSet):
 
             segregation_type.is_active = new_status
             segregation_type.save(update_fields=["is_active"])
+
+            if new_status:
+                create_slots.delay([segregation_type_id])
 
             return Response(
                 {

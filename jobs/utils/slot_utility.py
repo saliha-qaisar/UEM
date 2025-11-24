@@ -1,6 +1,7 @@
 import os
 from collections import deque
 from datetime import date, datetime, time, timedelta
+from django.core.cache import cache
 
 from celery import shared_task
 from dateutil.relativedelta import relativedelta
@@ -92,11 +93,26 @@ def create_slots(segregration_type_ids=None):
             print("No SegregationType instances found")
             return None
 
+        processing_ids = cache.get("slots_processing_ids") or set()
+        pending_ids = [
+            type.id for type in segregation_types if type.id not in processing_ids
+        ]
+
+        if not pending_ids:
+            print(
+                f"Slots creation for all requested segregation types is already in process — skipping."
+            )
+            return None
+
+        new_processing_ids = processing_ids.union(pending_ids)
+        cache.set("slots_processing_ids", new_processing_ids, timeout=300)
+
+        segregation_types_to_process = segregation_types.filter(id__in=pending_ids)
         slots_created = []
         today_date = date.today()
         end_date = today_date + timedelta(days=NO_OF_SLOT_DAYS)
 
-        for segregation_type in segregation_types:
+        for segregation_type in segregation_types_to_process:
             matching_employees = Employee.objects.filter(
                 skills__in=segregation_type.skills.all(), is_active=True
             ).distinct()
