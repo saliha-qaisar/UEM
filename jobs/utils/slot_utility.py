@@ -474,58 +474,43 @@ def check_slots_availability(
 def get_all_available_slots_with_spillage_against_date(
     date, no_of_hours, no_of_employees, segregation_type, job=None, assignment=False
 ):
-
-    slots = []
-    slots_with_employees_current_date = (
-        Slot.objects.filter(date=date, segregation_type=segregation_type)
-        .annotate(employee_count=Sum("slotemployee__job_count"))
-        .filter(employee_count__gte=no_of_employees)
-        .prefetch_related(
-            Prefetch(
-                "slotemployee_set",
-                queryset=SlotEmployee.objects.all(),
-                to_attr="slot_employees",
-            )
-        )
-    )
     date_obj = datetime.strptime(date, "%Y-%m-%d")
     spillage_date = date_obj + relativedelta(days=1)
-
     end_time = calculate_end_time(no_of_hours)
-    slots_with_employees_spillage = (
-        Slot.objects.filter(date=spillage_date, segregation_type=segregation_type)
+
+    combined_slots = list(
+        Slot.objects.filter(
+            Q(date=date, segregation_type=segregation_type)
+            | Q(
+                date=spillage_date,
+                segregation_type=segregation_type,
+                end_time__lte=end_time,
+            )
+            & ~Q(end_time="00:00:00")
+        )
         .annotate(employee_count=Sum("slotemployee__job_count"))
         .filter(employee_count__gte=no_of_employees)
-        .filter(end_time__lte=end_time)
-        .exclude(end_time="00:00:00")
         .prefetch_related(
             Prefetch(
                 "slotemployee_set",
-                queryset=SlotEmployee.objects.all(),
+                queryset=SlotEmployee.objects.select_related('employee').only(
+                    'id', 'job_count', 'employee_id', 'slot_id'
+                ),
                 to_attr="slot_employees",
             )
         )
-    )
-
-    combined_slots = list(slots_with_employees_current_date) + list(
-        slots_with_employees_spillage
+        .only(
+            'id', 'date', 'start_time', 'end_time', 'segregation_type_id'
+        ) 
     )
 
     valid_ranges = find_valid_time_ranges(combined_slots, no_of_hours, no_of_employees)
-
     valid_time_ranges = filter_future_slots(slots=valid_ranges)
 
-    if job and assignment == False:
-        filtered_slots_by_employees = {}
-        employees = job.job_employees
-        for emp in employees:
-            filtered_slots_by_employees[emp.employee.id] = emp.count
-        jobs_filtered_slots = filter_slots_by_employees(
-            valid_time_ranges, filtered_slots_by_employees
-        )
-        return jobs_filtered_slots
+    if not valid_time_ranges:
+        return []
 
-    if job and assignment == True:
+    if job and assignment:
         job_start_time = job.booking.start_time
         job_date = job.booking.date
         start_datetime = datetime.combine(job_date, job_start_time)
@@ -550,6 +535,12 @@ def get_all_available_slots_with_spillage_against_date(
             if slot_start == job_start and slot_end == job_end:
                 return [slot]
         return []
+
+    if job:
+        filtered_slots_by_employees = {
+            emp.employee.id: emp.count for emp in job.job_employees
+        }
+        return filter_slots_by_employees(valid_time_ranges, filtered_slots_by_employees)
 
     return valid_time_ranges
 
