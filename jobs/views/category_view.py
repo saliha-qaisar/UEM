@@ -662,7 +662,6 @@ class CategoryViewSet(ModelViewSet):
     @action(detail=True, methods=["patch"], url_path="disable-or-enable-sub-category")
     def disable_or_enable_sub_category(self, request, pk=None):
         try:
-            # import pdb; pdb.set_trace()
             category = self.get_object()
             new_status = not category.is_active
 
