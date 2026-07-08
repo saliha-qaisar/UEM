@@ -1,0 +1,42 @@
+from rest_framework import serializers
+from inventories.models import InventoryInvoice
+
+
+class InventoryInvoiceSerializer(serializers.ModelSerializer):
+    """
+    Serializer for the Inventory Invoice model.
+    """
+
+    class Meta:
+        model = InventoryInvoice
+        fields = "__all__"
+
+    def save(self, **kwargs):
+        user = self.context["request"].user
+        if self.instance is not None:
+            return self.update(self.instance, self.validated_data)
+        return self.create(self.validated_data, user=user)
+
+    def create(self, validated_data, user=None):
+        instance = InventoryInvoice(**validated_data)
+        instance.save_with_user(user)
+        return instance
+
+    def update(self, instance, validated_data):
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        user = self.context["request"].user
+        instance.save_with_user(user)
+        return instance
+
+    def to_representation(self, instance):
+        from inventories.serializers import PurchaseOrderSerializer
+
+        representation = super().to_representation(instance)
+        representation["purchase_order"] = PurchaseOrderSerializer(
+            instance.purchase_order
+        ).data
+        # representation["inventory_request"] = InventoryRequestSerializer(
+        #     instance.inventory_request
+        # ).data
+        return representation

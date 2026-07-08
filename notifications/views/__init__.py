@@ -1,0 +1,2 @@
+from .FCM_registration_view import FCMRegistrationView
+from .notification_view import NotificationView

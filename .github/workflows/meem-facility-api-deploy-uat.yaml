@@ -1,0 +1,67 @@
+name: Deploy latest meem-facility-api version on UAT
+
+on:
+  pull_request:
+    types:
+      - closed
+    branches:
+      - UAT-RELEASE-5
+
+jobs:
+  deploy-uat:
+    runs-on: ubuntu-latest
+    environment: uat
+
+    env:
+      GH_TOKEN: ${{ secrets.PAT }}
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      ECS_IP: ${{ secrets.ECS_IP }}
+      DEPLOYMENT_BRANCH: ${{ vars.DEPLOYMENT_BRANCH }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+         fetch-depth: 0
+
+      - name: Setup alibaba-cli
+        uses: aliyun/setup-aliyun-cli-action@v1
+        with:
+          version: latest
+          
+      - name: Configure Alibaba Credentials
+        run: |
+          aliyun configure set \
+            --access-key-id "${{ secrets.ACCESS_KEY_ID }}" \
+            --access-key-secret "${{ secrets.SECRET_ACCESS_KEY }}" \
+            --region "${{ vars.REGION }}"
+
+      - name: Prepare SSH Key
+        run: |
+          [ -d ~/.ssh ] || mkdir ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > private_key.pem
+          chmod 600 private_key.pem
+          ssh-keyscan -H "$ECS_IP" >> ~/.ssh/known_hosts
+
+      - name: Deploy to ECS instance
+        run: |
+          ssh -i private_key.pem root@$ECS_IP << EOF
+            set -e
+            cd meem-facility-api/
+            git fetch origin 
+            git checkout ${{ env.DEPLOYMENT_BRANCH }}
+            git reset --hard origin/${{ env.DEPLOYMENT_BRANCH }}
+            git pull origin ${{ env.DEPLOYMENT_BRANCH }}
+            git branch
+            git status
+            git log -1 --oneline 
+            source venv/bin/activate
+            apt update && apt upgrade -y
+            pip install --upgrade pip
+            pip install -r requirements.txt
+            python3 manage.py migrate
+            sudo systemctl restart celery celery-beat
+            sudo systemctl daemon-reload
+            sudo systemctl restart uvicorn.service
+            sudo nginx -t && sudo systemctl restart nginx
+          EOF

@@ -1,0 +1,9 @@
+[{
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "com.meem.workerApp",
+      "package_name": "com.meem.workerApp",
+      "sha256_cert_fingerprints": ["65:EE:3C:36:A5:80:80:12:E6:B0:62:1C:8B:8E:7A:33:D9:35:44:8F:83:7B:E9:3F:E4:C2:89:43:F0:4A:FC:B1"]
+    }
+}]
+  
